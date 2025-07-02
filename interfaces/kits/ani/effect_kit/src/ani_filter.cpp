@@ -42,7 +42,7 @@ AniFilter::~AniFilter()
     EFFECT_LOG_I("AniFilter destructor");
 }
 
-static const std::string ANI_CLASS_FILTER = "L@ohos/effectKit/effectKit/FilterInternal;";
+static const std::string ANI_CLASS_FILTER = "C{@ohos.effectKit.effectKit.FilterInternal}";
 
 std::shared_ptr<Media::PixelMap> AniFilter::GetDstPixelMap()
 {
@@ -83,7 +83,7 @@ ani_object AniFilter::Blur(ani_env* env, ani_object obj, ani_double param)
     aniFilter->AddNextFilter(blur);
 
     return AniEffectKitUtils::CreateAniObject(
-        env, ANI_CLASS_FILTER.c_str(), "J:V", reinterpret_cast<ani_long>(aniFilter));
+        env, ANI_CLASS_FILTER.c_str(), "l:", reinterpret_cast<ani_long>(aniFilter));
 }
 
 ani_object AniFilter::Grayscale(ani_env* env, ani_object obj)
@@ -127,7 +127,7 @@ ani_object AniFilter::CreateEffect(ani_env* env, ani_object para)
     aniFilter->srcPixelMap_ = pixelMap;
 
     static const char* className = ANI_CLASS_FILTER.c_str();
-    const char* methodSig = "J:V";
+    const char* methodSig = "l:";
     return AniEffectKitUtils::CreateAniObject(
         env, className, methodSig, reinterpret_cast<ani_long>(aniFilter.release()));
 }
@@ -209,7 +209,7 @@ ani_object AniFilter::SetColorMatrix(ani_env* env, ani_object obj, ani_object ar
     int matrixLen = PixelColorMatrix::MATRIX_SIZE;
     for (int i = 0; i < int(length) && i < matrixLen; ++i) {
         ani_float floatValue;
-        if (ANI_OK != env->Object_CallMethodByName_Float(arrayObj, "$_get", "I:F", &floatValue, (ani_int)i)) {
+        if (ANI_OK != env->Object_CallMethodByName_Float(arrayObj, "$_get", "i:f", &floatValue, (ani_int)i)) {
             EFFECT_LOG_E("stretchSizes Object_CallMethodByName_Float_A failed");
             return AniEffectKitUtils::CreateAniUndefined(env);
         }
@@ -248,23 +248,24 @@ ani_status AniFilter::Init(ani_env* env)
     }
 
     std::array methods = {
-        ani_native_function { "blurNative", "D:L@ohos/effectKit/effectKit/Filter;",
+        ani_native_function { "blurNative", "d:C{@ohos.effectKit.effectKit.Filter}",
             reinterpret_cast<void*>(static_cast<ani_object(*)(ani_env*, ani_object, ani_double)>
             (&OHOS::Rosen::AniFilter::Blur)) },
-        ani_native_function { "grayscaleNative", ":L@ohos/effectKit/effectKit/Filter;",
+        ani_native_function { "grayscaleNative", ":C{@ohos.effectKit.effectKit.Filter}",
             reinterpret_cast<void*>(OHOS::Rosen::AniFilter::Grayscale) },
-        ani_native_function { "getEffectPixelMapNative", ":L@ohos/multimedia/image/image/PixelMap;",
+        ani_native_function { "getEffectPixelMapNative", ":C{@ohos.multimedia.image.image.PixelMap}",
             reinterpret_cast<void*>(OHOS::Rosen::AniFilter::GetEffectPixelMap) },
-        ani_native_function { "blurNative", "DL@ohos/effectKit/effectKit/TileMode;:L@ohos/effectKit/effectKit/Filter;",
+        ani_native_function { "blurNative",
+            "dC{@ohos.effectKit.effectKit.TileMode}:C{@ohos.effectKit.effectKit.Filter}",
             reinterpret_cast<void*>(static_cast<ani_object(*)(ani_env*, ani_object, ani_double, ani_enum_item)>
             (&OHOS::Rosen::AniFilter::Blur)) },
-        ani_native_function { "brightnessNative", "D:L@ohos/effectKit/effectKit/Filter;",
+        ani_native_function { "brightnessNative", "d:C{@ohos.effectKit.effectKit.Filter}",
             reinterpret_cast<void*>(OHOS::Rosen::AniFilter::Brightness) },
-        ani_native_function { "invertNative", ":L@ohos/effectKit/effectKit/Filter;",
+        ani_native_function { "invertNative", ":C{@ohos.effectKit.effectKit.Filter}",
             reinterpret_cast<void*>(OHOS::Rosen::AniFilter::Invert) },
         ani_native_function { "setColorMatrixNative", nullptr,
             reinterpret_cast<void*>(OHOS::Rosen::AniFilter::SetColorMatrix) },
-        ani_native_function { "getPixelMapNative", ":L@ohos/multimedia/image/image/PixelMap;",
+        ani_native_function { "getPixelMapNative", ":C{@ohos.multimedia.image.image.PixelMap}",
             reinterpret_cast<void*>(OHOS::Rosen::AniFilter::GetPixelMap) },
     };
     ani_status ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());

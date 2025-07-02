@@ -22,47 +22,47 @@ namespace OHOS::Text::ANI {
  * define ani
  */
 constexpr const char* NATIVE_OBJ = "nativeObj";
-constexpr const char* ANI_OBJECT = "Lstd/core/Double;";
-constexpr const char* ANI_INT = "Lstd/core/Int;";
-constexpr const char* ANI_BOOLEAN = "Lstd/core/Boolean;";
-constexpr const char* ANI_MAP = "Lescompat/Map;";
-constexpr const char* ANI_ARRAY = "Lescompat/Array;";
+constexpr const char* ANI_OBJECT = "std.core.Double";
+constexpr const char* ANI_INT = "std.core.Int";
+constexpr const char* ANI_BOOLEAN = "std.core.Boolean";
+constexpr const char* ANI_MAP = "escompat.Map";
+constexpr const char* ANI_ARRAY = "escompat.Array";
 /**
  * define interface
  */
-constexpr const char* ANI_INTERFACE_PARAGRAPH_STYLE = "L@ohos/graphics/text/text/ParagraphStyle;";
-constexpr const char* ANI_INTERFACE_TEXT_STYLE = "L@ohos/graphics/text/text/TextStyle;";
-constexpr const char* ANI_INTERFACE_FONT_FEATURE = "L@ohos/graphics/text/text/FontFeature;";
-constexpr const char* ANI_INTERFACE_FONT_VARIATION = "L@ohos/graphics/text/text/FontVariation;";
-constexpr const char* ANI_INTERFACE_TEXTSHADOW = "L@ohos/graphics/text/text/TextShadow;";
-constexpr const char* ANI_INTERFACE_RECT_STYLE = "L@ohos/graphics/text/text/RectStyle;";
+constexpr const char* ANI_INTERFACE_PARAGRAPH_STYLE = "@ohos.graphics.text.text.ParagraphStyle";
+constexpr const char* ANI_INTERFACE_TEXT_STYLE = "@ohos.graphics.text.text.TextStyle";
+constexpr const char* ANI_INTERFACE_FONT_FEATURE = "@ohos.graphics.text.text.FontFeature";
+constexpr const char* ANI_INTERFACE_FONT_VARIATION = "@ohos.graphics.text.text.FontVariation";
+constexpr const char* ANI_INTERFACE_TEXTSHADOW = "@ohos.graphics.text.text.TextShadow";
+constexpr const char* ANI_INTERFACE_RECT_STYLE = "@ohos.graphics.text.text.RectStyle";
 /**
  * define class
  */
-constexpr const char* ANI_CLASS_CLEANER = "L@ohos/graphics/text/text/Cleaner;";
-constexpr const char* ANI_CLASS_PARAGRAPH = "L@ohos/graphics/text/text/Paragraph;";
-constexpr const char* ANI_CLASS_PARAGRAPH_BUILDER = "L@ohos/graphics/text/text/ParagraphBuilder;";
-constexpr const char* ANI_CLASS_LINEMETRICS = "L@ohos/graphics/text/text/LineMetricsInternal;";
-constexpr const char* ANI_CLASS_RUNMETRICS = "L@ohos/graphics/text/text/RunMetricsInternal;";
-constexpr const char* ANI_CLASS_TEXT_STYLE = "L@ohos/graphics/text/text/TextStyleInternal;";
-constexpr const char* ANI_CLASS_FONT_COLLECTION = "L@ohos/graphics/text/text/FontCollection;";
-constexpr const char* ANI_CLASS_FONT_FEATURE = "L@ohos/graphics/text/text/FontFeatureInternal;";
-constexpr const char* ANI_CLASS_FONT_VARIATION = "L@ohos/graphics/text/text/FontVariationInternal;";
-constexpr const char* ANI_CLASS_CANVAS = "L@ohos/graphics/drawing/drawing/Canvas;";
-constexpr const char* ANI_CLASS_PATH = "L@ohos/graphics/drawing/drawing/Path;";
-constexpr const char* ANI_CLASS_FONT_METRICS = "L@ohos/graphics/drawing/drawing/FontMetricsInner;";
-constexpr const char* ANI_CLASS_TEXTSHADOW = "L@ohos/graphics/text/text/TextShadowInternal;";
-constexpr const char* ANI_CLASS_RECT_STYLE = "L@ohos/graphics/text/text/RectStyleInternal;";
-constexpr const char* ANI_CLASS_DECORATION = "L@ohos/graphics/text/text/DecorationInternal;";
+constexpr const char* ANI_CLASS_CLEANER = "@ohos.graphics.text.text.Cleaner";
+constexpr const char* ANI_CLASS_PARAGRAPH = "@ohos.graphics.text.text.Paragraph";
+constexpr const char* ANI_CLASS_PARAGRAPH_BUILDER = "@ohos.graphics.text.text.ParagraphBuilder";
+constexpr const char* ANI_CLASS_LINEMETRICS = "@ohos.graphics.text.text.LineMetricsInternal";
+constexpr const char* ANI_CLASS_RUNMETRICS = "@ohos.graphics.text.text.RunMetricsInternal";
+constexpr const char* ANI_CLASS_TEXT_STYLE = "@ohos.graphics.text.text.TextStyleInternal";
+constexpr const char* ANI_CLASS_FONT_COLLECTION = "@ohos.graphics.text.text.FontCollection";
+constexpr const char* ANI_CLASS_FONT_FEATURE = "@ohos.graphics.text.text.FontFeatureInternal";
+constexpr const char* ANI_CLASS_FONT_VARIATION = "@ohos.graphics.text.text.FontVariationInternal";
+constexpr const char* ANI_CLASS_CANVAS = "@ohos.graphics.drawing.drawing.Canvas";
+constexpr const char* ANI_CLASS_PATH = "@ohos.graphics.drawing.drawing.Path";
+constexpr const char* ANI_CLASS_FONT_METRICS = "@ohos.graphics.drawing.drawing.FontMetricsInner";
+constexpr const char* ANI_CLASS_TEXTSHADOW = "@ohos.graphics.text.text.TextShadowInternal";
+constexpr const char* ANI_CLASS_RECT_STYLE = "@ohos.graphics.text.text.RectStyleInternal";
+constexpr const char* ANI_CLASS_DECORATION = "@ohos.graphics.text.text.DecorationInternal";
 /**
  * define enum
  */
-constexpr const char* ANI_ENUM_FONT_WEIGHT = "L@ohos/graphics/text/text/FontWeight;";
-constexpr const char* ANI_ENUM_FONT_STYLE = "L@ohos/graphics/text/text/FontStyle;";
-constexpr const char* ANI_ENUM_TEXT_BASELINE = "L@ohos/graphics/text/text/TextBaseline;";
-constexpr const char* ANI_ENUM_ELLIPSIS_MODE = "L@ohos/graphics/text/text/EllipsisMode;";
-constexpr const char* ANI_ENUM_TEXT_DECORATION_TYPE = "L@ohos/graphics/text/text/TextDecorationType;";
-constexpr const char* ANI_ENUM_TEXT_DECORATION_STYLE = "L@ohos/graphics/text/text/TextDecorationStyle;";
+constexpr const char* ANI_ENUM_FONT_WEIGHT = "@ohos.graphics.text.text.FontWeight";
+constexpr const char* ANI_ENUM_FONT_STYLE = "@ohos.graphics.text.text.FontStyle";
+constexpr const char* ANI_ENUM_TEXT_BASELINE = "@ohos.graphics.text.text.TextBaseline";
+constexpr const char* ANI_ENUM_ELLIPSIS_MODE = "@ohos.graphics.text.text.EllipsisMode";
+constexpr const char* ANI_ENUM_TEXT_DECORATION_TYPE = "@ohos.graphics.text.text.TextDecorationType";
+constexpr const char* ANI_ENUM_TEXT_DECORATION_STYLE = "@ohos.graphics.text.text.TextDecorationStyle";
 
 enum class TextErrorCode : int32_t {
     OK = 0,

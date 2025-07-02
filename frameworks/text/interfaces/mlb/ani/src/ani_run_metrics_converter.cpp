@@ -26,7 +26,7 @@ ani_object AniRunMetricsConverter::ParseRunMetricsToAni(ani_env* env, const std:
     ani_object mapAniObj = AniTextUtils::CreateAniMap(env);
     ani_ref mapRef = nullptr;
     for (const auto& [key, runMetrics] : runMetrics) {
-        ani_object aniObj = AniTextUtils::CreateAniObject(env, ANI_CLASS_RUNMETRICS, ":V");
+        ani_object aniObj = AniTextUtils::CreateAniObject(env, ANI_CLASS_RUNMETRICS, ":");
         if (runMetrics.textStyle != nullptr) {
             env->Object_SetPropertyByName_Ref(
                 aniObj, "textStyle", AniTextStyleConverter::ParseTextStyleToAni(env, *runMetrics.textStyle));
@@ -34,7 +34,7 @@ ani_object AniRunMetricsConverter::ParseRunMetricsToAni(ani_env* env, const std:
                 aniObj, "fontMetrics", AniDrawingConverter::ParseFontMetricsToAni(env, runMetrics.fontMetrics));
         }
         ani_status status =
-            env->Object_CallMethodByName_Ref(mapAniObj, "set", "Lstd/core/Object;Lstd/core/Object;:Lescompat/Map;",
+            env->Object_CallMethodByName_Ref(mapAniObj, "set", "C{std.core.Object}C{std.core.Object}:C{escompat.Map}",
                 &mapRef, AniTextUtils::CreateAniDoubleObj(env, static_cast<ani_double>(key)), aniObj);
         if (status != ANI_OK) {
             TEXT_LOGE("Failed to set run metrics map, ret %{public}d", status);
