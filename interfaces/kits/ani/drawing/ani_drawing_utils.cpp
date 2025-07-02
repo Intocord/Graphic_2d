@@ -22,14 +22,14 @@ namespace Drawing {
 ani_status AniThrowError(ani_env* env, const std::string& message)
 {
     ani_class errCls;
-    const char* className = "Lescompat/Error;";
+    const char* className = "C{escompat.Error}";
     if (ANI_OK != env->FindClass(className, &errCls)) {
         ROSEN_LOGE("Not found %{public}s", className);
         return ANI_ERROR;
     }
 
     ani_method errCtor;
-    if (ANI_OK != env->Class_FindMethod(errCls, "<ctor>", "Lstd/core/String;Lescompat/ErrorOptions;:V", &errCtor)) {
+    if (ANI_OK != env->Class_FindMethod(errCls, "<ctor>", "C{std.core.String}C{escompat.ErrorOptions}:", &errCtor)) {
         ROSEN_LOGE("get errCtor Failed %{public}s", className);
         return ANI_ERROR;
     }
@@ -47,7 +47,7 @@ ani_status AniThrowError(ani_env* env, const std::string& message)
 bool GetColorQuadFromColorObj(ani_env* env, ani_object obj, Drawing::ColorQuad &color)
 {
     ani_class colorClass;
-    env->FindClass("L@ohos/graphics/common2D/common2D/Color;", &colorClass);
+    env->FindClass("C{@ohos.graphics.common2D.common2D.Color}", &colorClass);
     ani_boolean isColorClass;
     env->Object_InstanceOf(obj, colorClass, &isColorClass);
 
@@ -104,7 +104,7 @@ bool GetColorQuadFromParam(ani_env* env, ani_object obj, Drawing::ColorQuad &col
 bool GetRectFromAniRectObj(ani_env* env, ani_object obj, Drawing::Rect& rect)
 {
     ani_class rectClass;
-    env->FindClass("L@ohos/graphics/common2D/common2D/Rect;", &rectClass);
+    env->FindClass("C{@ohos.graphics.common2D.common2D.Rect}", &rectClass);
     ani_boolean isRectClass;
     env->Object_InstanceOf(obj, rectClass, &isRectClass);
 
