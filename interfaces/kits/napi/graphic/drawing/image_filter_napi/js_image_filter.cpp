@@ -205,7 +205,7 @@ napi_value JsImageFilter::CreateFromColorFilter(napi_env env, napi_callback_info
 
 napi_value JsImageFilter::CreateFromImage(napi_env env, napi_callback_info info)
 {
-#ifdef ROSEN_OHOS
+// #ifdef ROSEN_OHOS
     size_t argc = ARGC_THREE;
     napi_value argv[ARGC_THREE] = {nullptr};
     CHECK_PARAM_NUMBER_WITH_OPTIONAL_PARAMS(argv, argc, ARGC_ONE, ARGC_THREE);
@@ -268,9 +268,9 @@ napi_value JsImageFilter::CreateFromImage(napi_env env, napi_callback_info info)
     std::shared_ptr<ImageFilter> imgFilter = ImageFilter::CreateImageImageFilter(image, srcRect, dstRect,
         SamplingOptions(FilterMode::LINEAR));
     return JsImageFilter::Create(env, imgFilter);
-#else
-    return nullptr;
-#endif
+// #else
+//     return nullptr;
+// #endif
 }
 
 napi_value JsImageFilter::CreateFromShaderEffect(napi_env env, napi_callback_info info)
