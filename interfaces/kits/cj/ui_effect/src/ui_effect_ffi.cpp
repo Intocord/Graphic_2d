@@ -20,13 +20,14 @@
 #include "ffi_remote_data.h"
 #include "cj_visual_effect.h"
 #include "cj_filter.h"
+#include "cj_ui_effect_log.h"
 
 extern "C" {
     FFI_EXPORT int64_t FfiOHOSUiEffectCreateEffect(int32_t* errCode)
     {
         auto instance = OHOS::FFI::FFIData::Create<OHOS::Rosen::CJVisualEffect>(errCode);
         if (instance == nullptr) {
-            *errCode = CJ_ERR_ILLEGAL_INSTANCE;
+            *errCode = OHOS::Rosen::CJ_ERR_ILLEGAL_INSTANCE;
             return 0;
         }
         return instance->GetID();
@@ -36,7 +37,7 @@ extern "C" {
     {
         auto instance = OHOS::FFI::FFIData::Create<OHOS::Rosen::CJFilter>(errCode);
         if (instance == nullptr) {
-            *errCode = CJ_ERR_ILLEGAL_INSTANCE;
+            *errCode = OHOS::Rosen::CJ_ERR_ILLEGAL_INSTANCE;
             return 0;
         }
         return instance->GetID();
@@ -46,7 +47,7 @@ extern "C" {
     {
         auto instance = OHOS::FFI::FFIData::GetData<OHOS::Rosen::CJFilter>(id);
         if (instance == nullptr) {
-            *errCode = CJ_ERR_ILLEGAL_INSTANCE;
+            *errCode = OHOS::Rosen::CJ_ERR_ILLEGAL_INSTANCE;
             return;
         }
         instance->SetBlur(blur, errCode);
