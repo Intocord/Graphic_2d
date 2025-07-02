@@ -22,35 +22,33 @@
 #include "cj_filter.h"
 
 extern "C" {
-    const int32_t CJ_ERR_ILLEGAL_INSTANCE = -1;
-
-    FFI_EXPORT int64_t FfiOHOSUiEffectCreateEffect(int32_t* errcode)
+    FFI_EXPORT int64_t FfiOHOSUiEffectCreateEffect(int32_t* errCode)
     {
-        auto instance = OHOS::FFI::FFIData::Create<OHOS::Rosen::CJVisualEffect>(errcode);
+        auto instance = OHOS::FFI::FFIData::Create<OHOS::Rosen::CJVisualEffect>(errCode);
         if (instance == nullptr) {
-            *errcode = CJ_ERR_ILLEGAL_INSTANCE;
+            *errCode = CJ_ERR_ILLEGAL_INSTANCE;
             return 0;
         }
         return instance->GetID();
     }
 
-    FFI_EXPORT int64_t FfiOHOSUiEffectCreateFilter(int32_t* errcode)
+    FFI_EXPORT int64_t FfiOHOSUiEffectCreateFilter(int32_t* errCode)
     {
-        auto instance = OHOS::FFI::FFIData::Create<OHOS::Rosen::CJFilter>(errcode);
+        auto instance = OHOS::FFI::FFIData::Create<OHOS::Rosen::CJFilter>(errCode);
         if (instance == nullptr) {
-            *errcode = CJ_ERR_ILLEGAL_INSTANCE;
+            *errCode = CJ_ERR_ILLEGAL_INSTANCE;
             return 0;
         }
         return instance->GetID();
     }
 
-    FFI_EXPORT void FfiOHOSUiEffectSetBlur(int64_t id, float blur, int32_t*errcode)
+    FFI_EXPORT void FfiOHOSUiEffectSetBlur(int64_t id, float blur, int32_t* errCode)
     {
         auto instance = OHOS::FFI::FFIData::GetData<OHOS::Rosen::CJFilter>(id);
         if (instance == nullptr) {
-            *errcode = CJ_ERR_ILLEGAL_INSTANCE;
+            *errCode = CJ_ERR_ILLEGAL_INSTANCE;
             return;
         }
-        instance->SetBlur(blur, errcode);
+        instance->SetBlur(blur, errCode);
     }
 }

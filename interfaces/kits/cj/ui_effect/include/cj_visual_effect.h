@@ -15,12 +15,12 @@
 #ifndef CJ_VISUAL_EFFECT_H
 #define CJ_VISUAL_EFFECT_H
 
-#include <hilog/log.h>
 #include <iostream>
 #include <cstdint>
 #include <vector>
 #include "cj_common_ffi.h"
 #include "ffi_remote_data.h"
+#include "cj_ui_effect_log.h"
 #include "effect/include/background_color_effect_para.h"
 #include "effect/include/blender.h"
 #include "effect/include/brightness_blender.h"
@@ -29,21 +29,12 @@
 
 namespace OHOS {
 namespace Rosen {
-
-#undef LOG_DOMAIN
-#define LOG_DOMAIN 0xD001405
-
-#undef LOG_TAG
-#define LOG_TAG "UiEffect_Effect"
-#define UIEFFECT_LOG_D(fmt, ...) HILOG_DEBUG(LOG_CORE, fmt, ##__VA_ARGS__)
-#define UIEFFECT_LOG_I(fmt, ...) HILOG_INFO(LOG_CORE, fmt, ##__VA_ARGS__)
-#define UIEFFECT_LOG_E(fmt, ...) HILOG_ERROR(LOG_CORE, fmt, ##__VA_ARGS__)
-
 class CJVisualEffect : public OHOS::FFI::FFIData {
     DECL_TYPE(CJVisualEffect, OHOS::FFI::FFIData)
 public:
-    explicit CJVisualEffect(int32_t *errcode);
+    explicit CJVisualEffect(int32_t *errCode);
     virtual ~CJVisualEffect() override = default;
+private:
     VisualEffect* m_EffectObj = nullptr;
 };
 }

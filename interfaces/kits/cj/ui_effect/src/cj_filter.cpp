@@ -16,33 +16,32 @@
 
 namespace OHOS {
 namespace Rosen {
-    using namespace UIEffect;
-    CJFilter::CJFilter(int32_t *errcode)
-    {
-        Filter* filterObj = new(std::nothrow) Filter();
-        int32_t CJ_ERR_ILLEGAL_INSTANCE = -1;
-        if (filterObj == nullptr) {
-            *errcode = CJ_ERR_ILLEGAL_INSTANCE;
-            FILTER_LOG_E("CJFilter CreateFilter filterObj is nullptr");
-            return;
-        }
-        m_FilterObj = filterObj;
+using namespace UIEffect;
+CJFilter::CJFilter(int32_t *errCode)
+{
+    Filter* filterObj = new(std::nothrow) Filter();
+    if (filterObj == nullptr) {
+        *errCode = CJ_ERR_ILLEGAL_INSTANCE;
+        FILTER_LOG_E("CJFilter CreateFilter filterObj is nullptr");
+        return;
     }
+    m_FilterObj = filterObj;
+    SetBlur(0.0, errCode);
+}
 
-    void CJFilter::SetBlur(float blur, int32_t *errcode)
-    {
-        int32_t CJ_ERR_NULL_PTR = -2;
-        if (m_FilterObj == nullptr) {
-            *errcode = CJ_ERR_NULL_PTR;
-            return;
-        }
-        std::shared_ptr<FilterBlurPara> para = std::make_shared<FilterBlurPara>();
-        if (para == nullptr) {
-            *errcode = CJ_ERR_NULL_PTR;
-            return;
-        }
-        para->SetRadius(blur);
-        m_FilterObj->AddPara(para);
+void CJFilter::SetBlur(float blur, int32_t *errCode)
+{
+    if (m_FilterObj == nullptr) {
+        *errCode = CJ_ERR_NULL_PTR;
+        return;
     }
+    std::shared_ptr<FilterBlurPara> para = std::make_shared<FilterBlurPara>();
+    if (para == nullptr) {
+        *errCode = CJ_ERR_NULL_PTR;
+        return;
+    }
+    para->SetRadius(blur);
+    m_FilterObj->AddPara(para);
+}
 }
 }
