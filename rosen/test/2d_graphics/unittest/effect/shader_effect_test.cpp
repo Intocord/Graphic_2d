@@ -891,7 +891,7 @@ HWTEST_F(ShaderEffectTest, CreateBlendShader002, TestSize.Level1)
 HWTEST_F(ShaderEffectTest, CreateBlendShader004, TestSize.Level1)
 {
     auto baseShader = ShaderEffect::CreateColorShader(0xFF0000FF);
-    auto lazyDstShader = ShaderEffectLazy::CreateLightUp(0.5f, baseShader);
+    auto lazyDstShader = ShaderEffectLazy::CreateBlendShader(baseShader, baseShader, BlendMode::SRC_OVER);
     auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
     
     ASSERT_TRUE(lazyDstShader != nullptr);
@@ -917,7 +917,7 @@ HWTEST_F(ShaderEffectTest, CreateBlendShader005, TestSize.Level1)
 {
     auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
     auto baseShader = ShaderEffect::CreateColorShader(0xFF00FF00);
-    auto lazySrcShader = ShaderEffectLazy::CreateLightUp(0.8f, baseShader);
+    auto lazySrcShader = ShaderEffectLazy::CreateBlendShader(baseShader, baseShader, BlendMode::SRC_OVER);
     
     ASSERT_TRUE(dstShader != nullptr);
     ASSERT_TRUE(lazySrcShader != nullptr);

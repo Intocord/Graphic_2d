@@ -29,8 +29,6 @@ class DRAWING_API ShaderEffectLazy : public ShaderEffect {
 public:
     static std::shared_ptr<ShaderEffectLazy> CreateBlendShader(const std::shared_ptr<ShaderEffect>& dst, 
         const std::shared_ptr<ShaderEffect>& src, BlendMode mode);
-    static std::shared_ptr<ShaderEffectLazy> CreateLightUp(const float& lightUpDeg,
-        const std::shared_ptr<ShaderEffect>& shaderEffect);
     static std::shared_ptr<ShaderEffectLazy> CreateFromShaderEffectObj(std::shared_ptr<ShaderEffectObj> object);
 
     virtual ~ShaderEffectLazy() = default;

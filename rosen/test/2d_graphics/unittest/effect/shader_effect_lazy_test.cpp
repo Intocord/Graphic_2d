@@ -17,7 +17,7 @@
 
 #include "effect/shader_effect.h"
 #include "effect/shader_effect_lazy.h"
-#include "effect/light_up_shader_obj.h"
+#include "effect/blend_shader_obj.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -39,57 +39,58 @@ void ShaderEffectLazyTest::SetUp() {}
 void ShaderEffectLazyTest::TearDown() {}
 
 /*
- * @tc.name: CreateLightUp001
- * @tc.desc: Test ShaderEffectLazy::CreateLightUp with valid parameters
+ * @tc.name: CreateBlendShader001_v2
+ * @tc.desc: Test ShaderEffectLazy::CreateBlendShader with valid parameters
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
-HWTEST_F(ShaderEffectLazyTest, CreateLightUp001, TestSize.Level1)
+HWTEST_F(ShaderEffectLazyTest, CreateBlendShader001_v2, TestSize.Level1)
 {
-    float lightUpDeg = 0.5f;
     auto baseShader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
     EXPECT_TRUE(baseShader != nullptr);
+    EXPECT_TRUE(srcShader != nullptr);
 
-    auto lazyShader = ShaderEffectLazy::CreateLightUp(lightUpDeg, baseShader);
+    auto lazyShader = ShaderEffectLazy::CreateBlendShader(baseShader, srcShader, BlendMode::SRC_OVER);
     EXPECT_TRUE(lazyShader != nullptr);
     EXPECT_TRUE(lazyShader->IsLazy());
-    EXPECT_EQ(lazyShader->GetType(), ShaderEffect::ShaderEffectType::LIGHT_UP);
+    EXPECT_EQ(lazyShader->GetType(), ShaderEffect::ShaderEffectType::BLEND);
 }
 
 /*
- * @tc.name: CreateLightUp002
- * @tc.desc: Test ShaderEffectLazy::CreateLightUp with null shader
+ * @tc.name: CreateBlendShader002_v2
+ * @tc.desc: Test ShaderEffectLazy::CreateBlendShader with null shader
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
-HWTEST_F(ShaderEffectLazyTest, CreateLightUp002, TestSize.Level1)
+HWTEST_F(ShaderEffectLazyTest, CreateBlendShader002_v2, TestSize.Level1)
 {
-    float lightUpDeg = 0.8f;
+    auto baseShader = ShaderEffect::CreateColorShader(0xFF0000FF);
     std::shared_ptr<ShaderEffect> nullShader = nullptr;
 
-    auto lazyShader = ShaderEffectLazy::CreateLightUp(lightUpDeg, nullShader);
+    auto lazyShader = ShaderEffectLazy::CreateBlendShader(baseShader, nullShader, BlendMode::SRC_OVER);
     EXPECT_TRUE(lazyShader == nullptr);
 }
 
 /*
  * @tc.name: CreateFromShaderEffectObj001
- * @tc.desc: Test ShaderEffectLazy::CreateFromShaderEffectObj with LightUpShaderObj
+ * @tc.desc: Test ShaderEffectLazy::CreateFromShaderEffectObj with BlendShaderObj
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
 HWTEST_F(ShaderEffectLazyTest, CreateFromShaderEffectObj001, TestSize.Level1)
 {
-    float lightUpDeg = 0.3f;
-    auto baseShader = ShaderEffect::CreateColorShader(0xFF00FF00);
-    auto shaderObj = std::make_shared<LightUpShaderObj>(lightUpDeg, baseShader);
+    auto dstShader = ShaderEffect::CreateColorShader(0xFF00FF00);
+    auto srcShader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto shaderObj = BlendShaderObj::Create(dstShader, srcShader, BlendMode::SRC_OVER);
 
     auto lazyShader = ShaderEffectLazy::CreateFromShaderEffectObj(shaderObj);
     EXPECT_TRUE(lazyShader != nullptr);
     EXPECT_TRUE(lazyShader->IsLazy());
-    EXPECT_EQ(lazyShader->GetType(), ShaderEffect::ShaderEffectType::LIGHT_UP);
+    EXPECT_EQ(lazyShader->GetType(), ShaderEffect::ShaderEffectType::BLEND);
 }
 
 /*
@@ -116,15 +117,15 @@ HWTEST_F(ShaderEffectLazyTest, CreateFromShaderEffectObj002, TestSize.Level1)
  */
 HWTEST_F(ShaderEffectLazyTest, Materialize001, TestSize.Level1)
 {
-    float lightUpDeg = 0.7f;
-    auto baseShader = ShaderEffect::CreateColorShader(0xFFFF0000);
-    auto lazyShader = ShaderEffectLazy::CreateLightUp(lightUpDeg, baseShader);
+    auto dstShader = ShaderEffect::CreateColorShader(0xFFFF0000);
+    auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
+    auto lazyShader = ShaderEffectLazy::CreateBlendShader(dstShader, srcShader, BlendMode::SRC_OVER);
     EXPECT_TRUE(lazyShader != nullptr);
 
     auto materializedShader = lazyShader->Materialize();
     EXPECT_TRUE(materializedShader != nullptr);
     EXPECT_FALSE(materializedShader->IsLazy());
-    EXPECT_EQ(materializedShader->GetType(), ShaderEffect::ShaderEffectType::LIGHT_UP);
+    EXPECT_EQ(materializedShader->GetType(), ShaderEffect::ShaderEffectType::BLEND);
 }
 
 /*
@@ -136,9 +137,9 @@ HWTEST_F(ShaderEffectLazyTest, Materialize001, TestSize.Level1)
  */
 HWTEST_F(ShaderEffectLazyTest, GetShaderEffectObj001, TestSize.Level1)
 {
-    float lightUpDeg = 0.4f;
-    auto baseShader = ShaderEffect::CreateColorShader(0xFF888888);
-    auto lazyShader = ShaderEffectLazy::CreateLightUp(lightUpDeg, baseShader);
+    auto dstShader = ShaderEffect::CreateColorShader(0xFF888888);
+    auto srcShader = ShaderEffect::CreateColorShader(0xFF444444);
+    auto lazyShader = ShaderEffectLazy::CreateBlendShader(dstShader, srcShader, BlendMode::SRC_OVER);
     EXPECT_TRUE(lazyShader != nullptr);
 
     auto shaderObj = lazyShader->GetShaderEffectObj();
@@ -218,8 +219,8 @@ HWTEST_F(ShaderEffectLazyTest, CreateBlendShader004, TestSize.Level1)
     // Create Lazy shaders as input
     auto baseShader1 = ShaderEffect::CreateColorShader(0xFF0000FF);
     auto baseShader2 = ShaderEffect::CreateColorShader(0xFF00FF00);
-    auto lazyDst = ShaderEffectLazy::CreateLightUp(0.5f, baseShader1);
-    auto lazySrc = ShaderEffectLazy::CreateLightUp(0.8f, baseShader2);
+    auto lazyDst = ShaderEffectLazy::CreateBlendShader(baseShader1, baseShader1, BlendMode::SRC_OVER);
+    auto lazySrc = ShaderEffectLazy::CreateBlendShader(baseShader2, baseShader2, BlendMode::SRC_OVER);
     
     EXPECT_TRUE(lazyDst != nullptr);
     EXPECT_TRUE(lazySrc != nullptr);
@@ -242,9 +243,9 @@ HWTEST_F(ShaderEffectLazyTest, CreateBlendShader004, TestSize.Level1)
  */
 HWTEST_F(ShaderEffectLazyTest, SerializeDeserialize001, TestSize.Level1)
 {
-    float lightUpDeg = 0.6f;
-    auto baseShader = ShaderEffect::CreateColorShader(0xFF123456);
-    auto lazyShader = ShaderEffectLazy::CreateLightUp(lightUpDeg, baseShader);
+    auto dstShader = ShaderEffect::CreateColorShader(0xFF123456);
+    auto srcShader = ShaderEffect::CreateColorShader(0xFF654321);
+    auto lazyShader = ShaderEffectLazy::CreateBlendShader(dstShader, srcShader, BlendMode::SRC_OVER);
     EXPECT_TRUE(lazyShader != nullptr);
 
     // Test defensive Serialize - should return nullptr

@@ -264,19 +264,7 @@ std::shared_ptr<ShaderEffect> ShaderEffect::CreateSweepGradient(const Point& cen
 
 std::shared_ptr<ShaderEffect> ShaderEffect::CreateLightUp(const float& lightUpDeg, ShaderEffect& imageShader)
 {
-    // 如果是Lazy类型，先Materialize
-    ShaderEffect* actualShader = &imageShader;
-    std::shared_ptr<ShaderEffect> materializedShader;
-    if (imageShader.IsLazy()) {
-        auto lazyShader = static_cast<ShaderEffectLazy*>(&imageShader);
-        materializedShader = lazyShader->Materialize();
-        if (!materializedShader) {
-            return nullptr;
-        }
-        actualShader = materializedShader.get();
-    }
-
-    return std::make_shared<ShaderEffect>(ShaderEffect::ShaderEffectType::LIGHT_UP, lightUpDeg, *actualShader);
+    return std::make_shared<ShaderEffect>(ShaderEffect::ShaderEffectType::LIGHT_UP, lightUpDeg, imageShader);
 }
 
 std::shared_ptr<ShaderEffect> ShaderEffect::CreateExtendShader(std::shared_ptr<ExtendObject> object)

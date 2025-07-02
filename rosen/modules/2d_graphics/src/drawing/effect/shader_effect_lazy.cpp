@@ -14,7 +14,6 @@
  */
 
 #include "effect/shader_effect_lazy.h"
-#include "effect/light_up_shader_obj.h"
 #include "effect/blend_shader_obj.h"
 #include "utils/log.h"
 #include "utils/data.h"
@@ -40,16 +39,6 @@ std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::CreateBlendShader(const std:
     return std::shared_ptr<ShaderEffectLazy>(new ShaderEffectLazy(blendShaderObj));
 }
 
-std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::CreateLightUp(const float& lightUpDeg,
-                                                                    const std::shared_ptr<ShaderEffect>& shaderEffect)
-{
-    if (!shaderEffect) {
-        return nullptr;
-    }
-    
-    auto shaderEffectObj_ = std::make_shared<LightUpShaderObj>(lightUpDeg, shaderEffect);
-    return std::shared_ptr<ShaderEffectLazy>(new ShaderEffectLazy(shaderEffectObj_));
-}
 
 std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::CreateFromShaderEffectObj(
     std::shared_ptr<ShaderEffectObj> object)
