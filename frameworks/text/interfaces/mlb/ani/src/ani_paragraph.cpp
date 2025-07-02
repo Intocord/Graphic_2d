@@ -60,15 +60,15 @@ ani_status AniParagraph::AniInit(ani_vm* vm, uint32_t* result)
         return ANI_NOT_FOUND;
     }
 
-    std::string paintSignature = std::string(ANI_CLASS_CANVAS) + "DD:V";
-    std::string paintOnPathSignature = std::string(ANI_CLASS_CANVAS) + std::string(ANI_CLASS_PATH) + "DD:V";
+    std::string paintSignature = std::string(ANI_CLASS_CANVAS) + "dd:";
+    std::string paintOnPathSignature = std::string(ANI_CLASS_CANVAS) + std::string(ANI_CLASS_PATH) + "dd:";
     std::array methods = {
-        ani_native_function{"layoutSync", "D:V", reinterpret_cast<void*>(LayoutSync)},
+        ani_native_function{"layoutSync", "d:", reinterpret_cast<void*>(LayoutSync)},
         ani_native_function{"paint", paintSignature.c_str(), reinterpret_cast<void*>(Paint)},
         ani_native_function{"paintOnPath", paintOnPathSignature.c_str(), reinterpret_cast<void*>(PaintOnPath)},
-        ani_native_function{"getLongestLine", ":D", reinterpret_cast<void*>(GetLongestLine)},
-        ani_native_function{"getLineMetrics", ":Lescompat/Array;", reinterpret_cast<void*>(GetLineMetrics)},
-        ani_native_function{"nativeGetLineMetricsAt", "D:L@ohos/graphics/text/text/LineMetrics;",
+        ani_native_function{"getLongestLine", ":d", reinterpret_cast<void*>(GetLongestLine)},
+        ani_native_function{"getLineMetrics", ":C{escompat.Array}", reinterpret_cast<void*>(GetLineMetrics)},
+        ani_native_function{"nativeGetLineMetricsAt", "d:C{@ohos.graphics.text.tex./LineMetrics}",
             reinterpret_cast<void*>(GetLineMetricsAt)},
     };
 
@@ -163,7 +163,7 @@ ani_ref AniParagraph::GetLineMetrics(ani_env* env, ani_object object)
     ani_size index = 0;
     for (const auto& lineMetrics : vectorLineMetrics) {
         ani_object aniObj = AniLineMetricsConverter::ParseLineMetricsToAni(env, lineMetrics);
-        ani_status ret = env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniObj);
+        ani_status ret = env->Object_CallMethodByName_Void(arrayObj, "$_set", "iC{std.core.Object}:", index, aniObj);
         if (ret != ANI_OK) {
             TEXT_LOGE("Failed to set lineMetrics item");
             continue;
