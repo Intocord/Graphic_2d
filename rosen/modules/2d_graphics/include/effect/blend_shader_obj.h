@@ -30,9 +30,9 @@ namespace Drawing {
 class BlendShaderObj final : public ShaderEffectObj {
 public:
     static std::shared_ptr<BlendShaderObj> CreateForUnmarshalling();
-    BlendShaderObj(const std::shared_ptr<ShaderEffect>& dst, 
-                   const std::shared_ptr<ShaderEffect>& src, 
-                   BlendMode mode);
+    static std::shared_ptr<BlendShaderObj> Create(const std::shared_ptr<ShaderEffect>& dst, 
+                                                  const std::shared_ptr<ShaderEffect>& src, 
+                                                  BlendMode mode);
     virtual ~BlendShaderObj() = default;
 
 #ifdef ROSEN_OHOS
@@ -43,6 +43,9 @@ public:
 
 private:
     BlendShaderObj();
+    BlendShaderObj(const std::shared_ptr<ShaderEffect>& dst, 
+                   const std::shared_ptr<ShaderEffect>& src, 
+                   BlendMode mode);
     std::shared_ptr<ShaderEffect> dstShader_;
     std::shared_ptr<ShaderEffect> srcShader_;
     BlendMode blendMode_ = BlendMode::SRC_OVER;

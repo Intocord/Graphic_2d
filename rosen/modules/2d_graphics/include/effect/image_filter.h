@@ -154,6 +154,10 @@ public:
     }
     std::shared_ptr<Data> Serialize() const;
     bool Deserialize(std::shared_ptr<Data> data);
+#ifdef ROSEN_OHOS
+    virtual bool Marshalling(Parcel&) {return false;};
+    virtual bool Unmarshalling(Parcel&) {return false;};
+#endif
     template<typename T>
     T* GetImpl() const
     {

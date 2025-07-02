@@ -86,13 +86,13 @@ HWTEST_F(ShaderEffectTest, CreateBlendShader001, TestSize.Level1)
 }
 
 /*
- * @tc.name: CreateBlendShader002
+ * @tc.name: CreateBlendShader003
  * @tc.desc:
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
-HWTEST_F(ShaderEffectTest, CreateBlendShader002, TestSize.Level1)
+HWTEST_F(ShaderEffectTest, CreateBlendShader003, TestSize.Level1)
 {
     ShaderEffect shaderEffect3(ShaderEffect::ShaderEffectType::LINEAR_GRADIENT, 60);
     ShaderEffect shaderEffect4(ShaderEffect::ShaderEffectType::CONICAL_GRADIENT, 4);
@@ -856,13 +856,13 @@ HWTEST_F(ShaderEffectTest, SetGPUContext001, TestSize.Level1)
 }
 
 /*
- * @tc.name: CreateBlendShader001
+ * @tc.name: CreateBlendShader002
  * @tc.desc: Test CreateBlendShader with non-Lazy shaders
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
-HWTEST_F(ShaderEffectTest, CreateBlendShader001, TestSize.Level1)
+HWTEST_F(ShaderEffectTest, CreateBlendShader002, TestSize.Level1)
 {
     auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
     auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
@@ -882,13 +882,13 @@ HWTEST_F(ShaderEffectTest, CreateBlendShader001, TestSize.Level1)
 }
 
 /*
- * @tc.name: CreateBlendShader002
+ * @tc.name: CreateBlendShader004
  * @tc.desc: Test CreateBlendShader with Lazy dst shader (should fail)
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
-HWTEST_F(ShaderEffectTest, CreateBlendShader002, TestSize.Level1)
+HWTEST_F(ShaderEffectTest, CreateBlendShader004, TestSize.Level1)
 {
     auto baseShader = ShaderEffect::CreateColorShader(0xFF0000FF);
     auto lazyDstShader = ShaderEffectLazy::CreateLightUp(0.5f, baseShader);
@@ -907,13 +907,13 @@ HWTEST_F(ShaderEffectTest, CreateBlendShader002, TestSize.Level1)
 }
 
 /*
- * @tc.name: CreateBlendShader003
+ * @tc.name: CreateBlendShader005
  * @tc.desc: Test CreateBlendShader with Lazy src shader (should fail)
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
-HWTEST_F(ShaderEffectTest, CreateBlendShader003, TestSize.Level1)
+HWTEST_F(ShaderEffectTest, CreateBlendShader005, TestSize.Level1)
 {
     auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
     auto baseShader = ShaderEffect::CreateColorShader(0xFF00FF00);

@@ -278,6 +278,46 @@ HWTEST_F(LightUpShaderObjTest, Unmarshalling002, TestSize.Level1)
     // May fail due to missing nested object creation, but test the code path
     EXPECT_FALSE(result); // Expected to fail without proper object creation
 }
+
+/*
+ * @tc.name: DepthProtectionTest001
+ * @tc.desc: Test LightUpShaderObj depth protection against malicious nesting
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(LightUpShaderObjTest, DepthProtectionTest001, TestSize.Level1)
+{
+    auto shaderObj = LightUpShaderObj::CreateForUnmarshalling();
+    EXPECT_TRUE(shaderObj != nullptr);
+
+    MessageParcel parcel;
+    
+    // Test with depth at limit boundary
+    int32_t maliciousDepth = ObjectHelper::MAX_NESTING_DEPTH - 1;
+    bool result = shaderObj->Unmarshalling(parcel, maliciousDepth);
+    EXPECT_FALSE(result); // Should fail due to depth protection
+}
+
+/*
+ * @tc.name: DepthProtectionTest002
+ * @tc.desc: Test LightUpShaderObj depth protection with exact limit
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(LightUpShaderObjTest, DepthProtectionTest002, TestSize.Level1)
+{
+    auto shaderObj = LightUpShaderObj::CreateForUnmarshalling();
+    EXPECT_TRUE(shaderObj != nullptr);
+
+    MessageParcel parcel;
+    
+    // Test with depth exactly at MAX_NESTING_DEPTH
+    int32_t exactLimitDepth = ObjectHelper::MAX_NESTING_DEPTH;
+    bool result = shaderObj->Unmarshalling(parcel, exactLimitDepth);
+    EXPECT_FALSE(result); // Should fail due to depth >= MAX_NESTING_DEPTH
+}
 #endif
 
 } // namespace Drawing

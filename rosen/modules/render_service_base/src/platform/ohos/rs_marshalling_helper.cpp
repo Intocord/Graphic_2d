@@ -318,8 +318,14 @@ bool UnmarshallingDrawingObjectToDrawCmdList(Parcel& parcel, std::shared_ptr<Dra
         int32_t type = parcel.ReadInt32();
         int32_t subType = parcel.ReadInt32();
         int32_t drawingObjDepth = 0;
-        // Use ObjectHelper to create the appropriate object
-        auto obj = Drawing::ObjectHelper::Instance().CreateObject(parcel, type, subType, drawingObjDepth);
+        
+        // Use ObjectHelper to get unmarshalling function and create the appropriate object
+        auto func = Drawing::ObjectHelper::Instance().GetFunc(type, subType);
+        if (!func) {
+            ROSEN_LOGE("unirender: Failed to get unmarshalling function for type=%d subType=%d", type, subType);
+            return false;
+        }
+        auto obj = func(parcel, drawingObjDepth);
         if (!obj) {
             ROSEN_LOGE("unirender: Failed to create DrawingObject type=%d subType=%d", type, subType);
             return false;

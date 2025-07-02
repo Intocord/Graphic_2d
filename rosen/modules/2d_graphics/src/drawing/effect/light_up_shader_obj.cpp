@@ -102,15 +102,26 @@ bool LightUpShaderObj::Marshalling(Parcel& parcel)
         // Use registered callback for Data marshalling
         auto callback = ObjectHelper::Instance().GetDataMarshallingCallback();
         if (!callback) {
-            LOGE("LightUpShaderObj::Marshalling, no data marshalling callback registered");
+            LOGE("LightUpShaderObj::Marshalling, DataMarshallingCallback is not registered for shader");
             return false;
         }
-        return callback(parcel, data);
+        if (!callback(parcel, data)) {
+            LOGE("LightUpShaderObj::Marshalling, DataMarshallingCallback failed for shader");
+            return false;
+        }
+        return true;
     }
 }
 
 bool LightUpShaderObj::Unmarshalling(Parcel& parcel, int32_t depth)
 {
+    // Check maximum nesting depth to prevent stack overflow
+    if (depth >= ObjectHelper::MAX_NESTING_DEPTH) {
+        LOGE("LightUpShaderObj::Unmarshalling, depth %d exceeds maximum limit %d", 
+             depth, ObjectHelper::MAX_NESTING_DEPTH);
+        return false;
+    }
+    
     // Read type and subType (already read by ObjectHelper before calling)
     // Here directly read LightUpShaderObj specific data
     lightUpDeg_ = parcel.ReadFloat();
@@ -122,8 +133,8 @@ bool LightUpShaderObj::Unmarshalling(Parcel& parcel, int32_t depth)
         // Nested Lazy object: recursively use registration mechanism
         int32_t nestedType = parcel.ReadInt32();
         int32_t nestedSubType = parcel.ReadInt32();
-        auto extendObj = ObjectHelper::Instance().CreateObject(parcel, nestedType,
-            nestedSubType, depth);
+        auto func = ObjectHelper::Instance().GetFunc(nestedType, nestedSubType);
+        auto extendObj = func ? func(parcel, depth + 1) : nullptr;
         if (!extendObj) {
             return false;
         }
@@ -142,11 +153,12 @@ bool LightUpShaderObj::Unmarshalling(Parcel& parcel, int32_t depth)
         // Use registered callback for Data unmarshalling
         auto callback = ObjectHelper::Instance().GetDataUnmarshallingCallback();
         if (!callback) {
-            LOGE("LightUpShaderObj::Unmarshalling, no data unmarshalling callback registered");
+            LOGE("LightUpShaderObj::Unmarshalling, DataUnmarshallingCallback is not registered for shader");
             return false;
         }
         data = callback(parcel);
         if (!data) {
+            LOGE("LightUpShaderObj::Unmarshalling, DataUnmarshallingCallback failed for shader");
             return false;
         }
 

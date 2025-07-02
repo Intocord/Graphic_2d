@@ -359,14 +359,9 @@ HWTEST_F(RSPixelMapShaderObjTest, Unmarshalling001, TestSize.Level1)
     // Now test unmarshalling using ObjectHelper pattern
     int32_t type = parcel.ReadInt32();
     int32_t subType = parcel.ReadInt32();
-    OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(
-        type, subType, [](Parcel& parcel) -> std::shared_ptr<OHOS::Rosen::Drawing::Object> {
-            auto obj = RSPixelMapShaderObj::CreateForUnmarshalling();
-            return obj->Unmarshalling(parcel, depth) ? obj : nullptr;
-        });
-    auto obj = Drawing::ObjectHelper::Instance().CreateObject(parcel, type, subType);
+    auto func = Drawing::ObjectHelper::Instance().GetFunc(type, subType);
+    auto obj = func ? func(parcel, 0) : nullptr;
     EXPECT_TRUE(obj != nullptr);
-    OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(type, subType, nullptr);
 
     // Verify obj is RSPixelMapShaderObj
     auto newShaderObj = std::static_pointer_cast<RSPixelMapShaderObj>(obj);
@@ -432,12 +427,14 @@ HWTEST_F(RSPixelMapShaderObjTest, MarshallingUnmarshallingRoundTrip001, TestSize
     int32_t type = parcel.ReadInt32();
     int32_t subType = parcel.ReadInt32();
     OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(
-        type, subType, [](Parcel& parcel) -> std::shared_ptr<OHOS::Rosen::Drawing::Object> {
+        type, subType, [](Parcel& parcel, int32_t depth) -> std::shared_ptr<OHOS::Rosen::Drawing::Object> {
             auto obj = RSPixelMapShaderObj::CreateForUnmarshalling();
             return obj->Unmarshalling(parcel, depth) ? obj : nullptr;
         });
-    auto obj = Drawing::ObjectHelper::Instance().CreateObject(parcel, type, subType);
+    auto func = Drawing::ObjectHelper::Instance().GetFunc(type, subType);
+    auto obj = func ? func(parcel, 0) : nullptr;
     EXPECT_TRUE(obj != nullptr);
+    // Clean up temporary registration
     OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(type, subType, nullptr);
 
     auto restoredShaderObj = std::static_pointer_cast<RSPixelMapShaderObj>(obj);
@@ -502,13 +499,15 @@ HWTEST_F(RSPixelMapShaderObjTest, MarshallingUnmarshallingRoundTrip002, TestSize
         int32_t type = parcel.ReadInt32();
         int32_t subType = parcel.ReadInt32();
         OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(
-            type, subType, [](Parcel& parcel) -> std::shared_ptr<OHOS::Rosen::Drawing::Object> {
+            type, subType, [](Parcel& parcel, int32_t depth) -> std::shared_ptr<OHOS::Rosen::Drawing::Object> {
                 auto obj = RSPixelMapShaderObj::CreateForUnmarshalling();
                 return obj->Unmarshalling(parcel, depth) ? obj : nullptr;
             });
-        auto obj = Drawing::ObjectHelper::Instance().CreateObject(parcel, type, subType);
+        auto func = Drawing::ObjectHelper::Instance().GetFunc(type, subType);
+    auto obj = func ? func(parcel, 0) : nullptr;
         EXPECT_TRUE(obj != nullptr);
-        OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(type, subType, nullptr);
+        // Clean up temporary registration
+    OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(type, subType, nullptr);
 
         auto restoredShaderObj = std::static_pointer_cast<RSPixelMapShaderObj>(obj);
         EXPECT_TRUE(restoredShaderObj != nullptr);

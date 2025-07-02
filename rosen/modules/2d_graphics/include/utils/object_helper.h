@@ -18,6 +18,7 @@
 
 #include <functional>
 #include <map>
+#include <shared_mutex>
 #include "utils/object.h"
 
 #ifdef ROSEN_OHOS
@@ -33,18 +34,32 @@ class DRAWING_API ObjectHelper {
 public:
     using UnmarshallingFunc = std::function<std::shared_ptr<Object>(Parcel&, int32_t)>;
     
+    static constexpr int32_t MAX_NESTING_DEPTH = 800;
+
     static ObjectHelper& Instance() {
         static ObjectHelper instance;
         return instance;
     }
-    
+
     bool Register(int32_t type, int32_t subType, UnmarshallingFunc func) {
+        std::unique_lock<std::shared_mutex> lock(mapMutex_);
         uint64_t key = (static_cast<uint64_t>(type) << 32) | subType;
         funcMap_[key] = func;
         return true;
     }
-    
-    std::shared_ptr<Object> CreateObject(Parcel& parcel, int32_t type, int32_t subType, int32_t depth = 0);
+
+    /**
+     * @brief Get registered unmarshalling function for given type and subType
+     * @param type Object type
+     * @param subType Object subType
+     * @return UnmarshallingFunc or nullptr if not found
+     */
+    UnmarshallingFunc GetFunc(int32_t type, int32_t subType) const {
+        std::shared_lock<std::shared_mutex> lock(mapMutex_);
+        uint64_t key = (static_cast<uint64_t>(type) << 32) | subType;
+        auto it = funcMap_.find(key);
+        return (it != funcMap_.end()) ? it->second : nullptr;
+    }
 
 #ifdef ROSEN_OHOS
     /**
@@ -75,6 +90,7 @@ public:
 #endif
 
 private:
+    mutable std::shared_mutex mapMutex_;
     std::map<uint64_t, UnmarshallingFunc> funcMap_;
 #ifdef ROSEN_OHOS
     std::function<bool(Parcel&, std::shared_ptr<Data>)> dataMarshallingCallback_;

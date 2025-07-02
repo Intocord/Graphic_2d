@@ -38,6 +38,17 @@ std::shared_ptr<BlendShaderObj> BlendShaderObj::CreateForUnmarshalling()
     return std::shared_ptr<BlendShaderObj>(new BlendShaderObj());
 }
 
+std::shared_ptr<BlendShaderObj> BlendShaderObj::Create(const std::shared_ptr<ShaderEffect>& dst,
+                                                       const std::shared_ptr<ShaderEffect>& src,
+                                                       BlendMode mode)
+{
+    if (!dst || !src) {
+        LOGE("BlendShaderObj::Create, dst or src shader is null");
+        return nullptr;
+    }
+    return std::shared_ptr<BlendShaderObj>(new BlendShaderObj(dst, src, mode));
+}
+
 BlendShaderObj::BlendShaderObj(const std::shared_ptr<ShaderEffect>& dst,
                                const std::shared_ptr<ShaderEffect>& src,
                                BlendMode mode)
@@ -106,15 +117,18 @@ bool BlendShaderObj::Marshalling(Parcel& parcel)
         // Non-Lazy type: use Serialize to convert to Data then serialize
         auto dstData = dstShader_->Serialize();
         if (!dstData) {
+            LOGE("BlendShaderObj::Marshalling, dst shader Serialize failed");
             return false;
         }
         
         // Use registered callback for Data marshalling
         auto callback = ObjectHelper::Instance().GetDataMarshallingCallback();
         if (!callback) {
+            LOGE("BlendShaderObj::Marshalling, DataMarshallingCallback is not registered for dst shader");
             return false;
         }
         if (!callback(parcel, dstData)) {
+            LOGE("BlendShaderObj::Marshalling, DataMarshallingCallback failed for dst shader");
             return false;
         }
     }
@@ -134,14 +148,26 @@ bool BlendShaderObj::Marshalling(Parcel& parcel)
         // Use registered callback for Data marshalling
         auto callback = ObjectHelper::Instance().GetDataMarshallingCallback();
         if (!callback) {
+            LOGE("BlendShaderObj::Marshalling, DataMarshallingCallback is not registered for src shader");
             return false;
         }
-        return callback(parcel, srcData);
+        if (!callback(parcel, srcData)) {
+            LOGE("BlendShaderObj::Marshalling, DataMarshallingCallback failed for src shader");
+            return false;
+        }
+        return true;
     }
 }
 
 bool BlendShaderObj::Unmarshalling(Parcel& parcel, int32_t depth)
 {
+    // Check maximum nesting depth to prevent stack overflow
+    if (depth >= ObjectHelper::MAX_NESTING_DEPTH) {
+        LOGE("BlendShaderObj::Unmarshalling, depth %d exceeds maximum limit %d", 
+             depth, ObjectHelper::MAX_NESTING_DEPTH);
+        return false;
+    }
+    
     // Read BlendMode
     blendMode_ = static_cast<BlendMode>(parcel.ReadInt32());
 
@@ -151,7 +177,8 @@ bool BlendShaderObj::Unmarshalling(Parcel& parcel, int32_t depth)
         // Nested Lazy object: recursively use registration mechanism
         int32_t nestedType = parcel.ReadInt32();
         int32_t nestedSubType = parcel.ReadInt32();
-        auto extendObj = ObjectHelper::Instance().CreateObject(parcel, nestedType, nestedSubType, depth);
+        auto func = ObjectHelper::Instance().GetFunc(nestedType, nestedSubType);
+        auto extendObj = func ? func(parcel, depth + 1) : nullptr;
         if (!extendObj) {
             return false;
         }
@@ -170,15 +197,18 @@ bool BlendShaderObj::Unmarshalling(Parcel& parcel, int32_t depth)
         // Use registered callback for Data unmarshalling
         auto callback = ObjectHelper::Instance().GetDataUnmarshallingCallback();
         if (!callback) {
+            LOGE("BlendShaderObj::Unmarshalling, DataUnmarshallingCallback is not registered for dst shader");
             return false;
         }
         data = callback(parcel);
         if (!data) {
+            LOGE("BlendShaderObj::Unmarshalling, DataUnmarshallingCallback failed for dst shader");
             return false;
         }
 
         auto shader = std::make_shared<ShaderEffect>();
         if (!shader->Deserialize(data)) {
+            LOGE("BlendShaderObj::Unmarshalling, dst shader Deserialize failed");
             return false;
         }
         dstShader_ = shader;
@@ -190,7 +220,8 @@ bool BlendShaderObj::Unmarshalling(Parcel& parcel, int32_t depth)
         // Nested Lazy object: recursively use registration mechanism
         int32_t nestedType = parcel.ReadInt32();
         int32_t nestedSubType = parcel.ReadInt32();
-        auto extendObj = ObjectHelper::Instance().CreateObject(parcel, nestedType, nestedSubType, depth);
+        auto func = ObjectHelper::Instance().GetFunc(nestedType, nestedSubType);
+        auto extendObj = func ? func(parcel, depth + 1) : nullptr;
         if (!extendObj) {
             return false;
         }
@@ -209,15 +240,18 @@ bool BlendShaderObj::Unmarshalling(Parcel& parcel, int32_t depth)
         // Use registered callback for Data unmarshalling
         auto callback = ObjectHelper::Instance().GetDataUnmarshallingCallback();
         if (!callback) {
+            LOGE("BlendShaderObj::Unmarshalling, DataUnmarshallingCallback is not registered for src shader");
             return false;
         }
         data = callback(parcel);
         if (!data) {
+            LOGE("BlendShaderObj::Unmarshalling, DataUnmarshallingCallback failed for src shader");
             return false;
         }
 
         auto shader = std::make_shared<ShaderEffect>();
         if (!shader->Deserialize(data)) {
+            LOGE("BlendShaderObj::Unmarshalling, src shader Deserialize failed");
             return false;
         }
         srcShader_ = shader;

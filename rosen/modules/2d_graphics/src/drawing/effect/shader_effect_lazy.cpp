@@ -36,7 +36,7 @@ std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::CreateBlendShader(const std:
         return nullptr;
     }
     
-    auto blendShaderObj = std::make_shared<BlendShaderObj>(dst, src, mode);
+    auto blendShaderObj = BlendShaderObj::Create(dst, src, mode);
     return std::shared_ptr<ShaderEffectLazy>(new ShaderEffectLazy(blendShaderObj));
 }
 
@@ -63,7 +63,9 @@ std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::CreateFromShaderEffectObj(
 ShaderEffectLazy::ShaderEffectLazy(std::shared_ptr<ShaderEffectObj> shaderEffectObj) noexcept
 {
     shaderEffectObj_ = shaderEffectObj;
-    type_ = static_cast<ShaderEffectType>(shaderEffectObj->GetSubType());
+    if (shaderEffectObj_) {
+        type_ = static_cast<ShaderEffectType>(shaderEffectObj_->GetSubType());
+    }
 }
 
 std::shared_ptr<ShaderEffect> ShaderEffectLazy::Materialize()
@@ -100,24 +102,13 @@ bool ShaderEffectLazy::Marshalling(Parcel& parcel)
         return false;
     }
     
-    // Write type information
-    if (!parcel.WriteInt32(static_cast<int32_t>(type_))) {
-        return false;
-    }
-    
-    // Use ShaderEffectObj's custom Marshalling
+    // Use ShaderEffectObj's custom Marshalling (it will write type and subType)
     return shaderEffectObj_->Marshalling(parcel);
 }
 
 bool ShaderEffectLazy::Unmarshalling(Parcel& parcel)
 {
-    // Read type information
-    int32_t typeValue;
-    if (!parcel.ReadInt32(typeValue)) {
-        return false;
-    }
-    type_ = static_cast<ShaderEffectType>(typeValue);
-    
+    // ShaderEffectObj will handle its own type and subType reading
     // Need to create corresponding ShaderEffectObj based on type
     // Temporarily return false, needs further improvement
     return false;

@@ -17,27 +17,60 @@
 #define IMAGE_FILTER_LAZY_H
 
 #include "effect/image_filter.h"
+#include "effect/image_filter_obj.h"
 #include "utils/drawing_macros.h"
-#include "utils/extend_object.h"
+#include "utils/object.h"
+#include "utils/rect.h"
+#include "utils/scalar.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
 
-// 简化版本，仅保证编译通过，后续基于ShaderEffect Lazy架构完善后再扩展
 class DRAWING_API ImageFilterLazy : public ImageFilter {
 public:
-    virtual ~ImageFilterLazy() = default;
-    virtual bool IsLazy() const override { return true; };
+    static std::shared_ptr<ImageFilterLazy> CreateBlur(scalar sigmaX, scalar sigmaY,
+        TileMode tileMode = TileMode::DECAL, const std::shared_ptr<ImageFilter>& input = nullptr);
+    static std::shared_ptr<ImageFilterLazy> CreateColorFilter(const std::shared_ptr<ColorFilter>& colorFilter,
+        const std::shared_ptr<ImageFilter>& input = nullptr);
+    static std::shared_ptr<ImageFilterLazy> CreateOffset(scalar dx, scalar dy,
+        const std::shared_ptr<ImageFilter>& input = nullptr, const Rect& cropRect = noCropRect);
+    static std::shared_ptr<ImageFilterLazy> CreateShader(const std::shared_ptr<ShaderEffect>& shader,
+        const Rect& cropRect = noCropRect);
+    static std::shared_ptr<ImageFilterLazy> CreateFromImageFilterObj(std::shared_ptr<ImageFilterObj> object);
 
-    ImageFilterLazy() noexcept;
+    virtual ~ImageFilterLazy() = default;
+
+    virtual bool IsLazy() const override { return true; }
+
+    ImageFilterLazy() noexcept {}
+
+    std::shared_ptr<ImageFilterObj> GetImageFilterObj() { return imageFilterObj_; }
+    std::shared_ptr<ImageFilter> Materialize();
+    
+    // Clear cached materialized filter to save memory
+    void ClearCache() { imageFilterCache_.reset(); }
+
+    // WARNING: Do not call Serialize()/Deserialize() on Lazy objects!
+    // Use Object Marshalling()/Unmarshalling() instead.
+    // These methods will return nullptr/false and log errors.
+    std::shared_ptr<Data> Serialize() const;
+    bool Deserialize(std::shared_ptr<Data> data);
 
 #ifdef ROSEN_OHOS
-    virtual bool Marshalling(Parcel&) { return false; };
-    virtual bool Unmarshalling(Parcel&) { return false; };
+    virtual bool Marshalling(Parcel& parcel) override;
+    virtual bool Unmarshalling(Parcel& parcel) override;
 #endif
+
+private:
+    ImageFilterLazy(std::shared_ptr<ImageFilterObj> imageFilterObj) noexcept;
+
+    std::shared_ptr<ImageFilterObj> imageFilterObj_ = nullptr;
+    std::shared_ptr<ImageFilter> imageFilterCache_ = nullptr; // not lazy
 };
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
+
 #endif // IMAGE_FILTER_LAZY_H
