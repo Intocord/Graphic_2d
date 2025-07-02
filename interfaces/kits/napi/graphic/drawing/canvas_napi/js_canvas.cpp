@@ -23,9 +23,8 @@
 #include "src/utils/SkUTF.h"
 #endif
 
-#ifdef ROSEN_OHOS
 #include "pixel_map_napi.h"
-#endif
+
 #include "native_value.h"
 #include "draw/canvas.h"
 #include "draw/path.h"
@@ -50,12 +49,10 @@
 #include "roundRect_napi/js_roundrect.h"
 #include "js_drawing_utils.h"
 #include "utils/performanceCaculate.h"
-#ifdef OHOS_PLATFORM
 #include "pipeline/rs_recording_canvas.h"
-#endif
 
 namespace OHOS::Rosen {
-#ifdef ROSEN_OHOS
+
 using namespace Media;
 namespace {
 void DrawingPixelMapMesh(std::shared_ptr<Media::PixelMap> pixelMap, int column, int row,
@@ -152,7 +149,6 @@ void DrawingPixelMapMesh(std::shared_ptr<Media::PixelMap> pixelMap, int column, 
         m_canvas->DrawVertices(*builder.Detach(), Drawing::BlendMode::MODULATE));
 }
 }
-#endif
 
 namespace Drawing {
 thread_local napi_ref JsCanvas::constructor_ = nullptr;
@@ -226,7 +222,6 @@ napi_value JsCanvas::Constructor(napi_env env, napi_callback_info info)
         return nullptr;
     }
 
-#ifdef ROSEN_OHOS
     CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_ONE);
 
     PixelMapNapi* pixelMapNapi = nullptr;
@@ -252,9 +247,6 @@ napi_value JsCanvas::Constructor(napi_env env, napi_callback_info info)
         return nullptr;
     }
     return jsThis;
-#else
-    return nullptr;
-#endif
 }
 
 bool JsCanvas::CreateConstructor(napi_env env)
@@ -386,11 +378,9 @@ napi_value JsCanvas::OnClear(napi_env env, napi_callback_info info)
     }
 
     JS_CALL_DRAWING_FUNC(m_canvas->Clear(color));
-#ifdef ROSEN_OHOS
     if (mPixelMap_ != nullptr) {
         mPixelMap_->MarkDirty();
     }
-#endif
     return nullptr;
 }
 
@@ -684,7 +674,6 @@ napi_value JsCanvas::DrawImage(napi_env env, napi_callback_info info)
 
 napi_value JsCanvas::OnDrawImage(napi_env env, napi_callback_info info)
 {
-#ifdef ROSEN_OHOS
     if (m_canvas == nullptr) {
         ROSEN_LOGE("JsCanvas::OnDrawImage canvas is nullptr");
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
@@ -745,7 +734,6 @@ napi_value JsCanvas::OnDrawImage(napi_env env, napi_callback_info info)
     if (mPixelMap_ != nullptr) {
         mPixelMap_->MarkDirty();
     }
-#endif
     return nullptr;
 }
 
