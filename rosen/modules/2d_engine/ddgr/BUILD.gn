@@ -30,6 +30,7 @@ if (defined(graphic_2d_ext_feature_enable_ddgr) &&
       cfi_no_nvcall = true
       cfi_vcall_icall_only = true
       debug = false
+      freezer = true
     }
 
     ldflags = ddgr_link_config_set.ldflags
@@ -46,6 +47,7 @@ if (defined(graphic_2d_ext_feature_enable_ddgr) &&
       cfi_no_nvcall = true
       cfi_vcall_icall_only = true
       debug = false
+      freezer = true
     }
 
     configs = [ ":ddgr_compiler_config" ]
@@ -73,6 +75,7 @@ if (defined(graphic_2d_ext_feature_enable_ddgr) &&
       cfi_no_nvcall = true
       cfi_vcall_icall_only = true
       debug = false
+      freezer = true
     }
 
     ldflags = ddgr_link_config_set.ldflags
@@ -91,6 +94,7 @@ if (defined(graphic_2d_ext_feature_enable_ddgr) &&
       cfi_no_nvcall = true
       cfi_vcall_icall_only = true
       debug = false
+      freezer = true
     }
 
     sources = ddgr_src_set.sources
@@ -124,6 +128,7 @@ if (defined(graphic_2d_ext_feature_enable_ddgr) &&
       cfi_no_nvcall = true
       cfi_vcall_icall_only = true
       debug = false
+      freezer = true
     }
     sources = []
 
