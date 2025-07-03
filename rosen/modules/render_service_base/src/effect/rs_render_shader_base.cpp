@@ -72,19 +72,13 @@ void RSNGRenderShaderHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing
     geFilter->SetParam(desc, value);
 }
 
-void RSNGRenderShaderHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+void RSNGRenderShaderHelper::UpdateVisualEffectParamImpl(std::shared_pstr<Drawing::GEVisualEffect> geFilter,
     const std::string& desc, const VectorVector2F& value)
 {
-<<<<<<< HEAD
-=======
-    if (value == nullptr) {
-        return;
-    }
->>>>>>> f29bb0ed0c332a7a58014690de5c684a8a339397
     geFilter->SetParam(desc, value);
 }
 
-void RSNGRenderShaderHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+void RSNGRenderShaderHelper::UpdateVisualEfsfectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
     const std::string& desc, const Vector2f& value)
 {
     geFilter->SetParam(desc, std::make_pair(value.x_, value.y_));
