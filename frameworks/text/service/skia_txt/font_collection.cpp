@@ -59,19 +59,10 @@ std::shared_ptr<txt::FontCollection> FontCollection::Get()
 
 FontCollection::~FontCollection()
 {
-    if (Drawing::Typeface::GetTypefaceUnRegisterCallBack() == nullptr) {
-        return;
-    }
-
     std::unique_lock<std::shared_mutex> lock(mutex_);
-    for (const auto& ta : typefaceSet_) {
-        Drawing::Typeface::GetTypefaceUnRegisterCallBack()(ta.GetTypeface());
-    }
     for (const auto& family : familyNames_) {
         FontDescriptorMgrInstance.DeleteDynamicTypefaceFromCache(family.second);
     }
-    typefaceSet_.clear();
-    familyNames_.clear();
 }
 
 void FontCollection::DisableFallback()
@@ -225,8 +216,7 @@ void FontCollection::ClearCaches()
 
 bool FontCollection::UnloadFont(const std::string& familyName)
 {
-    if (Drawing::Typeface::GetTypefaceUnRegisterCallBack() == nullptr ||
-        SPText::DefaultFamilyNameMgr::IsThemeFontFamily(familyName) || familyName.empty()) {
+    if (SPText::DefaultFamilyNameMgr::IsThemeFontFamily(familyName) || familyName.empty()) {
         TEXT_LOGE("Failed to unload font: %{public}s", familyName.c_str());
         return false;
     }
@@ -246,7 +236,6 @@ bool FontCollection::UnloadFont(const std::string& familyName)
             dfmanager_->LoadDynamicFont(familyName, nullptr, 0);
             FontDescriptorMgrInstance.DeleteDynamicTypefaceFromCache(familyName);
             ClearCaches();
-            Drawing::Typeface::GetTypefaceUnRegisterCallBack()(it->GetTypeface());
             familyNames_.erase(it->GetHash());
             typefaceSet_.erase(it++);
         } else {

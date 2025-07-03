@@ -523,20 +523,19 @@ bool RSInterfaces::RegisterTypeface(std::shared_ptr<Drawing::Typeface>& typeface
     return true;
 }
 
-bool RSInterfaces::UnRegisterTypeface(std::shared_ptr<Drawing::Typeface>& typeface)
+bool RSInterfaces::UnRegisterTypeface(uint32_t uniqueId)
 {
-    RS_LOGW("RSInterfaces:Unreg typeface: family name:%{public}s, uniqueid:%{public}u",
-        typeface->GetFamilyName().c_str(), typeface->GetUniqueID());
+    RS_LOGW("RSInterfaces:Unreg typeface: uniqueid:%{public}u", uniqueId);
     if (RSSystemProperties::GetUniRenderEnabled()) {
-        bool result = renderServiceClient_->UnRegisterTypeface(typeface);
+        bool result = renderServiceClient_->UnRegisterTypeface(uniqueId);
         if (result) {
-            uint64_t globalUniqueId = RSTypefaceCache::GenGlobalUniqueId(typeface->GetUniqueID());
+            uint64_t globalUniqueId = RSTypefaceCache::GenGlobalUniqueId(uniqueId);
             RSTypefaceCache::Instance().RemoveDrawingTypefaceByGlobalUniqueId(globalUniqueId);
         }
         return result;
     }
 
-    uint64_t globalUniqueId = RSTypefaceCache::GenGlobalUniqueId(typeface->GetUniqueID());
+    uint64_t globalUniqueId = RSTypefaceCache::GenGlobalUniqueId(uniqueId);
     RSTypefaceCache::Instance().AddDelayDestroyQueue(globalUniqueId);
     return true;
 }

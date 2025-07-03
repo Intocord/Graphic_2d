@@ -43,6 +43,11 @@ std::vector<std::shared_ptr<Typeface>> Typeface::GetSystemFonts()
     return StaticFactory::GetSystemFonts();
 }
 
+void Typeface::RegisterOnTypefaceDestroyed(std::function<void(uint32_t)> cb)
+{
+    return StaticFactory::RegisterOnTypefaceDestroyed(cb);
+}
+
 std::shared_ptr<Typeface> Typeface::MakeFromStream(std::unique_ptr<MemoryStream> memoryStream, int32_t index)
 {
     return StaticFactory::MakeFromStream(std::move(memoryStream), index);

@@ -47,6 +47,7 @@ public:
     static std::function<bool(std::shared_ptr<Typeface>)>& GetTypefaceRegisterCallBack();
     static std::function<bool(std::shared_ptr<Typeface>)>& GetTypefaceUnRegisterCallBack();
     static std::vector<std::shared_ptr<Typeface>> GetSystemFonts();
+    static void RegisterOnTypefaceDestroyed(std::function<void(uint32_t)> cb);
 
     /**
      * @brief   Get the familyName for this typeface.
