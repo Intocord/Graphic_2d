@@ -6649,16 +6649,23 @@ HWTEST_F(RSNodeTest, GetModifier, TestSize.Level1)
 HWTEST_F(RSNodeTest, UpdateModifierMotionPathOption, TestSize.Level1)
 {
     auto rsNode = RSCanvasNode::Create();
-    RSModifierType modifierType = RSModifierType::BOUNDS;
     PropertyId propertyId = 1;
     auto value = Vector4f(100.f);
     auto prop = std::make_shared<RSAnimatableProperty<Vector4f>>(value);
+#if defined(MODIFIER_NG)
+    prop->SetPropertyTypeNG(ModifierNG::RSPropertyType::BOUNDS);
+    rsNode->properties_[propertyId] = prop;
+    EXPECT_EQ(rsNode->properties_[propertyId]->IsPathAnimatable(), true);
+    rsNode->UpdateModifierMotionPathOption();
+    EXPECT_EQ(rsNode->properties_.empty(), false);
+#else
     auto modifier = std::make_shared<RSBoundsModifier>(prop);
     rsNode->modifiers_[propertyId] = modifier;
-    rsNode->propertyModifiers_[modifierType] = modifier;
+    rsNode->propertyModifiers_[RSModifierType::BOUNDS] = modifier;
     rsNode->UpdateModifierMotionPathOption();
     EXPECT_EQ(rsNode->modifiers_.empty(), false);
     EXPECT_EQ(rsNode->propertyModifiers_.empty(), false);
+#endif
 }
 
 /**
