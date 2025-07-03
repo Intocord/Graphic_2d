@@ -19,6 +19,7 @@
 #include "drawing_helper.h"
 
 #include "effect/shader_effect.h"
+#include "render/rs_pixel_map_util.h"
 
 using namespace OHOS;
 using namespace Rosen;
@@ -229,6 +230,44 @@ OH_Drawing_ShaderEffect* OH_Drawing_ShaderEffectCreateImageShader(OH_Drawing_Ima
     return CastShaderEffect(ShaderEffect::CreateImageShader(
         CastToImage(*cImage), static_cast<TileMode>(tileX), static_cast<TileMode>(tileY),
         CastToSamplingOptions(*cSampling), *CastToMatrix(cMatrix)));
+}
+
+OH_Drawing_ShaderEffect* OH_Drawing_ShaderEffectCreatePixelMapShader(OH_Drawing_PixelMap* pixelMap,
+    OH_Drawing_TileMode tileX, OH_Drawing_TileMode tileY, const OH_Drawing_SamplingOptions* samplingOptions,
+    const OH_Drawing_Matrix* matrix)
+{
+#ifdef OHOS_PLATFORM
+    if (pixelMap == nullptr || samplingOptions == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+    if (tileX < CLAMP || tileX > DECAL || tileY < CLAMP || tileY > DECAL) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_PARAMETER_OUT_OF_RANGE;
+        return nullptr;
+    }
+
+    std::shared_ptr<Media::PixelMap> pixelMapPtr = OHOS::Rosen::GetPixelMapFromNativePixelMap(pixelMap);
+    if (!pixelMapPtr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+
+    Matrix defaultMatrix;
+    const Matrix& matrixRef = matrix ? *CastToMatrix(matrix) : defaultMatrix;
+
+    std::shared_ptr<Drawing::Image> image = RSPixelMapUtil::ExtractDrawingImage(pixelMapPtr);
+    if (!image) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+
+    return CastShaderEffect(ShaderEffect::CreateImageShader(
+        *image, static_cast<TileMode>(tileX), static_cast<TileMode>(tileY),
+        CastToSamplingOptions(*samplingOptions), *CastToMatrix(matrixRef)));
+#else
+    g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+    return nullptr;
+#endif
 }
 
 OH_Drawing_ShaderEffect* OH_Drawing_ShaderEffectCreateTwoPointConicalGradient(const OH_Drawing_Point2D* startPt,
