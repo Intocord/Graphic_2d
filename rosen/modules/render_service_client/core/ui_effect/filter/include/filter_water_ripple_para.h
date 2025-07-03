@@ -28,6 +28,8 @@ public:
         this->type_ = FilterPara::ParaType::WATER_RIPPLE;
     }
     ~WaterRipplePara() override = default;
+
+    WaterRipplePara(const WaterRipplePara& other);
     
     void SetProgress(float progress)
     {

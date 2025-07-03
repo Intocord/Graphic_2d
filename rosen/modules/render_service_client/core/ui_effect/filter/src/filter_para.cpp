@@ -22,14 +22,15 @@ namespace Rosen {
 
 bool FilterPara::Marshalling(Parcel& parcel) const
 {
-    RS_LOGE("[ui_effect] FilterPara Marshalling not implemented, type is %{public}d", type_);
+    RS_LOGE("[ui_effect] FilterPara do not marshalling non-specified type: %{public}d", type_);
     return false;
 }
 
 bool FilterPara::RegisterUnmarshallingCallback(uint16_t type, UnmarshallingFunc func)
 {
-    if (type == ParaType::NONE || func == nullptr) {
-        RS_LOGE("[ui_effect] FilterPara RegisterUnmarshallingCallback type:%{public}d or func is invalid", type);
+    bool isInvalid = (type == ParaType::NONE || func == nullptr || !FilterPara::IsWhitelistPara(type));
+    if (isInvalid) {
+        RS_LOGE("[ui_effect] FilterPara register unmarshalling type:%{public}d callback failed", type);
         return false;
     }
     FilterUnmarshallingSingleton::GetInstance().RegisterCallback(type, func);
@@ -44,7 +45,7 @@ bool FilterPara::Unmarshalling(Parcel& parcel, std::shared_ptr<FilterPara>& val)
         RS_LOGE("[ui_effect] FilterPara Unmarshalling read type failed");
         return false;
     }
-    if (type == ParaType::NONE) {
+    if (type == ParaType::NONE || !FilterPara::IsWhitelistPara(type)) {
         RS_LOGE("[ui_effect] FilterPara Unmarshalling read type invalid");
         return false;
     }
@@ -59,8 +60,27 @@ bool FilterPara::Unmarshalling(Parcel& parcel, std::shared_ptr<FilterPara>& val)
 
 std::shared_ptr<FilterPara> FilterPara::Clone() const
 {
-    RS_LOGE("[ui_effect] FilterPara Clone not implemented, type is %{public}d", type_);
+    RS_LOGE("[ui_effect] FilterPara do not clone non-specified type: %{public}d", type_);
     return nullptr;
+}
+
+bool FilterPara::IsWhitelistPara(uint16_t type)
+{
+    static const std::unordered_set<uint16_t> whitelist = {
+        static_cast<uint16_t>(ParaType::CONTENT_LIGHT),
+        static_cast<uint16_t>(ParaType::DISPERSION),
+        static_cast<uint16_t>(ParaType::DISPLACEMENT_DISTORT),
+        static_cast<uint16_t>(ParaType::MASK_TRANSITION),
+        static_cast<uint16_t>(ParaType::WATER_RIPPLE)
+    };
+
+    auto find = whitelist.find(type);
+    if (find != whitelist.end()) {
+        return true;
+    }
+
+    RS_LOGE("[ui_effect] FilterPara This %{public}d para is not allowed to be operated", type);
+    return false;
 }
 
 } // namespace Rosen

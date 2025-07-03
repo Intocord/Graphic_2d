@@ -17,6 +17,7 @@
 
 #include <memory>
 #include <functional>
+#include <unordered_set>
 
 #include <parcel.h>
 
@@ -46,6 +47,8 @@ public:
     [[nodiscard]] static bool Unmarshalling(Parcel& parcel, std::shared_ptr<MaskPara>& val);
 
     virtual std::shared_ptr<MaskPara> Clone() const;
+
+    static bool IsWhitelistPara(uint16_t type);
 
     Type GetMaskParaType()
     {

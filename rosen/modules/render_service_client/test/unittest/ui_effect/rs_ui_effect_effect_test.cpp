@@ -53,23 +53,45 @@ HWTEST_F(RSUIEffecEffectTest, RSUIEffectVisualEffectTest, TestSize.Level1)
     EXPECT_EQ(false, visualEffectPara->Marshalling(parcel));
     uint16_t type = 0;
     auto unmarshallingFunc = [](Parcel& parcel, std::shared_ptr<VisualEffectPara>& val) -> bool { return true; };
-
     EXPECT_EQ(false, visualEffectPara->RegisterUnmarshallingCallback(type, unmarshallingFunc));
+    EXPECT_EQ(false, visualEffectPara->RegisterUnmarshallingCallback(666, nullptr));
     EXPECT_EQ(true, visualEffectPara->RegisterUnmarshallingCallback(666, unmarshallingFunc));
     std::shared_ptr<VisualEffectPara> val = nullptr;
     EXPECT_EQ(false, VisualEffectPara::Unmarshalling(parcel, val));
     EXPECT_EQ(nullptr, val);
     EXPECT_EQ(nullptr, visualEffectPara->Clone());
+    parcel.WriteUint16(0);
+    EXPECT_EQ(false, VisualEffectPara::Unmarshalling(parcel, val));
+    parcel.FlushBuffer();
+    parcel.WriteUint16(111);
+    EXPECT_EQ(false, VisualEffectPara::Unmarshalling(parcel, val));
+    parcel.FlushBuffer();
+    parcel.WriteUint16(666);
+    EXPECT_EQ(true, VisualEffectPara::Unmarshalling(parcel, val));
 
     auto visualEffect = std::make_shared<VisualEffect>();
+    EXPECT_NE(nullptr, visualEffect);
     visualEffect->AddPara(visualEffectPara);
+    visualEffect->AddPara(nullptr);
+    auto visualEffectTemp = std::make_shared<VisualEffect>(*visualEffect);
+    EXPECT_NE(nullptr, visualEffectTemp);
     Parcel parcel2;
     EXPECT_EQ(true, visualEffect->Marshalling(parcel2));
     std::shared_ptr<VisualEffect> valVisualEffect = nullptr;
     EXPECT_EQ(false, VisualEffect::Unmarshalling(parcel2, valVisualEffect));
     EXPECT_EQ(nullptr, valVisualEffect);
-    auto visualEffectTemp = std::make_shared<VisualEffect>(*visualEffect.get());
-    EXPECT_NE(nullptr, visualEffectTemp);
+    parcel2.FlushBuffer();
+    ASSERT_FALSE(VisualEffect::Unmarshalling(parcel2, valVisualEffect));
+    parcel2.FlushBuffer();
+    parcel2.WriteUint32(VisualEffectPara::UNMARSHALLING_MAX_VECTOR_SIZE + 1);
+    ASSERT_FALSE(VisualEffect::Unmarshalling(parcel2, valVisualEffect));
+
+    auto visualEffect1 = std::make_shared<VisualEffect>();
+    for (int i = 0; i < (VisualEffectPara::UNMARSHALLING_MAX_VECTOR_SIZE + 1); ++i) {
+        auto filterPara = std::make_shared<VisualEffectPara>();
+        visualEffect->AddPara(filterPara);
+    }
+    ASSERT_FALSE(visualEffect->Marshalling(parcel2)); // test large count
 }
 
 /**
