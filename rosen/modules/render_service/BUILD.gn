@@ -82,7 +82,7 @@ ohos_shared_library("librender_service") {
   cflags = [ "-DIMAGE_COLORSPACE_FLAG" ]
   if (is_ohos && is_clang && (target_cpu == "arm" || target_cpu == "arm64")) {
     defines += [ "IS_OHOS" ]
-    cflags += [ "-mno-fix-cortex-a53-843419" ]
+    cflags += [ "-mllvm", "-mno-fix-cortex-a53-843419" ]
     if (!use_libfuzzer) {
       cflags += [ "-flto=thin" ]
     }
