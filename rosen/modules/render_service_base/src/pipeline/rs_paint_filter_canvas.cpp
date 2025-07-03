@@ -17,9 +17,12 @@
 
 #include <algorithm>
 
+#include "common/rs_rect.h"
 #include "draw/canvas.h"
 
 #include "platform/common/rs_log.h"
+#include "utils/rect.h"
+#include "utils/region.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -988,6 +991,24 @@ CoreCanvas& RSPaintFilterCanvasBase::DetachPaint()
     return *this;
 }
 
+bool RSPaintFilterCanvasBase::DrawImageEffectHPS(const Drawing::Image& image,
+    const std::vector<std::shared_ptr<Drawing::HpsEffectParameter>>& hpsEffectParams)
+{
+    bool result = false;
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            result = ((*iter)->DrawImageEffectHPS(image, hpsEffectParams) || result);
+        }
+    }
+#else
+    if (canvas_ != nullptr) {
+        result = canvas_->DrawImageEffectHPS(image, hpsEffectParams);
+    }
+#endif
+    return result;
+}
+
 bool RSPaintFilterCanvasBase::DrawBlurImage(const Drawing::Image& image, const Drawing::HpsBlurParameter& blurParams)
 {
     bool result = false;
@@ -1450,6 +1471,16 @@ std::optional<Drawing::Rect> RSPaintFilterCanvas::GetLocalClipBounds(const Drawi
 void RSPaintFilterCanvas::SetEffectData(const std::shared_ptr<RSPaintFilterCanvas::CachedEffectData>& effectData)
 {
     envStack_.top().effectData_ = effectData;
+}
+
+void RSPaintFilterCanvas::SetDrawnRegion(const Occlusion::Region& region)
+{
+    drawnRegion_ = region;
+}
+
+const Occlusion::Region& RSPaintFilterCanvas::GetDrawnRegion() const
+{
+    return drawnRegion_;
 }
 
 const std::shared_ptr<RSPaintFilterCanvas::CachedEffectData>& RSPaintFilterCanvas::GetEffectData() const
