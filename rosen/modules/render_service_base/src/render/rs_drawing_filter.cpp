@@ -461,6 +461,8 @@ void RSDrawingFilter::ProfilerLogImageEffect(std::shared_ptr<Drawing::GEVisualEf
                 break;
         }
     }
+}
+
 bool RSDrawingFilter::ApplyHpsImageEffect(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
     std::shared_ptr<Drawing::Image>& outImage, const DrawImageRectAttributes& attr, Drawing::Brush& brush)
 {
