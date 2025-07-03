@@ -47,6 +47,7 @@ ohos_shared_library("libcomposer") {
     boundary_sanitize = true
     integer_overflow = true
     ubsan = true
+    freezer = true
   }
   sources = [
     "hdi_backend/src/hdi_backend.cpp",
