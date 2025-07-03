@@ -354,7 +354,7 @@ void RSEglImageManager::UnMapEglImageFromSurfaceBufferForUniRedraw(int32_t seqNu
     });
 }
 
-void RSVkImageManager::DumpEglImageInfo(std::string &dumpString)
+void RSEglImageManager::DumpEglImageInfo(std::string &dumpString)
 {
     std::lock_guard<std::mutex> lock(opMutex_);
     dumpString.append("\n---------RSEglImageManager-DumpEglImageInfo-Begin----------\n");
