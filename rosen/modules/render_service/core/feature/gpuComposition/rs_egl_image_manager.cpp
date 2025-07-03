@@ -353,5 +353,24 @@ void RSEglImageManager::UnMapEglImageFromSurfaceBufferForUniRedraw(int32_t seqNu
         RS_LOGD("RSEglImageManager::UnMapEglImageFromSurfaceBufferForRedraw");
     });
 }
+
+void RSVkImageManager::DumpEglImageInfo(std::string &dumpString)
+{
+    std::lock_guard<std::mutex> lock(opMutex_);
+    dumpString.append("\n---------RSEglImageManager-DumpEglImageInfo-Begin----------\n");
+    dumpString.append("imageCacheSeqs size: " + std::to_string(imageCacheSeqs_.size()) + "\n");
+    for (auto iter = imageCacheSeqs_.begin(); iter != imageCacheSeqs_.end(); ++iter) {
+        dumpString.append("EglImageinfo: bufferId=" + std::to_string(iter->first) +
+            ", threadIndex=" + std::to_string(iter->second->GetThreadIndex()) +
+            ", deleteFlag=" + std::to_string(iter->second->GetBufferDeleteFromCacheFlag()) + "\n");
+    }
+    dumpString.append("imageCacheVirtualScreenSeqs size: " +
+        std::to_string(imageCacheVirtualScreenSeqs_.size()) + "\n");
+    for (auto iter = imageCacheVirtualScreenSeqs_.begin(); iter != imageCacheVirtualScreenSeqs_.end(); ++iter) {
+        dumpString.append("Eglimageinfo: bufferId=" + std::to_string(iter->first) +
+            ", threadIndex=" + std::to_string(iter->second->GetThreadIndex()) + "\n");
+    }
+    dumpString.append("\n---------RSEglImageManager-DumpEglImageInfo-End----------\n");
+}
 } // namespace Rosen
 } // namespace OHOS
