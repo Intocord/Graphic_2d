@@ -3065,6 +3065,24 @@ ErrCode RSRenderServiceConnection::DropFrameByPid(const std::vector<int32_t> pid
     return ERR_OK;
 }
 
+ErrCode RSRenderServiceConnection::SetGPUDirtyEnabled(const std::vector<int32_t> pidList)
+{
+    if (!mainThread_) {
+        return ERR_INVALID_VALUE;
+    }
+    mainThread_->ScheduleTask(
+        [weakThis = wptr<RSRenderServiceConnection>(this), pidList]() {
+            // don't use 'this' directly
+            sptr<RSRenderServiceConnection> connection = weakThis.promote();
+            if (connection == nullptr || connection->mainThread_ == nullptr) {
+                return;
+            }
+            connection->mainThread_->AddPidGpuDirtyEnable(pidList);
+        }
+    );
+    return ERR_OK;
+}
+
 int32_t RSRenderServiceConnection::RegisterUIExtensionCallback(uint64_t userId, sptr<RSIUIExtensionCallback> callback,
     bool unobscured)
 {

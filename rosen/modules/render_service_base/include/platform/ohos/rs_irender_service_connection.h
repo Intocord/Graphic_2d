@@ -449,6 +449,8 @@ public:
     virtual RetCodeHrpService ProfilerServicePopulateFiles(const HrpServiceDirInfo& dirInfo,
         uint32_t firstFileIndex, std::vector<HrpServiceFileInfo>& outFiles) = 0;
     virtual bool ProfilerIsSecureScreen() = 0;
+
+    virtual ErrCode SetGPUDirtyEnabled(const std::vector<int32_t> pidList) = 0;
 };
 } // namespace Rosen
 } // namespace OHOS

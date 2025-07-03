@@ -1630,6 +1630,9 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
 #ifdef RS_ENABLE_GPU
                     auto buffer = surfaceHandler->GetBuffer();
                     auto preBuffer = surfaceHandler->GetPreBuffer();
+                    if (IsGpuDirtyEnable(surfaceNode->GetId()) && buffer != nullptr) {
+                        RSGpuDirtyCollector::SetGpuDirtyEnable(buffer);
+                    }
                     surfaceNode->UpdateBufferInfo(
                         buffer, surfaceHandler->GetDamageRegion(), surfaceHandler->GetAcquireFence(), preBuffer);
                     if (surfaceHandler->GetBufferSizeChanged() || surfaceHandler->GetBufferTransformTypeChanged()) {
@@ -5021,6 +5024,24 @@ void RSMainThread::SetLuminanceChangingStatus(ScreenId id, bool isLuminanceChang
 {
     std::lock_guard<std::mutex> lock(luminanceMutex_);
     displayLuminanceChanged_[id] = isLuminanceChanged;
+}
+
+void RSMainThread::AddPidGpuDirtyEnable(std::vector<int32_t> pidList)
+{
+    for (const auto& pid: pidList) {
+        isGpuDirtyEnable_.insert(pid);
+    }
+}
+
+void RSMainThread::ClearGpuDirtyEnableList()
+{
+    isGpuDirtyEnable_.clear();
+}
+
+bool RSMainThread::IsGpuDirtyEnable(NodeId nodeId)
+{
+    int32_t pid = ExtractPid(nodeId);
+    return isGpuDirtyEnable_.find(pid) != isGpuDirtyEnable_.end();
 }
 
 bool RSMainThread::ExchangeLuminanceChangingStatus(ScreenId id)
