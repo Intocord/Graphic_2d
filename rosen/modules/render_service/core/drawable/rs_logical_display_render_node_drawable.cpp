@@ -30,6 +30,10 @@
 #include "drawable/dfx/rs_refresh_rate_dfx.h"
 #include "drawable/dfx/rs_dirty_rects_dfx.h"
 
+#ifdef RS_PROFILER_ENABLED
+#include "rs_profiler_capture_recorder.h"
+#endif
+
 namespace OHOS::Rosen::DrawableV2 {
 
 namespace {
@@ -145,9 +149,17 @@ void RSLogicalDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 
     bool needOffScreen = params->GetNeedOffscreen() || screenInfo.isSamplingOn;
     if (needOffScreen) {
+        scaleManager_ = uniParam->GetSLRScaleManager();
         UpdateSlrScale(screenInfo, screenParams);
         ScaleCanvasIfNeeded(screenInfo);
         PrepareOffscreenRender(*this, !screenInfo.isSamplingOn);
+#ifdef RS_PROFILER_ENABLED
+        if (auto canvas =
+                RSCaptureRecorder::GetInstance().TryInstantCapture(static_cast<float>(curCanvas_->GetWidth()),
+                    static_cast<float>(curCanvas_->GetHeight()), SkpCaptureType::EXTENDED)) {
+            curCanvas_->AddCanvas(canvas);
+        }
+#endif
         curCanvas_->Clear(Drawing::Color::COLOR_TRANSPARENT);
     }
 
@@ -163,6 +175,9 @@ void RSLogicalDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     if (needOffScreen && canvasBackup_) {
         Drawing::AutoCanvasRestore acr(*canvasBackup_, true);
         params->ApplyAlphaAndMatrixToCanvas(*curCanvas_);
+#ifdef RS_PROFILER_ENABLED
+        RSCaptureRecorder::GetInstance().EndInstantCapture(SkpCaptureType::EXTENDED);
+#endif
         FinishOffscreenRender(Drawing::SamplingOptions(Drawing::FilterMode::NEAREST, Drawing::MipmapMode::NONE),
             screenInfo.isSamplingOn);
     }
@@ -229,6 +244,7 @@ void RSLogicalDisplayRenderNodeDrawable::OnCapture(Drawing::Canvas& canvas)
         RSRenderNodeDrawable::OnCapture(canvas);
         DrawAdditionalContent(*paintFilterCanvas);
     } else {
+        canvas.Clear(Drawing::Color::COLOR_BLACK);
         DrawHardwareEnabledNodes(canvas, *params);
     }
 }
@@ -372,13 +388,15 @@ std::vector<RectI> RSLogicalDisplayRenderNodeDrawable::CalculateVirtualDirty(
         RectI mappedRect = tmpGeo->MapRect(rect.ConvertTo<float>(), canvasMatrix);
         mappedDamageRegionRects.emplace_back(mappedRect);
     }
-    if (!(lastCanvasMatrix_ == canvasMatrix) || !(lastMirrorMatrix_ == mirrorParams->GetMatrix()) ||
+
+    bool needRefresh = !(lastCanvasMatrix_ == canvasMatrix) || !(lastMirrorMatrix_ == mirrorParams->GetMatrix()) ||
         uniParam->GetForceMirrorScreenDirty() || lastBlackList_ != currentBlackList_ ||
         lastTypeBlackList_ != currentTypeBlackList_ || params.IsSpecialLayerChanged() ||
-        lastSecExemption_ != curSecExemption_ || uniParam->GetVirtualDirtyRefresh() ||
-        (enableVisibleRect_ && (lastVisibleRect_ != curVisibleRect_ || params.HasSecLayerInVisibleRectChanged()))) {
+        lastSecExemption_ != curSecExemption_ || uniParam->GetVirtualDirtyRefresh() || virtualDirtyNeedRefresh_ ||
+        (enableVisibleRect_ && (lastVisibleRect_ != curVisibleRect_ || params.HasSecLayerInVisibleRectChanged()));
+    if (needRefresh) {
         curScreenDrawable.GetSyncDirtyManager()->ResetDirtyAsSurfaceSize();
-        uniParam->SetVirtualDirtyRefresh(false);
+        virtualDirtyNeedRefresh_ = false;
         lastCanvasMatrix_ = canvasMatrix;
         lastMirrorMatrix_ = mirrorParams->GetMatrix();
     }
@@ -450,11 +468,12 @@ std::vector<RectI> RSLogicalDisplayRenderNodeDrawable::CalculateVirtualDirtyForW
 
     auto syncDirtyManager = curScreenDrawable.GetSyncDirtyManager();
     // reset dirty rect as mirrored wired screen size when first time connection or matrix changed
-    if (!(lastCanvasMatrix_ == canvasMatrix) || !(lastMirrorMatrix_ == mirroredParams->GetMatrix()) ||
+    bool needRefresh = !(lastCanvasMatrix_ == canvasMatrix) || !(lastMirrorMatrix_ == mirroredParams->GetMatrix()) ||
         uniParam->GetForceMirrorScreenDirty() || (enableVisibleRect_ && lastVisibleRect_ != curVisibleRect_) ||
-        lastBlackList_ != currentBlackList_ || uniParam->GetVirtualDirtyRefresh()) {
+        lastBlackList_ != currentBlackList_ || uniParam->GetVirtualDirtyRefresh() || virtualDirtyNeedRefresh_;
+    if (needRefresh) {
         curScreenDrawable.GetSyncDirtyManager()->ResetDirtyAsSurfaceSize();
-        uniParam->SetVirtualDirtyRefresh(false);
+        virtualDirtyNeedRefresh_ = false;
         lastCanvasMatrix_ = canvasMatrix;
         lastMirrorMatrix_ = mirroredParams->GetMatrix();
     }
@@ -628,7 +647,7 @@ void RSLogicalDisplayRenderNodeDrawable::DrawWiredMirrorOnDraw(
         auto hasSecSurface = mirroredParams->GetSpecialLayerMgr().Find(SpecialLayerType::HAS_SECURITY);
         if (hasSecSurface) {
             curCanvas_->Clear(Drawing::Color::COLOR_BLACK);
-            uniParam->SetVirtualDirtyRefresh(true);
+            virtualDirtyNeedRefresh_ = true;
             RS_LOGI("RSLogicalDisplayRenderNodeDrawable::DrawWiredMirrorOnDraw, "
                 "set canvas to black because of security layer.");
             return;
@@ -724,6 +743,16 @@ void RSLogicalDisplayRenderNodeDrawable::DrawMirrorCopy(RSLogicalDisplayRenderPa
     auto cacheImage = mirroredScreenDrawable ? mirroredScreenDrawable->GetCacheImgForCapture() : nullptr;
     bool isOpDropped = uniParam.IsOpDropped();
     uniParam.SetOpDropped(false);
+#ifdef RS_PROFILER_ENABLED
+    if (auto canvas =
+            RSCaptureRecorder::GetInstance().TryInstantCapture(
+                static_cast<float>(virtualProcesser->GetCanvas()->GetWidth()),
+                static_cast<float>(virtualProcesser->GetCanvas()->GetHeight()), SkpCaptureType::IMG_CACHED)) {
+        if (virtualProcesser && virtualProcesser->GetCanvas()) {
+            virtualProcesser->GetCanvas()->AddCanvas(canvas);
+        }
+    }
+#endif
     virtualProcesser->CalculateTransform(GetOriginScreenRotation());
     RSDirtyRectsDfx rsDirtyRectsDfx(*curScreenDrawable);
     std::shared_ptr<RSSLRScaleFunction> slrManager = enableVisibleRect_ ? nullptr : virtualProcesser->GetSlrManager();
@@ -779,7 +808,9 @@ void RSLogicalDisplayRenderNodeDrawable::DrawMirrorCopy(RSLogicalDisplayRenderPa
     }
     RSUniRenderUtil::AdjustZOrderAndDrawSurfaceNode(hwcTopNodes, *curCanvas_, *mirroredScreenParams);
     curCanvas_->Restore();
-
+#ifdef RS_PROFILER_ENABLED
+    RSCaptureRecorder::GetInstance().EndInstantCapture(SkpCaptureType::IMG_CACHED);
+#endif
     RSUniRenderThread::ResetCaptureParam();
     uniParam.SetOpDropped(isOpDropped);
     // Restore the initial state of the canvas to avoid state accumulation
@@ -866,8 +897,19 @@ void RSLogicalDisplayRenderNodeDrawable::DrawMirror(RSLogicalDisplayRenderParams
         RS_LOGE("RSLogicalDisplayRenderNodeDrawable::DrawMirror ScreenManager is nullptr");
         return;
     }
-    if ((((!enableVisibleRect_ && hasSecSurface) || (enableVisibleRect_ && params.HasSecLayerInVisibleRect())) &&
-        !uniParam.GetSecExemption()) || params.GetVirtualScreenMuteStatus()) {
+    int32_t virtualSecLayerOption = screenManager->GetVirtualScreenSecLayerOption(params.GetScreenId());
+    bool isSecurity = (!enableVisibleRect_ && hasSecSurface) ||
+                      (enableVisibleRect_ && params.HasSecLayerInVisibleRect());
+    bool securitySkip = (isSecurity && !uniParam.GetSecExemption() && !virtualSecLayerOption) ||
+        params.GetVirtualScreenMuteStatus();
+    if (securitySkip) {
+#ifdef RS_PROFILER_ENABLED
+        if (auto canvas =
+                RSCaptureRecorder::GetInstance().TryInstantCapture(static_cast<float>(curCanvas_->GetWidth()),
+                    static_cast<float>(curCanvas_->GetHeight()), SkpCaptureType::ON_CAPTURE)) {
+            curCanvas_->AddCanvas(canvas);
+        }
+#endif
         std::vector<RectI> emptyRects = {};
         virtualProcesser->SetRoiRegionToCodec(emptyRects);
         if (screenManager->GetScreenSecurityMask(params.GetScreenId())) {
@@ -875,7 +917,10 @@ void RSLogicalDisplayRenderNodeDrawable::DrawMirror(RSLogicalDisplayRenderParams
         } else {
             SetCanvasBlack(*virtualProcesser);
         }
-        uniParam.SetVirtualDirtyRefresh(true);
+#ifdef RS_PROFILER_ENABLED
+        RSCaptureRecorder::GetInstance().EndInstantCapture(SkpCaptureType::ON_CAPTURE);
+#endif
+        virtualDirtyNeedRefresh_ = true;
         curCanvas_->RestoreToCount(0);
         return;
     }
@@ -899,7 +944,12 @@ void RSLogicalDisplayRenderNodeDrawable::DrawMirror(RSLogicalDisplayRenderParams
     virtualProcesser->CanvasClipRegionForUniscaleMode(visibleClipRectMatrix_, mirroredScreenInfo);
     curCanvas_->ConcatMatrix(mirroredParams->GetMatrix());
     PrepareOffscreenRender(*mirroredDrawable, false);
-
+#ifdef RS_PROFILER_ENABLED
+    if (auto canvas = RSCaptureRecorder::GetInstance().TryInstantCapture(static_cast<float>(curCanvas_->GetWidth()),
+        static_cast<float>(curCanvas_->GetHeight()), SkpCaptureType::ON_CAPTURE)) {
+        curCanvas_->AddCanvas(canvas);
+    }
+#endif
     // set mirror screen capture param
     // Don't need to scale here since the canvas has been switched from mirror frame to offscreen
     // surface in PrepareOffscreenRender() above. The offscreen surface has the same size as
@@ -912,6 +962,9 @@ void RSLogicalDisplayRenderNodeDrawable::DrawMirror(RSLogicalDisplayRenderParams
     (mirroredDrawable->*drawFunc)(*curCanvas_);
     uniParam.SetOpDropped(isOpDropped);
     RSUniRenderThread::ResetCaptureParam();
+#ifdef RS_PROFILER_ENABLED
+    RSCaptureRecorder::GetInstance().EndInstantCapture(SkpCaptureType::ON_CAPTURE);
+#endif
     FinishOffscreenRender(Drawing::SamplingOptions(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::NEAREST),
         mirroredScreenInfo.isSamplingOn);
     // Restore the initial state of the canvas to avoid state accumulation

@@ -33,6 +33,7 @@
 #include "ui_effect/property/include/rs_ui_edge_light_filter.h"
 #include "ui_effect/property/include/rs_ui_filter.h"
 #include "ui_effect/property/include/rs_ui_filter_base.h"
+#include "ui_effect/property/include/rs_ui_shader_base.h"
 
 #include "animation/rs_animation.h"
 #include "animation/rs_animation_callback.h"
@@ -70,10 +71,12 @@
 #include "modifier_ng/appearance/rs_visibility_modifier.h"
 #include "modifier_ng/background/rs_background_color_modifier.h"
 #include "modifier_ng/background/rs_background_image_modifier.h"
+#include "modifier_ng/background/rs_background_ng_shader_modifier.h"
 #include "modifier_ng/background/rs_background_shader_modifier.h"
 #include "modifier_ng/custom/rs_custom_modifier.h"
 #include "modifier_ng/foreground/rs_env_foreground_color_modifier.h"
 #include "modifier_ng/foreground/rs_foreground_color_modifier.h"
+#include "modifier_ng/foreground/rs_foreground_shader_modifier.h"
 #include "modifier_ng/geometry/rs_bounds_clip_modifier.h"
 #include "modifier_ng/geometry/rs_bounds_modifier.h"
 #include "modifier_ng/geometry/rs_frame_clip_modifier.h"
@@ -135,16 +138,7 @@ static const std::unordered_map<RSUINodeType, std::string> RSUINodeTypeStrs = {
 };
 std::once_flag flag_;
 
-#if defined(MODIFIER_NG)
-bool IsPathAnimatableProperty(const ModifierNG::RSPropertyType& type)
-{
-    if (type == ModifierNG::RSPropertyType::BOUNDS || type == ModifierNG::RSPropertyType::FRAME ||
-        type == ModifierNG::RSPropertyType::TRANSLATE) {
-        return true;
-    }
-    return false;
-}
-#else
+#ifndef MODIFIER_NG
 bool IsPathAnimatableModifier(const RSModifierType& type)
 {
     if (type == RSModifierType::BOUNDS || type == RSModifierType::FRAME || type == RSModifierType::TRANSLATE) {
@@ -939,6 +933,20 @@ void RSNode::UpdateGlobalGeometry(const std::shared_ptr<RSObjAbsGeometry>& paren
     globalPositionY_ = parentGlobalPositionY + localGeometry_->GetY();
 }
 
+bool RSNode::isNeedCallbackNodeChange_ = true;
+void RSNode::SetNeedCallbackNodeChange(bool needCallback)
+{
+    isNeedCallbackNodeChange_ = needCallback;
+}
+
+// Notifies UI observer about page node modifications.
+void RSNode::NotifyPageNodeChanged()
+{
+    if (isNeedCallbackNodeChange_ && propertyNodeChangeCallback_) {
+        propertyNodeChangeCallback_();
+    }
+}
+
 #if defined(MODIFIER_NG)
 template<typename ModifierType, auto Setter, typename T>
 void RSNode::SetPropertyNG(T value)
@@ -954,6 +962,7 @@ void RSNode::SetPropertyNG(T value)
         AddModifier(modifier);
     } else {
         (*std::static_pointer_cast<ModifierType>(modifier).*Setter)(value);
+        NotifyPageNodeChanged();
     }
 }
 
@@ -1002,6 +1011,7 @@ void RSNode::SetProperty(RSModifierType modifierType, T value)
             return;
         }
         property->Set(value);
+        NotifyPageNodeChanged();
         return;
     }
     auto property = std::make_shared<PropertyName>(value);
@@ -1270,7 +1280,6 @@ void RSNode::SetPivot(const Vector2f& pivot)
 #else
     SetProperty<RSPivotModifier, RSAnimatableProperty<Vector2f>>(RSModifierType::PIVOT, pivot);
 #endif
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetPivot(float pivotX, float pivotY)
@@ -1307,7 +1316,6 @@ void RSNode::SetPivotX(float pivotX)
     auto pivot = property->Get();
     pivot.x_ = pivotX;
     property->Set(pivot);
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetPivotY(float pivotY)
@@ -1339,7 +1347,6 @@ void RSNode::SetPivotY(float pivotY)
     auto pivot = property->Get();
     pivot.y_ = pivotY;
     property->Set(pivot);
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetPivotZ(const float pivotZ)
@@ -1349,7 +1356,6 @@ void RSNode::SetPivotZ(const float pivotZ)
 #else
     SetProperty<RSPivotZModifier, RSAnimatableProperty<float>>(RSModifierType::PIVOT_Z, pivotZ);
 #endif
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetCornerRadius(float cornerRadius)
@@ -1374,7 +1380,6 @@ void RSNode::SetRotation(const Quaternion& quaternion)
 #else
     SetProperty<RSQuaternionModifier, RSAnimatableProperty<Quaternion>>(RSModifierType::QUATERNION, quaternion);
 #endif
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetRotation(float degree)
@@ -1384,7 +1389,6 @@ void RSNode::SetRotation(float degree)
 #else
     SetProperty<RSRotationModifier, RSAnimatableProperty<float>>(RSModifierType::ROTATION, degree);
 #endif
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetRotation(float degreeX, float degreeY, float degreeZ)
@@ -1401,7 +1405,6 @@ void RSNode::SetRotationX(float degree)
 #else
     SetProperty<RSRotationXModifier, RSAnimatableProperty<float>>(RSModifierType::ROTATION_X, degree);
 #endif
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetRotationY(float degree)
@@ -1411,7 +1414,6 @@ void RSNode::SetRotationY(float degree)
 #else
     SetProperty<RSRotationYModifier, RSAnimatableProperty<float>>(RSModifierType::ROTATION_Y, degree);
 #endif
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetCameraDistance(float cameraDistance)
@@ -1430,7 +1432,6 @@ void RSNode::SetTranslate(const Vector2f& translate)
 #else
     SetProperty<RSTranslateModifier, RSAnimatableProperty<Vector2f>>(RSModifierType::TRANSLATE, translate);
 #endif
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetTranslate(float translateX, float translateY, float translateZ)
@@ -1469,7 +1470,6 @@ void RSNode::SetTranslateX(float translate)
     auto trans = property->Get();
     trans.x_ = translate;
     property->Set(trans);
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetTranslateY(float translate)
@@ -1502,7 +1502,6 @@ void RSNode::SetTranslateY(float translate)
     auto trans = property->Get();
     trans.y_ = translate;
     property->Set(trans);
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetTranslateZ(float translate)
@@ -1512,7 +1511,6 @@ void RSNode::SetTranslateZ(float translate)
 #else
     SetProperty<RSTranslateZModifier, RSAnimatableProperty<float>>(RSModifierType::TRANSLATE_Z, translate);
 #endif
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetScale(float scale)
@@ -1532,7 +1530,6 @@ void RSNode::SetScale(const Vector2f& scale)
 #else
     SetProperty<RSScaleModifier, RSAnimatableProperty<Vector2f>>(RSModifierType::SCALE, scale);
 #endif
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetScaleX(float scaleX)
@@ -1565,7 +1562,6 @@ void RSNode::SetScaleX(float scaleX)
     auto scale = property->Get();
     scale.x_ = scaleX;
     property->Set(scale);
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetScaleY(float scaleY)
@@ -1598,7 +1594,6 @@ void RSNode::SetScaleY(float scaleY)
     auto scale = property->Get();
     scale.y_ = scaleY;
     property->Set(scale);
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetScaleZ(float scaleZ)
@@ -1608,7 +1603,6 @@ void RSNode::SetScaleZ(float scaleZ)
 #else
     SetProperty<RSScaleZModifier, RSAnimatableProperty<float>>(RSModifierType::SCALE_Z, scaleZ);
 #endif
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetSkew(float skew)
@@ -1633,7 +1627,6 @@ void RSNode::SetSkew(const Vector3f& skew)
 #else
     SetProperty<RSSkewModifier, RSAnimatableProperty<Vector3f>>(RSModifierType::SKEW, skew);
 #endif
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetSkewX(float skewX)
@@ -1666,7 +1659,6 @@ void RSNode::SetSkewX(float skewX)
     auto skew = property->Get();
     skew.x_ = skewX;
     property->Set(skew);
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetSkewY(float skewY)
@@ -1698,7 +1690,6 @@ void RSNode::SetSkewY(float skewY)
     auto skew = property->Get();
     skew.y_ = skewY;
     property->Set(skew);
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetSkewZ(float skewZ)
@@ -1731,7 +1722,6 @@ void RSNode::SetSkewZ(float skewZ)
     auto skew = property->Get();
     skew.z_ = skewZ;
     property->Set(skew);
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetRSUIContext(std::shared_ptr<RSUIContext> rsUIContext)
@@ -1797,7 +1787,6 @@ void RSNode::SetPersp(const Vector4f& persp)
 #else
     SetProperty<RSPerspModifier, RSAnimatableProperty<Vector4f>>(RSModifierType::PERSP, persp);
 #endif
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetPerspX(float perspX)
@@ -1831,7 +1820,6 @@ void RSNode::SetPerspX(float perspX)
     auto persp = property->Get();
     persp.x_ = perspX;
     property->Set(persp);
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetPerspY(float perspY)
@@ -1864,7 +1852,6 @@ void RSNode::SetPerspY(float perspY)
     auto persp = property->Get();
     persp.y_ = perspY;
     property->Set(persp);
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetPerspZ(float perspZ)
@@ -1896,7 +1883,6 @@ void RSNode::SetPerspZ(float perspZ)
     auto persp = property->Get();
     persp.z_ = perspZ;
     property->Set(persp);
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 void RSNode::SetPerspW(float perspW)
@@ -1928,7 +1914,6 @@ void RSNode::SetPerspW(float perspW)
     auto persp = property->Get();
     persp.w_ = perspW;
     property->Set(persp);
-    SetDrawNodeType(DrawNodeType::GeometryPropertyType);
 }
 
 // Set the foreground color of the control
@@ -2740,9 +2725,7 @@ void RSNode::SetBackgroundFilter(const std::shared_ptr<RSFilter>& backgroundFilt
 
 void RSNode::SetBackgroundNGFilter(const std::shared_ptr<RSNGFilterBase>& backgroundFilter)
 {
-#if defined(MODIFIER_NG)
-    // Need modifierNG
-#else
+#ifndef MODIFIER_NG
     if (!backgroundFilter) {
         ROSEN_LOGW("RSNode::SetBackgroundNGFilter background RSUIFilter is nullptr");
         auto iter = propertyModifiers_.find(RSModifierType::BACKGROUND_NG_FILTER);
@@ -2759,9 +2742,7 @@ void RSNode::SetBackgroundNGFilter(const std::shared_ptr<RSNGFilterBase>& backgr
 
 void RSNode::SetForegroundNGFilter(const std::shared_ptr<RSNGFilterBase>& foregroundFilter)
 {
-#if defined(MODIFIER_NG)
-    // Need modifierNG
-#else
+#ifndef MODIFIER_NG
     if (!foregroundFilter) {
         ROSEN_LOGW("RSNode::SetForegroundNGFilter background RSUIFilter is nullptr");
         auto iter = propertyModifiers_.find(RSModifierType::FOREGROUND_NG_FILTER);
@@ -2773,6 +2754,48 @@ void RSNode::SetForegroundNGFilter(const std::shared_ptr<RSNGFilterBase>& foregr
     }
     SetProperty<RSForegroundNGFilterModifier, RSProperty<std::shared_ptr<RSNGFilterBase>>>(
         RSModifierType::FOREGROUND_NG_FILTER, foregroundFilter);
+#endif
+}
+
+void RSNode::SetBackgroundNGShader(const std::shared_ptr<RSNGShaderBase>& backgroundShader)
+{
+#if defined(MODIFIER_NG)
+    if (!backgroundShader) {
+        std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
+        CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
+        auto& modifier =
+            modifiersNGCreatedBySetter_[static_cast<uint16_t>(ModifierNG::RSModifierType::BACKGROUND_NG_SHADER)];
+        if (modifier == nullptr || !modifier->HasProperty(ModifierNG::RSPropertyType::BACKGROUND_NG_SHADER)) {
+            return;
+        }
+        modifier->DetachProperty(ModifierNG::RSPropertyType::BACKGROUND_NG_SHADER);
+        return;
+    }
+    SetPropertyNG<ModifierNG::RSBackgroundNGShaderModifier,
+        &ModifierNG::RSBackgroundNGShaderModifier::SetBackgroundNGShader>(backgroundShader);
+#else
+    // origin
+#endif
+}
+
+void RSNode::SetForegroundShader(const std::shared_ptr<RSNGShaderBase>& foregroundShader)
+{
+#if defined(MODIFIER_NG)
+    if (!foregroundShader) {
+        std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
+        CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
+        auto& modifier =
+            modifiersNGCreatedBySetter_[static_cast<uint16_t>(ModifierNG::RSModifierType::FOREGROUND_SHADER)];
+        if (modifier == nullptr || !modifier->HasProperty(ModifierNG::RSPropertyType::FOREGROUND_SHADER)) {
+            return;
+        }
+        modifier->DetachProperty(ModifierNG::RSPropertyType::FOREGROUND_SHADER);
+        return;
+    }
+    SetPropertyNG<ModifierNG::RSForegroundShaderModifier,
+        &ModifierNG::RSForegroundShaderModifier::SetForegroundShader>(foregroundShader);
+#else
+    // origin
 #endif
 }
 
@@ -3697,6 +3720,23 @@ void RSNode::ClearAllModifiers()
     properties_.clear();
 }
 
+// Check if the modifierType is a special type.
+void RSNode::CheckModifierType(RSModifierType modifierType)
+{
+    if (modifierType != RSModifierType::BOUNDS && modifierType != RSModifierType::FRAME &&
+        modifierType != RSModifierType::BACKGROUND_COLOR && modifierType != RSModifierType::ALPHA) {
+        SetDrawNode();
+        SetDrawNodeType(DrawNodeType::DrawPropertyType);
+    }
+    if (modifierType == RSModifierType::TRANSLATE || modifierType == RSModifierType::SKEW ||
+        modifierType == RSModifierType::PERSP || modifierType == RSModifierType::SCALE ||
+        modifierType == RSModifierType::PIVOT || modifierType == RSModifierType::ROTATION ||
+        modifierType == RSModifierType::ROTATION_X || modifierType == RSModifierType::ROTATION_Y ||
+        modifierType == RSModifierType::QUATERNION) {
+        SetDrawNodeType(DrawNodeType::GeometryPropertyType);
+    }
+}
+
 void RSNode::DoFlushModifier()
 {
     std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
@@ -3794,7 +3834,7 @@ void RSNode::UpdateModifierMotionPathOption()
     SetMotionPathOptionToProperty(ModifierNG::RSModifierType::FRAME, ModifierNG::RSPropertyType::FRAME);
     SetMotionPathOptionToProperty(ModifierNG::RSModifierType::TRANSFORM, ModifierNG::RSPropertyType::TRANSLATE);
     for (const auto& [_, property] : properties_) {
-        if (IsPathAnimatableProperty(property->GetPropertyTypeNG())) {
+        if (property->IsPathAnimatable()) {
             property->SetMotionPathOption(motionPathOption_);
         }
     }
@@ -3859,10 +3899,7 @@ void RSNode::UpdateOcclusionCullingStatus(bool enable, NodeId keyOcclusionNodeId
 {
     std::unique_ptr<RSCommand> command =
         std::make_unique<RSUpdateOcclusionCullingStatus>(GetId(), enable, keyOcclusionNodeId);
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy != nullptr) {
-        transactionProxy->AddCommand(command, IsRenderServiceNode());
-    }
+    AddCommand(command, IsRenderServiceNode());
 }
 
 std::vector<PropertyId> RSNode::GetModifierIds() const
@@ -3890,19 +3927,17 @@ void RSNode::MarkAllExtendModifierDirty()
     extendModifierIsDirty_ = true;
 #if defined(MODIFIER_NG)
     for (auto& [id, modifier] : modifiersNG_) {
-        if (!modifier->IsCustom()) {
+        if (modifier->GetType() < ModifierNG::RSModifierType::TRANSITION_STYLE) {
             continue;
         }
-        modifier->SetDirty(true, modifierManager);
-    }
 #else
     for (auto& [id, modifier] : modifiers_) {
         if (modifier->GetModifierType() < RSModifierType::CUSTOM) {
             continue;
         }
+#endif
         modifier->SetDirty(true, modifierManager);
     }
-#endif
 }
 
 void RSNode::ResetExtendModifierDirty()
@@ -3946,6 +3981,14 @@ void RSNode::SetDrawRegion(std::shared_ptr<RectF> rect)
         }
 #endif
     }
+}
+
+void RSNode::SetNeedUseCmdlistDrawRegion(bool needUseCmdlistDrawRegion)
+{
+    CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSSetNeedUseCmdlistDrawRegion>(GetId(), needUseCmdlistDrawRegion);
+    AddCommand(command, IsRenderServiceNode(), GetFollowType(), GetId());
 }
 
 void RSNode::RegisterTransitionPair(NodeId inNodeId, NodeId outNodeId, const bool isInSameWindow)
@@ -4038,10 +4081,7 @@ void RSNode::MarkRepaintBoundary(const std::string& tag)
     }
     isRepaintBoundary_ = isRepaintBoundary;
     std::unique_ptr<RSCommand> command = std::make_unique<RSMarkRepaintBoundary>(id_, isRepaintBoundary_);
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy != nullptr) {
-        transactionProxy->AddCommand(command, IsRenderServiceNode());
-    }
+    AddCommand(command, IsRenderServiceNode());
 }
 
 void RSNode::MarkSuggestOpincNode(bool isOpincNode, bool isNeedCalculate)
@@ -4388,6 +4428,7 @@ void RSNode::InitUniRenderEnabled()
     static bool inited = false;
     if (!inited) {
         inited = true;
+        isMultiInstanceOpen_ = RSSystemProperties::GetRSClientMultiInstanceEnabled();
         g_isUniRenderEnabled = RSSystemProperties::GetUniRenderEnabled();
         ROSEN_LOGD("RSNode::InitUniRenderEnabled:%{public}d", g_isUniRenderEnabled);
     }
@@ -4411,6 +4452,7 @@ bool RSNode::IsRenderServiceNode() const
 
 void RSNode::SetIsOnTheTree(bool flag)
 {
+    NotifyPageNodeChanged();
     if (isOnTheTree_ == flag && isOnTheTreeInit_ == true) {
         return;
     }
@@ -4804,6 +4846,31 @@ void RSNode::DumpTree(int depth, std::string& out) const
     }
 }
 
+void RSNode::DumpModifiers(std::string& out) const
+{
+#if defined(MODIFIER_NG)
+    const auto& modifiers = modifiersNG_;
+#else
+    const auto& modifiers = modifiers_;
+#endif
+    for (const auto& [id, modifier] : modifiers) {
+        if (modifier == nullptr) {
+            continue;
+        }
+        auto renderModifier = modifier->CreateRenderModifier();
+        if (renderModifier == nullptr) {
+            continue;
+        }
+#if defined(MODIFIER_NG)
+        renderModifier->Dump(out, ",");
+#else
+        out += " " + modifier->GetModifierTypeString();
+        out += ":";
+        renderModifier->Dump(out);
+#endif
+    }
+}
+
 void RSNode::Dump(std::string& out) const
 {
     auto iter = RSUINodeTypeStrs.find(GetType());
@@ -4855,19 +4922,7 @@ void RSNode::Dump(std::string& out) const
     }
     
     out += "], modifiers[";
-    for (const auto& [id, modifier] : modifiers_) {
-        if (modifier == nullptr) {
-            continue;
-        }
-
-        auto renderModifier = modifier->CreateRenderModifier();
-        if (renderModifier == nullptr) {
-            continue;
-        }
-        out += " " + modifier->GetModifierTypeString();
-        out += ":";
-        renderModifier->Dump(out);
-    }
+    DumpModifiers(out);
     out += "]";
 }
 
@@ -4965,6 +5020,17 @@ void RSNode::SetDrawNodeChangeCallback(DrawNodeChangeCallback callback)
     drawNodeChangeCallback_ = callback;
 }
 
+PropertyNodeChangeCallback RSNode::propertyNodeChangeCallback_ = nullptr;
+
+// Sets the callback function for property node change events.
+void RSNode::SetPropertyNodeChangeCallback(PropertyNodeChangeCallback callback)
+{
+    if (propertyNodeChangeCallback_) {
+        return;
+    }
+    propertyNodeChangeCallback_ = callback;
+}
+
 #if defined(MODIFIER_NG)
 void RSNode::AddModifier(const std::shared_ptr<ModifierNG::RSModifier> modifier)
 {
@@ -4986,7 +5052,11 @@ void RSNode::AddModifier(const std::shared_ptr<ModifierNG::RSModifier> modifier)
         modifier->GetType() != ModifierNG::RSModifierType::ALPHA) {
         SetDrawNode();
         SetDrawNodeType(DrawNodeType::DrawPropertyType);
+        if (modifier->GetType() == ModifierNG::RSModifierType::TRANSFORM) {
+            SetDrawNodeType(DrawNodeType::GeometryPropertyType);
+        }
     }
+    NotifyPageNodeChanged();
     std::unique_ptr<RSCommand> command = std::make_unique<RSAddModifierNG>(GetId(), modifier->CreateRenderModifier());
     AddCommand(command, IsRenderServiceNode(), GetFollowType(), GetId());
     if (NeedForcedSendToRemote()) {
@@ -5033,13 +5103,8 @@ void RSNode::AddModifier(const std::shared_ptr<RSModifier> modifier)
     if (modifier->GetModifierType() == RSModifierType::NODE_MODIFIER) {
         return;
     }
-    if (modifier->GetModifierType() > RSModifierType::FRAME &&
-        modifier->GetModifierType() != RSModifierType::BACKGROUND_COLOR &&
-        modifier->GetModifierType() != RSModifierType::ALPHA &&
-        modifier->GetModifierType() != RSModifierType::CORNER_RADIUS) {
-        SetDrawNode();
-        SetDrawNodeType(DrawNodeType::DrawPropertyType);
-    }
+    NotifyPageNodeChanged();
+    CheckModifierType(modifier->GetModifierType());
     std::unique_ptr<RSCommand> command = std::make_unique<RSAddModifier>(GetId(), modifier->CreateRenderModifier());
     AddCommand(command, IsRenderServiceNode(), GetFollowType(), GetId());
     if (NeedForcedSendToRemote()) {
@@ -5089,44 +5154,6 @@ void RSNode::RemoveModifier(const std::shared_ptr<RSModifier> modifier)
         modifier->GetModifierTypeString().c_str());
 }
 #endif
-
-void RSNode::AttachProperty(std::shared_ptr<RSPropertyBase> property)
-{
-#if defined(MODIFIER_NG)
-    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
-    if (!property) {
-        return;
-    }
-    if (motionPathOption_ != nullptr && property->IsPathAnimatable()) {
-        property->SetMotionPathOption(motionPathOption_);
-    }
-    property->Attach(*this);
-#endif
-}
-
-void RSNode::DettachProperty(PropertyId id)
-{
-    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
-    properties_.erase(id);
-}
-
-void RSNode::AttachModifierProperties(const std::shared_ptr<ModifierNG::RSModifier>& modifier)
-{
-    if (modifier && !modifier->properties_.empty()) {
-        for (const auto &[_, property] : modifier->properties_) {
-            AttachProperty(property);
-        }
-    }
-}
-
-void RSNode::DetachModifierProperties(const std::shared_ptr<ModifierNG::RSModifier>& modifier)
-{
-    if (modifier && !modifier->properties_.empty()) {
-        for (const auto &[_, property] : modifier->properties_) {
-            DettachProperty(property->GetId());
-        }
-    }
-}
 
 void RSNode::DetachUIFilterProperties(const std::shared_ptr<ModifierNG::RSModifier>& modifier)
 {

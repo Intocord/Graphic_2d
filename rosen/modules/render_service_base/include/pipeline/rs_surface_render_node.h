@@ -546,6 +546,10 @@ public:
     {
         arsrTag_ = arsrTag;
     }
+    
+    // hpae offline
+    bool GetDeviceOfflineEnable() const { return deviceOfflineEnable_; }
+    void SetDeviceOfflineEnable(bool enabled) { deviceOfflineEnable_ = enabled; }
 
     bool GetCopybitTag() const
     {
@@ -737,7 +741,7 @@ public:
         dstRectWithoutRenderFit_ = Drawing::Rect(rect.left_, rect.top_, rect.GetRight(), rect.GetBottom());
     }
 
-    void SetRegionToBeMagnified(Vector4f regionToBeMagnified)
+    void SetRegionToBeMagnified(const Vector4<int>& regionToBeMagnified)
     {
         regionToBeMagnified_ = regionToBeMagnified;
     }
@@ -1262,11 +1266,6 @@ public:
         return RSRenderNode::GetUifirstSupportFlag();
     }
 
-    bool OpincGetNodeSupportFlag() override
-    {
-        return false;
-    }
-
     void UpdateSurfaceCacheContentStaticFlag(bool isAccessibilityChanged);
 
     void UpdateSurfaceSubTreeDirtyFlag();
@@ -1759,6 +1758,10 @@ private:
     bool isHardwareForcedByBackgroundAlpha_ = false;
     bool arsrTag_ = true;
     bool copybitTag_ = false;
+    
+    // hpae offline
+    bool deviceOfflineEnable_ = false;
+    
     bool subThreadAssignable_ = false;
     bool oldNeedDrawBehindWindow_ = false;
     RectI skipFrameDirtyRect_;
@@ -1834,7 +1837,7 @@ private:
     RectI srcRect_;
     RectI originalDstRect_;
     RectI originalSrcRect_;
-    Vector4f regionToBeMagnified_;
+    Vector4<int> regionToBeMagnified_;
     Drawing::Rect dstRectWithoutRenderFit_;
     RectI historyUnSubmittedOccludedDirtyRegion_;
     Vector4f overDrawBufferNodeCornerRadius_;
