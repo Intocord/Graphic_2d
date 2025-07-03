@@ -197,7 +197,8 @@ public:
         transformData_ = transformData;
     }
 
-    NATIVEEXPORT void SetSupportOpaqueOpt(bool supportOpaqueOpt) {
+    NATIVEEXPORT void SetSupportOpaqueOpt(bool supportOpaqueOpt)
+    {
         supportOpaqueOpt_ = supportOpaqueOpt;
     }
 
