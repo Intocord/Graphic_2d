@@ -75,6 +75,7 @@ ohos_source_set("rosen_text_skia") {
   ]
 
   deps = [
+    "$rosen_root/modules/render_service_base:librender_service_base",
     "$rosen_text_root/adapter/skia:skia_libtxt_$platform",
     "texgine:libtexgine_source",
   ]
