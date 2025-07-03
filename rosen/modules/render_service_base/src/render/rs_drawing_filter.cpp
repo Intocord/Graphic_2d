@@ -494,7 +494,7 @@ void RSDrawingFilter::DrawKawaseEffect(Drawing::Canvas& canvas, const std::share
         ROSEN_LOGE("RSDrawingFilter::DrawImageRect blurImage is null");
         return;
     }
-    RS_PROFILER_ADD_KAWASE_BLUR_METRICS(static_cast<uint32_t>(image->GetWidth() * image->GetHeight()));
+    RS_PROFILER_ADD_KAWASE_BLUR_METRICS(static_cast<uint32_t>(outImage->GetWidth() * outImage->GetHeight()));
     canvas.AttachBrush(brush);
     canvas.DrawImageRect(*blurImage, attr.src, attr.dst, Drawing::SamplingOptions());
     canvas.DetachBrush();
