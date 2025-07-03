@@ -384,6 +384,8 @@ private:
 
     ErrCode DropFrameByPid(const std::vector<int32_t> pidList) override;
 
+    void DropFrameByPid(std::string receiverName, const std::vector<int32_t> pidList, bool state) override;
+
     ErrCode SetAncoForceDoDirect(bool direct, bool& res) override;
 
     void SetFreeMultiWindowStatus(bool enable) override;

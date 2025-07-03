@@ -493,6 +493,27 @@ HWTEST_F(RSUniHwcPrevalidateUtilTest, CollectSurfaceNodeLayerInfo001, TestSize.L
 }
 
 /**
+ * @tc.name: CollectSurfaceNodeLayerInfo002
+ * @tc.desc: test for CollectSurfaceNodeLayerInfo when SurfaceNode is cursor
+ * @tc.type: FUNC
+ * @tc.require: issueICIKKC
+ */
+HWTEST_F(RSUniHwcPrevalidateUtilTest, CollectSurfaceNodeLayerInfo002, TestSize.Level1)
+{
+    auto& uniHwcPrevalidateUtil = RSUniHwcPrevalidateUtil::GetInstance();
+    std::vector prevalidLayers;
+    std::vectorRSBaseRenderNode::SharedPtr surfaceNodes;
+    std::shared_ptr surfaceNode = RSTestUtil::CreateSurfaceNode();
+    surfaceNode->isOnTheTree_ = true;
+    surfaceNode->dstRect_ = { DEFAULT_POSITION, DEFAULT_POSITION, DEFAULT_WIDTH, DEFAULT_HEIGHT };
+    surfaceNodes.push_back(surfaceNode);
+    ScreenInfo screenInfo;
+    uint32_t zOrder = DEFAULT_Z_ORDER;
+    uniHwcPrevalidateUtil.CollectSurfaceNodeLayerInfo(prevalidLayers, surfaceNodes, DEFAULT_FPS, zOrder, screenInfo);
+    ASSERT_EQ(prevalidLayers.size(), 1);
+}
+
+/**
  * @tc.name: Destructor001
  * @tc.desc: test for Destructor when handle is nullptr
  * @tc.type: FUNC

@@ -3065,6 +3065,23 @@ ErrCode RSRenderServiceConnection::DropFrameByPid(const std::vector<int32_t> pid
     return ERR_OK;
 }
 
+void RSRenderServiceConnection::DropFrameByPid(std::string receiverName, const std::vector<int32_t> pidList, bool state)
+{
+    if (!mainThread_) {
+        return ERR_INVALID_VALUE;
+    }
+    mainThread_->ScheduleTask(
+        [weakThis = wptr<RSRenderServiceConnection>(this), receiverName, pidList, state]() {
+            // don't use 'this' directly
+            sptr<RSRenderServiceConnection> connection = weakThis.promote();
+            if (connection == nullptr || connection->mainThread_ == nullptr) {
+                return;
+            }
+            connection->mainThread_->AddPidNeedDropFrame(receiverName, pidList, state);
+        }
+    );
+}
+
 int32_t RSRenderServiceConnection::RegisterUIExtensionCallback(uint64_t userId, sptr<RSIUIExtensionCallback> callback,
     bool unobscured)
 {
