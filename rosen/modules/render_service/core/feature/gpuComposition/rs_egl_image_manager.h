@@ -83,6 +83,7 @@ public:
     std::unique_ptr<ImageCacheSeq> CreateImageCacheFromBuffer(const sptr<OHOS::SurfaceBuffer>& buffer,
         const sptr<SyncFence>& acquireFence);
     void DumpEglImageInfo(std::string &dumpString);
+    void PrintLog();
 private:
     void WaitAcquireFence(const sptr<SyncFence>& acquireFence);
     GLuint CreateImageCacheFromBuffer(const sptr<OHOS::SurfaceBuffer>& buffer,

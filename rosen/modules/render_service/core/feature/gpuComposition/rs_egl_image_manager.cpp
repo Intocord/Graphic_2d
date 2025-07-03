@@ -365,5 +365,10 @@ void RSEglImageManager::DumpEglImageInfo(std::string &dumpString)
     }
     dumpString.append("\n---------RSEglImageManager-DumpEglImageInfo-End----------\n");
 }
+
+void RSEglImageManager::PrintLog()
+{
+    RS_LOGI("RSEglImageManager::PrintLog imageCacheSeqs size: %{public}d", imageCacheSeqs_.size());
+}
 } // namespace Rosen
 } // namespace OHOS
