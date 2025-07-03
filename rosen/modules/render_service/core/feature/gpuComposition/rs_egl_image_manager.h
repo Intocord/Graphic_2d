@@ -82,6 +82,7 @@ public:
     void ShrinkCachesIfNeeded(bool isForUniRedraw = false); // only used for divided_render
     std::unique_ptr<ImageCacheSeq> CreateImageCacheFromBuffer(const sptr<OHOS::SurfaceBuffer>& buffer,
         const sptr<SyncFence>& acquireFence);
+    void DumpEglImageInfo(std::string &dumpString);
 private:
     void WaitAcquireFence(const sptr<SyncFence>& acquireFence);
     GLuint CreateImageCacheFromBuffer(const sptr<OHOS::SurfaceBuffer>& buffer,
