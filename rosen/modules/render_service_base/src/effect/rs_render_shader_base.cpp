@@ -73,12 +73,9 @@ void RSNGRenderShaderHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing
 }
 
 void RSNGRenderShaderHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
-    const std::string& desc, const std::shared_ptr<RSPath> value)
+    const std::string& desc, const VectorVector2F& value)
 {
-    if (value == nullptr) {
-        return;
-    }
-    geFilter->SetParam(desc, std::make_shared<Drawing::Path>(value->GetDrawingPath()));
+    geFilter->SetParam(desc, value);
 }
 
 void RSNGRenderShaderHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
