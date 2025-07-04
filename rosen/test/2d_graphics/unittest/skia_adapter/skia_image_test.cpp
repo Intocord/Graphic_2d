@@ -556,8 +556,8 @@ HWTEST_F(SkiaImageTest, MakeFromRaster, TestSize.Level1)
 }
 
 /**
- * @tc.name: SupportOpaqueOptTest
- * @tc.desc: test for SupportOpaqueOptTest success for YUV YCRCB_P010.
+ * @tc.name: SupportOpaqueOpt
+ * @tc.desc: Test SupportOpaqueOpt
  * @tc.type: FUNC
  * @tc.require: I91EH1
  */
