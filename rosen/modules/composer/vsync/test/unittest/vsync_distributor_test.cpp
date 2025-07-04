@@ -215,6 +215,36 @@ HWTEST_F(VSyncDistributorTest, RequestNextVSync006, Function | MediumTest| Level
 }
 
 /*
+* Function: RequestNextVSync007
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call RequestNextVSync
+ */
+HWTEST_F(VSyncDistributorTest, RequestNextVSync007, Function | MediumTest| Level3)
+{
+    {
+        auto vsyncDistributorTmp = new VSyncDistributor(vsyncController, "rs");
+        auto conn = new VSyncConnection(vsyncDistributorTmp, "rs");
+        vsyncDistributorTmp->AddConnection(conn);
+        EXPECT_EQ(vsyncDistributorTmp->RequestNextVSync(conn, "RequestNextVSync007", 0, 1000000000),
+            VSYNC_ERROR_OK);
+        EXPECT_EQ(conn->requestVsyncTimestamp_.size(), 1);
+        ASSERT_EQ(vsyncDistributorTmp->RemoveConnection(conn), VSYNC_ERROR_OK);
+    }
+
+    {
+        auto vsyncDistributorTmp = new VSyncDistributor(vsyncController, "NoRs");
+        auto conn = new VSyncConnection(vsyncDistributorTmp, "NoRs");
+        vsyncDistributorTmp->AddConnection(conn);
+        EXPECT_EQ(vsyncDistributorTmp->RequestNextVSync(conn, "RequestNextVSync007", 0, 1000000000),
+            VSYNC_ERROR_OK);
+        EXPECT_EQ(conn->requestVsyncTimestamp_.size(), 0);
+        ASSERT_EQ(vsyncDistributorTmp->RemoveConnection(conn), VSYNC_ERROR_OK);
+    }
+}
+
+/*
 * Function: SetVSyncRate001
 * Type: Function
 * Rank: Important(2)
@@ -856,7 +886,7 @@ HWTEST_F(VSyncDistributorTest, TriggerNextConnPostEventTest001, Function | Mediu
     conn->requestVsyncTimestamp_.clear();
     vsyncDistributor->TriggerNext(conn);
     vsyncDistributor->ConnPostEvent(conn, 10000000, 8333333, 1);
-    ASSERT_EQ(conn->requestVsyncTimestamp_.size() != 0, true);
+    ASSERT_EQ(conn->requestVsyncTimestamp_.size(), 0);
 }
 
 /*
@@ -1044,7 +1074,7 @@ HWTEST_F(VSyncDistributorTest, VSyncCheckPreexecuteAndUpdateTsTest001, Function 
     int64_t vsyncCount = 1;
     sptr<VSyncConnection> conn = new VSyncConnection(vsyncDistributor, "test");
     ASSERT_FALSE(vsyncDistributor->VSyncCheckPreexecuteAndUpdateTs(conn, timestamp, period, vsyncCount));
-    
+
     vsyncDistributor->vsyncEnabled_ = vsyncEnabeled;
     vsyncDistributor->controller_ = nullptr;
     ASSERT_FALSE(vsyncDistributor->VSyncCheckPreexecuteAndUpdateTs(conn, timestamp, period, vsyncCount));
@@ -1130,7 +1160,11 @@ HWTEST_F(VSyncDistributorTest, AddRequestVsyncTimestamp001, Function | MediumTes
     vsyncConnection->requestVsyncTimestamp_.clear();
     int64_t timestamp = 1;
     vsyncConnection->AddRequestVsyncTimestamp(timestamp);
-    ASSERT_EQ(vsyncConnection->requestVsyncTimestamp_.size(), 1);
+    if (vsyncConnection->isRsConn_) {
+        ASSERT_EQ(vsyncConnection->requestVsyncTimestamp_.size(), 1);
+    } else {
+        ASSERT_EQ(vsyncConnection->requestVsyncTimestamp_.size(), 0);
+    }
 }
 
 /*
@@ -1146,7 +1180,11 @@ HWTEST_F(VSyncDistributorTest, RemoveTriggeredVsync001, Function | MediumTest | 
     vsyncConnection->requestVsyncTimestamp_.insert(100);
     int64_t currentTime = 1000;
     vsyncConnection->RemoveTriggeredVsync(currentTime);
-    ASSERT_EQ(vsyncConnection->requestVsyncTimestamp_.size(), 0);
+    if (vsyncConnection->isRsConn_) {
+        ASSERT_EQ(vsyncConnection->requestVsyncTimestamp_.size(), 0);
+    } else {
+        ASSERT_EQ(vsyncConnection->requestVsyncTimestamp_.size(), 1);
+    }
 }
 
 /*
@@ -1161,9 +1199,18 @@ HWTEST_F(VSyncDistributorTest, NeedTriggeredVsync001, Function | MediumTest | Le
     vsyncConnection->requestVsyncTimestamp_.clear();
     vsyncConnection->requestVsyncTimestamp_.insert(100);
     int64_t currentTime = 1000;
-    ASSERT_TRUE(vsyncConnection->NeedTriggeredVsync(currentTime));
+    if (vsyncConnection->isRsConn_) {
+        ASSERT_TRUE(vsyncConnection->NeedTriggeredVsync(currentTime));
+    } else {
+        ASSERT_FALSE(vsyncConnection->NeedTriggeredVsync(currentTime));
+    }
+
     currentTime = 10;
-    ASSERT_TRUE(vsyncConnection->NeedTriggeredVsync(currentTime));
+    if (vsyncConnection->isRsConn_) {
+        ASSERT_TRUE(vsyncConnection->NeedTriggeredVsync(currentTime));
+    } else {
+        ASSERT_FALSE(vsyncConnection->NeedTriggeredVsync(currentTime));
+    }
 }
 
 /*
