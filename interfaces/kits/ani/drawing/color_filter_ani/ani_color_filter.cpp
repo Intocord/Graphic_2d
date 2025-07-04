@@ -39,9 +39,9 @@ ani_status AniColorFilter::AniInit(ani_env *env)
             reinterpret_cast<void*>(CreateBlendModeColorFilterWithNumber) },
     };
 
-    ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
+    ret = env->Class_BindStaticNativeMethods(cls, methods.data(), methods.size());
     if (ret != ANI_OK) {
-        ROSEN_LOGE("[ANI] bind methods fail: %{public}s", ANI_CLASS_COLORFILTER_NAME);
+        ROSEN_LOGE("[ANI] bind static methods fail: %{public}s", ANI_CLASS_COLORFILTER_NAME);
         return ANI_NOT_FOUND;
     }
 
@@ -55,7 +55,7 @@ AniColorFilter::~AniColorFilter()
 }
 
 ani_object AniColorFilter::CreateBlendModeColorFilter(
-    ani_env* env, [[maybe_unused]] ani_object obj, ani_object objColor, ani_enum_item aniBlendMode)
+    ani_env* env, [[maybe_unused]] ani_class cls, ani_object objColor, ani_enum_item aniBlendMode)
 {
     ColorQuad color;
     if (!GetColorQuadFromColorObj(env, objColor, color)) {
@@ -84,7 +84,7 @@ ani_object AniColorFilter::CreateBlendModeColorFilter(
 }
 
 ani_object AniColorFilter::CreateBlendModeColorFilterWithNumber(
-    ani_env* env, [[maybe_unused]] ani_object obj, ani_object objColor, ani_enum_item aniBlendMode)
+    ani_env* env, [[maybe_unused]] ani_class cls, ani_object objColor, ani_enum_item aniBlendMode)
 {
     ColorQuad color;
     if (!GetColorQuadFromParam(env, objColor, color)) {

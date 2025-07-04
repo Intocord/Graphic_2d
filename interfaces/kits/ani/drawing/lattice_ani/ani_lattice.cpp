@@ -146,7 +146,7 @@ ani_status AniLattice::AniInit(ani_env *env)
             reinterpret_cast<void*>(CreateImageLattice) },
     };
 
-    ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
+    ret = env->Class_BindStaticNativeMethods(cls, methods.data(), methods.size());
     if (ret != ANI_OK) {
         ROSEN_LOGE("[ANI] bind methods fail: %{public}s", ANI_CLASS_ANI_LATTICE_NAME);
         return ANI_NOT_FOUND;
@@ -161,7 +161,7 @@ AniLattice::~AniLattice()
 }
 
 ani_object AniLattice::CreateImageLattice(ani_env* env,
-    ani_object obj, ani_object xDivs, ani_object yDivs, ani_double fXCount,
+    ani_class cls, ani_object xDivs, ani_object yDivs, ani_double fXCount,
     ani_double fYCount, ani_object fBounds, ani_object fRectTypes, ani_object fColors)
 {
     uint32_t xCount = fXCount;

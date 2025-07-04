@@ -32,16 +32,23 @@ ani_status AniTypeface::AniInit(ani_env *env)
     std::array methods = {
         ani_native_function { "getFamilyName", ":Lstd/core/String;",
             reinterpret_cast<void*>(GetFamilyName) },
+    };
+    ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
+    if (ret != ANI_OK) {
+        ROSEN_LOGE("[ANI] bind methods fail: %{public}s", ANI_CLASS_TYPEFACE_NAME);
+        return ANI_NOT_FOUND;
+    }
+
+    std::array staticMethods = {
         ani_native_function { "makeFromFile", "Lstd/core/String;:L@ohos/graphics/drawing/drawing/Typeface;",
             reinterpret_cast<void*>(MakeFromFile) },
         ani_native_function { "makeFromFileWithArguments", "Lstd/core/String;"
             "L@ohos/graphics/drawing/drawing/TypefaceArguments;:L@ohos/graphics/drawing/drawing/Typeface;",
             reinterpret_cast<void*>(MakeFromFileWithArguments) },
     };
-
-    ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
+    ret = env->Class_BindStaticNativeMethods(cls, staticMethods.data(), staticMethods.size());
     if (ret != ANI_OK) {
-        ROSEN_LOGE("[ANI] bind methods fail: %{public}s", ANI_CLASS_TYPEFACE_NAME);
+        ROSEN_LOGE("[ANI] bind static methods fail: %{public}s", ANI_CLASS_TYPEFACE_NAME);
         return ANI_NOT_FOUND;
     }
 
@@ -64,7 +71,7 @@ ani_string AniTypeface::GetFamilyName(ani_env* env, ani_object obj)
     return CreateAniString(env, typeface->GetFamilyName());
 }
 
-ani_object AniTypeface::MakeFromFile(ani_env* env, ani_object obj, ani_string aniFilePath)
+ani_object AniTypeface::MakeFromFile(ani_env* env, ani_class cls, ani_string aniFilePath)
 {
     std::string filePath = CreateStdString(env, aniFilePath);
     std::shared_ptr<Typeface> typeface = Typeface::MakeFromFile(filePath.c_str());
@@ -79,7 +86,7 @@ ani_object AniTypeface::MakeFromFile(ani_env* env, ani_object obj, ani_string an
     return aniObj;
 }
 
-ani_object AniTypeface::MakeFromFileWithArguments(ani_env* env, ani_object obj, ani_string aniFilePath,
+ani_object AniTypeface::MakeFromFileWithArguments(ani_env* env, ani_class cls, ani_string aniFilePath,
     ani_object argumentsObj)
 {
     std::string filePath = CreateStdString(env, aniFilePath);
