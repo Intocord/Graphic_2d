@@ -19,6 +19,8 @@
 #include "drawable/rs_render_node_drawable_adapter.h"
 #include "pipeline/rs_canvas_drawing_render_node.h"
 #include "pipeline/rs_render_node.h"
+#include "skia_adapter/skia_surface.h"
+#include "skia_adapter/skia_canvas.h"
 #if defined(MODIFIER_NG)
 #include "modifier_ng/foreground/rs_env_foreground_color_render_modifier.h"
 #endif
