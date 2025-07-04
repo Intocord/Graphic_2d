@@ -47,10 +47,6 @@ config("render_service_link_config") {
       }
     }
 
-    ldflags += [
-      "-Wl,--emit-relocs",
-      "-Wl,--no-relax"
-    ]
   }
 }
 
@@ -82,7 +78,10 @@ ohos_shared_library("librender_service") {
   cflags = [ "-DIMAGE_COLORSPACE_FLAG" ]
   if (is_ohos && is_clang && (target_cpu == "arm" || target_cpu == "arm64")) {
     defines += [ "IS_OHOS" ]
-    cflags += [ "-mno-fix-cortex-a53-835769" ]
+    if(target_cpu == "arm64"){
+        cflags += [ "-mno-fix-cortex-a53-835769" ]
+    }
+
 
     if (!use_libfuzzer) {
       cflags += [ "-flto=thin" ]
