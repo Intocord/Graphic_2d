@@ -143,8 +143,8 @@ std::shared_ptr<Drawing::GEVisualEffect> RSNGRenderFilterHelper::CreateGEFilter(
 void RSUIFilterHelper::UpdateToGEContainer(std::shared_ptr<RSNGRenderFilterBase> filter,
     std::shared_ptr<Drawing::GEVisualEffectContainer> container)
 {
-    if (!filter || !container) {
-        RS_LOGE("RSUIFilterHelper::UpdateToGEContainer: filter or container nullptr");
+    if (!container) {
+        RS_LOGE("RSUIFilterHelper::UpdateToGEContainer: container nullptr");
         return;
     }
 

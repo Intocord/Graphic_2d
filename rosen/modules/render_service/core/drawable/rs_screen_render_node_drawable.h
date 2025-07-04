@@ -123,6 +123,7 @@ public:
     {
         firstBufferRotation_ = bufferRotation;
     }
+    void CheckAndUpdateFilterCacheOcclusionFast();
 
 private:
     explicit RSScreenRenderNodeDrawable(std::shared_ptr<const RSRenderNode>&& node);
@@ -162,6 +163,11 @@ private:
     void MirrorRedrawDFX(bool mirrorRedraw, ScreenId screenId);
 
     void CheckHpaeBlurRun(bool isHdrOn);
+    
+    // hpae offline
+    void CheckAndPostAsyncProcessOfflineTask();
+    bool ProcessOfflineSurfaceDrawable(const std::shared_ptr<RSProcessor>& processor,
+        std::shared_ptr<RSSurfaceRenderNodeDrawable>& surfaceDrawable, bool async);
 
     using Registrar = RenderNodeDrawableRegistrar<RSRenderNodeType::SCREEN_NODE, OnGenerate>;
     static Registrar instance_;
@@ -211,6 +217,8 @@ private:
     Drawing::RectI lastVisibleRect_;
 
     bool isRenderSkipIfScreenOff_ = false;
+
+    bool filterCacheOcclusionUpdated_ = false;
 
     bool hardCursorLastCommitSuccess_ = false;
 };

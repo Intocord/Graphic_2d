@@ -16,6 +16,7 @@
 #ifndef RS_HDR_UTIL_H
 #define RS_HDR_UTIL_H
 
+#include "pipeline/render_thread/rs_base_render_engine.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/rs_screen_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
@@ -23,6 +24,24 @@
 namespace OHOS {
 namespace Rosen {
 class RSScreenManager;
+
+namespace RSHDRUtilConst {
+#ifdef USE_VIDEO_PROCESSING_ENGINE
+    using namespace HDI::Display::Graphic::Common::V1_0;
+    constexpr CM_ColorSpaceInfo HDR_CAPTURE_HDR_COLORSPACE = {
+        .primaries = COLORPRIMARIES_BT2020,
+        .transfunc = TRANSFUNC_SRGB,
+        .matrix = MATRIX_BT2020,
+        .range = RANGE_FULL,
+    };
+    constexpr CM_ColorSpaceInfo HDR_CAPTURE_SDR_COLORSPACE = {
+        .primaries = COLORPRIMARIES_P3_D65,
+        .transfunc = TRANSFUNC_SRGB,
+        .matrix = MATRIX_BT601_N,
+        .range = RANGE_FULL,
+    };
+#endif
+}
 
 class RSHdrUtil {
 public:
@@ -39,6 +58,12 @@ public:
     static void UpdateSurfaceNodeNit(RSSurfaceRenderNode& surfaceNode, ScreenId screenId);
     static void SetHDRParam(RSSurfaceRenderNode& node, bool flag);
     static void HandleVirtualScreenHDRStatus(RSScreenRenderNode& node, const sptr<RSScreenManager>& screenManager);
+    std::shared_ptr<Drawing::ShaderEffect> MakeHdrHeadroomShader(float hrRatio,
+        std::shared_ptr<Drawing::ShaderEffect> imageShader);
+#ifdef USE_VIDEO_PROCESSING_ENGINE
+    static GSError SetMetadata(SurfaceBuffer* buffer,
+        const HDI::Display::Graphic::Common::V1_0::CM_ColorSpaceInfo& colorspaceInfo, uint32_t value);
+#endif
 };
 
 } // namespace Rosen
