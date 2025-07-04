@@ -73,39 +73,34 @@ std::shared_ptr<void> BlurImageFilterObj::GenerateBaseObject()
 bool BlurImageFilterObj::Marshalling(Parcel& parcel)
 {
     // Serialize type and subType
-    parcel.WriteInt32(type_);
-    parcel.WriteInt32(subType_);
+    bool ret = parcel.WriteInt32(type_);
+    ret &= parcel.WriteInt32(subType_);
 
     // Serialize blur parameters
-    parcel.WriteFloat(sigmaX_);
-    parcel.WriteFloat(sigmaY_);
-    parcel.WriteInt32(static_cast<int32_t>(tileMode_));
+    ret &= parcel.WriteFloat(sigmaX_);
+    ret &= parcel.WriteFloat(sigmaY_);
+    ret &= parcel.WriteInt32(static_cast<int32_t>(tileMode_));
+
+    if (!ret) {
+        LOGE("BlurImageFilterObj::Marshalling, failed to write basic data");
+        return false;
+    }
 
     // Serialize input ImageFilter
-    parcel.WriteBool(input_ != nullptr);
+    if (!parcel.WriteBool(input_ != nullptr)) {
+        LOGE("BlurImageFilterObj::Marshalling, failed to write hasInput flag");
+        return false;
+    }
     if (input_) {
-        parcel.WriteBool(input_->IsLazy());
-        if (input_->IsLazy()) {
-            // Lazy type: recursively call its Marshalling
-            return input_->Marshalling(parcel);
-        } else {
-            // Non-Lazy type: use Serialize to convert to Data then serialize
-            auto data = input_->Serialize();
-            if (!data) {
-                return false;
-            }
+        if (!parcel.WriteBool(input_->IsLazy())) {
+            LOGE("BlurImageFilterObj::Marshalling, failed to write isLazy flag");
+            return false;
+        }
 
-            // Use registered callback for Data marshalling
-            auto callback = ObjectHelper::Instance().GetDataMarshallingCallback();
-            if (!callback) {
-                LOGE("BlurImageFilterObj::Marshalling, DataMarshallingCallback is not registered for input filter");
-                return false;
-            }
-            if (!callback(parcel, data)) {
-                LOGE("BlurImageFilterObj::Marshalling, DataMarshallingCallback failed for input filter");
-                return false;
-            }
-            return true;
+        // Use polymorphic Marshalling - handles both Lazy and non-Lazy types
+        if (!input_->Marshalling(parcel)) {
+            LOGE("BlurImageFilterObj::Marshalling, failed to marshal input filter");
+            return false;
         }
     }
     return true;
@@ -115,61 +110,60 @@ bool BlurImageFilterObj::Unmarshalling(Parcel& parcel, int32_t depth)
 {
     // Check maximum nesting depth to prevent stack overflow
     if (depth >= ObjectHelper::MAX_NESTING_DEPTH) {
-        LOGE("BlurImageFilterObj::Unmarshalling, depth %d exceeds maximum limit %d", 
+        LOGE("BlurImageFilterObj::Unmarshalling, depth %{public}d exceeds maximum limit %{public}d", 
              depth, ObjectHelper::MAX_NESTING_DEPTH);
         return false;
     }
-    
+
     // Deserialize blur parameters
-    sigmaX_ = parcel.ReadFloat();
-    sigmaY_ = parcel.ReadFloat();
-    tileMode_ = static_cast<TileMode>(parcel.ReadInt32());
+    if (!parcel.ReadFloat(sigmaX_)) {
+        LOGE("BlurImageFilterObj::Unmarshalling, failed to read sigmaX");
+        return false;
+    }
+    if (!parcel.ReadFloat(sigmaY_)) {
+        LOGE("BlurImageFilterObj::Unmarshalling, failed to read sigmaY");
+        return false;
+    }
+
+    int32_t tileModeValue;
+    if (!parcel.ReadInt32(tileModeValue)) {
+        LOGE("BlurImageFilterObj::Unmarshalling, failed to read tileMode");
+        return false;
+    }
+    tileMode_ = static_cast<TileMode>(tileModeValue);
 
     // Deserialize input ImageFilter
-    bool hasInput = parcel.ReadBool();
-    if (hasInput) {
-        bool isLazy = parcel.ReadBool();
-        
-        if (isLazy) {
-            // Nested Lazy object: recursively use registration mechanism
-            int32_t nestedType = parcel.ReadInt32();
-            int32_t nestedSubType = parcel.ReadInt32();
-            auto func = ObjectHelper::Instance().GetFunc(nestedType, nestedSubType);
-            auto extendObj = func ? func(parcel, depth + 1) : nullptr;
-            if (!extendObj) {
-                return false;
-            }
+    bool hasInput;
+    if (!parcel.ReadBool(hasInput)) {
+        LOGE("BlurImageFilterObj::Unmarshalling, failed to read hasInput flag");
+        return false;
+    }
 
-            // Create ImageFilterLazy to wrap ImageFilterObj
-            auto imageFilterObj = std::static_pointer_cast<ImageFilterObj>(extendObj);
-            auto lazyImageFilter = ImageFilterLazy::CreateFromImageFilterObj(imageFilterObj);
-            if (!lazyImageFilter) {
-                return false;
-            }
-            input_ = lazyImageFilter;
-        } else {
-            // Non-Lazy object: use Skia deserialization
-            std::shared_ptr<Data> data = nullptr;
+    if (!hasInput) {
+        return true;
+    }
 
-            // Use registered callback for Data unmarshalling
-            auto callback = ObjectHelper::Instance().GetDataUnmarshallingCallback();
-            if (!callback) {
-                LOGE("BlurImageFilterObj::Unmarshalling, DataUnmarshallingCallback is not registered for input filter");
-                return false;
-            }
-            data = callback(parcel);
-            if (!data) {
-                LOGE("BlurImageFilterObj::Unmarshalling, DataUnmarshallingCallback failed for input filter");
-                return false;
-            }
+    bool isLazy;
+    if (!parcel.ReadBool(isLazy)) {
+        LOGE("BlurImageFilterObj::Unmarshalling, failed to read isLazy flag");
+        return false;
+    }
 
-            // Create ImageFilter using FilterType::NO_TYPE to enable deserialization
-            auto imageFilter = std::shared_ptr<ImageFilter>(new ImageFilter(ImageFilter::FilterType::NO_TYPE));
-            if (!imageFilter->Deserialize(data)) {
-                return false;
-            }
-            input_ = imageFilter;
+    if (!isLazy) {
+        // Non-Lazy object: use ImageFilter::Unmarshalling
+        input_ = ImageFilter::Unmarshalling(parcel);
+        if (!input_) {
+            LOGE("BlurImageFilterObj::Unmarshalling, failed to unmarshal non-lazy input filter");
+            return false;
         }
+        return true;
+    }
+
+    // Handle lazy case using ImageFilterLazy::Unmarshalling
+    input_ = ImageFilterLazy::Unmarshalling(parcel, depth);
+    if (!input_) {
+        LOGE("BlurImageFilterObj::Unmarshalling, failed to unmarshal lazy input filter");
+        return false;
     }
 
     return true;

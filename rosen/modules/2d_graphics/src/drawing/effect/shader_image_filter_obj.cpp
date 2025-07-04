@@ -38,12 +38,14 @@ std::shared_ptr<ShaderImageFilterObj> ShaderImageFilterObj::CreateForUnmarshalli
     return std::shared_ptr<ShaderImageFilterObj>(new ShaderImageFilterObj());
 }
 
-std::shared_ptr<ShaderImageFilterObj> ShaderImageFilterObj::Create(const std::shared_ptr<ShaderEffect>& shader, const Rect& cropRect)
+std::shared_ptr<ShaderImageFilterObj> ShaderImageFilterObj::Create(const std::shared_ptr<ShaderEffect>& shader,
+    const Rect& cropRect)
 {
     return std::shared_ptr<ShaderImageFilterObj>(new ShaderImageFilterObj(shader, cropRect));
 }
 
-ShaderImageFilterObj::ShaderImageFilterObj(const std::shared_ptr<ShaderEffect>& shader, const Rect& cropRect)
+ShaderImageFilterObj::ShaderImageFilterObj(const std::shared_ptr<ShaderEffect>& shader,
+    const Rect& cropRect)
     : ImageFilterObj(static_cast<int32_t>(ImageFilter::FilterType::SHADER)),
       shader_(shader),
       cropRect_(cropRect)
@@ -75,118 +77,96 @@ std::shared_ptr<void> ShaderImageFilterObj::GenerateBaseObject()
 #ifdef ROSEN_OHOS
 bool ShaderImageFilterObj::Marshalling(Parcel& parcel)
 {
-    // Serialize type and subType
-    parcel.WriteInt32(type_);
-    parcel.WriteInt32(subType_);
-
-    // Serialize cropRect
-    parcel.WriteFloat(cropRect_.GetLeft());
-    parcel.WriteFloat(cropRect_.GetTop());
-    parcel.WriteFloat(cropRect_.GetRight());
-    parcel.WriteFloat(cropRect_.GetBottom());
-
     // Return failure if shader is null
     if (!shader_) {
         return false;
     }
 
-    // Serialize whether it's Lazy type
-    parcel.WriteBool(shader_->IsLazy());
+    // Serialize type, subType and cropRect
+    bool ret = parcel.WriteInt32(type_);
+    ret &= parcel.WriteInt32(subType_);
+    ret &= parcel.WriteFloat(cropRect_.GetLeft());
+    ret &= parcel.WriteFloat(cropRect_.GetTop());
+    ret &= parcel.WriteFloat(cropRect_.GetRight());
+    ret &= parcel.WriteFloat(cropRect_.GetBottom());
 
-    if (shader_->IsLazy()) {
-        // Lazy type: recursively call its Marshalling
-        return shader_->Marshalling(parcel);
-    } else {
-        // Non-Lazy type: use Serialize to convert to Data then serialize
-        auto data = shader_->Serialize();
-        if (!data) {
-            return false;
-        }
-
-        // Use registered callback for Data marshalling
-        auto callback = ObjectHelper::Instance().GetDataMarshallingCallback();
-        if (!callback) {
-            LOGE("ShaderImageFilterObj::Marshalling, DataMarshallingCallback is not registered for shader");
-            return false;
-        }
-        if (!callback(parcel, data)) {
-            LOGE("ShaderImageFilterObj::Marshalling, DataMarshallingCallback failed for shader");
-            return false;
-        }
-        return true;
+    if (!ret) {
+        LOGE("ShaderImageFilterObj::Marshalling, failed to write basic data");
+        return false;
     }
+
+    // Serialize whether it's Lazy type
+    if (!parcel.WriteBool(shader_->IsLazy())) {
+        LOGE("ShaderImageFilterObj::Marshalling, failed to write isLazy flag");
+        return false;
+    }
+
+    // Use polymorphic Marshalling - handles both Lazy and non-Lazy types
+    return shader_->Marshalling(parcel);
 }
 
 bool ShaderImageFilterObj::Unmarshalling(Parcel& parcel, int32_t depth)
 {
     // Check maximum nesting depth to prevent stack overflow
     if (depth >= ObjectHelper::MAX_NESTING_DEPTH) {
-        LOGE("ShaderImageFilterObj::Unmarshalling, depth %d exceeds maximum limit %d", 
+        LOGE("ShaderImageFilterObj::Unmarshalling, depth %{public}d exceeds maximum limit %{public}d",
              depth, ObjectHelper::MAX_NESTING_DEPTH);
         return false;
     }
-    
+
     // Read type and subType (already read by ObjectHelper before calling)
     // Here directly read ShaderImageFilterObj specific data
 
     // Deserialize cropRect
-    float left = parcel.ReadFloat();
-    float top = parcel.ReadFloat();
-    float right = parcel.ReadFloat();
-    float bottom = parcel.ReadFloat();
+    float left, top, right, bottom;
+    if (!parcel.ReadFloat(left)) {
+        LOGE("ShaderImageFilterObj::Unmarshalling, failed to read cropRect left");
+        return false;
+    }
+    if (!parcel.ReadFloat(top)) {
+        LOGE("ShaderImageFilterObj::Unmarshalling, failed to read cropRect top");
+        return false;
+    }
+    if (!parcel.ReadFloat(right)) {
+        LOGE("ShaderImageFilterObj::Unmarshalling, failed to read cropRect right");
+        return false;
+    }
+    if (!parcel.ReadFloat(bottom)) {
+        LOGE("ShaderImageFilterObj::Unmarshalling, failed to read cropRect bottom");
+        return false;
+    }
     cropRect_ = Rect(left, top, right, bottom);
 
     // Deserialize whether it's Lazy type
-    bool isLazy = parcel.ReadBool();
-
-    if (isLazy) {
-        // Nested Lazy object: recursively use registration mechanism
-        int32_t nestedType = parcel.ReadInt32();
-        int32_t nestedSubType = parcel.ReadInt32();
-        auto func = ObjectHelper::Instance().GetFunc(nestedType, nestedSubType);
-        auto extendObj = func ? func(parcel, depth + 1) : nullptr;
-        if (!extendObj) {
-            return false;
-        }
-
-        // Create ShaderEffectLazy to wrap ExtendObject
-        auto shaderEffectObj = std::static_pointer_cast<ShaderEffectObj>(extendObj);
-        auto lazyShader = ShaderEffectLazy::CreateFromShaderEffectObj(shaderEffectObj);
-        if (!lazyShader) {
-            return false;
-        }
-        shader_ = lazyShader;
-    } else {
-        // Non-Lazy object: use Skia deserialization
-        std::shared_ptr<Data> data = nullptr;
-
-        // Use registered callback for Data unmarshalling
-        auto callback = ObjectHelper::Instance().GetDataUnmarshallingCallback();
-        if (!callback) {
-            LOGE("ShaderImageFilterObj::Unmarshalling, DataUnmarshallingCallback is not registered for shader");
-            return false;
-        }
-        data = callback(parcel);
-        if (!data) {
-            LOGE("ShaderImageFilterObj::Unmarshalling, DataUnmarshallingCallback failed for shader");
-            return false;
-        }
-
-        auto shader = std::make_shared<ShaderEffect>();
-        if (!shader->Deserialize(data)) {
-            return false;
-        }
-        shader_ = shader;
+    bool isLazy;
+    if (!parcel.ReadBool(isLazy)) {
+        LOGE("ShaderImageFilterObj::Unmarshalling, failed to read isLazy flag");
+        return false;
     }
 
-    // Ensure shader is not null
-    return shader_ != nullptr;
+    if (!isLazy) {
+        // Non-Lazy object: use ShaderEffect::Unmarshalling
+        shader_ = ShaderEffect::Unmarshalling(parcel);
+        if (!shader_) {
+            LOGE("ShaderImageFilterObj::Unmarshalling, failed to unmarshal non-lazy shader");
+            return false;
+        }
+        return true;
+    }
+
+    // Handle lazy case using ShaderEffectLazy::Unmarshalling
+    shader_ = ShaderEffectLazy::Unmarshalling(parcel, depth);
+    if (!shader_) {
+        LOGE("ShaderImageFilterObj::Unmarshalling, failed to unmarshal lazy shader");
+        return false;
+    }
+    return true;
 }
 
 // Register ShaderImageFilterObj to ObjectHelper using macro
 OBJECT_UNMARSHALLING_REGISTER(ShaderImageFilterObj,
-    static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER),
-    static_cast<int32_t>(ImageFilter::FilterType::SHADER));
+    static_cast<int32_t>(Drawing::Object::ObjectType::IMAGE_FILTER),
+    static_cast<int32_t>(Drawing::ImageFilter::FilterType::SHADER));
 
 #endif
 } // namespace Drawing

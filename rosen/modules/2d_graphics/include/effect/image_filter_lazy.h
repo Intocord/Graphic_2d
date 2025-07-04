@@ -43,9 +43,10 @@ public:
 
     virtual bool IsLazy() const override { return true; }
 
-    ImageFilterLazy() noexcept {}
+    ImageFilterLazy() noexcept : ImageFilter(FilterType::LAZY_IMAGE_FILTER) {}
 
     std::shared_ptr<ImageFilterObj> GetImageFilterObj() { return imageFilterObj_; }
+    std::shared_ptr<ImageFilterObj> GetImageFilterObj() const { return imageFilterObj_; }
     std::shared_ptr<ImageFilter> Materialize();
     
     // Clear cached materialized filter to save memory
@@ -59,7 +60,7 @@ public:
 
 #ifdef ROSEN_OHOS
     virtual bool Marshalling(Parcel& parcel) override;
-    virtual bool Unmarshalling(Parcel& parcel) override;
+    static std::shared_ptr<ImageFilterLazy> Unmarshalling(Parcel& parcel, int32_t depth = 0);
 #endif
 
 private:

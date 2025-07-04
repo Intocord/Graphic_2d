@@ -33,6 +33,7 @@
 #include "skia_adapter/skia_path.h"
 #include "skia_adapter/skia_picture.h"
 #include "effect/shader_effect_lazy.h"
+#include "effect/image_filter_lazy.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -872,6 +873,18 @@ FlattenableHandle CmdListHelper::AddImageFilterToCmdList(CmdList& cmdList, const
     if (imageFilter == nullptr) {
         return { 0 };
     }
+
+    if (imageFilter->IsLazy()) {
+        // Lazy type: use DrawingObject path
+        auto lazyFilter = static_cast<const ImageFilterLazy*>(imageFilter);
+        auto imageFilterObj = lazyFilter->GetImageFilterObj();
+        if (!imageFilterObj) {
+            return { 0 };
+        }
+        uint32_t offset = AddDrawingObjectToCmdList(cmdList, imageFilterObj);
+        return { offset, 1, static_cast<uint32_t>(ImageFilter::FilterType::LAZY_IMAGE_FILTER) };
+    }
+
     ImageFilter::FilterType type = imageFilter->GetType();
     auto data = imageFilter->Serialize();
     if (data == nullptr || data->GetSize() == 0) {
@@ -894,6 +907,22 @@ std::shared_ptr<ImageFilter> CmdListHelper::GetImageFilterFromCmdList(const CmdL
         return nullptr;
     }
 
+    ImageFilter::FilterType type = static_cast<ImageFilter::FilterType>(imageFilterHandle.type);
+    if (type == ImageFilter::FilterType::LAZY_IMAGE_FILTER) {
+        // Lazy type: rebuild from DrawingObject and immediately instantiate
+        auto drawingObj = GetDrawingObjectFromCmdList(cmdList, imageFilterHandle.offset);
+        if (!drawingObj) {
+            return nullptr;
+        }
+        auto imageFilterObj = std::static_pointer_cast<ImageFilterObj>(drawingObj);
+        auto lazyFilter = ImageFilterLazy::CreateFromImageFilterObj(imageFilterObj);
+        if (!lazyFilter) {
+            return nullptr;
+        }
+        // Immediately instantiate, return actual ImageFilter instead of Lazy object
+        return lazyFilter->Materialize();
+    }
+
     const void* ptr = cmdList.GetImageData(imageFilterHandle.offset, imageFilterHandle.size);
     if (ptr == nullptr) {
         return nullptr;
@@ -901,8 +930,7 @@ std::shared_ptr<ImageFilter> CmdListHelper::GetImageFilterFromCmdList(const CmdL
 
     auto imageFilterData = std::make_shared<Data>();
     imageFilterData->BuildWithoutCopy(ptr, imageFilterHandle.size);
-    auto imageFilter = std::make_shared<ImageFilter>
-        (static_cast<ImageFilter::FilterType>(imageFilterHandle.type));
+    auto imageFilter = std::make_shared<ImageFilter>(type);
     if (imageFilter->Deserialize(imageFilterData) == false) {
         LOGD("imageFilter deserialize failed!");
         return nullptr;

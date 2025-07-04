@@ -20,6 +20,7 @@
 
 #ifdef ROSEN_OHOS
 #include <parcel.h>
+#include "utils/object_helper.h"
 #endif
 
 namespace OHOS {
@@ -49,12 +50,15 @@ std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::CreateFromShaderEffectObj(
     return std::shared_ptr<ShaderEffectLazy>(new ShaderEffectLazy(object));
 }
 
+std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::CreateForUnmarshalling()
+{
+    return std::shared_ptr<ShaderEffectLazy>(new ShaderEffectLazy());
+}
+
 ShaderEffectLazy::ShaderEffectLazy(std::shared_ptr<ShaderEffectObj> shaderEffectObj) noexcept
+    : ShaderEffect(ShaderEffectType::LAZY_SHADER)
 {
     shaderEffectObj_ = shaderEffectObj;
-    if (shaderEffectObj_) {
-        type_ = static_cast<ShaderEffectType>(shaderEffectObj_->GetSubType());
-    }
 }
 
 std::shared_ptr<ShaderEffect> ShaderEffectLazy::Materialize()
@@ -71,7 +75,7 @@ std::shared_ptr<ShaderEffect> ShaderEffectLazy::Materialize()
 std::shared_ptr<Data> ShaderEffectLazy::Serialize() const
 {
     LOGE("ShaderEffectLazy::Serialize, should use Marshalling() instead. Check IsLazy() first.");
-    LOGD("ShaderEffectObj type: %d, subType: %d",
+    LOGD("ShaderEffectObj type: %{public}d, subType: %{public}d",
          shaderEffectObj_ ? shaderEffectObj_->GetType() : -1,
          shaderEffectObj_ ? shaderEffectObj_->GetSubType() : -1);
     return nullptr;
@@ -95,12 +99,36 @@ bool ShaderEffectLazy::Marshalling(Parcel& parcel)
     return shaderEffectObj_->Marshalling(parcel);
 }
 
-bool ShaderEffectLazy::Unmarshalling(Parcel& parcel)
+std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::Unmarshalling(Parcel& parcel, int32_t depth)
 {
-    // ShaderEffectObj will handle its own type and subType reading
-    // Need to create corresponding ShaderEffectObj based on type
-    // Temporarily return false, needs further improvement
-    return false;
+    // Read type and subType with safety checks
+    int32_t type, subType;
+    if (!parcel.ReadInt32(type)) {
+        LOGE("ShaderEffectLazy::Unmarshalling, failed to read type");
+        return nullptr;
+    }
+    if (!parcel.ReadInt32(subType)) {
+        LOGE("ShaderEffectLazy::Unmarshalling, failed to read subType");
+        return nullptr;
+    }
+
+    // Create corresponding ShaderEffectObj (depth check is done inside func)
+    auto func = ObjectHelper::Instance().GetFunc(type, subType);
+    auto obj = func ? func(parcel, depth + 1) : nullptr;
+    if (!obj) {
+        LOGE("ShaderEffectLazy::Unmarshalling, failed to create ShaderEffectObj for type=%{public}d, subType=%{public}d", type, subType);
+        return nullptr;
+    }
+
+    // Create ShaderEffectLazy to wrap ExtendObject
+    auto shaderEffectObj = std::static_pointer_cast<ShaderEffectObj>(obj);
+    auto lazyShader = CreateFromShaderEffectObj(shaderEffectObj);
+    if (!lazyShader) {
+        LOGE("ShaderEffectLazy::Unmarshalling, failed to create ShaderEffectLazy");
+        return nullptr;
+    }
+
+    return lazyShader;
 }
 #endif
 } // namespace Drawing

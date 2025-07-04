@@ -72,106 +72,106 @@ std::shared_ptr<void> OffsetImageFilterObj::GenerateBaseObject()
 #ifdef ROSEN_OHOS
 bool OffsetImageFilterObj::Marshalling(Parcel& parcel)
 {
-    // Serialize type and subType
-    parcel.WriteInt32(type_);
-    parcel.WriteInt32(subType_);
-
-    // Serialize offset parameters
-    parcel.WriteFloat(dx_);
-    parcel.WriteFloat(dy_);
-
-    // Serialize cropRect
-    parcel.WriteFloat(cropRect_.GetLeft());
-    parcel.WriteFloat(cropRect_.GetTop());
-    parcel.WriteFloat(cropRect_.GetRight());
-    parcel.WriteFloat(cropRect_.GetBottom());
-
-    // Serialize input ImageFilter
-    parcel.WriteBool(input_ != nullptr);
-    if (input_) {
-        parcel.WriteBool(input_->IsLazy());
-        if (input_->IsLazy()) {
-            return input_->Marshalling(parcel);
-        } else {
-            auto data = input_->Serialize();
-            if (!data) {
-                return false;
-            }
-
-            auto callback = ObjectHelper::Instance().GetDataMarshallingCallback();
-            if (!callback) {
-                LOGE("OffsetImageFilterObj::Marshalling, DataMarshallingCallback is not registered for input filter");
-                return false;
-            }
-            if (!callback(parcel, data)) {
-                LOGE("OffsetImageFilterObj::Marshalling, DataMarshallingCallback failed for input filter");
-                return false;
-            }
-            return true;
-        }
+    // Serialize type, subType, offset parameters and cropRect
+    bool ret = parcel.WriteInt32(type_);
+    ret &= parcel.WriteInt32(subType_);
+    ret &= parcel.WriteFloat(dx_);
+    ret &= parcel.WriteFloat(dy_);
+    ret &= parcel.WriteFloat(cropRect_.GetLeft());
+    ret &= parcel.WriteFloat(cropRect_.GetTop());
+    ret &= parcel.WriteFloat(cropRect_.GetRight());
+    ret &= parcel.WriteFloat(cropRect_.GetBottom());
+    ret &= parcel.WriteBool(input_ != nullptr);
+    
+    if (!ret) {
+        LOGE("OffsetImageFilterObj::Marshalling, failed to write basic data");
+        return false;
     }
-    return true;
+    
+    if (!input_) {
+        return true;
+    }
+    
+    if (!parcel.WriteBool(input_->IsLazy())) {
+        LOGE("OffsetImageFilterObj::Marshalling, failed to write isLazy flag");
+        return false;
+    }
+    
+    // Use polymorphic Marshalling - handles both Lazy and non-Lazy types
+    return input_->Marshalling(parcel);
 }
 
 bool OffsetImageFilterObj::Unmarshalling(Parcel& parcel, int32_t depth)
 {
     // Check maximum nesting depth to prevent stack overflow
     if (depth >= ObjectHelper::MAX_NESTING_DEPTH) {
-        LOGE("OffsetImageFilterObj::Unmarshalling, depth %d exceeds maximum limit %d", 
+        LOGE("OffsetImageFilterObj::Unmarshalling, depth %{public}d exceeds maximum limit %{public}d", 
              depth, ObjectHelper::MAX_NESTING_DEPTH);
         return false;
     }
     
     // Deserialize offset parameters
-    dx_ = parcel.ReadFloat();
-    dy_ = parcel.ReadFloat();
+    if (!parcel.ReadFloat(dx_)) {
+        LOGE("OffsetImageFilterObj::Unmarshalling, failed to read dx");
+        return false;
+    }
+    if (!parcel.ReadFloat(dy_)) {
+        LOGE("OffsetImageFilterObj::Unmarshalling, failed to read dy");
+        return false;
+    }
 
     // Deserialize cropRect
-    float left = parcel.ReadFloat();
-    float top = parcel.ReadFloat();
-    float right = parcel.ReadFloat();
-    float bottom = parcel.ReadFloat();
+    float left, top, right, bottom;
+    if (!parcel.ReadFloat(left)) {
+        LOGE("OffsetImageFilterObj::Unmarshalling, failed to read cropRect left");
+        return false;
+    }
+    if (!parcel.ReadFloat(top)) {
+        LOGE("OffsetImageFilterObj::Unmarshalling, failed to read cropRect top");
+        return false;
+    }
+    if (!parcel.ReadFloat(right)) {
+        LOGE("OffsetImageFilterObj::Unmarshalling, failed to read cropRect right");
+        return false;
+    }
+    if (!parcel.ReadFloat(bottom)) {
+        LOGE("OffsetImageFilterObj::Unmarshalling, failed to read cropRect bottom");
+        return false;
+    }
     cropRect_ = Rect(left, top, right, bottom);
 
     // Deserialize input ImageFilter
-    bool hasInput = parcel.ReadBool();
-    if (hasInput) {
-        bool isLazy = parcel.ReadBool();
-        
-        if (isLazy) {
-            int32_t nestedType = parcel.ReadInt32();
-            int32_t nestedSubType = parcel.ReadInt32();
-            auto func = ObjectHelper::Instance().GetFunc(nestedType, nestedSubType);
-            auto extendObj = func ? func(parcel, depth + 1) : nullptr;
-            if (!extendObj) {
-                return false;
-            }
-
-            auto imageFilterObj = std::static_pointer_cast<ImageFilterObj>(extendObj);
-            auto lazyImageFilter = ImageFilterLazy::CreateFromImageFilterObj(imageFilterObj);
-            if (!lazyImageFilter) {
-                return false;
-            }
-            input_ = lazyImageFilter;
-        } else {
-            auto callback = ObjectHelper::Instance().GetDataUnmarshallingCallback();
-            if (!callback) {
-                LOGE("OffsetImageFilterObj::Unmarshalling, DataUnmarshallingCallback is not registered for input filter");
-                return false;
-            }
-            auto data = callback(parcel);
-            if (!data) {
-                LOGE("OffsetImageFilterObj::Unmarshalling, DataUnmarshallingCallback failed for input filter");
-                return false;
-            }
-
-            // Create ImageFilter using FilterType::NO_TYPE to enable deserialization
-            auto imageFilter = std::shared_ptr<ImageFilter>(new ImageFilter(ImageFilter::FilterType::NO_TYPE));
-            if (!imageFilter->Deserialize(data)) {
-                return false;
-            }
-            input_ = imageFilter;
+    bool hasInput;
+    if (!parcel.ReadBool(hasInput)) {
+        LOGE("OffsetImageFilterObj::Unmarshalling, failed to read hasInput flag");
+        return false;
+    }
+    
+    if (!hasInput) {
+        return true;
+    }
+    
+    bool isLazy;
+    if (!parcel.ReadBool(isLazy)) {
+        LOGE("OffsetImageFilterObj::Unmarshalling, failed to read isLazy flag");
+        return false;
+    }
+    
+    if (!isLazy) {
+        // Non-Lazy object: use ImageFilter::Unmarshalling
+        input_ = ImageFilter::Unmarshalling(parcel);
+        if (!input_) {
+            LOGE("OffsetImageFilterObj::Unmarshalling, failed to unmarshal non-lazy input filter");
+            return false;
         }
+        return true;
+    }
+    
+    // Handle lazy case using ImageFilterLazy::Unmarshalling
+    input_ = ImageFilterLazy::Unmarshalling(parcel, depth);
+    if (!input_) {
+        LOGE("OffsetImageFilterObj::Unmarshalling, failed to unmarshal lazy input filter");
+        return false;
     }
 
     return true;

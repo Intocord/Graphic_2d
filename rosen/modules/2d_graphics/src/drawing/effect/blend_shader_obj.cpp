@@ -99,162 +99,99 @@ bool BlendShaderObj::Marshalling(Parcel& parcel)
         return false;
     }
 
-    // Serialize type and subType
-    parcel.WriteInt32(type_);
-    parcel.WriteInt32(subType_);
+    // Serialize type, subType and BlendMode
+    bool ret = parcel.WriteInt32(type_);
+    ret &= parcel.WriteInt32(subType_);
+    ret &= parcel.WriteInt32(static_cast<int32_t>(blendMode_));
 
-    // Serialize BlendMode
-    parcel.WriteInt32(static_cast<int32_t>(blendMode_));
-
-    // Serialize dst shader - check if it's Lazy
-    parcel.WriteBool(dstShader_->IsLazy());
-    if (dstShader_->IsLazy()) {
-        // Lazy type: recursively call its Marshalling
-        if (!dstShader_->Marshalling(parcel)) {
-            return false;
-        }
-    } else {
-        // Non-Lazy type: use Serialize to convert to Data then serialize
-        auto dstData = dstShader_->Serialize();
-        if (!dstData) {
-            LOGE("BlendShaderObj::Marshalling, dst shader Serialize failed");
-            return false;
-        }
-        
-        // Use registered callback for Data marshalling
-        auto callback = ObjectHelper::Instance().GetDataMarshallingCallback();
-        if (!callback) {
-            LOGE("BlendShaderObj::Marshalling, DataMarshallingCallback is not registered for dst shader");
-            return false;
-        }
-        if (!callback(parcel, dstData)) {
-            LOGE("BlendShaderObj::Marshalling, DataMarshallingCallback failed for dst shader");
-            return false;
-        }
+    if (!ret) {
+        LOGE("BlendShaderObj::Marshalling, failed to write basic data");
+        return false;
     }
 
-    // Serialize src shader - check if it's Lazy
-    parcel.WriteBool(srcShader_->IsLazy());
-    if (srcShader_->IsLazy()) {
-        // Lazy type: recursively call its Marshalling
-        return srcShader_->Marshalling(parcel);
-    } else {
-        // Non-Lazy type: use Serialize to convert to Data then serialize
-        auto srcData = srcShader_->Serialize();
-        if (!srcData) {
-            return false;
-        }
-        
-        // Use registered callback for Data marshalling
-        auto callback = ObjectHelper::Instance().GetDataMarshallingCallback();
-        if (!callback) {
-            LOGE("BlendShaderObj::Marshalling, DataMarshallingCallback is not registered for src shader");
-            return false;
-        }
-        if (!callback(parcel, srcData)) {
-            LOGE("BlendShaderObj::Marshalling, DataMarshallingCallback failed for src shader");
-            return false;
-        }
-        return true;
+    // Serialize dst shader
+    if (!parcel.WriteBool(dstShader_->IsLazy())) {
+        LOGE("BlendShaderObj::Marshalling, failed to write isDstLazy flag");
+        return false;
     }
+
+    // Use polymorphic Marshalling - handles both Lazy and non-Lazy types
+    if (!dstShader_->Marshalling(parcel)) {
+        LOGE("BlendShaderObj::Marshalling, failed to marshal dst shader");
+        return false;
+    }
+
+    // Serialize src shader
+    if (!parcel.WriteBool(srcShader_->IsLazy())) {
+        LOGE("BlendShaderObj::Marshalling, failed to write isSrcLazy flag");
+        return false;
+    }
+
+    // Use polymorphic Marshalling - handles both Lazy and non-Lazy types
+    return srcShader_->Marshalling(parcel);
 }
 
 bool BlendShaderObj::Unmarshalling(Parcel& parcel, int32_t depth)
 {
     // Check maximum nesting depth to prevent stack overflow
     if (depth >= ObjectHelper::MAX_NESTING_DEPTH) {
-        LOGE("BlendShaderObj::Unmarshalling, depth %d exceeds maximum limit %d", 
+        LOGE("BlendShaderObj::Unmarshalling, depth %{public}d exceeds maximum limit %{public}d",
              depth, ObjectHelper::MAX_NESTING_DEPTH);
         return false;
     }
-    
+
     // Read BlendMode
-    blendMode_ = static_cast<BlendMode>(parcel.ReadInt32());
+    int32_t blendModeValue;
+    if (!parcel.ReadInt32(blendModeValue)) {
+        LOGE("BlendShaderObj::Unmarshalling, failed to read blendMode");
+        return false;
+    }
+    blendMode_ = static_cast<BlendMode>(blendModeValue);
 
     // Deserialize dst shader
-    bool isDstLazy = parcel.ReadBool();
+    bool isDstLazy;
+    if (!parcel.ReadBool(isDstLazy)) {
+        LOGE("BlendShaderObj::Unmarshalling, failed to read isDstLazy flag");
+        return false;
+    }
+
     if (isDstLazy) {
-        // Nested Lazy object: recursively use registration mechanism
-        int32_t nestedType = parcel.ReadInt32();
-        int32_t nestedSubType = parcel.ReadInt32();
-        auto func = ObjectHelper::Instance().GetFunc(nestedType, nestedSubType);
-        auto extendObj = func ? func(parcel, depth + 1) : nullptr;
-        if (!extendObj) {
+        // Handle lazy case using ShaderEffectLazy::Unmarshalling
+        dstShader_ = ShaderEffectLazy::Unmarshalling(parcel, depth);
+        if (!dstShader_) {
+            LOGE("BlendShaderObj::Unmarshalling, failed to unmarshal dst lazy shader");
             return false;
         }
-
-        // Create ShaderEffectLazy to wrap ExtendObject
-        auto shaderEffectObj = std::static_pointer_cast<ShaderEffectObj>(extendObj);
-        auto lazyShader = ShaderEffectLazy::CreateFromShaderEffectObj(shaderEffectObj);
-        if (!lazyShader) {
-            return false;
-        }
-        dstShader_ = lazyShader;
     } else {
-        // Non-Lazy object: use Skia deserialization
-        std::shared_ptr<Data> data = nullptr;
-
-        // Use registered callback for Data unmarshalling
-        auto callback = ObjectHelper::Instance().GetDataUnmarshallingCallback();
-        if (!callback) {
-            LOGE("BlendShaderObj::Unmarshalling, DataUnmarshallingCallback is not registered for dst shader");
+        // Non-Lazy object: use ShaderEffect::Unmarshalling
+        dstShader_ = ShaderEffect::Unmarshalling(parcel);
+        if (!dstShader_) {
+            LOGE("BlendShaderObj::Unmarshalling, failed to unmarshal dst non-lazy shader");
             return false;
         }
-        data = callback(parcel);
-        if (!data) {
-            LOGE("BlendShaderObj::Unmarshalling, DataUnmarshallingCallback failed for dst shader");
-            return false;
-        }
-
-        auto shader = std::make_shared<ShaderEffect>();
-        if (!shader->Deserialize(data)) {
-            LOGE("BlendShaderObj::Unmarshalling, dst shader Deserialize failed");
-            return false;
-        }
-        dstShader_ = shader;
     }
 
     // Deserialize src shader
-    bool isSrcLazy = parcel.ReadBool();
+    bool isSrcLazy;
+    if (!parcel.ReadBool(isSrcLazy)) {
+        LOGE("BlendShaderObj::Unmarshalling, failed to read isSrcLazy flag");
+        return false;
+    }
+
     if (isSrcLazy) {
-        // Nested Lazy object: recursively use registration mechanism
-        int32_t nestedType = parcel.ReadInt32();
-        int32_t nestedSubType = parcel.ReadInt32();
-        auto func = ObjectHelper::Instance().GetFunc(nestedType, nestedSubType);
-        auto extendObj = func ? func(parcel, depth + 1) : nullptr;
-        if (!extendObj) {
+        // Handle lazy case using ShaderEffectLazy::Unmarshalling
+        srcShader_ = ShaderEffectLazy::Unmarshalling(parcel, depth);
+        if (!srcShader_) {
+            LOGE("BlendShaderObj::Unmarshalling, failed to unmarshal src lazy shader");
             return false;
         }
-
-        // Create ShaderEffectLazy to wrap ExtendObject
-        auto shaderEffectObj = std::static_pointer_cast<ShaderEffectObj>(extendObj);
-        auto lazyShader = ShaderEffectLazy::CreateFromShaderEffectObj(shaderEffectObj);
-        if (!lazyShader) {
-            return false;
-        }
-        srcShader_ = lazyShader;
     } else {
-        // Non-Lazy object: use Skia deserialization
-        std::shared_ptr<Data> data = nullptr;
-
-        // Use registered callback for Data unmarshalling
-        auto callback = ObjectHelper::Instance().GetDataUnmarshallingCallback();
-        if (!callback) {
-            LOGE("BlendShaderObj::Unmarshalling, DataUnmarshallingCallback is not registered for src shader");
+        // Non-Lazy object: use ShaderEffect::Unmarshalling
+        srcShader_ = ShaderEffect::Unmarshalling(parcel);
+        if (!srcShader_) {
+            LOGE("BlendShaderObj::Unmarshalling, failed to unmarshal src non-lazy shader");
             return false;
         }
-        data = callback(parcel);
-        if (!data) {
-            LOGE("BlendShaderObj::Unmarshalling, DataUnmarshallingCallback failed for src shader");
-            return false;
-        }
-
-        auto shader = std::make_shared<ShaderEffect>();
-        if (!shader->Deserialize(data)) {
-            LOGE("BlendShaderObj::Unmarshalling, src shader Deserialize failed");
-            return false;
-        }
-        srcShader_ = shader;
     }
 
     // Ensure both shaders are not null

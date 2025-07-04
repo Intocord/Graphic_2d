@@ -30,14 +30,13 @@ public:
     static std::shared_ptr<ShaderEffectLazy> CreateBlendShader(const std::shared_ptr<ShaderEffect>& dst, 
         const std::shared_ptr<ShaderEffect>& src, BlendMode mode);
     static std::shared_ptr<ShaderEffectLazy> CreateFromShaderEffectObj(std::shared_ptr<ShaderEffectObj> object);
+    static std::shared_ptr<ShaderEffectLazy> CreateForUnmarshalling();
 
     virtual ~ShaderEffectLazy() = default;
 
     virtual bool IsLazy() const override { return true; };
 
-    ShaderEffectLazy() noexcept {};
-
-    std::shared_ptr<ShaderEffectObj> GetShaderEffectObj() { return shaderEffectObj_; }
+    std::shared_ptr<ShaderEffectObj> GetShaderEffectObj() const { return shaderEffectObj_; }
     std::shared_ptr<ShaderEffect> Materialize();
 
     // WARNING: Do not call Serialize()/Deserialize() on Lazy objects!
@@ -48,9 +47,10 @@ public:
 
 #ifdef ROSEN_OHOS
     virtual bool Marshalling(Parcel& parcel) override;
-    virtual bool Unmarshalling(Parcel& parcel) override;
+    static std::shared_ptr<ShaderEffectLazy> Unmarshalling(Parcel& parcel, int32_t depth = 0);
 #endif
 private:
+    ShaderEffectLazy() noexcept : ShaderEffect(ShaderEffectType::LAZY_SHADER) {};
     ShaderEffectLazy(std::shared_ptr<ShaderEffectObj> shaderEffectObj) noexcept;
 
     std::shared_ptr<ShaderEffectObj> shaderEffectObj_ = nullptr;

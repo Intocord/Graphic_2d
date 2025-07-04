@@ -73,8 +73,13 @@ std::shared_ptr<void> ColorFilterImageFilterObj::GenerateBaseObject()
 bool ColorFilterImageFilterObj::Marshalling(Parcel& parcel)
 {
     // Serialize type and subType
-    parcel.WriteInt32(type_);
-    parcel.WriteInt32(subType_);
+    bool ret = parcel.WriteInt32(type_);
+    ret &= parcel.WriteInt32(subType_);
+
+    if (!ret) {
+        LOGE("ColorFilterImageFilterObj::Marshalling, failed to write basic data");
+        return false;
+    }
 
     // Serialize ColorFilter
     if (!colorFilter_) {
@@ -82,9 +87,10 @@ bool ColorFilterImageFilterObj::Marshalling(Parcel& parcel)
     }
     auto colorFilterData = colorFilter_->Serialize();
     if (!colorFilterData) {
+        LOGE("ColorFilterImageFilterObj::Marshalling, color filter Serialize failed");
         return false;
     }
-    
+
     auto callback = ObjectHelper::Instance().GetDataMarshallingCallback();
     if (!callback) {
         LOGE("ColorFilterImageFilterObj::Marshalling, DataMarshallingCallback is not registered for color filter");
@@ -96,23 +102,26 @@ bool ColorFilterImageFilterObj::Marshalling(Parcel& parcel)
     }
 
     // Serialize input ImageFilter
-    parcel.WriteBool(input_ != nullptr);
-    if (input_) {
-        parcel.WriteBool(input_->IsLazy());
-        if (input_->IsLazy()) {
-            return input_->Marshalling(parcel);
-        } else {
-            auto data = input_->Serialize();
-            if (!data) {
-                return false;
-            }
-            if (!callback(parcel, data)) {
-                LOGE("ColorFilterImageFilterObj::Marshalling, DataMarshallingCallback failed for input filter");
-                return false;
-            }
-            return true;
-        }
+    if (!parcel.WriteBool(input_ != nullptr)) {
+        LOGE("ColorFilterImageFilterObj::Marshalling, failed to write hasInput flag");
+        return false;
     }
+
+    if (!input_) {
+        return true;
+    }
+
+    if (!parcel.WriteBool(input_->IsLazy())) {
+        LOGE("ColorFilterImageFilterObj::Marshalling, failed to write isLazy flag");
+        return false;
+    }
+
+    // Use polymorphic Marshalling - handles both Lazy and non-Lazy types
+    if (!input_->Marshalling(parcel)) {
+        LOGE("ColorFilterImageFilterObj::Marshalling, failed to marshal input filter");
+        return false;
+    }
+
     return true;
 }
 
@@ -120,11 +129,11 @@ bool ColorFilterImageFilterObj::Unmarshalling(Parcel& parcel, int32_t depth)
 {
     // Check maximum nesting depth to prevent stack overflow
     if (depth >= ObjectHelper::MAX_NESTING_DEPTH) {
-        LOGE("ColorFilterImageFilterObj::Unmarshalling, depth %d exceeds maximum limit %d", 
+        LOGE("ColorFilterImageFilterObj::Unmarshalling, depth %{public}d exceeds maximum limit %{public}d", 
              depth, ObjectHelper::MAX_NESTING_DEPTH);
         return false;
     }
-    
+
     // Deserialize ColorFilter
     auto callback = ObjectHelper::Instance().GetDataUnmarshallingCallback();
     if (!callback) {
@@ -136,47 +145,46 @@ bool ColorFilterImageFilterObj::Unmarshalling(Parcel& parcel, int32_t depth)
         LOGE("ColorFilterImageFilterObj::Unmarshalling, DataUnmarshallingCallback failed for color filter");
         return false;
     }
-    
+
     // Create ColorFilter using FilterType::NO_TYPE and deserialize
     colorFilter_ = std::shared_ptr<ColorFilter>(new ColorFilter(ColorFilter::FilterType::NO_TYPE));
     if (!colorFilter_->Deserialize(colorFilterData)) {
+        LOGE("ColorFilterImageFilterObj::Unmarshalling, color filter Deserialize failed");
         return false;
     }
 
     // Deserialize input ImageFilter
-    bool hasInput = parcel.ReadBool();
-    if (hasInput) {
-        bool isLazy = parcel.ReadBool();
-        
-        if (isLazy) {
-            int32_t nestedType = parcel.ReadInt32();
-            int32_t nestedSubType = parcel.ReadInt32();
-            auto func = ObjectHelper::Instance().GetFunc(nestedType, nestedSubType);
-            auto extendObj = func ? func(parcel, depth + 1) : nullptr;
-            if (!extendObj) {
-                return false;
-            }
+    bool hasInput;
+    if (!parcel.ReadBool(hasInput)) {
+        LOGE("ColorFilterImageFilterObj::Unmarshalling, failed to read hasInput flag");
+        return false;
+    }
 
-            auto imageFilterObj = std::static_pointer_cast<ImageFilterObj>(extendObj);
-            auto lazyImageFilter = ImageFilterLazy::CreateFromImageFilterObj(imageFilterObj);
-            if (!lazyImageFilter) {
-                return false;
-            }
-            input_ = lazyImageFilter;
-        } else {
-            auto data = callback(parcel);
-            if (!data) {
-                LOGE("ColorFilterImageFilterObj::Unmarshalling, DataUnmarshallingCallback failed for input filter");
-                return false;
-            }
+    if (!hasInput) {
+        return true;
+    }
 
-            // Create ImageFilter using FilterType::NO_TYPE to enable deserialization
-            auto imageFilter = std::shared_ptr<ImageFilter>(new ImageFilter(ImageFilter::FilterType::NO_TYPE));
-            if (!imageFilter->Deserialize(data)) {
-                return false;
-            }
-            input_ = imageFilter;
+    bool isLazy;
+    if (!parcel.ReadBool(isLazy)) {
+        LOGE("ColorFilterImageFilterObj::Unmarshalling, failed to read isLazy flag");
+        return false;
+    }
+
+    if (!isLazy) {
+        // Non-Lazy object: use ImageFilter::Unmarshalling
+        input_ = ImageFilter::Unmarshalling(parcel);
+        if (!input_) {
+            LOGE("ColorFilterImageFilterObj::Unmarshalling, failed to unmarshal non-lazy input filter");
+            return false;
         }
+        return true;
+    }
+
+    // Handle lazy case using ImageFilterLazy::Unmarshalling
+    input_ = ImageFilterLazy::Unmarshalling(parcel, depth);
+    if (!input_) {
+        LOGE("ColorFilterImageFilterObj::Unmarshalling, failed to unmarshal lazy input filter");
+        return false;
     }
 
     return colorFilter_ != nullptr;
@@ -184,8 +192,8 @@ bool ColorFilterImageFilterObj::Unmarshalling(Parcel& parcel, int32_t depth)
 
 // Register ColorFilterImageFilterObj to ObjectHelper using macro
 OBJECT_UNMARSHALLING_REGISTER(ColorFilterImageFilterObj,
-    static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER),
-    static_cast<int32_t>(ImageFilter::FilterType::COLOR_FILTER));
+    static_cast<int32_t>(Drawing::Object::ObjectType::IMAGE_FILTER),
+    static_cast<int32_t>(Drawing::ImageFilter::FilterType::COLOR_FILTER));
 
 #endif
 } // namespace Drawing

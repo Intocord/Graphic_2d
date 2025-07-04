@@ -19,6 +19,10 @@
 
 #include "impl_factory.h"
 
+#ifdef ROSEN_OHOS
+#include "utils/object_helper.h"
+#endif
+
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
@@ -293,6 +297,73 @@ bool ShaderEffect::Deserialize(std::shared_ptr<Data> data)
 {
     return impl_->Deserialize(data);
 }
+
+#ifdef ROSEN_OHOS
+bool ShaderEffect::Marshalling(Parcel& parcel)
+{
+    // Write type first
+    if (!parcel.WriteInt32(static_cast<int32_t>(type_))) {
+        LOGE("ShaderEffect::Marshalling, failed to write type");
+        return false;
+    }
+
+    // Use Serialize to convert to Data then serialize
+    auto data = Serialize();
+    if (!data) {
+        LOGE("ShaderEffect::Marshalling, Serialize failed");
+        return false;
+    }
+
+    // Use registered callback for Data marshalling
+    auto callback = ObjectHelper::Instance().GetDataMarshallingCallback();
+    if (!callback) {
+        LOGE("ShaderEffect::Marshalling, DataMarshallingCallback is not registered");
+        return false;
+    }
+    if (!callback(parcel, data)) {
+        LOGE("ShaderEffect::Marshalling, DataMarshallingCallback failed");
+        return false;
+    }
+    return true;
+}
+
+std::shared_ptr<ShaderEffect> ShaderEffect::Unmarshalling(Parcel& parcel)
+{
+    // Read type first
+    int32_t typeValue;
+    if (!parcel.ReadInt32(typeValue)) {
+        LOGE("ShaderEffect::Unmarshalling, failed to read type");
+        return nullptr;
+    }
+
+    // Validate type range (should be valid shader types, excluding NO_TYPE and LAZY_SHADER)
+    if (typeValue <= static_cast<int32_t>(ShaderEffectType::NO_TYPE) || 
+        typeValue >= static_cast<int32_t>(ShaderEffectType::LAZY_SHADER)) {
+        LOGE("ShaderEffect::Unmarshalling, invalid type value: %{public}d", typeValue);
+        return nullptr;
+    }
+
+    // Use registered callback for Data unmarshalling
+    auto callback = ObjectHelper::Instance().GetDataUnmarshallingCallback();
+    if (!callback) {
+        LOGE("ShaderEffect::Unmarshalling, DataUnmarshallingCallback is not registered");
+        return nullptr;
+    }
+    auto data = callback(parcel);
+    if (!data) {
+        LOGE("ShaderEffect::Unmarshalling, DataUnmarshallingCallback failed");
+        return nullptr;
+    }
+
+    // Create ShaderEffect with correct type
+    auto shader = std::make_shared<ShaderEffect>(static_cast<ShaderEffectType>(typeValue));
+    if (!shader->Deserialize(data)) {
+        LOGE("ShaderEffect::Unmarshalling, Deserialize failed");
+        return nullptr;
+    }
+    return shader;
+}
+#endif
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

@@ -44,7 +44,8 @@ public:
         GRADIENT_BLUR,
         BLEND,
         SHADER,
-        IMAGE
+        IMAGE,
+        LAZY_IMAGE_FILTER
     };
     /**
      * @brief Create a filter that blurs its input by the separate X and Y sinma value.
@@ -155,8 +156,8 @@ public:
     std::shared_ptr<Data> Serialize() const;
     bool Deserialize(std::shared_ptr<Data> data);
 #ifdef ROSEN_OHOS
-    virtual bool Marshalling(Parcel&) {return false;};
-    virtual bool Unmarshalling(Parcel&) {return false;};
+    virtual bool Marshalling(Parcel& parcel);
+    static std::shared_ptr<ImageFilter> Unmarshalling(Parcel& parcel);
 #endif
     template<typename T>
     T* GetImpl() const

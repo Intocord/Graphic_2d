@@ -20,8 +20,10 @@
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
-
-
+ObjectHelper& ObjectHelper::Instance() {
+    static ObjectHelper instance;
+    return instance;
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

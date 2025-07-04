@@ -117,6 +117,11 @@ public:
     ShaderEffectType GetType() const;
     virtual bool IsLazy() const { return false; };
 
+#ifdef ROSEN_OHOS
+    virtual bool Marshalling(Parcel& parcel);
+    static std::shared_ptr<ShaderEffect> Unmarshalling(Parcel& parcel);
+#endif
+
     virtual DrawingType GetDrawingType() const
     {
         return DrawingType::COMMON;
@@ -204,10 +209,6 @@ public:
 
     std::shared_ptr<Data> Serialize() const;
     bool Deserialize(std::shared_ptr<Data> data);
-#ifdef ROSEN_OHOS
-    virtual bool Marshalling(Parcel&) {return false;};
-    virtual bool Unmarshalling(Parcel&) {return false;};
-#endif
 protected:
     ShaderEffectType type_;
 private:

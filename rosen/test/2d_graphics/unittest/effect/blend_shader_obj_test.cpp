@@ -14,7 +14,6 @@
  */
 
 #include "gtest/gtest.h"
-
 #include "effect/blend_shader_obj.h"
 #include "effect/shader_effect.h"
 #include "effect/shader_effect_lazy.h"
@@ -134,7 +133,6 @@ HWTEST_F(BlendShaderObjTest, GenerateBaseObject002, TestSize.Level1)
     std::shared_ptr<ShaderEffect> nullDst = nullptr;
     auto srcShader = ShaderEffect::CreateColorShader(0xFFFF0000);
     BlendMode mode = BlendMode::SCREEN;
-
     auto shaderObj = BlendShaderObj::Create(nullDst, srcShader, mode);
     EXPECT_TRUE(shaderObj == nullptr); // Should return nullptr when dst shader is null
 }
@@ -151,7 +149,6 @@ HWTEST_F(BlendShaderObjTest, GenerateBaseObject003, TestSize.Level1)
     auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
     std::shared_ptr<ShaderEffect> nullSrc = nullptr;
     BlendMode mode = BlendMode::DARKEN;
-
     auto shaderObj = BlendShaderObj::Create(dstShader, nullSrc, mode);
     EXPECT_TRUE(shaderObj == nullptr); // Should return nullptr when src shader is null
 }
@@ -167,7 +164,6 @@ HWTEST_F(BlendShaderObjTest, GenerateBaseObject004, TestSize.Level1)
 {
     auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
     auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
-
     // Test different blend modes
     std::vector<BlendMode> blendModes = {
         BlendMode::SRC_OVER,
@@ -177,12 +173,10 @@ HWTEST_F(BlendShaderObjTest, GenerateBaseObject004, TestSize.Level1)
         BlendMode::DARKEN,
         BlendMode::LIGHTEN
     };
-
     for (const auto& mode : blendModes) {
         auto shaderObj = BlendShaderObj::Create(dstShader, srcShader, mode);
         auto baseObject = shaderObj->GenerateBaseObject();
         EXPECT_TRUE(baseObject != nullptr);
-
         auto generatedShader = std::static_pointer_cast<ShaderEffect>(baseObject);
         EXPECT_TRUE(generatedShader != nullptr);
         if (generatedShader) {
@@ -205,17 +199,13 @@ HWTEST_F(BlendShaderObjTest, Marshalling001, TestSize.Level1)
         [](Parcel& parcel, std::shared_ptr<Drawing::Data> data) -> bool {
             return RSMarshallingHelper::Marshalling(parcel, data);
         });
-
     auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
     auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
     BlendMode mode = BlendMode::MULTIPLY;
-
     auto shaderObj = BlendShaderObj::Create(dstShader, srcShader, mode);
-
     MessageParcel parcel;
     bool result = shaderObj->Marshalling(parcel);
     EXPECT_TRUE(result); // Should succeed with registered DataMarshallingCallback
-
     ObjectHelper::Instance().SetDataMarshallingCallback(nullptr);
 }
 
@@ -231,7 +221,6 @@ HWTEST_F(BlendShaderObjTest, Marshalling002, TestSize.Level1)
     std::shared_ptr<ShaderEffect> nullDst = nullptr;
     auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
     BlendMode mode = BlendMode::SCREEN;
-
     auto shaderObj = BlendShaderObj::Create(nullDst, srcShader, mode);
     EXPECT_TRUE(shaderObj == nullptr); // Should return nullptr when dst shader is null
 }
@@ -248,7 +237,6 @@ HWTEST_F(BlendShaderObjTest, Marshalling003, TestSize.Level1)
     auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
     std::shared_ptr<ShaderEffect> nullSrc = nullptr;
     BlendMode mode = BlendMode::OVERLAY;
-
     auto shaderObj = BlendShaderObj::Create(dstShader, nullSrc, mode);
     EXPECT_TRUE(shaderObj == nullptr); // Should return nullptr when src shader is null
 }
@@ -263,15 +251,12 @@ HWTEST_F(BlendShaderObjTest, Marshalling003, TestSize.Level1)
 HWTEST_F(BlendShaderObjTest, Unmarshalling001, TestSize.Level1)
 {
     MessageParcel parcel;
-
     // Write test data to parcel for non-Lazy shaders
     parcel.WriteInt32(static_cast<int32_t>(BlendMode::DARKEN)); // blendMode
     parcel.WriteBool(false); // isDstLazy = false
     parcel.WriteBool(false); // isSrcLazy = false
-
     auto shaderObj = BlendShaderObj::CreateForUnmarshalling();
     EXPECT_TRUE(shaderObj != nullptr);
-
     bool result = shaderObj->Unmarshalling(parcel);
     // May fail due to missing DataUnmarshallingCallback, but test the code path
     EXPECT_FALSE(result); // Expected to fail without proper callback registration
@@ -287,7 +272,6 @@ HWTEST_F(BlendShaderObjTest, Unmarshalling001, TestSize.Level1)
 HWTEST_F(BlendShaderObjTest, Unmarshalling002, TestSize.Level1)
 {
     MessageParcel parcel;
-
     // Write test data to parcel for Lazy shaders
     parcel.WriteInt32(static_cast<int32_t>(BlendMode::LIGHTEN)); // blendMode
     parcel.WriteBool(true); // isDstLazy = true
@@ -296,14 +280,13 @@ HWTEST_F(BlendShaderObjTest, Unmarshalling002, TestSize.Level1)
     parcel.WriteBool(true); // isSrcLazy = true
     parcel.WriteInt32(static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
     parcel.WriteInt32(static_cast<int32_t>(ShaderEffect::ShaderEffectType::LIGHT_UP));
-
     auto shaderObj = BlendShaderObj::CreateForUnmarshalling();
     EXPECT_TRUE(shaderObj != nullptr);
-
     bool result = shaderObj->Unmarshalling(parcel);
     // May fail due to missing nested object creation, but test the code path
     EXPECT_FALSE(result); // Expected to fail without proper object creation
 }
+
 /*
  * @tc.name: GenerateBaseObject005
  * @tc.desc: Test BlendShaderObj::GenerateBaseObject with different BlendModes
@@ -374,7 +357,6 @@ HWTEST_F(BlendShaderObjTest, Marshalling004, TestSize.Level1)
 HWTEST_F(BlendShaderObjTest, Unmarshalling003, TestSize.Level1)
 {
     MessageParcel parcel;
-
     // Write test data for non-Lazy shaders
     parcel.WriteInt32(static_cast<int32_t>(BlendMode::SCREEN)); // blendMode
     parcel.WriteBool(false); // isDstLazy = false
@@ -400,7 +382,6 @@ HWTEST_F(BlendShaderObjTest, Unmarshalling003, TestSize.Level1)
 HWTEST_F(BlendShaderObjTest, Unmarshalling004, TestSize.Level1)
 {
     MessageParcel parcel;
-
     // Write test data for Lazy shaders with invalid type
     parcel.WriteInt32(static_cast<int32_t>(BlendMode::OVERLAY)); // blendMode
     parcel.WriteBool(true); // isDstLazy = true
@@ -427,7 +408,6 @@ HWTEST_F(BlendShaderObjTest, MarshallingUnmarshallingRoundTrip001, TestSize.Leve
     auto originalDstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
     auto originalSrcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
     BlendMode originalMode = BlendMode::MULTIPLY;
-
     auto originalShaderObj = BlendShaderObj::Create(originalDstShader, originalSrcShader, originalMode);
     EXPECT_TRUE(originalShaderObj != nullptr);
 
@@ -436,7 +416,6 @@ HWTEST_F(BlendShaderObjTest, MarshallingUnmarshallingRoundTrip001, TestSize.Leve
         [](Parcel& parcel, std::shared_ptr<Drawing::Data> data) -> bool {
             return RSMarshallingHelper::Marshalling(parcel, data);
         });
-
     // Set up DataUnmarshallingCallback for successful unmarshalling
     ObjectHelper::Instance().SetDataUnmarshallingCallback(
         [](Parcel& parcel) -> std::shared_ptr<Drawing::Data> {
@@ -446,7 +425,6 @@ HWTEST_F(BlendShaderObjTest, MarshallingUnmarshallingRoundTrip001, TestSize.Leve
             }
             return nullptr;
         });
-
     // Marshal
     MessageParcel parcel;
     bool marshalResult = originalShaderObj->Marshalling(parcel);
@@ -461,20 +439,17 @@ HWTEST_F(BlendShaderObjTest, MarshallingUnmarshallingRoundTrip001, TestSize.Leve
     int32_t subType = parcel.ReadInt32();
     EXPECT_EQ(type, static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
     EXPECT_EQ(subType, static_cast<int32_t>(ShaderEffect::ShaderEffectType::BLEND));
-
     bool unmarshalResult = newShaderObj->Unmarshalling(parcel);
     EXPECT_TRUE(unmarshalResult);
 
     // Verify consistency
     EXPECT_EQ(originalShaderObj->GetType(), newShaderObj->GetType());
     EXPECT_EQ(originalShaderObj->GetSubType(), newShaderObj->GetSubType());
-
     // Test that both can generate base objects
     auto originalBaseObject = originalShaderObj->GenerateBaseObject();
     auto newBaseObject = newShaderObj->GenerateBaseObject();
     EXPECT_TRUE(originalBaseObject != nullptr);
     EXPECT_TRUE(newBaseObject != nullptr);
-
     auto originalShader = std::static_pointer_cast<ShaderEffect>(originalBaseObject);
     auto newShader = std::static_pointer_cast<ShaderEffect>(newBaseObject);
     EXPECT_EQ(originalShader->GetType(), newShader->GetType());
@@ -512,7 +487,6 @@ HWTEST_F(BlendShaderObjTest, UnmarshallingWithLazyShader001, TestSize.Level1)
         [](Parcel& parcel, std::shared_ptr<Drawing::Data> data) -> bool {
             return RSMarshallingHelper::Marshalling(parcel, data);
         });
-
     ObjectHelper::Instance().SetDataUnmarshallingCallback(
         [](Parcel& parcel) -> std::shared_ptr<Drawing::Data> {
             std::shared_ptr<Drawing::Data> data;
@@ -542,17 +516,37 @@ HWTEST_F(BlendShaderObjTest, UnmarshallingWithLazyShader001, TestSize.Level1)
 
     bool unmarshalResult = newShaderObj->Unmarshalling(parcel);
     EXPECT_TRUE(unmarshalResult);
-
     // Verify consistency
     EXPECT_EQ(originalShaderObj->GetType(), newShaderObj->GetType());
     EXPECT_EQ(originalShaderObj->GetSubType(), newShaderObj->GetSubType());
-
     // Test that both can generate base objects
     auto originalBaseObject = originalShaderObj->GenerateBaseObject();
     auto newBaseObject = newShaderObj->GenerateBaseObject();
     EXPECT_TRUE(originalBaseObject != nullptr);
     EXPECT_TRUE(newBaseObject != nullptr);
-
+    auto originalShader = std::static_pointer_cast<ShaderEffect>(originalBaseObject);
+    auto newShader = std::static_pointer_cast<ShaderEffect>(newBaseObject);
+    EXPECT_TRUE(originalShader != nullptr);
+    EXPECT_TRUE(newShader != nullptr);
+    // Real memory content comparison through Serialize
+    auto originalData = originalShader->Serialize();
+    auto newData = newShader->Serialize();
+    EXPECT_TRUE(originalData != nullptr);
+    EXPECT_TRUE(newData != nullptr);
+    // Compare serialized data size
+    EXPECT_EQ(originalData->GetSize(), newData->GetSize());
+    EXPECT_GT(originalData->GetSize(), 0);
+    EXPECT_GT(newData->GetSize(), 0);
+    // Compare serialized memory content
+    if (originalData->GetSize() > 0 && newData->GetSize() > 0) {
+        const void* originalMemory = originalData->GetData();
+        const void* newMemory = newData->GetData();
+        EXPECT_TRUE(originalMemory != nullptr);
+        EXPECT_TRUE(newMemory != nullptr);
+        // Byte-level memory comparison
+        int memResult = memcmp(originalMemory, newMemory, originalData->GetSize());
+        EXPECT_EQ(memResult, 0);
+    }
     // Clean up callbacks
     ObjectHelper::Instance().SetDataMarshallingCallback(nullptr);
     ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
@@ -571,7 +565,6 @@ HWTEST_F(BlendShaderObjTest, MixedLazyNonLazyShader001, TestSize.Level1)
     auto normalDstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
     auto nonLazySrcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
     auto lazyDstShader = ShaderEffectLazy::CreateBlendShader(normalDstShader, nonLazySrcShader, BlendMode::SRC_IN);
-
     EXPECT_TRUE(lazyDstShader != nullptr);
     EXPECT_TRUE(lazyDstShader->IsLazy());
     EXPECT_TRUE(nonLazySrcShader != nullptr);
@@ -596,7 +589,6 @@ HWTEST_F(BlendShaderObjTest, MixedLazyNonLazyShader001, TestSize.Level1)
         [](Parcel& parcel, std::shared_ptr<Drawing::Data> data) -> bool {
             return RSMarshallingHelper::Marshalling(parcel, data);
         });
-
     ObjectHelper::Instance().SetDataUnmarshallingCallback(
         [](Parcel& parcel) -> std::shared_ptr<Drawing::Data> {
             std::shared_ptr<Drawing::Data> data;
@@ -610,9 +602,7 @@ HWTEST_F(BlendShaderObjTest, MixedLazyNonLazyShader001, TestSize.Level1)
     MessageParcel parcel;
     bool marshalResult = shaderObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
-
     auto newShaderObj = BlendShaderObj::CreateForUnmarshalling();
-
     // Read type and subType that were written by Marshalling
     int32_t type = parcel.ReadInt32();
     int32_t subType = parcel.ReadInt32();
@@ -621,11 +611,9 @@ HWTEST_F(BlendShaderObjTest, MixedLazyNonLazyShader001, TestSize.Level1)
 
     bool unmarshalResult = newShaderObj->Unmarshalling(parcel);
     EXPECT_TRUE(unmarshalResult);
-
     // Verify consistency
     EXPECT_EQ(shaderObj->GetType(), newShaderObj->GetType());
     EXPECT_EQ(shaderObj->GetSubType(), newShaderObj->GetSubType());
-
     // Clean up callbacks
     ObjectHelper::Instance().SetDataMarshallingCallback(nullptr);
     ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
@@ -644,7 +632,6 @@ HWTEST_F(BlendShaderObjTest, MixedLazyNonLazyShader002, TestSize.Level1)
     auto nonLazyDstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
     auto normalSrcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
     auto lazySrcShader = ShaderEffectLazy::CreateBlendShader(normalSrcShader, nonLazyDstShader, BlendMode::DST_IN);
-
     EXPECT_TRUE(nonLazyDstShader != nullptr);
     EXPECT_FALSE(nonLazyDstShader->IsLazy());
     EXPECT_TRUE(lazySrcShader != nullptr);
@@ -669,7 +656,6 @@ HWTEST_F(BlendShaderObjTest, MixedLazyNonLazyShader002, TestSize.Level1)
         [](Parcel& parcel, std::shared_ptr<Drawing::Data> data) -> bool {
             return RSMarshallingHelper::Marshalling(parcel, data);
         });
-
     ObjectHelper::Instance().SetDataUnmarshallingCallback(
         [](Parcel& parcel) -> std::shared_ptr<Drawing::Data> {
             std::shared_ptr<Drawing::Data> data;
@@ -683,9 +669,7 @@ HWTEST_F(BlendShaderObjTest, MixedLazyNonLazyShader002, TestSize.Level1)
     MessageParcel parcel;
     bool marshalResult = shaderObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
-
     auto newShaderObj = BlendShaderObj::CreateForUnmarshalling();
-
     // Read type and subType that were written by Marshalling
     int32_t type = parcel.ReadInt32();
     int32_t subType = parcel.ReadInt32();
@@ -723,11 +707,9 @@ HWTEST_F(BlendShaderObjTest, DepthProtectionTest001, TestSize.Level1)
     EXPECT_TRUE(shaderObj != nullptr);
 
     MessageParcel parcel;
-    
     // Simulate malicious deep nesting by using depth close to limit
     // This should trigger depth protection when depth >= MAX_NESTING_DEPTH
     int32_t maliciousDepth = ObjectHelper::MAX_NESTING_DEPTH - 1; // Very close to limit
-    
     // Test with depth at limit boundary
     bool result = shaderObj->Unmarshalling(parcel, maliciousDepth);
     EXPECT_FALSE(result); // Should fail due to depth protection
@@ -746,10 +728,8 @@ HWTEST_F(BlendShaderObjTest, DepthProtectionTest002, TestSize.Level1)
     EXPECT_TRUE(shaderObj != nullptr);
 
     MessageParcel parcel;
-    
     // Test with depth exactly at MAX_NESTING_DEPTH
     int32_t exactLimitDepth = ObjectHelper::MAX_NESTING_DEPTH;
-    
     bool result = shaderObj->Unmarshalling(parcel, exactLimitDepth);
     EXPECT_FALSE(result); // Should fail due to depth >= MAX_NESTING_DEPTH
 }
@@ -771,31 +751,22 @@ HWTEST_F(BlendShaderObjTest, DepthProtectionTest003, TestSize.Level1)
         [](Parcel& parcel, std::shared_ptr<Drawing::Data> data) -> bool {
             return RSMarshallingHelper::Marshalling(parcel, data);
         });
-
     ObjectHelper::Instance().SetDataUnmarshallingCallback(
         [](Parcel& parcel) -> std::shared_ptr<Drawing::Data> {
-            std::shared_ptr<Drawing::Data> data;
-            if (RSMarshallingHelper::Unmarshalling(parcel, data)) {
-                return data;
-            }
+            // Return nullptr to simulate data reading failure
             return nullptr;
         });
 
     MessageParcel parcel;
-    
     // Write valid data for BlendShaderObj
     parcel.WriteInt32(static_cast<int32_t>(BlendMode::SRC_OVER)); // blendMode
-    parcel.WriteBool(false); // isDstLazy = false  
+    parcel.WriteBool(false); // isDstLazy = false
     parcel.WriteBool(false); // isSrcLazy = false
-    
     // Test with safe depth (well below limit)
     int32_t safeDepth = ObjectHelper::MAX_NESTING_DEPTH / 10; // Much less than MAX_NESTING_DEPTH
-    
     bool result = shaderObj->Unmarshalling(parcel, safeDepth);
-    // Should fail due to missing Data, but not due to depth protection
-    // The failure should be in DataUnmarshallingCallback, not depth check
-    EXPECT_FALSE(result); // Expected to fail due to missing shader data
-    
+    // Should fail due to DataUnmarshallingCallback returning nullptr, not due to depth protection
+    EXPECT_FALSE(result); // Expected to fail due to DataUnmarshallingCallback failure
     // Clean up callbacks
     ObjectHelper::Instance().SetDataMarshallingCallback(nullptr);
     ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
@@ -812,12 +783,9 @@ HWTEST_F(BlendShaderObjTest, DepthProtectionTest004, TestSize.Level1)
 {
     auto shaderObj = BlendShaderObj::CreateForUnmarshalling();
     EXPECT_TRUE(shaderObj != nullptr);
-
     MessageParcel parcel;
-    
     // Test with extremely large depth value (simulating attack)
     int32_t attackDepth = ObjectHelper::MAX_NESTING_DEPTH * 2; // Much larger than MAX_NESTING_DEPTH
-    
     bool result = shaderObj->Unmarshalling(parcel, attackDepth);
     EXPECT_FALSE(result); // Should fail immediately due to depth protection
 }

@@ -30,19 +30,13 @@ namespace Rosen {
 namespace Drawing {
 
 ImageFilterLazy::ImageFilterLazy(std::shared_ptr<ImageFilterObj> imageFilterObj) noexcept
-    : ImageFilter(), imageFilterObj_(imageFilterObj)
+    : ImageFilter(FilterType::LAZY_IMAGE_FILTER), imageFilterObj_(imageFilterObj)
 {
 }
 
 std::shared_ptr<ImageFilterLazy> ImageFilterLazy::CreateBlur(scalar sigmaX, scalar sigmaY,
     TileMode tileMode, const std::shared_ptr<ImageFilter>& input)
 {
-    // Validate parameters
-    if (sigmaX < 0.0f || sigmaY < 0.0f) {
-        LOGE("ImageFilterLazy::CreateBlur, invalid sigma values: sigmaX=%f, sigmaY=%f", sigmaX, sigmaY);
-        return nullptr;
-    }
-    
     auto blurImageFilterObj = BlurImageFilterObj::Create(sigmaX, sigmaY, tileMode, input);
     if (!blurImageFilterObj) {
         LOGE("ImageFilterLazy::CreateBlur, failed to create BlurImageFilterObj");
@@ -143,21 +137,36 @@ bool ImageFilterLazy::Marshalling(Parcel& parcel)
     return imageFilterObj_->Marshalling(parcel);
 }
 
-bool ImageFilterLazy::Unmarshalling(Parcel& parcel)
+std::shared_ptr<ImageFilterLazy> ImageFilterLazy::Unmarshalling(Parcel& parcel, int32_t depth)
 {
-    // Read type and subType first
-    int32_t type = parcel.ReadInt32();
-    int32_t subType = parcel.ReadInt32();
-
-    // Create corresponding ImageFilterObj
-    auto func = ObjectHelper::Instance().GetFunc(type, subType);
-    auto obj = func ? func(parcel, 0) : nullptr;
-    if (!obj) {
-        return false;
+    // Read type and subType with safety checks
+    int32_t type, subType;
+    if (!parcel.ReadInt32(type)) {
+        LOGE("ImageFilterLazy::Unmarshalling, failed to read type");
+        return nullptr;
+    }
+    if (!parcel.ReadInt32(subType)) {
+        LOGE("ImageFilterLazy::Unmarshalling, failed to read subType");
+        return nullptr;
     }
 
-    imageFilterObj_ = std::static_pointer_cast<ImageFilterObj>(obj);
-    return imageFilterObj_ != nullptr;
+    // Create corresponding ImageFilterObj (depth check is done inside func)
+    auto func = ObjectHelper::Instance().GetFunc(type, subType);
+    auto obj = func ? func(parcel, depth + 1) : nullptr;
+    if (!obj) {
+        LOGE("ImageFilterLazy::Unmarshalling, failed to create ImageFilterObj for type=%{public}d, subType=%{public}d", type, subType);
+        return nullptr;
+    }
+
+    // Create ImageFilterLazy to wrap ExtendObject
+    auto imageFilterObj = std::static_pointer_cast<ImageFilterObj>(obj);
+    auto lazyFilter = CreateFromImageFilterObj(imageFilterObj);
+    if (!lazyFilter) {
+        LOGE("ImageFilterLazy::Unmarshalling, failed to create ImageFilterLazy");
+        return nullptr;
+    }
+
+    return lazyFilter;
 }
 #endif
 

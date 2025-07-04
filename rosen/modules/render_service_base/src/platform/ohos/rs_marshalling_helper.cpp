@@ -322,12 +322,12 @@ bool UnmarshallingDrawingObjectToDrawCmdList(Parcel& parcel, std::shared_ptr<Dra
         // Use ObjectHelper to get unmarshalling function and create the appropriate object
         auto func = Drawing::ObjectHelper::Instance().GetFunc(type, subType);
         if (!func) {
-            ROSEN_LOGE("unirender: Failed to get unmarshalling function for type=%d subType=%d", type, subType);
+            ROSEN_LOGE("unirender: Failed to get unmarshalling function for type=%{public}d subType=%{public}d", type, subType);
             return false;
         }
         auto obj = func(parcel, drawingObjDepth);
         if (!obj) {
-            ROSEN_LOGE("unirender: Failed to create DrawingObject type=%d subType=%d", type, subType);
+            ROSEN_LOGE("unirender: Failed to create DrawingObject type=%{public}d subType=%{public}d", type, subType);
             return false;
         }
         objectVec.emplace_back(obj);

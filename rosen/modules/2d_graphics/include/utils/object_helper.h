@@ -36,10 +36,7 @@ public:
     
     static constexpr int32_t MAX_NESTING_DEPTH = 800;
 
-    static ObjectHelper& Instance() {
-        static ObjectHelper instance;
-        return instance;
-    }
+    static ObjectHelper& Instance();
 
     bool Register(int32_t type, int32_t subType, UnmarshallingFunc func) {
         std::unique_lock<std::shared_mutex> lock(mapMutex_);
