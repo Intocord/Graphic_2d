@@ -29,6 +29,7 @@ using namespace testing;
 using namespace testing::ext;
 
 namespace OHOS::Rosen {
+
 class RSChildrenDrawableTest : public testing::Test {
 public:
     static void SetUpTestCase();
