@@ -834,7 +834,7 @@ void RSUIDirector::SetTypicalResidentProcessOnce(bool isTypicalResidentProcess)
     std::call_once(g_isResidentProcessFlag,
         [isTypicalResidentProcess]() { RSSystemProperties::SetTypicalResidentProcess(isTypicalResidentProcess); });
 }
-
+// test
 void RSUIDirector::SetTypicalResidentProcess(bool isTypicalResidentProcess)
 {
     SetTypicalResidentProcessOnce(isTypicalResidentProcess);

@@ -811,7 +811,14 @@ HWTEST_F(RSUIDirectorTest, SetTypicalResidentProcessTest001, TestSize.Level1)
 {
     std::shared_ptr<RSUIDirector> director = RSUIDirector::Create();
     ASSERT_TRUE(director != nullptr);
-    director->SetTypicalResidentProcess(true);
-    EXPECT_EQ(RSSystemProperties::isTypicalResidentProcess_, true);
+    bool enable = RSSystemProperties::GetTypicalResidentProcess();
+    director->SetTypicalResidentProcess(!enable);
+    EXPECT_EQ(RSSystemProperties::GetTypicalResidentProcess(), !enable);
+    director->SetTypicalResidentProcess(enable);
+    // isTypicalResidentProcess_ will only be set once
+    EXPECT_EQ(RSSystemProperties::GetTypicalResidentProcess(), !enable);
+    // recover isTypicalResidentProcess_
+    RSSystemProperties::isTypicalResidentProcess_ = enabled;
+    EXPECT_EQ(RSSystemProperties::GetTypicalResidentProcess(), enabled);
 }
 } // namespace OHOS::Rosen
