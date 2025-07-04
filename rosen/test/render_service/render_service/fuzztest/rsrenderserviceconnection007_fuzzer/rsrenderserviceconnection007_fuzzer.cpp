@@ -49,6 +49,7 @@ auto appVSyncController = new VSyncController(generator, 0);
 sptr<VSyncDistributor> appVSyncDistributor_ = new VSyncDistributor(appVSyncController, "app", dvsyncParam);
 sptr<RSRenderServiceConnectionStub> connectionStub_ = new RSRenderServiceConnection(
     g_pid, nullptr, mainThread_, screenManagerPtr_, token_->AsObject(), appVSyncDistributor_);
+sptr<RSRenderServiceConnectionStub> rsConnStub_ = nullptr;
 namespace {
 const uint8_t DO_SET_SCREEN_GAMUT = 0;
 const uint8_t DO_SET_SCREEN_GAMUT_MAP = 1;
@@ -101,6 +102,7 @@ bool Init(const uint8_t* data, size_t size)
     DATA = data;
     g_size = size;
     g_pos = 0;
+    rsConnStub_ = new RSRenderServiceConnection(g_pid, nullptr, nullptr, nullptr, token_->AsObject(), nullptr);
     return true;
 }
 } // namespace
@@ -131,7 +133,7 @@ void DoSetScreenColorGamut()
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteUint64(id);
     dataParcel.WriteInt32(modeIdx);
-    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    rsConnStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
 void DoSetScreenGamutMap()
@@ -145,7 +147,7 @@ void DoSetScreenGamutMap()
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteUint64(id);
     dataParcel.WriteInt32(mode);
-    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    rsConnStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
 void DoSetScreenCorrection()
@@ -193,10 +195,10 @@ void DoSetVirtualMirrorScreenCanvasRotation()
 
     uint32_t code = static_cast<uint32_t>(
         RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_MIRROR_SCREEN_CANVAS_ROTATION);
-    if (connectionStub_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return;
     }
-    connectionStub_->OnRemoteRequest(code, dataP, reply, option);
+    rsConnStub_->OnRemoteRequest(code, dataP, reply, option);
 }
 
 void DoSetVirtualMirrorScreenScaleMode()

@@ -49,21 +49,22 @@ auto appVSyncController = new VSyncController(generator, 0);
 sptr<VSyncDistributor> appVSyncDistributor_ = new VSyncDistributor(appVSyncController, "app", dvsyncParam);
 sptr<RSRenderServiceConnectionStub> connectionStub_ = new RSRenderServiceConnection(
     g_pid, nullptr, mainThread_, screenManagerPtr_, token_->AsObject(), appVSyncDistributor_);
+sptr<RSRenderServiceConnectionStub> rsConnStub_ = nullptr;
 namespace {
-const uint8_t DO_CREATE_VIRTUAL_SCREEN = 0,
-const uint8_t DO_SET_VIRTUAL_SCREEN_RESOLUTION = 1,
-const uint8_t DO_SET_VIRTUAL_SCREEN_SURFACE = 2,
-const uint8_t DO_SET_VIRTUAL_SCREEN_BLACK_LIST = 3,
-const uint8_t DO_ADD_VIRTUAL_SCREEN_BLACK_LIST = 4,
-const uint8_t DO_REMOVE_VIRTUAL_SCREEN_BLACK_LIST = 5,
-const uint8_t DO_SET_VIRTUAL_SCREEN_SECURITY_EXEMPTION_LIST = 6,
-const uint8_t DO_REMOVE_VIRTUAL_SCREEN = 7,
-const uint8_t DO_GET_VIRTUAL_SCREEN_RESOLUTION = 8,
-const uint8_t DO_RESIZE_VIRTUAL_SCREEN = 9,
-const uint8_t DO_SET_VIRTUAL_SCREEN_USING_STATUS = 10,
-const uint8_t DO_SET_VIRTUAL_SCREEN_REFRESH_RATE = 11,
-const uint8_t DO_SET_VIRTUAL_SCREEN_STATUS = 12,
-const uint8_t DO_SET_VIRTUAL_SCREEN_TYPE_BLACK_LIST = 13,
+const uint8_t DO_CREATE_VIRTUAL_SCREEN = 0;
+const uint8_t DO_SET_VIRTUAL_SCREEN_RESOLUTION = 1;
+const uint8_t DO_SET_VIRTUAL_SCREEN_SURFACE = 2;
+const uint8_t DO_SET_VIRTUAL_SCREEN_BLACK_LIST = 3;
+const uint8_t DO_ADD_VIRTUAL_SCREEN_BLACK_LIST = 4;
+const uint8_t DO_REMOVE_VIRTUAL_SCREEN_BLACK_LIST = 5;
+const uint8_t DO_SET_VIRTUAL_SCREEN_SECURITY_EXEMPTION_LIST = 6;
+const uint8_t DO_REMOVE_VIRTUAL_SCREEN = 7;
+const uint8_t DO_GET_VIRTUAL_SCREEN_RESOLUTION = 8;
+const uint8_t DO_RESIZE_VIRTUAL_SCREEN = 9;
+const uint8_t DO_SET_VIRTUAL_SCREEN_USING_STATUS = 10;
+const uint8_t DO_SET_VIRTUAL_SCREEN_REFRESH_RATE = 11;
+const uint8_t DO_SET_VIRTUAL_SCREEN_STATUS = 12;
+const uint8_t DO_SET_VIRTUAL_SCREEN_TYPE_BLACK_LIST = 13;
 const uint8_t TARGET_SIZE = 14;
 
 sptr<RSIRenderServiceConnection> CONN = nullptr;
@@ -109,6 +110,7 @@ bool Init(const uint8_t* data, size_t size)
     DATA = data;
     g_size = size;
     g_pos = 0;
+    rsConnStub_ = new RSRenderServiceConnection(g_pid, nullptr, nullptr, nullptr, token_->AsObject(), nullptr);
     return true;
 }
 } // namespace
@@ -133,7 +135,7 @@ void DoCreateVirtualScreen()
     MessageOption option;
     MessageParcel dataParcel;
     MessageParcel replyParcel;
-
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_VIRTUAL_SCREEN);
     auto samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
     auto remoteObject = samgr->GetSystemAbility(RENDER_SERVICE);
     sptr<IBufferProducer> bufferProducer_ = iface_cast<IBufferProducer>(remoteObject);
@@ -184,7 +186,7 @@ void DoSetVirtualScreenResolution()
         return;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_RESOLUTION);
-    connectionStub_->OnRemoteRequest(code, dataP, reply, option);
+    rsConnStub_->OnRemoteRequest(code, dataP, reply, option);
 }
 
 void DoSetVirtualScreenSurface()
@@ -314,7 +316,7 @@ void DoSetVirtualScreenSecurityExemptionList()
 
     uint32_t code = static_cast<uint32_t>(
         RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_SECURITY_EXEMPTION_LIST);
-    connectionStub->OnRemoteRequest(code, dataP, reply, option);
+    connectionStub_->OnRemoteRequest(code, dataP, reply, option);
 }
 
 void DoRemoveVirtualScreen()
@@ -368,7 +370,7 @@ void DoResizeVirtualScreen()
         return;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::RESIZE_VIRTUAL_SCREEN);
-    connectionStub_->OnRemoteRequest(code, dataP, reply, option);
+    rsConnStub_->OnRemoteRequest(code, dataP, reply, option);
 }
 
 void DoSetVirtualScreenUsingStatus()

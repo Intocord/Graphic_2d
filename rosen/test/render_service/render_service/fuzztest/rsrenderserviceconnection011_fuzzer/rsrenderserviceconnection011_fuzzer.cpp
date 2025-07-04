@@ -122,8 +122,7 @@ void DoRegisterFirstFrameCommitCallback()
     auto remoteObject = samgr->GetSystemAbility(RENDER_SERVICE);
     sptr<RSIFirstFrameCommitCallback> rsIFirstFrameCommitCallback =
         iface_cast<RSIFirstFrameCommitCallback>(remoteObject);
-    int64_t userId = GetData<int64_t>();
-
+ 
     bool readRemoteObject = GetData<bool>();
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteBool(readRemoteObject);

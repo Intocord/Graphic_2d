@@ -136,7 +136,8 @@ void DoSetScreenChangeCallback()
     MessageOption option;
     MessageParcel dataParcel;
     MessageParcel replyParcel;
-
+    uint32_t code =
+        static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_CHANGE_CALLBACK);
     auto samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
     auto remoteObject = samgr->GetSystemAbility(RENDER_SERVICE);
     sptr<RSIScreenChangeCallback> rsIScreenChangeCallback_ = iface_cast<RSIScreenChangeCallback>(remoteObject);
@@ -157,8 +158,8 @@ void DoSetScreenActiveMode()
     ScreenId id = GetData<uint64_t>();
     uint32_t modeId = GetData<uint32_t>();
     dataParcel.WriteInterfaceToken(GetDescriptor());
-    dataParcel.WriteUint64(id)
-    dataParcel.WriteUint32(modeId)
+    dataParcel.WriteUint64(id);
+    dataParcel.WriteUint32(modeId);
     connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
@@ -288,7 +289,7 @@ void DoSetShowRefreshRateEnabled()
     bool enabled = GetData<bool>();
     int32_t type = GetData<int32_t>();
     dataParcel.WriteInterfaceToken(GetDescriptor());
-    dataParcel.WriteBool(enable);
+    dataParcel.WriteBool(enabled);
     dataParcel.WriteInt32(type);
     connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }

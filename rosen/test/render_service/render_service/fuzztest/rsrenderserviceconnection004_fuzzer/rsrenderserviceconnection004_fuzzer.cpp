@@ -37,7 +37,6 @@
 
 namespace OHOS {
 namespace Rosen {
-DECLARE_INTERFACE_DESCRIPTOR(u"ohos.rosen.RenderServiceConnection");
 auto g_pid = getpid();
 auto screenManagerPtr_ = impl::RSScreenManager::GetInstance();
 auto mainThread_ = RSMainThread::Instance();
@@ -121,6 +120,7 @@ void CreateVirtualScreenStubbing(ScreenId screenId)
 
 void DoSetPointerColorInversionConfig()
 {
+#ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
     MessageParcel dataParcel;
     MessageParcel reply;
     MessageOption option;
@@ -137,10 +137,12 @@ void DoSetPointerColorInversionConfig()
     dataParcel.WriteInt32(rangeSize);
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_POINTER_COLOR_INVERSION_CONFIG);
     connectionStub_->OnRemoteRequest(code, dataParcel, reply, option);
+#endif
 }
 
 void DoSetPointerColorInversionEnabled()
 {
+#ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
     MessageParcel dataParcel;
     MessageParcel reply;
     MessageOption option;
@@ -151,10 +153,12 @@ void DoSetPointerColorInversionEnabled()
     dataParcel.WriteBool(enable);
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_POINTER_COLOR_INVERSION_ENABLED);
     connectionStub_->OnRemoteRequest(code, dataParcel, reply, option);
+#endif
 }
 
 void DoRegisterPointerLuminanceChangeCallback()
 {
+#ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
     MessageOption option;
     MessageParcel dataParcel;
     MessageParcel replyParcel;
@@ -170,10 +174,12 @@ void DoRegisterPointerLuminanceChangeCallback()
     dataParcel.WriteRemoteObject(rsIPointerLuminanceChangeCallback_->AsObject());
     dataParcel.RewindRead(0);
     connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+#endif
 }
 
 void DoUnRegisterPointerLuminanceChangeCallback()
 {
+#ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
     MessageOption option;
     MessageParcel dataParcel;
     MessageParcel replyParcel;
@@ -183,6 +189,7 @@ void DoUnRegisterPointerLuminanceChangeCallback()
         return;
     }
     connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+#endif
 }
 } // namespace Rosen
 } // namespace OHOS

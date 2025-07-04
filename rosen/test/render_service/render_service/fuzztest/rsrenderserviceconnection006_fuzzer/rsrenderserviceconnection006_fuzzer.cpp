@@ -49,6 +49,7 @@ auto appVSyncController = new VSyncController(generator, 0);
 sptr<VSyncDistributor> appVSyncDistributor_ = new VSyncDistributor(appVSyncController, "app", dvsyncParam);
 sptr<RSRenderServiceConnectionStub> connectionStub_ = new RSRenderServiceConnection(
     g_pid, nullptr, mainThread_, screenManagerPtr_, token_->AsObject(), appVSyncDistributor_);
+sptr<RSRenderServiceConnectionStub> rsConnStub_ = nullptr;
 namespace {
 const uint8_t DO_GET_SCREEN_ACTIVE_MODE = 0;
 const uint8_t DO_GET_SCREEN_SUPPORTED_MODES = 1;
@@ -105,6 +106,7 @@ bool Init(const uint8_t* data, size_t size)
     DATA = data;
     g_size = size;
     g_pos = 0;
+    rsConnStub_ = new RSRenderServiceConnection(g_pid, nullptr, nullptr, nullptr, token_->AsObject(), nullptr);
     return true;
 }
 } // namespace
@@ -133,7 +135,7 @@ void DoGetScreenActiveMode()
     ScreenId id = GetData<uint64_t>();
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteUint64(id);
-    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    rsConnStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
 void DoGetScreenSupportedModes()
@@ -145,7 +147,7 @@ void DoGetScreenSupportedModes()
     ScreenId id = GetData<uint64_t>();
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteUint64(id);
-    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    rsConnStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
 void DoGetScreenCapability()
@@ -157,7 +159,7 @@ void DoGetScreenCapability()
     ScreenId id = GetData<uint64_t>();
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteUint64(id);
-    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    rsConnStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
 void DoGetScreenPowerStatus()
@@ -169,7 +171,7 @@ void DoGetScreenPowerStatus()
     ScreenId id = GetData<uint64_t>();
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteUint64(id);
-    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    rsConnStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
 void DoGetScreenBacklight()
@@ -181,7 +183,7 @@ void DoGetScreenBacklight()
     ScreenId id = GetData<uint64_t>();
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteUint64(id);
-    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    rsConnStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
 void DoGetScreenData()
@@ -193,7 +195,7 @@ void DoGetScreenData()
     ScreenId id = GetData<uint64_t>();
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteUint64(id);
-    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    rsConnStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
 void DoGetScreenSupportedColorGamuts()
@@ -205,7 +207,7 @@ void DoGetScreenSupportedColorGamuts()
     ScreenId id = GetData<uint64_t>();
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteUint64(id);
-    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    rsConnStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
 void DoGetScreenSupportedMetaDataKeys()
@@ -217,7 +219,7 @@ void DoGetScreenSupportedMetaDataKeys()
     ScreenId id = GetData<uint64_t>();
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteUint64(id);
-    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    rsConnStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
 void DoGetScreenColorGamut()
@@ -229,7 +231,7 @@ void DoGetScreenColorGamut()
     ScreenId id = GetData<uint64_t>();
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteUint64(id);
-    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    rsConnStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
 void DoGetScreenGamutMap()
@@ -241,7 +243,7 @@ void DoGetScreenGamutMap()
     ScreenId id = GetData<uint64_t>();
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteUint64(id);
-    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    rsConnStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 } // namespace Rosen
 } // namespace OHOS

@@ -131,6 +131,7 @@ void DoGetDisplayIdentificationData()
 
 void DoSetOverlayDisplayMode()
 {
+#ifdef RS_ENABLE_OVERLAY_DISPLAY
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_OVERLAY_DISPLAY_MODE);
     MessageParcel dataParcel;
     MessageParcel replyParcel;
@@ -140,6 +141,7 @@ void DoSetOverlayDisplayMode()
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteInt32(mode);
     connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+#endif
 }
 } // namespace Rosen
 } // namespace OHOS

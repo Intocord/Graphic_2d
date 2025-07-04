@@ -151,15 +151,6 @@ void DoSetWatermark()
 
 void DoRegisterTransactionDataCallback()
 {
-    if (data == nullptr) {
-        return;
-    }
-
-    // initialize
-    g_data = data;
-    g_size = size;
-    g_pos = 0;
-
     MessageParcel dataP;
     MessageParcel reply;
     MessageOption option;

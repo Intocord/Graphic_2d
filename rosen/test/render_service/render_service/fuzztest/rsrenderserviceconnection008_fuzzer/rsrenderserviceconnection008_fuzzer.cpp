@@ -49,6 +49,7 @@ auto appVSyncController = new VSyncController(generator, 0);
 sptr<VSyncDistributor> appVSyncDistributor_ = new VSyncDistributor(appVSyncController, "app", dvsyncParam);
 sptr<RSRenderServiceConnectionStub> connectionStub_ = new RSRenderServiceConnection(
     g_pid, nullptr, mainThread_, screenManagerPtr_, token_->AsObject(), appVSyncDistributor_);
+sptr<RSRenderServiceConnectionStub> rsConnStub_ = nullptr;
 namespace {
 const uint8_t DO_CREATE_PIXEL_MAP_FROM_SURFACE = 0;
 const uint8_t DO_GET_SCREEN_HDR_CAPABILITY = 1;
@@ -109,6 +110,7 @@ bool Init(const uint8_t* data, size_t size)
     DATA = data;
     g_size = size;
     g_pos = 0;
+    rsConnStub_ = new RSRenderServiceConnection(g_pid, nullptr, nullptr, nullptr, token_->AsObject(), nullptr);
     return true;
 }
 } // namespace
@@ -134,7 +136,7 @@ void DoCreatePixelMapFromSurface()
     sptr<IBufferProducer> bp = cSurface->GetProducer();
     sptr<Surface> pSurface = Surface::CreateSurfaceAsProducer(bp);
     if (pSurface == nullptr) {
-        return false;
+        return;
     }
 
     MessageParcel dataP;
@@ -153,7 +155,7 @@ void DoCreatePixelMapFromSurface()
     option.SetFlags(MessageOption::TF_SYNC);
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_PIXEL_MAP_FROM_SURFACE);
     if (connectionStub_ == nullptr) {
-        return false;
+        return;
     }
     connectionStub_->OnRemoteRequest(code, dataP, reply, option);
 }
@@ -181,7 +183,7 @@ void DoSetPixelFormat()
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteUint64(id);
     dataParcel.WriteInt32(pixel);
-    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    rsConnStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
 void DoGetPixelFormat()
@@ -193,7 +195,7 @@ void DoGetPixelFormat()
     ScreenId id = GetData<uint64_t>();
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteUint64(id);
-    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    rsConnStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
 void DoGetScreenSupportedHDRFormats()
@@ -205,7 +207,7 @@ void DoGetScreenSupportedHDRFormats()
     ScreenId id = GetData<uint64_t>();
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteUint64(id);
-    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    rsConnStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
 void DoGetScreenHDRFormat()
@@ -217,7 +219,7 @@ void DoGetScreenHDRFormat()
     ScreenId id = GetData<uint64_t>();
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteUint64(id);
-    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    rsConnStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
 void DoSetScreenHDRFormat()
@@ -231,7 +233,7 @@ void DoSetScreenHDRFormat()
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteUint64(id);
     dataParcel.WriteInt32(modeIdx);
-    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    rsConnStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
 void DoGetScreenSupportedColorSpaces()
@@ -243,7 +245,7 @@ void DoGetScreenSupportedColorSpaces()
     ScreenId id = GetData<uint64_t>();
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteUint64(id);
-    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    rsConnStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
 void DoGetScreenColorSpace()
@@ -255,7 +257,7 @@ void DoGetScreenColorSpace()
     ScreenId id = GetData<uint64_t>();
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteUint64(id);
-    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    rsConnStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
 void DoSetScreenColorSpace()
@@ -269,7 +271,7 @@ void DoSetScreenColorSpace()
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteUint64(id);
     dataParcel.WriteInt32(color);
-    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    rsConnStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
 void DoGetScreenType()
@@ -297,7 +299,7 @@ void DoSetScreenSkipFrameInterval()
     dataParcel.WriteUint64(id);
     dataParcel.WriteUint32(skipFrameInterval);
     dataParcel.WriteInt32(statusCode);
-    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    rsConnStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
 void DoGetBitmap()
@@ -307,10 +309,10 @@ void DoGetBitmap()
     MessageParcel replyParcel;
     MessageOption option;
 
-    NodeId id = static_cast<NodeId>(newPid) << 32;
+    NodeId id = static_cast<NodeId>(g_pid) << 32;
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteUint64(id);
-    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    rsConnStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
 void DoGetPixelmap()
@@ -325,10 +327,10 @@ void DoGetPixelmap()
     }
     dataP.WriteUint64(nodeId);
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_PIXELMAP);
-    if (connectionStub_ == nullptr) {
+    if (rsConnStub_ == nullptr) {
         return;
     }
-    connectionStub_->OnRemoteRequest(code, dataP, reply, option);
+    rsConnStub_->OnRemoteRequest(code, dataP, reply, option);
 }
 } // namespace Rosen
 } // namespace OHOS
