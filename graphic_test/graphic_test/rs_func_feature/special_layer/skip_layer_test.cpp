@@ -296,4 +296,46 @@ GRAPHIC_TEST(SkipLayerTest, CONTENT_DISPLAY_TEST, Set_Skip_Layer_Test08)
     RegisterNode(canvasNode0);
     GetRootNode()->AddChild(canvasNode0);
 }
+
+/*
+ * @tc.name: Get_Skip_Layer_Test01
+ * @tc.desc: test set the skip layer to true and verify the get skip layer func
+ * @tc.type: FUNC
+ * @tc.require: issueICH4G2
+ */
+GRAPHIC_TEST(SkipLayerTest, CONTENT_DISPLAY_TEST, Get_Skip_Layer_Test01)
+{
+    RSSurfaceNodeConfig config;
+    config.SurfaceNodeName = "TestSkipSurface01";
+    std::shared_ptr<OHOS::Rosen::RSSurfaceNode> skipSurfaceNode = RSSurfaceNode::Create(config);
+    skipSurfaceNode->SetBounds(DEFAULT_RECT1);
+    skipSurfaceNode->SetBackgroundColor(COLOR_BLUE);
+    skipSurfaceNode->SetSkipLayer(true);
+    bool isSkip = skipSurfaceNode->GetSkipLayer();
+    skipSurfaceNode->SetSkipLayer(isSkip);
+
+    GetRootNode()->AddChild(skipSurfaceNode);
+    RegisterNode(skipSurfaceNode);
+}
+
+/*
+ * @tc.name: Get_Skip_Layer_Test02
+ * @tc.desc: test set the skip layer to false and verify the get skip layer func
+ * @tc.type: FUNC
+ * @tc.require: issueICH4G2
+ */
+GRAPHIC_TEST(SkipLayerTest, CONTENT_DISPLAY_TEST, Get_Skip_Layer_Test02)
+{
+    RSSurfaceNodeConfig config;
+    config.SurfaceNodeName = "TestSkipSurface01";
+    std::shared_ptr<OHOS::Rosen::RSSurfaceNode> skipSurfaceNode = RSSurfaceNode::Create(config);
+    skipSurfaceNode->SetBounds(DEFAULT_RECT1);
+    skipSurfaceNode->SetBackgroundColor(COLOR_BLUE);
+    skipSurfaceNode->SetSkipLayer(false);
+    bool isSkip = skipSurfaceNode->GetSkipLayer();
+    skipSurfaceNode->SetSkipLayer(isSkip);
+
+    GetRootNode()->AddChild(skipSurfaceNode);
+    RegisterNode(skipSurfaceNode);
+}
 } //namespace
