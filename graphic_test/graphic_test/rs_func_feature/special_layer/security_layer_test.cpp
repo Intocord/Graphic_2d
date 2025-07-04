@@ -29,6 +29,7 @@ constexpr uint32_t FORTY = 40;
 constexpr uint32_t FIFTY = 50;
 Vector4f DEFAULT_RECT1 = {100, 100, 500, 400};
 Vector4f DEFAULT_RECT2 = {150, 150, 500, 400};
+Vector4f DEFAULT_RECT3 = {0, 0, 200, 200};
 Vector4f IMAGE_BOUNDS = {100, 100, 500, 500};
 Vector4f IMAGE_RECT = {100, 100, -200, -200};
 Vector4f BORDER_WIDTH = {5, 5, 5, 5};
@@ -258,5 +259,83 @@ GRAPHIC_TEST(SecurityLayerTest, CONTENT_DISPLAY_TEST, Set_Security_Layer_Test08)
     testNodeBackGround->SetBgImageInnerRect(IMAGE_RECT);
     GetRootNode()->AddChild(testNodeBackGround);
     RegisterNode(testNodeBackGround);
+}
+
+/*
+ * @tc.name: Set_Security_Layer_Test09
+ * @tc.desc: test set security layer func
+ * @tc.type: FUNC
+ * @tc.require: issueICH4G2
+ */
+GRAPHIC_TEST(SecurityLayerTest, CONTENT_DISPLAY_TEST, Set_Security_Layer_Test09)
+{
+    RSSurfaceNodeConfig securityConfig;
+    securityConfig.SurfaceNodeName = "TestSecuritySurface01";
+    std::shared_ptr<OHOS::Rosen::RSSurfaceNode> securitySurfaceNode = RSSurfaceNode::Create(securityConfig);
+    securitySurfaceNode->SetBounds(DEFAULT_RECT1);
+    securitySurfaceNode->SetBackgroundColor(COLOR_BLUE);
+    securitySurfaceNode->SetSecurityLayer(true);
+    GetRootNode()->AddChild(securitySurfaceNode);
+    RegisterNode(securitySurfaceNode);
+
+    RSSurfaceNodeConfig skipConfig;
+    skipConfig.SurfaceNodeName = "TestSkipSurface01";
+    std::shared_ptr<OHOS::Rosen::RSSurfaceNode> skipSurfaceNode = RSSurfaceNode::Create(skipConfig);
+    skipSurfaceNode->SetBounds(DEFAULT_RECT2);
+    skipSurfaceNode->SetBackgroundColor(COLOR_RED);
+    skipSurfaceNode->SetSkipLayer(true);
+    GetRootNode()->AddChild(skipSurfaceNode);
+    RegisterNode(skipSurfaceNode);
+
+    RSSurfaceNodeConfig snapshotSkipConfig;
+    snapshotSkipConfig.SurfaceNodeName = "TestSnapshotSkipSurface01";
+    std::shared_ptr<OHOS::Rosen::RSSurfaceNode> snapshotSkipSurfaceNode = RSSurfaceNode::Create(snapshotSkipConfig);
+    snapshotSkipSurfaceNode->SetBounds(DEFAULT_RECT3);
+    snapshotSkipSurfaceNode->SetBackgroundColor(COLOR_GREEN);
+    snapshotSkipSurfaceNode->SetSnapshotSkipLayer(true);
+    GetRootNode()->AddChild(snapshotSkipSurfaceNode);
+    RegisterNode(snapshotSkipSurfaceNode);
+}
+
+/*
+ * @tc.name: Get_Security_Layer_Test10
+ * @tc.desc: test get security layer func
+ * @tc.type: FUNC
+ * @tc.require: issueICH4G2
+ */
+GRAPHIC_TEST(SecurityLayerTest, CONTENT_DISPLAY_TEST, Get_Security_Layer_Test10)
+{
+    RSSurfaceNodeConfig config;
+    config.SurfaceNodeName = "TestSecuritySurface01";
+    std::shared_ptr<OHOS::Rosen::RSSurfaceNode> securitySurfaceNode = RSSurfaceNode::Create(config);
+    securitySurfaceNode->SetBounds(DEFAULT_RECT1);
+    securitySurfaceNode->SetBackgroundColor(COLOR_BLUE);
+    securitySurfaceNode->SetSecurityLayer(true);
+    bool isSecurity = securitySurfaceNode->GetSecurityLayer();
+    securitySurfaceNode->SetSecurityLayer(isSecurity);
+
+    GetRootNode()->AddChild(securitySurfaceNode);
+    RegisterNode(securitySurfaceNode);
+}
+
+/*
+ * @tc.name: Get_Security_Layer_Test11
+ * @tc.desc: test get security layer func
+ * @tc.type: FUNC
+ * @tc.require: issueICH4G2
+ */
+GRAPHIC_TEST(SecurityLayerTest, CONTENT_DISPLAY_TEST, Get_Security_Layer_Test11)
+{
+    RSSurfaceNodeConfig config;
+    config.SurfaceNodeName = "TestSecuritySurface01";
+    std::shared_ptr<OHOS::Rosen::RSSurfaceNode> securitySurfaceNode = RSSurfaceNode::Create(config);
+    securitySurfaceNode->SetBounds(DEFAULT_RECT1);
+    securitySurfaceNode->SetBackgroundColor(COLOR_BLUE);
+    securitySurfaceNode->SetSecurityLayer(false);
+    bool isSecurity = securitySurfaceNode->GetSecurityLayer();
+    securitySurfaceNode->SetSecurityLayer(isSecurity);
+
+    GetRootNode()->AddChild(securitySurfaceNode);
+    RegisterNode(securitySurfaceNode);
 }
 }

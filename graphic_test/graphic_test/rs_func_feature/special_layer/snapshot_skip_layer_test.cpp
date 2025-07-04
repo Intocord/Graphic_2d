@@ -297,4 +297,46 @@ GRAPHIC_TEST(SnapshotSkipLayerTest, CONTENT_DISPLAY_TEST, Set_Snapshot_Skip_Laye
     RegisterNode(canvasNode0);
     GetRootNode()->AddChild(canvasNode0);
 }
+
+/*
+ * @tc.name: Get_Snapshot_Skip_Layer_Test01
+ * @tc.desc: test get snapshot skip layer func
+ * @tc.type: FUNC
+ * @tc.require: issueICH4G2
+ */
+GRAPHIC_TEST(SnapshotSkipLayerTest, CONTENT_DISPLAY_TEST, Get_Snapshot_Skip_Layer_Test01)
+{
+    RSSurfaceNodeConfig config;
+    config.SurfaceNodeName = "TestSnapshotSkipSurface01";
+    std::shared_ptr<OHOS::Rosen::RSSurfaceNode> snapshotSkipSurfaceNode = RSSurfaceNode::Create(config);
+    snapshotSkipSurfaceNode->SetBounds(DEFAULT_RECT1);
+    snapshotSkipSurfaceNode->SetBackgroundColor(COLOR_BLUE);
+    snapshotSkipSurfaceNode->SetSnapshotSkipLayer(true);
+    bool isSnapshotSkip = snapshotSkipSurfaceNode->GetSnapshotSkipLayer();
+    snapshotSkipSurfaceNode->SetSnapshotSkipLayer(isSnapshotSkip);
+
+    GetRootNode()->AddChild(snapshotSkipSurfaceNode);
+    RegisterNode(snapshotSkipSurfaceNode);
+}
+
+/*
+ * @tc.name: Get_Snapshot_Skip_Layer_Test02
+ * @tc.desc: test get snapshot skip layer func
+ * @tc.type: FUNC
+ * @tc.require: issueICH4G2
+ */
+GRAPHIC_TEST(SnapshotSkipLayerTest, CONTENT_DISPLAY_TEST, Get_Snapshot_Skip_Layer_Test02)
+{
+    RSSurfaceNodeConfig config;
+    config.SurfaceNodeName = "TestSnapshotSkipSurface01";
+    std::shared_ptr<OHOS::Rosen::RSSurfaceNode> snapshotSkipSurfaceNode = RSSurfaceNode::Create(config);
+    snapshotSkipSurfaceNode->SetBounds(DEFAULT_RECT1);
+    snapshotSkipSurfaceNode->SetBackgroundColor(COLOR_BLUE);
+    snapshotSkipSurfaceNode->SetSnapshotSkipLayer(false);
+    bool isSnapshotSkip = snapshotSkipSurfaceNode->GetSkipLayer();
+    snapshotSkipSurfaceNode->SetSnapshotSkipLayer(isSnapshotSkip);
+
+    GetRootNode()->AddChild(snapshotSkipSurfaceNode);
+    RegisterNode(snapshotSkipSurfaceNode);
+}
 } //namespace
