@@ -18,6 +18,7 @@
 #include <unordered_map>
 
 #include "ge_visual_effect.h"
+#include "ge_visual_effect_impl.h"
 #include "ge_visual_effect_container.h"
 
 #include "effect/rs_render_mask_base.h"
@@ -90,6 +91,55 @@ std::shared_ptr<RSNGRenderFilterBase> RSNGRenderFilterBase::Create(RSNGEffectTyp
     return false;
 }
 
+void RSNGRenderFilterBase::Dump(std::string& out) const
+{
+    std::string descStr = ": ";
+    std::string splitStr = ", ";
+
+    out += RSNGRenderFilterHelper::GetFilterTypeString(GetType());
+    out += descStr;
+    DumpProperty(out);
+    if (nextEffect_) {
+        out += splitStr;
+        nextEffect_->Dump(out);
+    }
+}
+
+void RSNGRenderFilterBase::UpdateCacheData(std::shared_ptr<Drawing::GEVisualEffect> src,
+                                           std::shared_ptr<Drawing::GEVisualEffect> dest)
+{
+    RSUIFilterHelper::UpdateCacheData(src, dest);
+}
+
+void RSNGRenderFilterHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+    const std::string& desc, float value)
+{
+    geFilter->SetParam(desc, value);
+}
+
+void RSNGRenderFilterHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+    const std::string& desc, const Vector4f& value)
+{
+    geFilter->SetParam(desc, value.x_);
+}
+
+void RSNGRenderFilterHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+    const std::string& desc, const Vector2f& value)
+{
+    geFilter->SetParam(desc, std::make_pair(value.x_, value.y_));
+}
+
+void RSNGRenderFilterHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+    const std::string& desc, std::shared_ptr<RSNGRenderMaskBase> value)
+{
+    geFilter->SetParam(desc, value->GenerateGEShaderMask());
+}
+
+std::shared_ptr<Drawing::GEVisualEffect> RSNGRenderFilterHelper::CreateGEFilter(RSNGEffectType type)
+{
+    return std::make_shared<Drawing::GEVisualEffect>(GetFilterTypeString(type), Drawing::DrawingPaintType::BRUSH);
+}
+
 void RSUIFilterHelper::UpdateToGEContainer(std::shared_ptr<RSNGRenderFilterBase> filter,
     std::shared_ptr<Drawing::GEVisualEffectContainer> container)
 {
@@ -99,10 +149,38 @@ void RSUIFilterHelper::UpdateToGEContainer(std::shared_ptr<RSNGRenderFilterBase>
     }
 
     auto current = filter;
-    if (current) {
+    while (current) {
         container->AddToChainedFilter(current->geFilter_);
         current = current->nextEffect_;
     }
 }
+
+void RSUIFilterHelper::UpdateCacheData(std::shared_ptr<Drawing::GEVisualEffect> src,
+                                       std::shared_ptr<Drawing::GEVisualEffect> dest)
+{
+    if (src == nullptr) {
+        RS_LOGE("RSUIFilterHelper::UpdateCacheData: src is nullptr");
+        return;
+    }
+    if (dest == nullptr) {
+        RS_LOGE("RSUIFilterHelper::UpdateCacheData: dest is nullptr");
+        return;
+    }
+
+    auto srcImpl = src->GetImpl();
+    auto destImpl = dest->GetImpl();
+
+    if (srcImpl == nullptr || destImpl == nullptr
+        || srcImpl->GetFilterType() != destImpl->GetFilterType()) {
+        RS_LOGE("RSUIFilterHelper::UpdateCacheData: effect impl type mismatch");
+        return;
+    }
+
+    auto cache = srcImpl->GetCache();
+    if (cache != nullptr) {
+        destImpl->SetCache(cache);
+    }
+}
+
 } // namespace Rosen
 } // namespace OHOS
