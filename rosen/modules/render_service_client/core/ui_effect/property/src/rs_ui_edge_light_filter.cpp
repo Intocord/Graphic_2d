@@ -151,11 +151,6 @@ void RSUIEdgeLightFilterPara::SetEdgeLight(const std::shared_ptr<EdgeLightPara>&
     SetColor(edgeLight->GetColor());
     SetUseRawColor(edgeLight->GetUseRawColor());
 
-    auto colorPara = edgeLight->GetColor();
-    if (colorPara.has_value()) {
-        SetColor(colorPara.value());
-    }
-
     auto maskPara = edgeLight->GetMask();
     if (maskPara == nullptr) {
         ROSEN_LOGW("RSUIEdgeLightFilterPara::SetEdgeLight maskPara nullptr.");
