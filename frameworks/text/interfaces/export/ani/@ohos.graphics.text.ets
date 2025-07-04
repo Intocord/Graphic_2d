@@ -235,7 +235,7 @@ namespace text {
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native getLineMetrics(): Array<LineMetrics>;
+    native getLineMetrics_chinast_1(): Array<LineMetrics>;
 
     /**
      * Returns line metrics info for the line.
@@ -244,9 +244,11 @@ namespace text {
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    getLineMetrics(lineNumber: number): LineMetrics | undefined {
+    getLineMetrics_chinast_2(lineNumber: number): LineMetrics | undefined {
         return this.nativeGetLineMetricsAt(lineNumber);
     };
+
+    overload getLineMetrics {getLineMetrics_chinast_1, getLineMetrics_chinast_2}
 
     private native nativeGetLineMetricsAt(lineNumber: number): LineMetrics | undefined;
   }
