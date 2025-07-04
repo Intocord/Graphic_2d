@@ -519,7 +519,9 @@ ohos_source_set("render_service_base_src") {
   ]
 
   if (is_ohos && is_clang && (target_cpu == "arm" || target_cpu == "arm64")) {
-    cflags += [ "-mno-fix-cortex-a53-843419" ]
+    if (target_cpu == "arm64") {
+      cflags += [ "-mno-fix-cortex-a53-843419" ]
+    }
     if (!use_libfuzzer) {
       cflags += [ "-flto=thin" ]
     }
