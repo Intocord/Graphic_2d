@@ -138,28 +138,6 @@ static const std::unordered_map<RSUINodeType, std::string> RSUINodeTypeStrs = {
     {RSUINodeType::CANVAS_DRAWING_NODE, "CanvasDrawingNode"},
 };
 
-static const std::set<std::string> g_rbPattenVec = {
-    "GridItem",
-    "Grid",
-    "GridCol",
-    "Column",
-    "Row",
-    "ListItemGroup",
-    "ArcListItem",
-    "ListItem",
-    "List",
-    "NodeContainer",
-    "RelativeContainer",
-    "Stack",
-    "Swiper",
-    "FlowItem",
-    "WaterFlow",
-    "Scroll",
-    "TabBar",
-    "Custom",
-    "__Common__"
-};
-
 std::once_flag flag_;
 
 #ifndef MODIFIER_NG

@@ -905,10 +905,8 @@ std::string RSProfiler::UnmarshalNode(RSContext& context, std::stringstream& dat
         data.read(reinterpret_cast<char*>(&nodeGroupType), sizeof(nodeGroupType));
     }
 
-    uint8_t isRepaintBoundary = false;
-    if (fileVersion >= RSFILE_VERSION_ISREPAINT_BOUNDARY) {
-        data.read(reinterpret_cast<char*>(&isRepaintBoundary), sizeof(isRepaintBoundary));
-    }
+    bool isRepaintBoundary = false;
+    data.read(reinterpret_cast<char*>(&isRepaintBoundary), sizeof(isRepaintBoundary));
 
     if (auto node = context.GetMutableNodeMap().GetRenderNode(nodeId)) {
         node->GetMutableRenderProperties().SetPositionZ(positionZ);

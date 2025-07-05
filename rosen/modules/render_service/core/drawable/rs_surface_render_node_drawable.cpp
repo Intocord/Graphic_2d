@@ -669,8 +669,7 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         return;
     }
 
-    Drawing::Region curSurfaceDrawRegion =
-        surfaceParams->IsMainWindowType() ? GetSurfaceDrawRegion() : Drawing::Region();
+    Drawing::Region curSurfaceDrawRegion = GetSurfaceDrawRegion();
 
     if (!isUiFirstNode) {
         if (uniParam->IsOpDropped() && surfaceParams->IsVisibleDirtyRegionEmpty(curSurfaceDrawRegion)) {
