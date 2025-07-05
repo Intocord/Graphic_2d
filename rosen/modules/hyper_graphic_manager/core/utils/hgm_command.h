@@ -97,6 +97,7 @@ enum class DynamicModeType : int32_t {
     TOUCH_DISENABLED = 0,
     TOUCH_ENABLED = 1,
     TOUCH_EXT_ENABLED = 2, // touch extend program
+    TOUCH_EXT_ENABLED_LTPO_FIRST = 4, // diff with 2:touch up 100ms period if has VOTER_LTPO then skip VOTER_TOUCH
 };
 
 enum class MultiAppStrategyType {
@@ -312,8 +313,8 @@ public:
     std::string GetGameNodeName(const std::string& pkgName) const override;
 
 protected:
-    std::string SettingModeId2XmlModeId(int32_t settingModeId) const;
-    int32_t XmlModeId2SettingModeId(const std::string& xmlModeId) const;
+    std::optional<std::string> SettingModeId2XmlModeId(int32_t settingModeId) const;
+    std::optional<int32_t> XmlModeId2SettingModeId(const std::string& xmlModeId) const;
     int32_t GetRefreshRateModeName(int32_t refreshRateModeId) const;
     std::string GetAppStrategyConfigName(const std::string& pkgName, int32_t appType) const;
 

@@ -23,6 +23,8 @@
 
 #include "common/rs_color.h"
 #include "common/rs_macros.h"
+#include "common/rs_occlusion_region.h"
+#include "common/rs_rect.h"
 #include "draw/canvas.h"
 #include "draw/surface.h"
 #include "screen_manager/screen_types.h"
@@ -137,6 +139,8 @@ public:
     CoreCanvas& DetachBrush() override;
     CoreCanvas& DetachPaint() override;
 
+    bool DrawImageEffectHPS(const Drawing::Image& image,
+        const std::vector<std::shared_ptr<Drawing::HpsEffectParameter>>& hpsEffectParams) override;
     bool DrawBlurImage(const Drawing::Image& image, const Drawing::HpsBlurParameter& blurParams) override;
     std::array<int, 2> CalcHpsBluredImageDimension(const Drawing::HpsBlurParameter& blurParams) override;
 
@@ -193,9 +197,18 @@ public:
         int envSaveCount = -1;
     };
 
+    enum class ScreenshotType {
+        NON_SHOT = 0,
+        SDR_SCREENSHOT,
+        SDR_WINDOWSHOT,
+        HDR_SCREENSHOT,
+        HDR_WINDOWSHOT,
+    };
+
     struct HDRProperties {
         bool isHDREnabledVirtualScreen = false;
         float hdrBrightness = 1.0f; // Default 1.0f means max available headroom
+        ScreenshotType screenshotType = ScreenshotType::NON_SHOT;
     };
 
     enum SaveType : uint8_t {
@@ -207,6 +220,8 @@ public:
         kAll            = kCanvas | kAlpha | kEnv,
     };
 
+    ScreenshotType GetScreenshotType() const;
+    void SetScreenshotType(ScreenshotType type);
     SaveStatus SaveAllStatus(SaveType type = kAll);
     SaveStatus GetSaveStatus() const;
     void RestoreStatus(const SaveStatus& status);
@@ -256,6 +271,8 @@ public:
     };
     void SetEffectData(const std::shared_ptr<CachedEffectData>& effectData);
     const std::shared_ptr<CachedEffectData>& GetEffectData() const;
+    void SetDrawnRegion(const Occlusion::Region& region);
+    const Occlusion::Region& GetDrawnRegion() const;
     // behind window cache relate
     void SetBehindWindowData(const std::shared_ptr<CachedEffectData>& behindWindowData);
     const std::shared_ptr<CachedEffectData>& GetBehindWindowData() const;
@@ -417,7 +434,7 @@ private:
     float brightnessRatio_ = 1.0f; // Default 1.0f means no discount
     ScreenId screenId_ = INVALID_SCREEN_ID;
     uint32_t threadIndex_ = UNI_RENDER_THREAD_INDEX; // default
-    HDRProperties hdrProperties;
+    HDRProperties hdrProperties_;
     Drawing::Surface* surface_ = nullptr;
     Drawing::Canvas* storeMainCanvas_ = nullptr; // store main canvas
     Drawing::Rect visibleRect_ = Drawing::Rect();
@@ -440,6 +457,8 @@ private:
     std::stack<Drawing::Canvas*> storeMainScreenCanvas_; // store canvas_
 
     std::shared_ptr<CacheBehindWindowData> cacheBehindWindowData_ = nullptr;
+
+    Occlusion::Region drawnRegion_;
 };
 
 #ifdef RS_ENABLE_VK

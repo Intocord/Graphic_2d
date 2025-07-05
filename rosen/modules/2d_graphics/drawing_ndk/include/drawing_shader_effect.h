@@ -216,9 +216,9 @@ OH_Drawing_ShaderEffect* OH_Drawing_ShaderEffectCreateImageShader(OH_Drawing_Ima
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
  * @param pixelMap Indicates the pointer to an <b>OH_Drawing_PixelMap</b> object.
- * @param tileX Indicates the tileX.
- * @param tileY Indicates the tileY.
- * @param samplingOptions Indicates the pointer to an <b>OH_Drawing_SamplingOptions</b> object.
+ * @param tileX tileX Indicates the horizontal tile mode.
+ * @param tileY tileY Indicates the vertical tile mode.
+ * @param samplingOptions Indicates the pointer to an <b>OH_Drawing_SamplingOptions</b> object. It cannot be null.
  * @param matrix Indicates the pointer to an <b>OH_Drawing_Matrix</b> object.
  *                          If matrix is nullptr, defaults to the identity matrix.
  * @return Returns the pointer to the <b>OH_Drawing_ShaderEffect</b> object created.

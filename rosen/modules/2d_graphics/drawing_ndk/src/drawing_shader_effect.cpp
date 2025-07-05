@@ -20,8 +20,7 @@
 #include "native_pixel_map_manager.h"
 
 #include "effect/shader_effect.h"
-#include "effect/shader_effect_lazy.h"
-#include "render/rs_pixel_map_shader_obj.h"
+#include "render/rs_pixel_map_util.h"
 
 using namespace OHOS;
 using namespace Rosen;
@@ -240,33 +239,29 @@ OH_Drawing_ShaderEffect* OH_Drawing_ShaderEffectCreatePixelMapShader(OH_Drawing_
 {
 #ifdef OHOS_PLATFORM
     if (pixelMap == nullptr || samplingOptions == nullptr) {
-        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
         return nullptr;
     }
     if (tileX < CLAMP || tileX > DECAL || tileY < CLAMP || tileY > DECAL) {
-        g_drawingErrorCode = OH_DRAWING_ERROR_PARAMETER_OUT_OF_RANGE;
         return nullptr;
     }
 
     std::shared_ptr<Media::PixelMap> pixelMapPtr = OHOS::Rosen::GetPixelMapFromNativePixelMap(pixelMap);
     if (!pixelMapPtr) {
-        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+
+    std::shared_ptr<Drawing::Image> image = RSPixelMapUtil::ExtractDrawingImage(pixelMapPtr);
+    if (!image) {
         return nullptr;
     }
 
     Matrix defaultMatrix;
     const Matrix& matrixRef = matrix ? *CastToMatrix(matrix) : defaultMatrix;
 
-    auto shaderEffect = RSPixelMapShaderObj::CreatePixelMapShader(
-        pixelMapPtr,
-        static_cast<TileMode>(tileX),
-        static_cast<TileMode>(tileY),
-        CastToSamplingOptions(*samplingOptions),
-        matrixRef);
-
-    return CastShaderEffect(shaderEffect);
+    return CastShaderEffect(ShaderEffect::CreateImageShader(
+        *image, static_cast<TileMode>(tileX), static_cast<TileMode>(tileY),
+        CastToSamplingOptions(*samplingOptions), matrixRef));
 #else
-    g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
     return nullptr;
 #endif
 }

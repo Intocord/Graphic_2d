@@ -17,14 +17,7 @@
 
 #ifdef OHOS_PLATFORM
 #include "pixelmap_native_impl.h"
-
-// Forward declarations to avoid duplicate symbols
-struct NativePixelMap_;
-namespace OHOS {
-namespace Media {
-    extern std::shared_ptr<Media::PixelMap> PixelMapNative_GetPixelMap(NativePixelMap_*);
-}
-}
+#include "native_pixel_map.h"
 #endif
 
 NativePixelMapManager& NativePixelMapManager::GetInstance()

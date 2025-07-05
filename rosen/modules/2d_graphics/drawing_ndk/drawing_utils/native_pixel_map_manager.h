@@ -52,9 +52,8 @@ private:
 namespace OHOS {
 namespace Rosen {
 #ifdef OHOS_PLATFORM
-extern std::shared_ptr<OHOS::Media::PixelMap> GetPixelMapFromNativePixelMap(OH_Drawing_PixelMap* pixelMap);
+std::shared_ptr<OHOS::Media::PixelMap> GetPixelMapFromNativePixelMap(OH_Drawing_PixelMap* pixelMap);
 #endif
 } // namespace Rosen
 } // namespace OHOS
-
 #endif // DRAWING_NATIVE_PIXEL_MAP_MANAGER_H

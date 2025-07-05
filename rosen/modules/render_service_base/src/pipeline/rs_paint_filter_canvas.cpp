@@ -17,9 +17,12 @@
 
 #include <algorithm>
 
+#include "common/rs_rect.h"
 #include "draw/canvas.h"
 
 #include "platform/common/rs_log.h"
+#include "utils/rect.h"
+#include "utils/region.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -988,6 +991,24 @@ CoreCanvas& RSPaintFilterCanvasBase::DetachPaint()
     return *this;
 }
 
+bool RSPaintFilterCanvasBase::DrawImageEffectHPS(const Drawing::Image& image,
+    const std::vector<std::shared_ptr<Drawing::HpsEffectParameter>>& hpsEffectParams)
+{
+    bool result = false;
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            result = ((*iter)->DrawImageEffectHPS(image, hpsEffectParams) || result);
+        }
+    }
+#else
+    if (canvas_ != nullptr) {
+        result = canvas_->DrawImageEffectHPS(image, hpsEffectParams);
+    }
+#endif
+    return result;
+}
+
 bool RSPaintFilterCanvasBase::DrawBlurImage(const Drawing::Image& image, const Drawing::HpsBlurParameter& blurParams)
 {
     bool result = false;
@@ -1353,8 +1374,7 @@ void RSPaintFilterCanvas::CopyHDRConfiguration(const RSPaintFilterCanvas& other)
     screenId_ = other.screenId_;
     targetColorGamut_ = other.targetColorGamut_;
     isHdrOn_ = other.isHdrOn_;
-    hdrProperties.hdrBrightness = other.hdrProperties.hdrBrightness;
-    hdrProperties.isHDREnabledVirtualScreen = other.hdrProperties.isHDREnabledVirtualScreen;
+    hdrProperties_ = other.hdrProperties_;
 }
 
 void RSPaintFilterCanvas::CopyConfigurationToOffscreenCanvas(const RSPaintFilterCanvas& other)
@@ -1450,6 +1470,16 @@ std::optional<Drawing::Rect> RSPaintFilterCanvas::GetLocalClipBounds(const Drawi
 void RSPaintFilterCanvas::SetEffectData(const std::shared_ptr<RSPaintFilterCanvas::CachedEffectData>& effectData)
 {
     envStack_.top().effectData_ = effectData;
+}
+
+void RSPaintFilterCanvas::SetDrawnRegion(const Occlusion::Region& region)
+{
+    drawnRegion_ = region;
+}
+
+const Occlusion::Region& RSPaintFilterCanvas::GetDrawnRegion() const
+{
+    return drawnRegion_;
 }
 
 const std::shared_ptr<RSPaintFilterCanvas::CachedEffectData>& RSPaintFilterCanvas::GetEffectData() const
@@ -1587,6 +1617,16 @@ void RSPaintFilterCanvas::SetOnMultipleScreen(bool multipleScreen)
     multipleScreen_ = multipleScreen;
 }
 
+RSPaintFilterCanvas::ScreenshotType RSPaintFilterCanvas::GetScreenshotType() const
+{
+    return hdrProperties_.screenshotType;
+}
+
+void RSPaintFilterCanvas::SetScreenshotType(RSPaintFilterCanvas::ScreenshotType type)
+{
+    hdrProperties_.screenshotType = type;
+}
+
 ScreenId RSPaintFilterCanvas::GetScreenId() const
 {
     return screenId_;
@@ -1599,12 +1639,12 @@ void RSPaintFilterCanvas::SetScreenId(ScreenId screenId)
 
 bool RSPaintFilterCanvas::GetHDREnabledVirtualScreen() const
 {
-    return hdrProperties.isHDREnabledVirtualScreen;
+    return hdrProperties_.isHDREnabledVirtualScreen;
 }
 
 void RSPaintFilterCanvas::SetHDREnabledVirtualScreen(bool isHDREnabledVirtualScreen)
 {
-    hdrProperties.isHDREnabledVirtualScreen = isHDREnabledVirtualScreen;
+    hdrProperties_.isHDREnabledVirtualScreen = isHDREnabledVirtualScreen;
 }
 
 bool RSPaintFilterCanvas::GetHdrOn() const
@@ -1619,17 +1659,17 @@ void RSPaintFilterCanvas::SetHdrOn(bool isHdrOn)
 
 float RSPaintFilterCanvas::GetHDRBrightness() const
 {
-    return hdrProperties.hdrBrightness;
+    return hdrProperties_.hdrBrightness;
 }
 
 void RSPaintFilterCanvas::SetHDRBrightness(float hdrBrightness)
 {
-    hdrProperties.hdrBrightness = hdrBrightness;
+    hdrProperties_.hdrBrightness = hdrBrightness;
 }
 
 const RSPaintFilterCanvas::HDRProperties& RSPaintFilterCanvas::GetHDRProperties() const
 {
-    return hdrProperties;
+    return hdrProperties_;
 }
 
 GraphicColorGamut RSPaintFilterCanvas::GetTargetColorGamut() const
