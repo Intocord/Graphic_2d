@@ -38,7 +38,7 @@ public:
     static std::shared_ptr<RenderContext> renderContext_;
     static std::shared_ptr<RSEglImageManager> eglImageManager_;
 };
-std::shared_ptr<RenderContext> RSEglImageManagerTest::renderContext_ = std::make_shared<RenderContext>();
+std::shared_ptr<RenderContext> RSEglImageManagerTest::renderContext_ = RenderContext::Create();
 std::shared_ptr<RSEglImageManager> RSEglImageManagerTest::eglImageManager_ = nullptr;
 
 void RSEglImageManagerTest::SetUpTestCase()
@@ -46,7 +46,7 @@ void RSEglImageManagerTest::SetUpTestCase()
 #ifdef RS_ENABLE_VK
     RsVulkanContext::SetRecyclable(false);
 #endif
-    renderContext_->InitializeEglContext();
+    renderContext_->Init();
     renderContext_->SetUpGpuContext();
     eglImageManager_ = std::make_shared<RSEglImageManager>(renderContext_->GetEGLDisplay());
     RSTestUtil::InitRenderNodeGC();
@@ -238,7 +238,7 @@ HWTEST_F(RSEglImageManagerTest, ImageCacheSeqBindToTexture001, TestSize.Level1)
 HWTEST_F(RSEglImageManagerTest, CreateTest, TestSize.Level1)
 {
     std::shared_ptr<RSImageManager> imageManager;
-    std::shared_ptr<RenderContext> renderContext = std::make_shared<RenderContext>();
+    std::shared_ptr<RenderContext> renderContext = RenderContext::Create();
 #ifdef RS_ENABLE_VK
     imageManager = RSImageManager::Create(renderContext);
     ASSERT_NE(imageManager, nullptr);
@@ -268,8 +268,8 @@ HWTEST_F(RSEglImageManagerTest, CreateImageFromBufferTest, TestSize.Level1)
     sptr<SyncFence> acquireFence = nullptr;
     uint32_t threadIndex = 0;
     std::shared_ptr<Drawing::ColorSpace> drawingColorSpace = nullptr;
-    std::shared_ptr<RenderContext> renderContext = std::make_shared<RenderContext>();
-    renderContext->InitializeEglContext();
+    std::shared_ptr<RenderContext> renderContext = RenderContext::Create();
+    renderContext->Init();
     renderContext->SetUpGpuContext();
     std::shared_ptr<RSImageManager> imageManager = std::make_shared<RSEglImageManager>(renderContext->GetEGLDisplay());
     auto res = imageManager->CreateImageFromBuffer(*canvas, buffer, acquireFence, threadIndex, drawingColorSpace);
@@ -288,8 +288,8 @@ HWTEST_F(RSEglImageManagerTest, CreateImageFromBufferTest, TestSize.Level1)
  */
 HWTEST_F(RSEglImageManagerTest, GetIntersectImageTest, TestSize.Level1)
 {
-    std::shared_ptr<RenderContext> renderContext = std::make_shared<RenderContext>();
-    renderContext->InitializeEglContext();
+    std::shared_ptr<RenderContext> renderContext = RenderContext::Create();
+    renderContext->Init();
     renderContext->SetUpGpuContext();
     std::shared_ptr<RSImageManager> imageManager = std::make_shared<RSEglImageManager>(renderContext->GetEGLDisplay());
     Drawing::RectI imgCutRect = Drawing::RectI{0, 0, 10, 10};

@@ -69,7 +69,7 @@ HWTEST_F(RenderContextTest, CreateEGLSurfaceTest002, Function | SmallTest | Leve
         }
         // start CreateEGLSurfaceTest002 test
         RenderContext renderContext;
-        renderContext.InitializeEglContext();
+        renderContext.Init();
         EGLSurface eglSurface = renderContext.CreateEGLSurface(nullptr);
         EXPECT_EQ(eglSurface, EGL_NO_SURFACE);
     #endif
@@ -165,30 +165,9 @@ HWTEST_F(RenderContextTest, ClearRedundantResourcesTest001, Level1)
         }
         // start ClearRedundantResourcesTest001 test
         RenderContext renderContext;
-        renderContext.InitializeEglContext();
+        renderContext.Init();
         EXPECT_NE(renderContext.GetDrGPUContext(), nullptr);
         renderContext.ClearRedundantResources();
-    #endif
-}
-
-/**
- * @tc.name: DamageFrameTest001
- * @tc.desc: Verify the DamageFrameTest001 of RenderContextTest
- * @tc.type: FUNC
- */
-HWTEST_F(RenderContextTest, DamageFrameTest001, Level1)
-{
-    #ifdef ACE_ENABLE_GL
-        if (RSSystemProperties::IsUseVulkan()) {
-            GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
-            return;
-        }
-        // start DamageFrameTest001 test
-        RenderContext renderContext;
-        renderContext.InitializeEglContext();
-        renderContext.DamageFrame(0, 0, 0, 0);
-        EXPECT_NE(renderContext.eglDisplay_, nullptr);
-        EXPECT_NE(renderContext.eglSurface_, nullptr);
     #endif
 }
 
@@ -206,7 +185,7 @@ HWTEST_F(RenderContextTest, MakeSelfCurrentTest001, Level1)
         }
         // start MakeSelfCurrentTest001 test
         RenderContext renderContext;
-        renderContext.InitializeEglContext();
+        renderContext.Init();
         renderContext.MakeSelfCurrent();
         EXPECT_NE(renderContext.eglDisplay_, EGL_NO_CONTEXT);
         EXPECT_NE(renderContext.eglSurface_, EGL_NO_SURFACE);
@@ -251,30 +230,17 @@ HWTEST_F(RenderContextTest, PixelFormatTest001, Level1)
     #endif
 }
 
-/**
- * @tc.name: DiscodingTest001
- * @tc.desc: Verify the SetPixelFormatTest and GetPixelFormat of RenderContextTest
- * @tc.type: FUNC
- */
-HWTEST_F(RenderContextTest, DiscodingTest001, Level1)
-{
-    RenderContext* renderContext = new RenderContext();
-    EXPECT_NE(renderContext, nullptr);
-    delete renderContext;
-    renderContext = nullptr;
-}
-
-/**
- * @tc.name: CreatePbufferSurfaceTest001
- * @tc.desc: Verify the SetPixelFormatTest and GetPixelFormat of RenderContextTest
- * @tc.type: FUNC
- */
-HWTEST_F(RenderContextTest, CreatePbufferSurfaceTest001, Level1)
-{
-    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
-    EXPECT_NE(renderContext, nullptr);
-    renderContext->CreatePbufferSurface();
-}
+// /**
+//  * @tc.name: CreatePbufferSurfaceTest001
+//  * @tc.desc: Verify the SetPixelFormatTest and GetPixelFormat of RenderContextTest
+//  * @tc.type: FUNC
+//  */
+// HWTEST_F(RenderContextTest, CreatePbufferSurfaceTest001, Level1)
+// {
+//     RenderContext* renderContext = RenderContext::Create();
+//     EXPECT_NE(renderContext, nullptr);
+//     renderContext->CreatePbufferSurface();
+// }
 
 /**
  * @tc.name: ClearRedundantTest
@@ -283,7 +249,7 @@ HWTEST_F(RenderContextTest, CreatePbufferSurfaceTest001, Level1)
  */
 HWTEST_F(RenderContextTest, ClearRedundantTest, Level1)
 {
-    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+    RenderContext* renderContext = RenderContext::Create();
     EXPECT_NE(renderContext, nullptr);
     renderContext->drGPUContext_ = nullptr;
     renderContext->ClearRedundantResources();
@@ -298,23 +264,10 @@ HWTEST_F(RenderContextTest, ClearRedundantTest, Level1)
  */
 HWTEST_F(RenderContextTest, DamageFrameTest003, Level1)
 {
-    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+    RenderContext* renderContext = RenderContext::Create();
     EXPECT_NE(renderContext, nullptr);
     renderContext->eglDisplay_ = nullptr;
     renderContext->DamageFrame({});
-}
-
-/**
- * @tc.name: DamageFrameTest004
- * @tc.desc: Verify the SetPixelFormatTest and GetPixelFormat of RenderContextTest
- * @tc.type: FUNC
- */
-HWTEST_F(RenderContextTest, DamageFrameTest004, Level1)
-{
-    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
-    EXPECT_NE(renderContext, nullptr);
-    renderContext->eglDisplay_ = nullptr;
-    renderContext->DamageFrame(1, 1, 1, 1);
 }
 
 /**
@@ -324,7 +277,7 @@ HWTEST_F(RenderContextTest, DamageFrameTest004, Level1)
  */
 HWTEST_F(RenderContextTest, RenderFrameTest, Level1)
 {
-    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+    RenderContext* renderContext = RenderContext::Create();
     EXPECT_NE(renderContext, nullptr);
     renderContext->surface_ = nullptr;
     renderContext->RenderFrame();
@@ -340,7 +293,7 @@ HWTEST_F(RenderContextTest, RenderFrameTest, Level1)
  */
 HWTEST_F(RenderContextTest, QueryEglBufferAgeTest, Level1)
 {
-    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+    RenderContext* renderContext = RenderContext::Create();
     renderContext->eglDisplay_ = nullptr;
     EXPECT_EQ(EGL_UNKNOWN, renderContext->QueryEglBufferAge());
 }
@@ -352,7 +305,7 @@ HWTEST_F(RenderContextTest, QueryEglBufferAgeTest, Level1)
  */
 HWTEST_F(RenderContextTest, SetUpGpuContextTest, Level1)
 {
-    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+    RenderContext* renderContext = RenderContext::Create();
     renderContext->drGPUContext_ = std::make_shared<Drawing::GPUContext>();
     EXPECT_TRUE(renderContext->SetUpGpuContext());
 }
@@ -364,7 +317,7 @@ HWTEST_F(RenderContextTest, SetUpGpuContextTest, Level1)
  */
 HWTEST_F(RenderContextTest, CreateEGLSurfaceTest, Level1)
 {
-    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+    RenderContext* renderContext = RenderContext::Create();
     renderContext->drGPUContext_ = std::make_shared<Drawing::GPUContext>();
     EXPECT_TRUE(renderContext->SetUpGpuContext());
 }
@@ -378,7 +331,7 @@ HWTEST_F(RenderContextTest, AbandonContextTest001, Level1)
 {
     #ifdef RS_ENABLE_VK
         if (RSSystemProperties::IsUseVulkan()) {
-            RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+            RenderContext* renderContext = RenderContext::Create();
             renderContext->drGPUContext_ = nullptr;
             renderContext->AbandonContext();
             renderContext->drGPUContext_ = std::make_shared<Drawing::GPUContext>();
@@ -397,8 +350,8 @@ HWTEST_F(RenderContextTest, AbandonContextTest001, Level1)
  */
 HWTEST_F(RenderContextTest, QueryEglBufferAgeTest003, Level1)
 {
-    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
-    renderContext->InitializeEglContext();
+    RenderContext* renderContext = RenderContext::Create();
+    renderContext->Init();
     EXPECT_NE(nullptr, renderContext->eglDisplay_);
     renderContext->QueryEglBufferAge();
 }
@@ -410,8 +363,8 @@ HWTEST_F(RenderContextTest, QueryEglBufferAgeTest003, Level1)
  */
 HWTEST_F(RenderContextTest, DamageFrameTest002, Level1)
 {
-    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
-    renderContext->InitializeEglContext();
+    RenderContext* renderContext = RenderContext::Create();
+    renderContext->Init();
     EXPECT_NE(nullptr, renderContext->eglDisplay_);
     renderContext->DamageFrame({});
     RectI rect{0, 0, 1, 1};

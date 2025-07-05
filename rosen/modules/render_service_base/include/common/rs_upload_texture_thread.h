@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2023-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -34,7 +34,7 @@ public:
     void PostSyncTask(const std::function<void()>& task);
     void PostTask(const std::function<void()>& task, const std::string& name);
     void RemoveTask(const std::string& name);
-    void InitRenderContext(RenderContext* context);
+    void InitRenderContext(std::shared_ptr<RenderContext> context);
 
     void OnRenderEnd();
     void OnProcessBegin();

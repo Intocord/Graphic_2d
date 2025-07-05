@@ -54,7 +54,7 @@ public:
     {
 #ifdef RS_ENABLE_GPU
         renderContext_ = std::make_unique<RenderContext>();
-        renderContext_->InitializeEglContext();
+        renderContext_->Init();
 #endif // RS_ENABLE_GPU
 
         sptr<WindowOption> option(new WindowOption());
