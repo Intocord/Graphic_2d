@@ -159,7 +159,7 @@ EffectErrorCode OH_Filter_GetEffectPixelMap(OH_Filter* filter, OH_PixelmapNative
  * @since 20
  * @version 1.0
  */
-EffectErrorCode OH_Filter_GetEffectPixelMapExt(OH_Filter* filter, OH_PixelmapNative** pixelmap, bool useCpuRender);
+EffectErrorCode OH_Filter_GetEffectPixelMapUseCpuRender(OH_Filter* filter, OH_PixelmapNative** pixelmap, bool useCpuRender);
 
 #ifdef __cplusplus
 }
