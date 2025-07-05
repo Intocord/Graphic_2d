@@ -16,43 +16,70 @@
 #include "touch_screen.h"
 
 #include "platform/common/rs_log.h"
-#ifdef TP_FEATURE_ENABLE
-#include "v1_1/itp_interfaces.h"
-#endif
 
 namespace OHOS {
 namespace Rosen {
-TouchScreen::TouchScreen() = default;
-TouchScreen::~TouchScreen() = default;
+namespace {
+constexpr std::string_view TOUCHSCREEN_WRAPPER_PATH = "libthp_extra_innerapi.z.so";
+constexpr int32_t SYMBOL_NULLPTR = -1;
+template<typename Handle>
+bool GetHandleBySymbol(void* dlHandle, Handle& handle, const char* symbol)
+{
+    handle = reinterpret_cast<Handle>(dlsym(dlHandle, symbol));
+    if (handle == nullptr) {
+        RS_LOGE("touch screen get handle by %{public}s failed, error: %{public}s",
+            symbol, dlerror());
+        return false;
+    } else {
+        RS_LOGI("touch screen get handle by %{public}s success", symbol);
+        return true;
+    }
+}
+} // namespace
 
-#ifdef TP_FEATURE_ENABLE
+TouchScreen::TouchScreen() {}
+TouchScreen::~TouchScreen()
+{
+    if (touchScreenHandle_ != nullptr) {
+        dlclose(touchScreenHandle_);
+        touchScreenHandle_ = nullptr;
+        setFeatureConfigHandle_ = nullptr;
+        setAftConfigHandle_ = nullptr;
+    }
+}
+
+void TouchScreen::InitTouchScreen()
+{
+    touchScreenHandle_ = dlopen(TOUCHSCREEN_WRAPPER_PATH.data(), RTLD_NOW);
+    if (touchScreenHandle_ == nullptr) {
+        RS_LOGE("%{public}s load library failed, error: %{public}s", __func__, dlerror());
+        return;
+    }
+
+    bool loadSetFeatureHadnle = GetHandleBySymbol(touchScreenHandle_, setFeatureConfigHandle_, "SetFeatureConfig");
+    bool loadSetAftHadnle = GetHandleBySymbol(touchScreenHandle_, setAftConfigHandle_, "SetAftConfig");
+    if (!loadSetFeatureHadnle && !loadSetAftHadnle) {
+        dlclose(touchScreenHandle_);
+        touchScreenHandle_ = nullptr;
+    }
+}
+
 int32_t TouchScreen::SetFeatureConfig(int32_t feature, const char *config)
 {
-    int32_t code = -1;
-    auto client = OHOS::HDI::Tp::V1_1::ITpInterfaces::Get(false);
-    if (client == nullptr) {
-        RS_LOGW("TouchScreen %{public}s: client failed.", __func__);
-        return code;
+    if (setFeatureConfigHandle_ == nullptr) {
+        RS_LOGW("%{public}s setFeatureConfigHandle_ is nullptr", __func__);
+        return SYMBOL_NULLPTR;
     }
-    if (client->HwSetFeatureConfig(feature, config, code) < 0) {
-        RS_LOGW("TouchScreen %{public}s: HwSetFeatureConfig failed.", __func__);
-    }
-    return code;
+    return setFeatureConfigHandle_(feature, config);
 }
 
 int32_t TouchScreen::SetAftConfig(const char *config)
 {
-    int32_t code = -1;
-    auto client = OHOS::HDI::Tp::V1_1::ITpInterfaces::Get(false);
-    if (client == nullptr) {
-        RS_LOGW("TouchScreen %{public}s: client failed.", __func__);
-        return code;
+    if (setAftConfigHandle_ == nullptr) {
+        RS_LOGW("%{public}s setAftConfigHandle_ is nullptr", __func__);
+        return SYMBOL_NULLPTR;
     }
-    if (client->HwTsSetAftConfig(config, code) < 0) {
-        RS_LOGW("TouchScreen %{public}s: HwTsSetAftConfig failed.", __func__);
-    }
-    return code;
+    return setAftConfigHandle_(config);
 }
-#endif
 } // namespace Rosen
 } // namespace OHOS
