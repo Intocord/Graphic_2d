@@ -39,6 +39,50 @@ public:
     static void TearDownTestCase();
     void SetUp() override;
     void TearDown() override;
+    
+    // Helper function to create a test PixelMap
+    static OH_Drawing_PixelMap* CreateTestPixelMap() {
+        OH_Pixelmap_InitializationOptions* options = nullptr;
+        OH_PixelmapNative* pixelMap = nullptr;
+        OH_PixelmapInitializationOptions_Create(&options);
+        
+        // 4 means width
+        OH_PixelmapInitializationOptions_SetWidth(options, 4);
+        // 4 means height
+        OH_PixelmapInitializationOptions_SetHeight(options, 4);
+        // 3 means RGBA format
+        OH_PixelmapInitializationOptions_SetPixelFormat(options, 3);
+        // 2 means ALPHA_FORMAT_PREMUL format
+        OH_PixelmapInitializationOptions_SetAlphaType(options, 2);
+        
+        // 255 means rgba data
+        uint8_t data[] = {
+            255, 255, 0, 255,
+            255, 255, 0, 255,
+            255, 255, 0, 255,
+            255, 255, 0, 255
+        };
+        // 16 means data length
+        size_t dataLength = 16;
+        OH_PixelmapNative_CreatePixelmap(data, dataLength, options, &pixelMap);
+        
+        if (!pixelMap) {
+            OH_PixelmapInitializationOptions_Release(options);
+            return nullptr;
+        }
+        
+        OH_Drawing_PixelMap* drPixelMap = OH_Drawing_PixelMapGetFromOhPixelMapNative(pixelMap);
+        OH_PixelmapInitializationOptions_Release(options);
+        
+        return drPixelMap;
+    }
+    
+    // Helper function to destroy test PixelMap
+    static void DestroyTestPixelMap(OH_Drawing_PixelMap* pixelMap) {
+        if (pixelMap) {
+            OH_Drawing_PixelMapDissolve(pixelMap);
+        }
+    }
 };
 
 constexpr uint32_t POINT_NUM = 3;
@@ -465,6 +509,221 @@ HWTEST_F(NativeDrawingShaderEffectTest, OH_Drawing_ShaderEffectCreateCompose002,
     OH_Drawing_ShaderEffectDestroy(dstEffect);
     OH_Drawing_PointDestroy(centerPt);
     OH_Drawing_PointDestroy(centerPtT);
+}
+
+/*
+ * @tc.name: OH_Drawing_ShaderEffectCreatePixelMapShader
+ * @tc.desc: Test OH_Drawing_ShaderEffectCreatePixelMapShader with various parameter combinations
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(NativeDrawingShaderEffectTest, OH_Drawing_ShaderEffectCreatePixelMapShader001, TestSize.Level1)
+{
+    // Test with valid parameters
+    OH_Drawing_PixelMap* pixelMap = CreateTestPixelMap();
+    ASSERT_TRUE(pixelMap != nullptr);
+    
+    OH_Drawing_SamplingOptions* options = OH_Drawing_SamplingOptionsCreate(FILTER_MODE_LINEAR, MIPMAP_MODE_LINEAR);
+    ASSERT_TRUE(options != nullptr);
+    
+    OH_Drawing_Matrix* matrix = nullptr; // Can be null for identity matrix
+    
+    // Test successful creation with valid parameters
+    OH_Drawing_ShaderEffect* effect = OH_Drawing_ShaderEffectCreatePixelMapShader(
+        pixelMap, CLAMP, CLAMP, options, matrix);
+    EXPECT_NE(effect, nullptr);
+    
+    // Clean up valid case
+    OH_Drawing_ShaderEffectDestroy(effect);
+    OH_Drawing_SamplingOptionsDestroy(options);
+    DestroyTestPixelMap(pixelMap);
+}
+
+/*
+ * @tc.name: OH_Drawing_ShaderEffectCreatePixelMapShader_NullPixelMap
+ * @tc.desc: Test OH_Drawing_ShaderEffectCreatePixelMapShader with null pixelMap parameter
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(NativeDrawingShaderEffectTest, OH_Drawing_ShaderEffectCreatePixelMapShader002, TestSize.Level1)
+{
+    OH_Drawing_SamplingOptions* options = OH_Drawing_SamplingOptionsCreate(FILTER_MODE_LINEAR, MIPMAP_MODE_LINEAR);
+    ASSERT_TRUE(options != nullptr);
+    
+    OH_Drawing_Matrix* matrix = nullptr;
+    
+    // Test with null pixelMap - should fail
+    OH_Drawing_ShaderEffect* effect = OH_Drawing_ShaderEffectCreatePixelMapShader(
+        nullptr, CLAMP, CLAMP, options, matrix);
+    EXPECT_EQ(effect, nullptr);
+    EXPECT_EQ(OH_Drawing_ErrorCodeGet(), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    
+    OH_Drawing_SamplingOptionsDestroy(options);
+}
+
+/*
+ * @tc.name: OH_Drawing_ShaderEffectCreatePixelMapShader_NullSamplingOptions
+ * @tc.desc: Test OH_Drawing_ShaderEffectCreatePixelMapShader with null samplingOptions parameter
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(NativeDrawingShaderEffectTest, OH_Drawing_ShaderEffectCreatePixelMapShader003, TestSize.Level1)
+{
+    OH_Drawing_PixelMap* pixelMap = CreateTestPixelMap();
+    ASSERT_TRUE(pixelMap != nullptr);
+    
+    OH_Drawing_Matrix* matrix = nullptr;
+    
+    // Test with null samplingOptions - should fail
+    OH_Drawing_ShaderEffect* effect = OH_Drawing_ShaderEffectCreatePixelMapShader(
+        pixelMap, CLAMP, CLAMP, nullptr, matrix);
+    EXPECT_EQ(effect, nullptr);
+    EXPECT_EQ(OH_Drawing_ErrorCodeGet(), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    
+    DestroyTestPixelMap(pixelMap);
+}
+
+/*
+ * @tc.name: OH_Drawing_ShaderEffectCreatePixelMapShader_InvalidTileMode
+ * @tc.desc: Test OH_Drawing_ShaderEffectCreatePixelMapShader with invalid tile mode parameters
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(NativeDrawingShaderEffectTest, OH_Drawing_ShaderEffectCreatePixelMapShader004, TestSize.Level1)
+{
+    OH_Drawing_PixelMap* pixelMap = CreateTestPixelMap();
+    ASSERT_TRUE(pixelMap != nullptr);
+    
+    OH_Drawing_SamplingOptions* options = OH_Drawing_SamplingOptionsCreate(FILTER_MODE_LINEAR, MIPMAP_MODE_LINEAR);
+    ASSERT_TRUE(options != nullptr);
+    
+    OH_Drawing_Matrix* matrix = nullptr;
+    
+    // Test with invalid tileX (negative value)
+    OH_Drawing_ShaderEffect* effect1 = OH_Drawing_ShaderEffectCreatePixelMapShader(
+        pixelMap, static_cast<OH_Drawing_TileMode>(-1), CLAMP, options, matrix);
+    EXPECT_EQ(effect1, nullptr);
+    
+    // Test with invalid tileX (out of range value)
+    OH_Drawing_ShaderEffect* effect2 = OH_Drawing_ShaderEffectCreatePixelMapShader(
+        pixelMap, static_cast<OH_Drawing_TileMode>(99), CLAMP, options, matrix);
+    EXPECT_EQ(effect2, nullptr);
+    
+    // Test with invalid tileY (negative value)
+    OH_Drawing_ShaderEffect* effect3 = OH_Drawing_ShaderEffectCreatePixelMapShader(
+        pixelMap, CLAMP, static_cast<OH_Drawing_TileMode>(-1), options, matrix);
+    EXPECT_EQ(effect3, nullptr);
+    
+    // Test with invalid tileY (out of range value)
+    OH_Drawing_ShaderEffect* effect4 = OH_Drawing_ShaderEffectCreatePixelMapShader(
+        pixelMap, CLAMP, static_cast<OH_Drawing_TileMode>(99), options, matrix);
+    EXPECT_EQ(effect4, nullptr);
+    
+    OH_Drawing_SamplingOptionsDestroy(options);
+    DestroyTestPixelMap(pixelMap);
+}
+
+/*
+ * @tc.name: OH_Drawing_ShaderEffectCreatePixelMapShader_AllTileModes
+ * @tc.desc: Test OH_Drawing_ShaderEffectCreatePixelMapShader with all valid tile mode combinations
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(NativeDrawingShaderEffectTest, OH_Drawing_ShaderEffectCreatePixelMapShader005, TestSize.Level1)
+{
+    OH_Drawing_PixelMap* pixelMap = CreateTestPixelMap();
+    ASSERT_TRUE(pixelMap != nullptr);
+    
+    OH_Drawing_SamplingOptions* options = OH_Drawing_SamplingOptionsCreate(FILTER_MODE_LINEAR, MIPMAP_MODE_LINEAR);
+    ASSERT_TRUE(options != nullptr);
+    
+    OH_Drawing_Matrix* matrix = nullptr;
+    
+    // Test all valid tile mode combinations
+    OH_Drawing_TileMode tileModes[] = {CLAMP, REPEAT, MIRROR, DECAL};
+    
+    for (auto tileX : tileModes) {
+        for (auto tileY : tileModes) {
+            OH_Drawing_ShaderEffect* effect = OH_Drawing_ShaderEffectCreatePixelMapShader(
+                pixelMap, tileX, tileY, options, matrix);
+            EXPECT_NE(effect, nullptr) << "Failed for tileX=" << tileX << " tileY=" << tileY;
+            OH_Drawing_ShaderEffectDestroy(effect);
+        }
+    }
+    
+    OH_Drawing_SamplingOptionsDestroy(options);
+    DestroyTestPixelMap(pixelMap);
+}
+
+/*
+ * @tc.name: OH_Drawing_ShaderEffectCreatePixelMapShader_WithMatrix
+ * @tc.desc: Test OH_Drawing_ShaderEffectCreatePixelMapShader with non-null matrix parameter
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(NativeDrawingShaderEffectTest, OH_Drawing_ShaderEffectCreatePixelMapShader006, TestSize.Level1)
+{
+    OH_Drawing_PixelMap* pixelMap = CreateTestPixelMap();
+    ASSERT_TRUE(pixelMap != nullptr);
+    
+    OH_Drawing_SamplingOptions* options = OH_Drawing_SamplingOptionsCreate(FILTER_MODE_LINEAR, MIPMAP_MODE_LINEAR);
+    ASSERT_TRUE(options != nullptr);
+    
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    ASSERT_TRUE(matrix != nullptr);
+    
+    // Set some transformation on the matrix
+    OH_Drawing_MatrixScale(matrix, 2.0f, 2.0f, 50.0f, 50.0f);
+    OH_Drawing_MatrixRotate(matrix, 45.0f, 100.0f, 100.0f);
+    
+    // Test with custom matrix
+    OH_Drawing_ShaderEffect* effect = OH_Drawing_ShaderEffectCreatePixelMapShader(
+        pixelMap, REPEAT, MIRROR, options, matrix);
+    EXPECT_NE(effect, nullptr);
+    
+    OH_Drawing_ShaderEffectDestroy(effect);
+    OH_Drawing_MatrixDestroy(matrix);
+    OH_Drawing_SamplingOptionsDestroy(options);
+    DestroyTestPixelMap(pixelMap);
+}
+
+/*
+ * @tc.name: OH_Drawing_ShaderEffectCreatePixelMapShader_DifferentSamplingOptions
+ * @tc.desc: Test OH_Drawing_ShaderEffectCreatePixelMapShader with different sampling options
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(NativeDrawingShaderEffectTest, OH_Drawing_ShaderEffectCreatePixelMapShader007, TestSize.Level1)
+{
+    OH_Drawing_PixelMap* pixelMap = CreateTestPixelMap();
+    ASSERT_TRUE(pixelMap != nullptr);
+    
+    OH_Drawing_Matrix* matrix = nullptr;
+    
+    // Test with different filter modes
+    OH_Drawing_SamplingOptions* options1 = OH_Drawing_SamplingOptionsCreate(FILTER_MODE_NEAREST, MIPMAP_MODE_NONE);
+    OH_Drawing_ShaderEffect* effect1 = OH_Drawing_ShaderEffectCreatePixelMapShader(
+        pixelMap, CLAMP, CLAMP, options1, matrix);
+    EXPECT_NE(effect1, nullptr);
+    
+    OH_Drawing_SamplingOptions* options2 = OH_Drawing_SamplingOptionsCreate(FILTER_MODE_LINEAR, MIPMAP_MODE_NEAREST);
+    OH_Drawing_ShaderEffect* effect2 = OH_Drawing_ShaderEffectCreatePixelMapShader(
+        pixelMap, REPEAT, REPEAT, options2, matrix);
+    EXPECT_NE(effect2, nullptr);
+    
+    OH_Drawing_SamplingOptions* options3 = OH_Drawing_SamplingOptionsCreate(FILTER_MODE_LINEAR, MIPMAP_MODE_LINEAR);
+    OH_Drawing_ShaderEffect* effect3 = OH_Drawing_ShaderEffectCreatePixelMapShader(
+        pixelMap, MIRROR, DECAL, options3, matrix);
+    EXPECT_NE(effect3, nullptr);
+    
+    // Clean up
+    OH_Drawing_ShaderEffectDestroy(effect1);
+    OH_Drawing_ShaderEffectDestroy(effect2);
+    OH_Drawing_ShaderEffectDestroy(effect3);
+    OH_Drawing_SamplingOptionsDestroy(options1);
+    OH_Drawing_SamplingOptionsDestroy(options2);
+    OH_Drawing_SamplingOptionsDestroy(options3);
+    DestroyTestPixelMap(pixelMap);
 }
 } // namespace Drawing
 } // namespace Rosen

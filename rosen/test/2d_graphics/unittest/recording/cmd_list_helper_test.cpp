@@ -21,6 +21,12 @@
 #include "recording/draw_cmd_list.h"
 #include "utils/vertices.h"
 #include "pixel_map.h"
+#include "effect/shader_effect_lazy.h"
+#include "transaction/rs_marshalling_helper.h"
+#include "message_parcel.h"
+#include "recording/recording_canvas.h"
+#include "draw/brush.h"
+#include "utils/object_helper.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -38,7 +44,21 @@ public:
     void TearDown() override;
 };
 
-void CmdListHelperTest::SetUpTestCase() {}
+void CmdListHelperTest::SetUpTestCase() {
+    // Register DataMarshallingCallback for ShaderEffect serialization
+    ObjectHelper::Instance().SetDataMarshallingCallback(
+        [](Parcel& parcel, std::shared_ptr<Drawing::Data> data) -> bool {
+            return RSMarshallingHelper::Marshalling(parcel, data);
+        });
+    ObjectHelper::Instance().SetDataUnmarshallingCallback(
+        [](Parcel& parcel) -> std::shared_ptr<Drawing::Data> {
+            std::shared_ptr<Drawing::Data> data;
+            if (RSMarshallingHelper::Unmarshalling(parcel, data)) {
+                return data;
+            }
+            return nullptr;
+        });
+}
 void CmdListHelperTest::TearDownTestCase() {}
 void CmdListHelperTest::SetUp() {}
 void CmdListHelperTest::TearDown() {}
@@ -222,7 +242,7 @@ HWTEST_F(CmdListHelperTest, ImageObject, TestSize.Level1)
         public:
         ImageObject() = default;
         ~ImageObject() override {};
-        
+
         void Playback(Canvas& canvas, const Rect& rect,
             const SamplingOptions& sampling, bool isBackground = false) override {};
     };
@@ -245,7 +265,7 @@ HWTEST_F(CmdListHelperTest, ImageBaseObj, TestSize.Level1)
         public:
         ImageBaseObj() = default;
         ~ImageBaseObj() override {};
-        
+
         void Playback(Canvas& canvas, const Rect& rect, const SamplingOptions& sampling,
             SrcRectConstraint constraint = SrcRectConstraint::STRICT_SRC_RECT_CONSTRAINT) override {};
     };
@@ -289,7 +309,7 @@ HWTEST_F(CmdListHelperTest, SymbolLayers, TestSize.Level1)
     symbolLayers.layers.emplace_back(layers);
     DrawingRenderGroup group;
     symbolLayers.renderGroups.push_back(group);
-    
+
     handle = CmdListHelper::AddSymbolLayersToCmdList(*cmdList, symbolLayers);
     obj = CmdListHelper::GetSymbolLayersFromCmdList(*cmdList, handle);
     EXPECT_EQ(obj.symbolGlyphId, 0);
@@ -480,7 +500,7 @@ HWTEST_F(CmdListHelperTest, AllSurfaceBuffer, TestSize.Level1)
     auto cmdList = DrawCmdList::CreateFromData({ nullptr, 0 }, false);
     std::vector<std::shared_ptr<SurfaceBufferEntry>> objectList;
     uint32_t id = cmdList->GetAllSurfaceBufferEntry(objectList);
-    
+
     auto cmdList1 = DrawCmdList::CreateFromData({ nullptr, 0 }, false);
     id = cmdList1->SetupSurfaceBufferEntry(objectList);
     EXPECT_EQ(id, 0);
@@ -584,7 +604,7 @@ HWTEST_F(CmdListHelperTest, Image, TestSize.Level1)
     handle.offset = TEST_INVALIED_ID;
     sptr = cmdList->GetImage(handle);
     EXPECT_EQ(sptr, nullptr);
-    
+
     Bitmap bmp;
     BitmapFormat format { COLORTYPE_RGBA_8888, ALPHATYPE_OPAQUE };
     bmp.Build(10, 10, format);
@@ -621,7 +641,7 @@ HWTEST_F(CmdListHelperTest, AllObject, TestSize.Level1)
     auto cmdList = DrawCmdList::CreateFromData({ nullptr, 0 }, false);
     std::vector<std::shared_ptr<ExtendImageObject>> objectList;
     uint32_t id = cmdList->GetAllObject(objectList);
-    
+
     auto cmdList1 = DrawCmdList::CreateFromData({ nullptr, 0 }, false);
     id = cmdList1->SetupObject(objectList);
     EXPECT_EQ(id, 0);
@@ -638,7 +658,7 @@ HWTEST_F(CmdListHelperTest, AllBaseObj, TestSize.Level1)
     auto cmdList = DrawCmdList::CreateFromData({ nullptr, 0 }, false);
     std::vector<std::shared_ptr<ExtendImageBaseObj>> objectList;
     uint32_t id = cmdList->GetAllBaseObj(objectList);
-    
+
     auto cmdList1 = DrawCmdList::CreateFromData({ nullptr, 0 }, false);
     id = cmdList1->SetupBaseObj(objectList);
     EXPECT_EQ(id, 0);
@@ -707,6 +727,402 @@ HWTEST_F(CmdListHelperTest, GetImageObject, TestSize.Level1)
 {
     auto cmdList = DrawCmdList::CreateFromData({ nullptr, 0 }, false);
     EXPECT_EQ(cmdList->GetImageObject(TEST_INVALIED_ID), nullptr);
+}
+
+/*
+ * @tc.name: ShaderEffectLazyMarshallingRoundTrip001
+ * @tc.desc: Test complete marshalling/unmarshalling round trip for Lazy ShaderEffect using RSMarshallingHelper
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(CmdListHelperTest, ShaderEffectLazyMarshallingRoundTrip001, TestSize.Level1)
+{
+
+    // Create RecordingCanvas with IMMEDIATE mode to generate valid DrawCmdList
+    RecordingCanvas canvas(800, 600, true);
+
+    // Create Lazy ShaderEffect
+    auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
+    auto lazyShader = ShaderEffectLazy::CreateBlendShader(dstShader, srcShader, BlendMode::SRC_OVER);
+    ASSERT_NE(lazyShader, nullptr);
+    EXPECT_TRUE(lazyShader->IsLazy());
+
+    // Create a Brush with the Lazy ShaderEffect and perform actual drawing
+    Brush brush;
+    brush.SetShaderEffect(lazyShader);
+    canvas.AttachBrush(brush);
+
+    // Perform actual drawing operation to populate the CmdList
+    Rect rect(0, 0, 100, 100);
+    canvas.DrawRect(rect);
+
+    // Get the populated DrawCmdList
+    auto originalCmdList = canvas.GetDrawCmdList();
+    ASSERT_NE(originalCmdList, nullptr);
+    EXPECT_FALSE(originalCmdList->IsEmpty());
+
+    // Serialize using RSMarshallingHelper (should work now with registered callbacks)
+    MessageParcel parcel;
+    bool marshalResult = RSMarshallingHelper::Marshalling(parcel, originalCmdList, 0);
+    EXPECT_TRUE(marshalResult);
+
+    // Verify marshalled data exists
+    size_t originalDataSize = parcel.GetDataSize();
+    EXPECT_GT(originalDataSize, 0);
+
+    // Reset parcel for reading
+    parcel.RewindRead(0);
+
+    // Deserialize using RSMarshallingHelper
+    std::shared_ptr<Drawing::DrawCmdList> deserializedCmdList;
+    bool unmarshalResult = RSMarshallingHelper::Unmarshalling(parcel, deserializedCmdList);
+    EXPECT_TRUE(unmarshalResult);
+    ASSERT_NE(deserializedCmdList, nullptr);
+
+    // Verify the deserialized CmdList is not empty
+    EXPECT_FALSE(deserializedCmdList->IsEmpty());
+}
+
+/*
+ * @tc.name: ShaderEffectLazyBasicFunctionality001
+ * @tc.desc: Test basic lazy shader functionality without complex operations
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(CmdListHelperTest, ShaderEffectLazyBasicFunctionality001, TestSize.Level1)
+{
+    // Test 1: Verify lazy shader creation and basic properties
+    auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
+    auto lazyShader = ShaderEffectLazy::CreateBlendShader(dstShader, srcShader, BlendMode::SRC_OVER);
+
+    ASSERT_NE(lazyShader, nullptr);
+    EXPECT_TRUE(lazyShader->IsLazy());
+    EXPECT_EQ(lazyShader->GetType(), ShaderEffect::ShaderEffectType::LAZY_SHADER);
+
+    // Test 2: Verify materialization works correctly
+    auto materializedShader = lazyShader->Materialize();
+    ASSERT_NE(materializedShader, nullptr);
+    EXPECT_FALSE(materializedShader->IsLazy());
+    EXPECT_EQ(materializedShader->GetType(), ShaderEffect::ShaderEffectType::BLEND);
+
+    // Test 3: Test normal (non-lazy) shader for comparison
+    auto normalShader = ShaderEffect::CreateColorShader(0xFF00FFFF);
+    ASSERT_NE(normalShader, nullptr);
+    EXPECT_FALSE(normalShader->IsLazy());
+    EXPECT_EQ(normalShader->GetType(), ShaderEffect::ShaderEffectType::COLOR_SHADER);
+}
+
+/*
+ * @tc.name: ShaderEffectLazyDirectRoundTrip001
+ * @tc.desc: Test direct AddShaderEffectToCmdList and GetShaderEffectFromCmdList for Lazy ShaderEffect
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(CmdListHelperTest, ShaderEffectLazyDirectRoundTrip001, TestSize.Level1)
+{
+    // Create a simple DrawCmdList for testing
+    auto cmdList = std::make_shared<DrawCmdList>(800, 600, DrawCmdList::UnmarshalMode::IMMEDIATE);
+    ASSERT_NE(cmdList, nullptr);
+
+    // Create Lazy ShaderEffect
+    auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
+    auto lazyShader = ShaderEffectLazy::CreateBlendShader(dstShader, srcShader, BlendMode::SRC_OVER);
+    ASSERT_NE(lazyShader, nullptr);
+    EXPECT_TRUE(lazyShader->IsLazy());
+
+    // Add ShaderEffect to CmdList - this tests AddShaderEffectToCmdList lazy handling
+    FlattenableHandle handle = CmdListHelper::AddShaderEffectToCmdList(*cmdList, lazyShader);
+    EXPECT_EQ(handle.type, static_cast<uint32_t>(ShaderEffect::ShaderEffectType::LAZY_SHADER));
+    
+    // First add might return offset 0, let's test with multiple adds
+    FlattenableHandle handle2 = CmdListHelper::AddShaderEffectToCmdList(*cmdList, lazyShader);
+    EXPECT_EQ(handle2.type, static_cast<uint32_t>(ShaderEffect::ShaderEffectType::LAZY_SHADER));
+
+    // The first add might be at offset 0, so let's check the second add has higher offset
+    EXPECT_GE(handle2.offset, handle.offset);
+
+    // Retrieve ShaderEffect from CmdList - this tests GetShaderEffectFromCmdList lazy handling
+    auto retrievedShader = CmdListHelper::GetShaderEffectFromCmdList(*cmdList, handle);
+    ASSERT_NE(retrievedShader, nullptr);
+    EXPECT_FALSE(retrievedShader->IsLazy()); // Should be materialized
+    EXPECT_EQ(retrievedShader->GetType(), ShaderEffect::ShaderEffectType::BLEND);
+}
+
+/*
+ * @tc.name: ShaderEffectLazyDataComparison001
+ * @tc.desc: Test memory content comparison for Lazy ShaderEffect Data serialization
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(CmdListHelperTest, ShaderEffectLazyDataComparison001, TestSize.Level1)
+{
+    // Create Lazy ShaderEffect
+    auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
+    auto originalLazyShader = ShaderEffectLazy::CreateBlendShader(dstShader, srcShader, BlendMode::SRC_OVER);
+    ASSERT_NE(originalLazyShader, nullptr);
+
+    // Get materialized version for Data comparison
+    auto originalMaterialized = originalLazyShader->Materialize();
+    ASSERT_NE(originalMaterialized, nullptr);
+
+    // Serialize original materialized shader to Data
+    auto originalData = originalMaterialized->Serialize();
+    ASSERT_NE(originalData, nullptr);
+    ASSERT_GT(originalData->GetSize(), 0);
+
+    // Round trip through CmdList + RSMarshallingHelper
+    auto cmdList = std::make_shared<DrawCmdList>(800, 600, DrawCmdList::UnmarshalMode::IMMEDIATE);
+    FlattenableHandle handle = CmdListHelper::AddShaderEffectToCmdList(*cmdList, originalLazyShader);
+
+    MessageParcel parcel;
+    bool marshalResult = RSMarshallingHelper::Marshalling(parcel, cmdList, 0);
+    EXPECT_TRUE(marshalResult);
+
+    parcel.RewindRead(0);
+    std::shared_ptr<Drawing::DrawCmdList> deserializedCmdList;
+    bool unmarshalResult = RSMarshallingHelper::Unmarshalling(parcel, deserializedCmdList);
+    EXPECT_TRUE(unmarshalResult);
+
+    // Retrieve and serialize the round-trip result
+    auto retrievedShader = CmdListHelper::GetShaderEffectFromCmdList(*deserializedCmdList, handle);
+    ASSERT_NE(retrievedShader, nullptr);
+
+    auto retrievedData = retrievedShader->Serialize();
+    ASSERT_NE(retrievedData, nullptr);
+    ASSERT_GT(retrievedData->GetSize(), 0);
+
+    // Compare Data memory content
+    EXPECT_EQ(originalData->GetSize(), retrievedData->GetSize());
+
+    const uint8_t* originalBytes = reinterpret_cast<const uint8_t*>(originalData->GetData());
+    const uint8_t* retrievedBytes = reinterpret_cast<const uint8_t*>(retrievedData->GetData());
+
+    ASSERT_NE(originalBytes, nullptr);
+    ASSERT_NE(retrievedBytes, nullptr);
+
+    // Compare memory content using memcmp
+    int memcmpResult = memcmp(originalBytes, retrievedBytes, originalData->GetSize());
+    EXPECT_EQ(memcmpResult, 0);
+}
+
+/*
+ * @tc.name: ShaderEffectNestedLazyDataIntegrity001
+ * @tc.desc: Test data integrity for nested Lazy ShaderEffect through complete marshalling
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(CmdListHelperTest, ShaderEffectNestedLazyDataIntegrity001, TestSize.Level1)
+{
+    // Create nested Lazy ShaderEffect
+    auto baseShader1 = ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto baseShader2 = ShaderEffect::CreateColorShader(0xFF00FF00);
+    auto lazyShader1 = ShaderEffectLazy::CreateBlendShader(baseShader1, baseShader2, BlendMode::SRC_OVER);
+    auto lazyShader2 = ShaderEffectLazy::CreateBlendShader(lazyShader1, baseShader1, BlendMode::MULTIPLY);
+
+    ASSERT_NE(lazyShader2, nullptr);
+
+    // Establish baseline: materialize and serialize original
+    auto originalMaterialized = lazyShader2->Materialize();
+    ASSERT_NE(originalMaterialized, nullptr);
+    auto originalData = originalMaterialized->Serialize();
+    ASSERT_NE(originalData, nullptr);
+    ASSERT_GT(originalData->GetSize(), 0);
+
+    // Multiple round trips to test stability
+    std::shared_ptr<ShaderEffect> currentShader = lazyShader2;
+
+    for (int round = 0; round < 3; ++round) {
+        // Create new CmdList for this round
+        auto cmdList = std::make_shared<DrawCmdList>(800, 600, DrawCmdList::UnmarshalMode::IMMEDIATE);
+        FlattenableHandle handle = CmdListHelper::AddShaderEffectToCmdList(*cmdList, currentShader);
+
+        // Full marshalling round trip
+        MessageParcel parcel;
+        EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel, cmdList, 0));
+
+        parcel.RewindRead(0);
+        std::shared_ptr<Drawing::DrawCmdList> deserializedCmdList;
+        EXPECT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, deserializedCmdList));
+
+        // Retrieve and verify
+        auto roundTripShader = CmdListHelper::GetShaderEffectFromCmdList(*deserializedCmdList, handle);
+        ASSERT_NE(roundTripShader, nullptr);
+        EXPECT_FALSE(roundTripShader->IsLazy());
+
+        // Serialize and compare Data
+        auto roundTripData = roundTripShader->Serialize();
+        ASSERT_NE(roundTripData, nullptr);
+        ASSERT_GT(roundTripData->GetSize(), 0);
+        EXPECT_EQ(originalData->GetSize(), roundTripData->GetSize());
+
+        // Memory content should remain identical after multiple round trips
+        int memcmpResult = memcmp(originalData->GetData(), roundTripData->GetData(), originalData->GetSize());
+        EXPECT_EQ(memcmpResult, 0);
+
+        // Prepare for next round
+        currentShader = roundTripShader;
+    }
+}
+
+/*
+ * @tc.name: ShaderEffectLazyBatchDataIntegrity001
+ * @tc.desc: Test data integrity for batch of different Lazy ShaderEffect types
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(CmdListHelperTest, ShaderEffectLazyBatchDataIntegrity001, TestSize.Level1)
+{
+    auto cmdList = std::make_shared<DrawCmdList>(800, 600, DrawCmdList::UnmarshalMode::IMMEDIATE);
+
+    // Create multiple different Lazy ShaderEffects
+    std::vector<std::shared_ptr<ShaderEffectLazy>> lazyShaders;
+    std::vector<std::shared_ptr<Data>> originalDataList;
+    std::vector<FlattenableHandle> handles;
+
+    // Type 1: Simple BlendShader
+    auto shader1 = ShaderEffectLazy::CreateBlendShader(
+        ShaderEffect::CreateColorShader(0xFF0000FF),
+        ShaderEffect::CreateColorShader(0xFF00FF00),
+        BlendMode::SRC_OVER
+    );
+    lazyShaders.push_back(shader1);
+
+    // Type 2: Different BlendMode
+    auto shader2 = ShaderEffectLazy::CreateBlendShader(
+        ShaderEffect::CreateColorShader(0xFFFF0000),
+        ShaderEffect::CreateColorShader(0xFF0000FF),
+        BlendMode::MULTIPLY
+    );
+    lazyShaders.push_back(shader2);
+
+    // Collect original data and add to CmdList
+    for (auto& lazyShader : lazyShaders) {
+        ASSERT_NE(lazyShader, nullptr);
+
+        auto materialized = lazyShader->Materialize();
+        ASSERT_NE(materialized, nullptr);
+
+        auto originalData = materialized->Serialize();
+        ASSERT_NE(originalData, nullptr);
+        ASSERT_GT(originalData->GetSize(), 0);
+        originalDataList.push_back(originalData);
+
+        FlattenableHandle handle = CmdListHelper::AddShaderEffectToCmdList(*cmdList, lazyShader);
+        handles.push_back(handle);
+    }
+
+    // Full marshalling round trip
+    MessageParcel parcel;
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel, cmdList, 0));
+
+    parcel.RewindRead(0);
+    std::shared_ptr<Drawing::DrawCmdList> deserializedCmdList;
+    EXPECT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, deserializedCmdList));
+
+    // Verify each shader's data integrity
+    for (size_t i = 0; i < lazyShaders.size(); ++i) {
+        auto retrievedShader = CmdListHelper::GetShaderEffectFromCmdList(*deserializedCmdList, handles[i]);
+        ASSERT_NE(retrievedShader, nullptr);
+        EXPECT_FALSE(retrievedShader->IsLazy());
+
+        auto retrievedData = retrievedShader->Serialize();
+        ASSERT_NE(retrievedData, nullptr);
+        ASSERT_GT(retrievedData->GetSize(), 0);
+
+        auto& originalData = originalDataList[i];
+        EXPECT_EQ(originalData->GetSize(), retrievedData->GetSize());
+
+        int memcmpResult = memcmp(originalData->GetData(), retrievedData->GetData(), originalData->GetSize());
+        EXPECT_EQ(memcmpResult, 0);
+    }
+}
+
+/*
+ * @tc.name: ShaderEffectLazyVsNormalMarshalling001
+ * @tc.desc: Compare complete marshalling process between Lazy and Normal ShaderEffect
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(CmdListHelperTest, ShaderEffectLazyVsNormalMarshalling001, TestSize.Level1)
+{
+    // Create shared DrawCmdList for both shaders
+    auto cmdList = std::make_shared<DrawCmdList>(800, 600, DrawCmdList::UnmarshalMode::IMMEDIATE);
+    
+    // Test Normal ShaderEffect
+    auto normalShader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto originalNormalData = normalShader->Serialize();
+    ASSERT_NE(originalNormalData, nullptr);
+    ASSERT_GT(originalNormalData->GetSize(), 0);
+    FlattenableHandle normalHandle = CmdListHelper::AddShaderEffectToCmdList(*cmdList, normalShader);
+
+    // Test Lazy ShaderEffect
+    auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
+    auto lazyShader = ShaderEffectLazy::CreateBlendShader(dstShader, srcShader, BlendMode::SRC_OVER);
+    auto originalLazyMaterialized = lazyShader->Materialize();
+    ASSERT_NE(originalLazyMaterialized, nullptr);
+    auto originalLazyData = originalLazyMaterialized->Serialize();
+    ASSERT_NE(originalLazyData, nullptr);
+    ASSERT_GT(originalLazyData->GetSize(), 0);
+    FlattenableHandle lazyHandle = CmdListHelper::AddShaderEffectToCmdList(*cmdList, lazyShader);
+
+    // Shared marshalling/unmarshalling process
+    MessageParcel parcel;
+    bool marshalResult = RSMarshallingHelper::Marshalling(parcel, cmdList, 0);
+    EXPECT_TRUE(marshalResult);
+    EXPECT_GT(parcel.GetDataSize(), 0);
+
+    parcel.RewindRead(0);
+    std::shared_ptr<Drawing::DrawCmdList> deserializedCmdList;
+    bool unmarshalResult = RSMarshallingHelper::Unmarshalling(parcel, deserializedCmdList);
+    EXPECT_TRUE(unmarshalResult);
+    ASSERT_NE(deserializedCmdList, nullptr);
+
+    // Verify both shaders can be retrieved and compare data integrity
+    auto retrievedNormal = CmdListHelper::GetShaderEffectFromCmdList(*deserializedCmdList, normalHandle);
+    auto retrievedLazy = CmdListHelper::GetShaderEffectFromCmdList(*deserializedCmdList, lazyHandle);
+
+    ASSERT_NE(retrievedNormal, nullptr);
+    ASSERT_NE(retrievedLazy, nullptr);
+    EXPECT_FALSE(retrievedNormal->IsLazy());
+    EXPECT_FALSE(retrievedLazy->IsLazy());
+
+    // Compare normal shader: original vs retrieved after marshalling
+    auto retrievedNormalData = retrievedNormal->Serialize();
+    ASSERT_NE(retrievedNormalData, nullptr);
+    ASSERT_GT(retrievedNormalData->GetSize(), 0);
+    EXPECT_EQ(originalNormalData->GetSize(), retrievedNormalData->GetSize());
+    
+    const uint8_t* originalNormalBytes = reinterpret_cast<const uint8_t*>(originalNormalData->GetData());
+    const uint8_t* retrievedNormalBytes = reinterpret_cast<const uint8_t*>(retrievedNormalData->GetData());
+    ASSERT_NE(originalNormalBytes, nullptr);
+    ASSERT_NE(retrievedNormalBytes, nullptr);
+    int normalMemcmpResult = memcmp(originalNormalBytes, retrievedNormalBytes, originalNormalData->GetSize());
+    EXPECT_EQ(normalMemcmpResult, 0);
+
+    // Compare lazy shader: original materialized vs retrieved after marshalling
+    auto retrievedLazyData = retrievedLazy->Serialize();
+    ASSERT_NE(retrievedLazyData, nullptr);
+    ASSERT_GT(retrievedLazyData->GetSize(), 0);
+    EXPECT_EQ(originalLazyData->GetSize(), retrievedLazyData->GetSize());
+    
+    const uint8_t* originalLazyBytes = reinterpret_cast<const uint8_t*>(originalLazyData->GetData());
+    const uint8_t* retrievedLazyBytes = reinterpret_cast<const uint8_t*>(retrievedLazyData->GetData());
+    ASSERT_NE(originalLazyBytes, nullptr);
+    ASSERT_NE(retrievedLazyBytes, nullptr);
+    int lazyMemcmpResult = memcmp(originalLazyBytes, retrievedLazyBytes, originalLazyData->GetSize());
+    EXPECT_EQ(lazyMemcmpResult, 0);
 }
 } // namespace Drawing
 } // namespace Rosen
