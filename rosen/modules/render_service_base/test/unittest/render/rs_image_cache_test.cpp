@@ -19,6 +19,8 @@
 #include "platform/common/rs_log.h"
 #include "image/image.h"
 #include "pixel_map.h"
+#include "render/rs_pixel_map_util.h"
+#include "render/rs_image.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -258,6 +260,112 @@ HWTEST_F(RSImageCacheTest, RenderDrawingImageByPixelMapId002, TestSize.Level1) {
     EXPECT_EQ(nullptr, instance.GetPixelMapCache(ADDED_ID));
     EXPECT_EQ(nullptr, instance.GetRenderDrawingImageCacheByPixelMapId(ADDED_ID, P_ID));
 
+    GTEST_LOG_(INFO) << "RSImageCacheTest RenderDrawingImageByPixelMapId002 start";
+}
+
+static bool GenAstcHeader(uint8_t* header, size_t blockSize, size_t width, size_t height)
+{
+    if (header == nullptr) {
+        return false;
+    }
+    uint8_t* tmp = header;
+    *tmp++ = ASTC_MAGIC_0;
+    *tmp++ = ASTC_MAGIC_1;
+    *tmp++ = ASTC_MAGIC_2;
+    *tmp++ = ASTC_MAGIC_3;
+    *tmp++ = static_cast<uint8_t>(blockSize);
+    *tmp++ = static_cast<uint8_t>(blockSize);
+    // 1 means 3D block size
+    *tmp++ = 1;
+    *tmp++ = width & MASKBITS_FOR_8BIT;
+    *tmp++ = (width >> ASTC_1TH_BYTES) & MASKBITS_FOR_8BIT;
+    *tmp++ = (width >> ASTC_2TH_BYTES) & MASKBITS_FOR_8BIT;
+    *tmp++ = height & MASKBITS_FOR_8BIT;
+    *tmp++ = (height >> ASTC_1TH_BYTES) & MASKBITS_FOR_8BIT;
+    *tmp++ = (height >> ASTC_2TH_BYTES) & MASKBITS_FOR_8BIT;
+    // astc support 3D, for 2D,the 3D size is 1
+    *tmp++ = 1;
+    *tmp++ = 0;
+    *tmp++ = 0;
+    return true;
+}
+
+static bool ConstructAstcBody(uint8_t* astcBody, size_t& blockNums, const uint8_t* astcBlockPart)
+{
+    if (astcBody == nullptr || astcBlockPart == nullptr) {
+        return false;
+    }
+
+    uint8_t* astcBuf = astcBody;
+    for (size_t blockIdx = 0; blockIdx < blockNums; blockIdx++) {
+        if (memcpy_s(astcBuf, ASTC_PER_BLOCK_BYTES, astcBlockPart, ASTC_PER_BLOCK_BYTES) != 0) {
+            return false;
+        }
+        astcBuf += ASTC_PER_BLOCK_BYTES;
+    }
+    return true;
+}
+
+static void ConstructPixelAstc(std::unique_ptr<PixelMap>& pixelMap, uint8_t** dataIn)
+{
+    uint32_t errorCode = 0;
+    SourceOptions opts;
+    size_t width = 256; // ASTC width 256
+    size_t height = 256; // ASTC height 256
+    // 4 means ASTC compression format is 4x4
+    size_t blockNum = ((width + 4 - 1) / 4) * ((height + 4 - 1) / 4);
+    // 16 means ASTC per block bytes and header bytes
+    size_t size = blockNum * 16 + 16;
+    uint8_t* data = (uint8_t*)malloc(size);
+
+    // 4 means blockSize
+    if (!GenAstcHeader(data, 4, width, height)) {
+        GTEST_LOG_(INFO) << "GenAstcHeader failed";
+    }
+    //  16 means header bytes
+    if (!ConstructAstcBody(data + 16, blockNum, ASTC_BLOCK4X4_FIT_SUT_ASTC_EXAMPLE0)) {
+        GTEST_LOG_(INFO) << "ConstructAstcBody failed";
+    }
+
+    std::unique_ptr<ImageSource> imageSource = ImageSource::CreateImageSource(data, size, opts, errorCode);
+    ASSERT_EQ(errorCode, SUCCESS);
+    ASSERT_NE(imageSource.get(), nullptr);
+
+    DecodeOptions decodeOpts;
+    pixelMap = imageSource->CreatePixelMap(decodeOpts, errorCode);
+    ASSERT_EQ(errorCode, SUCCESS);
+    *dataIn = data;
+}
+
+/**
+ * @tc.name: RSPixelMapUtil001
+ * @tc.desc: Verify RSPixelMapUtil
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSImageCacheTest, RSPixelMapUtil001, TestSize.Level1) {
+    GTEST_LOG_(INFO) << "RSImageCacheTest RenderDrawingImageByPixelMapId002 start";
+    std::unique_ptr<PixelMap> pixelAstc = std::unique_ptr<PixelMap>();
+    uint8_t* data = nullptr;
+    ConstructPixelAstc(pixelAstc, &data);
+    ASSERT_NE(pixelAstc.get(), nullptr);
+    Drawing::Rect src = {0, 0, 256, 256}; // ASTC width 256, height 256
+    Drawing::Rect dst = {0, 0, 256, 256}; // ASTC width 256, height 256
+    Drawing::Canvas canvas(256, 256); // canvas width 256, height 256
+    pixelAstc->rotate(45); // rotate 45 degrees
+    RSPixelMapUtil::TransformDataSetForAstc(pixelAstc, src, dst, canvas, ImageFit::FILL);
+    RSPixelMapUtil::TransformDataSetForAstc(pixelAstc, src, dst, canvas, ImageFit::NONE);
+    pixelAstc->scale(0.5, 0.5); // scale to 50%
+    RSPixelMapUtil::TransformDataSetForAstc(pixelAstc, src, dst, canvas, ImageFit::FILL);
+    RSPixelMapUtil::TransformDataSetForAstc(pixelAstc, src, dst, canvas, ImageFit::NONE);
+    pixelAstc->crop(0, 0, 128, 128); // crop to 128x128
+    RSPixelMapUtil::TransformDataSetForAstc(pixelAstc, src, dst, canvas, ImageFit::FILL);
+    RSPixelMapUtil::TransformDataSetForAstc(pixelAstc, src, dst, canvas, ImageFit::NONE);
+    pixelAstc->flip(true, false);
+    RSPixelMapUtil::TransformDataSetForAstc(pixelAstc, src, dst, canvas, ImageFit::FILL);
+    RSPixelMapUtil::TransformDataSetForAstc(pixelAstc, src, dst, canvas, ImageFit::NONE);
+    pixelAstc->translate(10, 10); // translate 10 pixels in x and y direction
+    RSPixelMapUtil::TransformDataSetForAstc(pixelAstc, src, dst, canvas, ImageFit::FILL);
+    RSPixelMapUtil::TransformDataSetForAstc(pixelAstc, src, dst, canvas, ImageFit::NONE);
     GTEST_LOG_(INFO) << "RSImageCacheTest RenderDrawingImageByPixelMapId002 start";
 }
 }
