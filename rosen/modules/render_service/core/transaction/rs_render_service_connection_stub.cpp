@@ -3485,7 +3485,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             bool isTop{false};
             uint32_t topLayerZOrder = 0;
             if (!data.ReadString(nodeIdStr) || !data.ReadBool(isTop) || !data.ReadUint32(topLayerZOrder)) {
-                RS_LOGE("RSRenderServiceConntionStub::SET_LAYER_TOP_FOR_HARDWARE_COMPOSER Read parcel failed");
+                RS_LOGE("RSRenderServiceConnectionStub::SET_LAYER_TOP_FOR_HARDWARE_COMPOSER Read parcel failed");
                 ret = ERR_INVALID_DATA;
                 break;
             }
