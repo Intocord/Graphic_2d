@@ -34,6 +34,7 @@ ohos_source_set("rosen_ohos_sources") {
     cfi = false
     cfi_cross_dso = false
     debug = false
+    freezer = true
   }
   public_configs = [ ":export_config" ]
 
