@@ -75,6 +75,7 @@ ohos_shared_library("libvsync") {
     boundary_sanitize = true
     integer_overflow = true
     ubsan = true
+    freezer = true
   }
   sources = [
     "src/vsync_callback_listener.cpp",
