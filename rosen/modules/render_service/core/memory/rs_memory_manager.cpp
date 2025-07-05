@@ -778,20 +778,6 @@ void MemoryManager::MemoryOverflow(pid_t pid, size_t overflowMemory, bool isGpu)
     if (isGpu) {
         info.gpuMemory = overflowMemory;
     }
-    RSMainThread::Instance()->PostTask([]() {
-        RS_TRACE_NAME_FMT("RSMem Dump Task");
-        std::unordered_set<std::u16string> argSets;
-        std::string dumpString = "";
-        std::string type = MEM_SNAPSHOT;
-        RSMainThread::Instance()->DumpMem(argSets, dumpString, type, 0);
-        RS_LOGI("=======================RSMem Dump Info=======================");
-        std::istringstream stream(dumpString);
-        std::string line;
-        while (std::getline(stream, line)) {
-            RS_LOGI("%{public}s", line.c_str());
-        }
-        RS_LOGI("=============================================================");
-    });
     std::string reason = "RENDER_MEMORY_OVER_ERROR: cpu[" + std::to_string(info.cpuMemory)
         + "], gpu[" + std::to_string(info.gpuMemory) + "], total["
         + std::to_string(info.TotalMemory()) + "]";
@@ -813,30 +799,56 @@ void MemoryManager::MemoryOverflow(pid_t pid, size_t overflowMemory, bool isGpu)
 
 void MemoryManager::MemoryOverReport(const pid_t pid, const MemorySnapshotInfo& info, const std::string& reportName)
 {
-    std::string gpuMemInfo;
-    std::ifstream gpuMemInfoFile;
-    gpuMemInfoFile.open(GPUMEM_INFO_PATH);
-    if (gpuMemInfoFile.is_open()) {
-        std::stringstream gpuMemInfoStream;
-        gpuMemInfoStream << gpuMemInfoFile.rdbuf();
-        gpuMemInfo = gpuMemInfoStream.str();
-        gpuMemInfoFile.close();
-    } else {
-        gpuMemInfo = reportName;
-        RS_LOGE("MemoryManager::MemoryOverReport can not open gpumem info");
-    }
-
-    RS_TRACE_NAME("MemoryManager::MemoryOverReport HiSysEventWrite");
-    int ret = RSHiSysEvent::EventWrite(reportName, RSEventType::RS_STATISTIC,
-        "PID", pid,
-        "BUNDLE_NAME", info.bundleName,
-        "CPU_MEMORY", info.cpuMemory,
-        "GPU_MEMORY", info.gpuMemory,
-        "TOTAL_MEMORY", info.TotalMemory(),
-        "GPU_PROCESS_INFO", gpuMemInfo);
-    RS_LOGW("hisysevent writ result=%{public}d, send event [FRAMEWORK,PROCESS_KILL], "
-        "pid[%{public}d] bundleName[%{public}s] cpu[%{public}zu] gpu[%{public}zu] total[%{public}zu]",
-        ret, pid, info.bundleName.c_str(), info.cpuMemory, info.gpuMemory, info.TotalMemory());
+    RSMainThread::Instance()->PostTask([pid, info, reportName]() mutable {
+        RS_TRACE_NAME_FMT("RS MemoryOverReport");
+        std::string gpuMemInfo;
+        std::ifstream gpuMemInfoFile;
+        gpuMemInfoFile.open(GPUMEM_INFO_PATH);
+        if (gpuMemInfoFile.is_open()) {
+            std::stringstream gpuMemInfoStream;
+            gpuMemInfoStream << gpuMemInfoFile.rdbuf();
+            gpuMemInfo = gpuMemInfoStream.str();
+            gpuMemInfoFile.close();
+        } else {
+            gpuMemInfo = reportName;
+            RS_LOGE("MemoryManager::MemoryOverReport can not open gpumem info");
+        }
+        std::vector<std::pair<NodeId, std::string>> nodeTags;
+        const auto &nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+            nodeMap.TraverseSurfaceNodes([&nodeTags, pid](const std::shared_ptr<RSSurfaceRenderNode> node) {
+            NodeId nodeId = node->GetId();
+            if (pid == ExtractPid(nodeId)) {
+                NodeId nodeId = node->GetId();
+                std::string name =
+                    node->GetName() + " " + std::to_string(ExtractPid(nodeId)) + " " + std::to_string(nodeId);
+                nodeTags.push_back({nodeId, name});
+            }
+        });
+        DfxString log;
+        RSUniRenderThread::Instance().PostSyncTask([&log, &nodeTags]() {
+            DumpAllGpuInfo(log,
+                RSUniRenderThread::Instance().GetRenderEngine()->GetRenderContext()->GetDrGPUContext(), nodeTags);
+        });
+        gpuMemInfo = gpuMemInfo + log.GetString();
+        RS_TRACE_NAME("MemoryManager::MemoryOverReport HiSysEventWrite");
+        int ret = RSHiSysEvent::EventWrite(reportName, RSEventType::RS_STATISTIC,
+            "PID", pid, "BUNDLE_NAME", info.bundleName, "CPU_MEMORY", info.cpuMemory,
+            "GPU_MEMORY", info.gpuMemory, "TOTAL_MEMORY", info.TotalMemory(), "GPU_PROCESS_INFO", gpuMemInfo);
+        RS_LOGW("hisysevent writ result=%{public}d, send event [FRAMEWORK,PROCESS_KILL], "
+            "pid[%{public}d] bundleName[%{public}s] cpu[%{public}zu] gpu[%{public}zu] total[%{public}zu]",
+            ret, pid, info.bundleName.c_str(), info.cpuMemory, info.gpuMemory, info.TotalMemory());
+        std::unordered_set<std::u16string> argSets;
+        std::string dumpString = "";
+        std::string type = MEM_SNAPSHOT;
+        RSMainThread::Instance()->DumpMem(argSets, dumpString, type, 0);
+        RS_LOGI("=======================RSMem Dump Info=======================");
+        std::istringstream stream(dumpString);
+        std::string line;
+        while (std::getline(stream, line)) {
+            RS_LOGI("%{public}s", line.c_str());
+        }
+        RS_LOGI("=============================================================");
+    });
 }
 
 void MemoryManager::TotalMemoryOverReport(const std::unordered_map<pid_t, MemorySnapshotInfo>& infoMap)
