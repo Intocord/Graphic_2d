@@ -41,6 +41,21 @@ bool GetSolidLayerEnabled()
     return (HWCParam::IsSolidLayerEnable() || RsCommonHook::Instance().GetIsWhiteListForSolidColorLayerFlag()) &&
         RSSystemParameters::GetSolidLayerHwcEnabled();
 }
+
+bool CheckIntersectWithFilter(RSSurfaceRenderNode& hwcNode, const std::pair<NodeId, RectI>& filter)
+{
+    bool isIntersect = false;
+#ifndef ROSEN_CROSS_PLATFORM
+    auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams *>(hwcNode.GetStagingRenderParams().get());
+    auto damageRect = stagingSurfaceParams->GetBufferDamage();
+    RectI rect = {damageRect.x, damageRect.y, damageRect.w, damageRect.h};
+    isIntersect = rect.Intersect(filter.second);
+#else
+    auto geo = hwcNode.GetRenderProperties().GetBoundsGeometry();
+    isIntersect = !geo->GetAbsRect().IntersectRect(filter.second).IsEmpty();
+#endif
+    return isIntersect;
+}
 }
 
 RSUniHwcVisitor::RSUniHwcVisitor(RSUniRenderVisitor& visitor) : uniRenderVisitor_(visitor) {}
@@ -935,14 +950,16 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByGlobalCleanFilter(
     bool checkDrawAIBar = false;
     for (auto filter = cleanFilter.begin(); filter != cleanFilter.end(); ++filter) {
         auto geo = hwcNode.GetRenderProperties().GetBoundsGeometry();
-        if (!geo->GetAbsRect().IntersectRect(filter->second).IsEmpty()) {
-            auto& rendernode = nodeMap.GetRenderNode<RSRenderNode>(filter->first);
-            if (rendernode == nullptr) {
-                ROSEN_LOGD("UpdateHwcNodeByFilter: rendernode is null");
-                continue;
-            }
+        auto& rendernode = nodeMap.GetRenderNode<RSRenderNode>(filter->first);
+        if (rendernode == nullptr) {
+            ROSEN_LOGD("UpdateHwcNodeByFilter: rendernode is null");
+            continue;
+        }
 
-            if (rendernode->IsAIBarFilter()) {
+        if (rendernode->IsAIBarFilter()) {
+            bool checkInterSectWithFilter = CheckIntersectWithFilter(hwcNode, *filter);
+            RS_TRACE_NAME_FMT("HwcNode checkInterSectWithFilter: %d", checkInterSectWithFilter);
+            if (checkInterSectWithFilter) {
                 intersectedWithAIBar = true;
                 if (rendernode->IsAIBarFilterCacheValid()) {
                     ROSEN_LOGD("UpdateHwcNodeByFilter: skip intersection for using cache");
@@ -952,6 +969,9 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByGlobalCleanFilter(
                     continue;
                 }
             }
+        }
+
+        if (!geo->GetAbsRect().IntersectRect(filter->second).IsEmpty()) {
             auto parentNode = hwcNode.GetParent().lock();
             RS_OPTIONAL_TRACE_FMT("hwc debug: name:%s id:%" PRIu64 " parentId:%" PRIu64 " disabled by "
                 "transparentCleanFilter, filterId:%" PRIu64, hwcNode.GetName().c_str(), hwcNode.GetId(),

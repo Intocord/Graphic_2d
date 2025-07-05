@@ -1613,6 +1613,42 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByGlobalCleanFilter_003, TestSi
 }
 
 /**
+ * @tc.name: UpdateHwcNodeEnableByGlobalCleanFilter_004
+ * @tc.desc: Test UpdateHwcNodeEnableByGlobalCleanFilter when rendernode is not null and Intersect with node.
+ * @tc.type: FUNC
+ * @tc.require: issueIAJY2P
+ */
+HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByGlobalCleanFilter_004, TestSize.Level2)
+{
+    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
+    ASSERT_NE(rsUniRenderVisitor, nullptr);
+    auto rsUniHwcVisitor = std::make_shared<RSUniHwcVisitor>(*rsUniRenderVisitor);
+    ASSERT_NE(rsUniHwcVisitor, nullptr);
+
+    auto surfaceNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
+    ASSERT_NE(surfaceNode, nullptr);
+
+    std::vector<std::pair<NodeId, RectI>> cleanFilter;
+    auto& properties = surfaceNode->GetMutableRenderProperties();
+    auto offset = std::nullopt;
+    Drawing::Matrix matrix;
+    matrix.SetScale(100, 100);
+    properties.UpdateGeometryByParent(&matrix, offset);
+    constexpr NodeId id = 1;
+    cleanFilter.emplace_back(NodeId(id), RectI(50, 50, 100, 100));
+    auto& nodeMap = RSMainThread::Instance()->GetContext().GetMutableNodeMap();
+
+    pid_t pid = ExtractPid(id);
+    auto node = std::make_shared<RSRenderNode>(id);
+    nodeMap.renderNodeMap_[pid][id] = node;
+
+    surfaceNode->renderProperties_.boundsGeo_ = std::make_shared<RSObjAbsGeometry>();
+    surfaceNode->renderProperties_.boundsGeo_->absRect_ = RectI(60, 60, 80, 80);
+
+    rsUniHwcVisitor->UpdateHwcNodeEnableByGlobalCleanFilter(cleanFilter, *surfaceNode);
+}
+
+/**
  * @tc.name: UpdateHwcNodeEnableByGlobalDirtyFilter_001
  * @tc.desc: Test UpdateHwcNodeEnableByGlobalDirtyFilter when Intersect return false.
  * @tc.type: FUNC
