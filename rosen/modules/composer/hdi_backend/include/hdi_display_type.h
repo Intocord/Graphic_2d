@@ -196,6 +196,8 @@ typedef void (*OnHwcDeadCallback)(void *data);
  */
 typedef void (*OnVBlankIdleCallback)(uint32_t devId, uint64_t ns, void *data);
 
+typedef void (*RSHwcEventCallback)(uint32_t devId, uint32_t envId, const std::vector<int32_t>& eventData, void* data);
+
 #ifdef __cplusplus
 }
 #endif
