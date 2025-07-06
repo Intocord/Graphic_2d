@@ -889,11 +889,11 @@ HWTEST_F(ShaderEffectTest, CreateBlendShader002, TestSize.Level1)
     auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
     ASSERT_TRUE(dstShader != nullptr);
     ASSERT_TRUE(srcShader != nullptr);
-    
+
     // Both shaders should not be Lazy
     EXPECT_FALSE(dstShader->IsLazy());
     EXPECT_FALSE(srcShader->IsLazy());
-    
+
     auto blendShader = ShaderEffect::CreateBlendShader(*dstShader, *srcShader, BlendMode::SRC_OVER);
     EXPECT_TRUE(blendShader != nullptr);
     if (blendShader) {
@@ -914,14 +914,14 @@ HWTEST_F(ShaderEffectTest, CreateBlendShader004, TestSize.Level1)
     auto baseShader = ShaderEffect::CreateColorShader(0xFF0000FF);
     auto lazyDstShader = ShaderEffectLazy::CreateBlendShader(baseShader, baseShader, BlendMode::SRC_OVER);
     auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
-    
+
     ASSERT_TRUE(lazyDstShader != nullptr);
     ASSERT_TRUE(srcShader != nullptr);
-    
+
     // Check shader types
     EXPECT_TRUE(lazyDstShader->IsLazy());
     EXPECT_FALSE(srcShader->IsLazy());
-    
+
     // CreateBlendShader should fail with Lazy dst shader
     auto blendShader = ShaderEffect::CreateBlendShader(*lazyDstShader, *srcShader, BlendMode::MULTIPLY);
     EXPECT_TRUE(blendShader == nullptr); // Should return nullptr due to Lazy dst shader
@@ -939,14 +939,14 @@ HWTEST_F(ShaderEffectTest, CreateBlendShader005, TestSize.Level1)
     auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
     auto baseShader = ShaderEffect::CreateColorShader(0xFF00FF00);
     auto lazySrcShader = ShaderEffectLazy::CreateBlendShader(baseShader, baseShader, BlendMode::SRC_OVER);
-    
+
     ASSERT_TRUE(dstShader != nullptr);
     ASSERT_TRUE(lazySrcShader != nullptr);
-    
+
     // Check shader types
     EXPECT_FALSE(dstShader->IsLazy());
     EXPECT_TRUE(lazySrcShader->IsLazy());
-    
+
     // CreateBlendShader should fail with Lazy src shader
     auto blendShader = ShaderEffect::CreateBlendShader(*dstShader, *lazySrcShader, BlendMode::SCREEN);
     EXPECT_TRUE(blendShader == nullptr); // Should return nullptr due to Lazy src shader
@@ -964,11 +964,11 @@ HWTEST_F(ShaderEffectTest, Marshalling001, TestSize.Level1)
 {
     auto colorShader = ShaderEffect::CreateColorShader(Color::COLOR_RED);
     ASSERT_NE(colorShader, nullptr);
-    
+
     Parcel parcel;
     bool result = colorShader->Marshalling(parcel);
     EXPECT_TRUE(result);
-    
+
     // Verify that type was written
     parcel.RewindRead(0);
     int32_t type;
@@ -989,14 +989,14 @@ HWTEST_F(ShaderEffectTest, Marshalling002, TestSize.Level1)
     scalar radius = 25.0f;
     std::vector<ColorQuad> colors = {Color::COLOR_BLACK, Color::COLOR_WHITE};
     std::vector<scalar> pos = {0.0f, 1.0f};
-    
+
     auto radialShader = ShaderEffect::CreateRadialGradient(center, radius, colors, pos, TileMode::REPEAT);
     ASSERT_NE(radialShader, nullptr);
-    
+
     Parcel parcel;
     bool result = radialShader->Marshalling(parcel);
     EXPECT_TRUE(result);
-    
+
     // Verify that type was written correctly
     parcel.RewindRead(0);
     int32_t type;
@@ -1016,18 +1016,18 @@ HWTEST_F(ShaderEffectTest, Unmarshalling001, TestSize.Level1)
     // First marshal a shader
     auto originalShader = ShaderEffect::CreateColorShader(Color::COLOR_BLUE);
     ASSERT_NE(originalShader, nullptr);
-    
+
     Parcel parcel;
     bool marshalResult = originalShader->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
-    
+
     // Reset parcel for reading
     parcel.RewindRead(0);
-    
+
     // Unmarshal the shader
     auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel);
     EXPECT_NE(unmarshaledShader, nullptr);
-    
+
     // Verify type is preserved
     EXPECT_EQ(unmarshaledShader->GetType(), ShaderEffect::ShaderEffectType::COLOR_SHADER);
     EXPECT_EQ(unmarshaledShader->GetType(), originalShader->GetType());
@@ -1047,37 +1047,37 @@ HWTEST_F(ShaderEffectTest, Unmarshalling002, TestSize.Level1)
         Parcel parcel;
         parcel.WriteInt32(static_cast<int32_t>(ShaderEffect::ShaderEffectType::NO_TYPE));
         parcel.RewindRead(0);
-        
+
         auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel);
         EXPECT_EQ(unmarshaledShader, nullptr);
     }
-    
+
     // Test with LAZY_SHADER (should be rejected)
     {
         Parcel parcel;
         parcel.WriteInt32(static_cast<int32_t>(ShaderEffect::ShaderEffectType::LAZY_SHADER));
         parcel.RewindRead(0);
-        
+
         auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel);
         EXPECT_EQ(unmarshaledShader, nullptr);
     }
-    
+
     // Test with out-of-range value (should be rejected)
     {
         Parcel parcel;
         parcel.WriteInt32(999); // Invalid type value
         parcel.RewindRead(0);
-        
+
         auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel);
         EXPECT_EQ(unmarshaledShader, nullptr);
     }
-    
+
     // Test with negative value (should be rejected)
     {
         Parcel parcel;
         parcel.WriteInt32(-1); // Invalid negative type
         parcel.RewindRead(0);
-        
+
         auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel);
         EXPECT_EQ(unmarshaledShader, nullptr);
     }
@@ -1094,9 +1094,9 @@ HWTEST_F(ShaderEffectTest, Unmarshalling003, TestSize.Level1)
 {
     Parcel parcel;
     // Write incomplete data - missing type
-    
+
     parcel.RewindRead(0);
-    
+
     auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel);
     EXPECT_EQ(unmarshaledShader, nullptr); // Should fail to read type
 }
@@ -1115,20 +1115,20 @@ HWTEST_F(ShaderEffectTest, MarshallingUnmarshalling001, TestSize.Level1)
     Point endPt(100, 100);
     std::vector<ColorQuad> colors = {Color::COLOR_RED, Color::COLOR_GREEN, Color::COLOR_BLUE};
     std::vector<scalar> pos = {0.0f, 0.5f, 1.0f};
-    
+
     auto gradientShader = ShaderEffect::CreateLinearGradient(startPt, endPt, colors, pos, TileMode::CLAMP);
     ASSERT_NE(gradientShader, nullptr);
-    
+
     // Marshal
     Parcel parcel;
     bool marshalResult = gradientShader->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
-    
+
     // Unmarshal
     parcel.RewindRead(0);
     auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel);
     EXPECT_NE(unmarshaledShader, nullptr);
-    
+
     // Verify type preservation
     EXPECT_EQ(unmarshaledShader->GetType(), ShaderEffect::ShaderEffectType::LINEAR_GRADIENT);
     EXPECT_EQ(unmarshaledShader->GetType(), gradientShader->GetType());
@@ -1157,24 +1157,51 @@ HWTEST_F(ShaderEffectTest, TypeValidation001, TestSize.Level1)
         ShaderEffect::ShaderEffectType::EXTEND_SHADER,
         ShaderEffect::ShaderEffectType::SDF_SHADER       // Last valid type
     };
-    
+
     for (auto type : validTypes) {
         Parcel parcel;
         parcel.WriteInt32(static_cast<int32_t>(type));
-        
+
         // Write minimal valid data for callback
         std::vector<uint8_t> validData = {0x00, 0x01, 0x02, 0x03};
         parcel.WriteInt32(validData.size());
         parcel.WriteBuffer(validData.data(), validData.size());
-        
+
         parcel.RewindRead(0);
-        
+
         // Note: This may still fail at Deserialize step due to invalid data,
         // but should pass type validation
         auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel);
         // We expect the shader to be created (type validation passes)
         // but Deserialize might fail with dummy data
         // The key point is that type validation should not cause nullptr return
+    }
+
+    // Test invalid type values should be rejected
+    std::vector<int32_t> invalidTypes = {
+        static_cast<int32_t>(ShaderEffect::ShaderEffectType::NO_TYPE),        // Lower boundary
+        static_cast<int32_t>(ShaderEffect::ShaderEffectType::LAZY_SHADER),    // Upper boundary
+        -1,                                                                   // Negative value
+        0,                                                                    // Zero (NO_TYPE)
+        999,                                                                  // Large invalid value
+        static_cast<int32_t>(ShaderEffect::ShaderEffectType::LAZY_SHADER) + 1 // Beyond upper boundary
+    };
+
+    for (auto invalidType : invalidTypes) {
+        Parcel parcel;
+        parcel.WriteInt32(invalidType);
+        parcel.WriteBool(true);  // hasData flag
+
+        // Write minimal data to avoid early parcel failures
+        std::vector<uint8_t> dummyData = {0x00, 0x01, 0x02, 0x03};
+        parcel.WriteInt32(dummyData.size());
+        parcel.WriteBuffer(dummyData.data(), dummyData.size());
+
+        parcel.RewindRead(0);
+
+        // Invalid types should return nullptr due to type validation
+        auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel);
+        EXPECT_EQ(unmarshaledShader, nullptr);
     }
 }
 
@@ -1189,11 +1216,11 @@ HWTEST_F(ShaderEffectTest, TypePreservation001, TestSize.Level1)
 {
     // Test various shader types
     std::vector<std::pair<std::shared_ptr<ShaderEffect>, ShaderEffect::ShaderEffectType>> testCases;
-    
+
     // ColorShader
     testCases.emplace_back(ShaderEffect::CreateColorShader(Color::COLOR_RED), 
                           ShaderEffect::ShaderEffectType::COLOR_SHADER);
-    
+
     // RadialGradient
     Point center(50, 50);
     scalar radius = 25.0f;
@@ -1201,18 +1228,18 @@ HWTEST_F(ShaderEffectTest, TypePreservation001, TestSize.Level1)
     std::vector<scalar> pos = {0.0f, 1.0f};
     testCases.emplace_back(ShaderEffect::CreateRadialGradient(center, radius, colors, pos, TileMode::REPEAT),
                           ShaderEffect::ShaderEffectType::RADIAL_GRADIENT);
-    
+
     for (const auto& testCase : testCases) {
         auto originalShader = testCase.first;
         auto expectedType = testCase.second;
-        
+
         ASSERT_NE(originalShader, nullptr);
         EXPECT_EQ(originalShader->GetType(), expectedType);
-        
+
         // Marshal and Unmarshal
         Parcel parcel;
         EXPECT_TRUE(originalShader->Marshalling(parcel));
-        
+
         parcel.RewindRead(0);
         auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel);
         EXPECT_NE(unmarshaledShader, nullptr);
@@ -1232,33 +1259,33 @@ HWTEST_F(ShaderEffectTest, MarshallingEmptyData001, TestSize.Level1)
     class MockShaderEffect : public ShaderEffect {
     public:
         MockShaderEffect() : ShaderEffect(ShaderEffectType::COLOR_SHADER) {}
-        
+
         // Override Serialize to return null to simulate empty data scenario
         std::shared_ptr<Data> Serialize() const override {
             return nullptr;
         }
     };
-    
+
     auto mockShader = std::make_shared<MockShaderEffect>();
     Parcel parcel;
-    
+
     // Should succeed even with null Serialize data
     bool result = mockShader->Marshalling(parcel);
     EXPECT_TRUE(result);
-    
+
     // Verify the parcel contains the expected structure
     parcel.RewindRead(0);
-    
+
     // Read type
     int32_t type;
     EXPECT_TRUE(parcel.ReadInt32(type));
     EXPECT_EQ(type, static_cast<int32_t>(ShaderEffect::ShaderEffectType::COLOR_SHADER));
-    
+
     // Read hasData flag - should be false
     bool hasData;
     EXPECT_TRUE(parcel.ReadBool(hasData));
     EXPECT_FALSE(hasData);
-    
+
     // No more data should be available since hasData was false
     EXPECT_EQ(parcel.GetDataSize() - parcel.GetReadPosition(), 0);
 }
@@ -1272,16 +1299,16 @@ HWTEST_F(ShaderEffectTest, MarshallingEmptyData001, TestSize.Level1)
 HWTEST_F(ShaderEffectTest, UnmarshallingEmptyData001, TestSize.Level1)
 {
     Parcel parcel;
-    
+
     // Write type
     EXPECT_TRUE(parcel.WriteInt32(static_cast<int32_t>(ShaderEffect::ShaderEffectType::COLOR_SHADER)));
-    
+
     // Write hasData as false to simulate empty data scenario
     EXPECT_TRUE(parcel.WriteBool(false));
-    
+
     // Reset read position
     parcel.RewindRead(0);
-    
+
     // Should successfully create empty shader
     auto shader = ShaderEffect::Unmarshalling(parcel);
     EXPECT_NE(shader, nullptr);
@@ -1300,19 +1327,19 @@ HWTEST_F(ShaderEffectTest, MarshallingUnmarshallingEmptyData001, TestSize.Level1
     class MockShaderEffect : public ShaderEffect {
     public:
         MockShaderEffect() : ShaderEffect(ShaderEffectType::LINEAR_GRADIENT) {}
-        
+
         std::shared_ptr<Data> Serialize() const override {
             return nullptr;
         }
     };
-    
+
     auto originalShader = std::make_shared<MockShaderEffect>();
     Parcel parcel;
-    
+
     // Marshal - should succeed with empty data
     bool marshalResult = originalShader->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
-    
+
     // Unmarshal - should create empty shader with correct type
     parcel.RewindRead(0);
     auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel);

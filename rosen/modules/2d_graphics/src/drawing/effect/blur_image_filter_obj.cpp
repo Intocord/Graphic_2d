@@ -151,7 +151,10 @@ bool BlurImageFilterObj::Unmarshalling(Parcel& parcel, int32_t depth)
     }
     blurType_ = static_cast<ImageBlurType>(blurTypeValue);
 
-    float left, top, right, bottom;
+    float left;
+    float top;
+    float right;
+    float bottom;
     if (!parcel.ReadFloat(left) || !parcel.ReadFloat(top) || 
         !parcel.ReadFloat(right) || !parcel.ReadFloat(bottom)) {
         LOGE("BlurImageFilterObj::Unmarshalling, failed to read cropRect");

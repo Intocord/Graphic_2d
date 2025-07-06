@@ -116,7 +116,8 @@ std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::Unmarshalling(Parcel& parcel
     auto func = ObjectHelper::Instance().GetFunc(type, subType);
     auto obj = func ? func(parcel, depth + 1) : nullptr;
     if (!obj) {
-        LOGE("ShaderEffectLazy::Unmarshalling, failed to create ShaderEffectObj for type=%{public}d, subType=%{public}d", type, subType);
+        LOGE("ShaderEffectLazy::Unmarshalling, failed to create ShaderEffectObj for "
+            "type=%{public}d, subType=%{public}d", type, subType);
         return nullptr;
     }
 

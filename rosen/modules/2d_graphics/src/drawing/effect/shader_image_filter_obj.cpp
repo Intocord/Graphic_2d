@@ -54,18 +54,11 @@ ShaderImageFilterObj::ShaderImageFilterObj(const std::shared_ptr<ShaderEffect>& 
 
 std::shared_ptr<void> ShaderImageFilterObj::GenerateBaseObject()
 {
-    if (!shader_) {
-        return nullptr;
-    }
-
     // If shader is Lazy type, need to Materialize first
     std::shared_ptr<ShaderEffect> actualShader = shader_;
-    if (shader_->IsLazy()) {
+    if (shader_ && shader_->IsLazy()) {
         auto lazyShader = std::static_pointer_cast<ShaderEffectLazy>(shader_);
         actualShader = lazyShader->Materialize();
-        if (!actualShader) {
-            return nullptr;
-        }
     }
 
     // Use correct CreateShaderImageFilter

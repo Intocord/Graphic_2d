@@ -160,7 +160,10 @@ bool ColorFilterImageFilterObj::Unmarshalling(Parcel& parcel, int32_t depth)
     }
 
     // Deserialize cropRect
-    float left, top, right, bottom;
+    float left;
+    float top;
+    float right;
+    float bottom;
     if (!parcel.ReadFloat(left) || !parcel.ReadFloat(top) || 
         !parcel.ReadFloat(right) || !parcel.ReadFloat(bottom)) {
         LOGE("ColorFilterImageFilterObj::Unmarshalling, failed to read cropRect");
