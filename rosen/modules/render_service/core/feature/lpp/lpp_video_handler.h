@@ -26,17 +26,17 @@ class LppVideoHandler {
 private:
     std::vector<std::shared_ptr<RSSurfaceRenderNode>> lowPowerSurfaceNode_;
     std::atomic_bool hasVirtualMirrorDisplay_ = false;
+    std::mutex mutex_;
 
     LppVideoHandler() = default;
+    ~LppVideoHandler() = default;
 
 public:
     static LppVideoHandler& Instance();
-    void AddLppSurfaceNode(const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode);
     void ConsumeAndUpdateLppBuffer(const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode);
-    void ClearLppSufraceNode();
-    void JudgeRsDrawLppState(bool isPostUniRender);
+    void ClearLppSurfaceNode();
+    void JudgeRsDrawLppState(bool needDrawFrame, bool doDirectComposition);
     void SetHasVirtualMirrorDisplay(bool hasVirtualMirrorDisplay);
-    ~LppVideoHandler();
 };
 } // namespace OHOS::Rosen
 
