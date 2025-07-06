@@ -110,6 +110,7 @@ public:
     int32_t ClearLayerBuffer(uint32_t screenId, uint32_t layerId) override;
     int32_t ClearClientBuffer(uint32_t screenId) override;
     void Destroy() override;
+    int32_t RegHwcEventCallback(RSHwcEventCallback callback, void *data) override;
 
 private:
     HdiDeviceImpl(const HdiDeviceImpl& rhs) = delete;

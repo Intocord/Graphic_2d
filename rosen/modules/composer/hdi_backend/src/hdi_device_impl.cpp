@@ -746,5 +746,11 @@ int32_t HdiDeviceImpl::ClearClientBuffer(uint32_t screenId)
     return g_composer->ClearClientBuffer(screenId);
 }
 
+int32_t HdiDeviceImpl::RegHwcEventCallback(RSHwcEventCallback callback, void *data)
+{
+    CHECK_FUNC(g_composer);
+    return g_composer->RegHwcEventCallback(callback, data);
+}
+
 } // namespace Rosen
 } // namespace OHOS
