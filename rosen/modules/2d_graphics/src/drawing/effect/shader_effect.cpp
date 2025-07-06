@@ -309,9 +309,18 @@ bool ShaderEffect::Marshalling(Parcel& parcel)
 
     // Use Serialize to convert to Data then serialize
     auto data = Serialize();
-    if (!data) {
-        LOGE("ShaderEffect::Marshalling, Serialize failed");
+
+    // Write flag indicating whether data is valid
+    if (!parcel.WriteBool(data != nullptr)) {
+        LOGE("ShaderEffect::Marshalling, failed to write hasData flag");
         return false;
+    }
+
+    // If data is null (empty shader), just write the flag and return success
+    // This prevents parcel failure when underlying shader creation failed
+    if (!data) {
+        LOGD("ShaderEffect::Marshalling, Serialize returned null data (empty shader), continuing with empty marker");
+        return true;
     }
 
     // Use registered callback for Data marshalling
@@ -341,6 +350,20 @@ std::shared_ptr<ShaderEffect> ShaderEffect::Unmarshalling(Parcel& parcel)
         typeValue >= static_cast<int32_t>(ShaderEffectType::LAZY_SHADER)) {
         LOGE("ShaderEffect::Unmarshalling, invalid type value: %{public}d", typeValue);
         return nullptr;
+    }
+
+    // Read hasData flag
+    bool hasData;
+    if (!parcel.ReadBool(hasData)) {
+        LOGE("ShaderEffect::Unmarshalling, failed to read hasData flag");
+        return nullptr;
+    }
+
+    // If no data (empty shader), create an empty ShaderEffect and return
+    if (!hasData) {
+        LOGD("ShaderEffect::Unmarshalling, empty shader marker detected, creating empty ShaderEffect");
+        auto shader = std::make_shared<ShaderEffect>(static_cast<ShaderEffectType>(typeValue));
+        return shader;
     }
 
     // Use registered callback for Data unmarshalling

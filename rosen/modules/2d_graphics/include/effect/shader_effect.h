@@ -207,8 +207,8 @@ public:
     void SetGPUContext(std::shared_ptr<GPUContext> gpuContext) const;
 #endif
 
-    std::shared_ptr<Data> Serialize() const;
-    bool Deserialize(std::shared_ptr<Data> data);
+    virtual std::shared_ptr<Data> Serialize() const;
+    virtual bool Deserialize(std::shared_ptr<Data> data);
 protected:
     ShaderEffectType type_;
 private:

@@ -18,10 +18,14 @@
 #include "effect/color_filter.h"
 #include "effect/image_filter.h"
 #include "effect/image_filter_lazy.h"
+#include "effect/blur_image_filter_obj.h"
 #include "effect/shader_effect.h"
+#include "utils/object_helper.h"
 #include "utils/rect.h"
 #include "utils/scalar.h"
+#include "draw/blend_mode.h"
 #include <limits>
+#include "transaction/rs_marshalling_helper.h"
 #ifdef ROSEN_OHOS
 #include <parcel.h>
 #include <message_parcel.h>
@@ -41,7 +45,33 @@ public:
     void TearDown() override;
 };
 
-void ImageFilterLazyTest::SetUpTestCase() {}
+void ImageFilterLazyTest::SetUpTestCase() {
+#ifdef ROSEN_OHOS
+    // Register Data marshalling/unmarshalling callbacks
+    ObjectHelper::Instance().SetDataMarshallingCallback(
+        [](Parcel& parcel, std::shared_ptr<Data> data) -> bool {
+            return OHOS::Rosen::RSMarshallingHelper::Marshalling(parcel, data);
+        });
+
+    ObjectHelper::Instance().SetDataUnmarshallingCallback(
+        [](Parcel& parcel) -> std::shared_ptr<Data> {
+            std::shared_ptr<Data> data = std::make_shared<Data>();
+            return OHOS::Rosen::RSMarshallingHelper::Unmarshalling(parcel, data) ? data : nullptr;
+        });
+
+    // Register BlurImageFilterObj unmarshalling function
+    ObjectHelper::Instance().Register(
+        static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER),
+        static_cast<int32_t>(ImageFilter::FilterType::BLUR),
+        [](Parcel& parcel, int32_t depth) -> std::shared_ptr<Object> {
+            auto obj = BlurImageFilterObj::CreateForUnmarshalling();
+            if (obj && obj->Unmarshalling(parcel, depth)) {
+                return std::static_pointer_cast<Object>(obj);
+            }
+            return nullptr;
+        });
+#endif
+}
 void ImageFilterLazyTest::TearDownTestCase() {}
 void ImageFilterLazyTest::SetUp() {}
 void ImageFilterLazyTest::TearDown() {}
@@ -58,11 +88,11 @@ HWTEST_F(ImageFilterLazyTest, CreateBlur001, TestSize.Level1)
     scalar sigmaX = 2.0f;
     scalar sigmaY = 3.0f;
     TileMode tileMode = TileMode::CLAMP;
-    
+
     auto lazyBlur = ImageFilterLazy::CreateBlur(sigmaX, sigmaY, tileMode, nullptr);
     EXPECT_NE(lazyBlur, nullptr);
     EXPECT_TRUE(lazyBlur->IsLazy());
-    
+
     // Test materialization
     auto materializedFilter = lazyBlur->Materialize();
     EXPECT_NE(materializedFilter, nullptr);
@@ -81,11 +111,12 @@ HWTEST_F(ImageFilterLazyTest, CreateColorFilter001, TestSize.Level1)
     // Create a simple color filter
     auto colorFilter = ColorFilter::CreateLinearToSrgbGamma();
     ASSERT_NE(colorFilter, nullptr);
-    
-    auto lazyColorFilter = ImageFilterLazy::CreateColorFilter(colorFilter, nullptr);
+
+    Rect cropRect(10.0f, 10.0f, 110.0f, 110.0f);
+    auto lazyColorFilter = ImageFilterLazy::CreateColorFilter(colorFilter, nullptr, cropRect);
     EXPECT_NE(lazyColorFilter, nullptr);
     EXPECT_TRUE(lazyColorFilter->IsLazy());
-    
+
     // Test materialization
     auto materializedFilter = lazyColorFilter->Materialize();
     EXPECT_NE(materializedFilter, nullptr);
@@ -101,7 +132,8 @@ HWTEST_F(ImageFilterLazyTest, CreateColorFilter001, TestSize.Level1)
  */
 HWTEST_F(ImageFilterLazyTest, CreateColorFilter002, TestSize.Level1)
 {
-    auto lazyColorFilter = ImageFilterLazy::CreateColorFilter(nullptr, nullptr);
+    Rect cropRect(20.0f, 20.0f, 120.0f, 120.0f);
+    auto lazyColorFilter = ImageFilterLazy::CreateColorFilter(nullptr, nullptr, cropRect);
     EXPECT_EQ(lazyColorFilter, nullptr);
 }
 
@@ -117,11 +149,11 @@ HWTEST_F(ImageFilterLazyTest, CreateOffset001, TestSize.Level1)
     scalar dx = 10.0f;
     scalar dy = 20.0f;
     Rect cropRect(0, 0, 100, 100);
-    
+
     auto lazyOffset = ImageFilterLazy::CreateOffset(dx, dy, nullptr, cropRect);
     EXPECT_NE(lazyOffset, nullptr);
     EXPECT_TRUE(lazyOffset->IsLazy());
-    
+
     // Test materialization
     auto materializedFilter = lazyOffset->Materialize();
     EXPECT_NE(materializedFilter, nullptr);
@@ -141,12 +173,12 @@ HWTEST_F(ImageFilterLazyTest, CreateShader001, TestSize.Level1)
     ColorQuad color = 0xFF0000FF; // Red color
     auto shader = ShaderEffect::CreateColorShader(color);
     ASSERT_NE(shader, nullptr);
-    
+
     Rect cropRect(0, 0, 50, 50);
     auto lazyShader = ImageFilterLazy::CreateShader(shader, cropRect);
     EXPECT_NE(lazyShader, nullptr);
     EXPECT_TRUE(lazyShader->IsLazy());
-    
+
     // Test materialization
     auto materializedFilter = lazyShader->Materialize();
     EXPECT_NE(materializedFilter, nullptr);
@@ -180,11 +212,11 @@ HWTEST_F(ImageFilterLazyTest, SerializeDeserialize001, TestSize.Level1)
     scalar sigmaY = 3.0f;
     auto lazyBlur = ImageFilterLazy::CreateBlur(sigmaX, sigmaY);
     ASSERT_NE(lazyBlur, nullptr);
-    
+
     // Serialize should return nullptr and log error
     auto data = lazyBlur->Serialize();
     EXPECT_EQ(data, nullptr);
-    
+
     // Deserialize should return false and log error
     auto testData = std::make_shared<Data>();
     bool result = lazyBlur->Deserialize(testData);
@@ -203,12 +235,12 @@ HWTEST_F(ImageFilterLazyTest, NestedLazyFilter001, TestSize.Level1)
     // Create a lazy blur filter
     auto lazyBlur = ImageFilterLazy::CreateBlur(2.0f, 2.0f);
     ASSERT_NE(lazyBlur, nullptr);
-    
+
     // Use lazy blur as input to offset filter
     auto lazyOffset = ImageFilterLazy::CreateOffset(10.0f, 10.0f, lazyBlur);
     EXPECT_NE(lazyOffset, nullptr);
     EXPECT_TRUE(lazyOffset->IsLazy());
-    
+
     // Test materialization of nested filters
     auto materializedFilter = lazyOffset->Materialize();
     EXPECT_NE(materializedFilter, nullptr);
@@ -226,7 +258,7 @@ HWTEST_F(ImageFilterLazyTest, GetImageFilterObj001, TestSize.Level1)
 {
     auto lazyBlur = ImageFilterLazy::CreateBlur(1.0f, 1.0f);
     ASSERT_NE(lazyBlur, nullptr);
-    
+
     auto imageFilterObj = lazyBlur->GetImageFilterObj();
     EXPECT_NE(imageFilterObj, nullptr);
     EXPECT_EQ(imageFilterObj->GetType(), static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER));
@@ -244,18 +276,18 @@ HWTEST_F(ImageFilterLazyTest, ClearCache001, TestSize.Level1)
 {
     auto lazyBlur = ImageFilterLazy::CreateBlur(2.0f, 2.0f);
     ASSERT_NE(lazyBlur, nullptr);
-    
+
     // First materialization
     auto filter1 = lazyBlur->Materialize();
     EXPECT_NE(filter1, nullptr);
-    
+
     // Second materialization should return cached result (same pointer)
     auto filter2 = lazyBlur->Materialize();
     EXPECT_EQ(filter1, filter2);
-    
+
     // Clear cache
     lazyBlur->ClearCache();
-    
+
     // Third materialization should create new object
     auto filter3 = lazyBlur->Materialize();
     EXPECT_NE(filter3, nullptr);
@@ -275,7 +307,7 @@ HWTEST_F(ImageFilterLazyTest, Marshalling001, TestSize.Level1)
 {
     auto lazyBlur = ImageFilterLazy::CreateBlur(3.0f, 4.0f, TileMode::CLAMP);
     ASSERT_NE(lazyBlur, nullptr);
-    
+
     Parcel parcel;
     bool result = lazyBlur->Marshalling(parcel);
     EXPECT_TRUE(result);
@@ -311,15 +343,20 @@ HWTEST_F(ImageFilterLazyTest, Unmarshalling001, TestSize.Level1)
     parcel.WriteFloat(2.0f); // sigmaX
     parcel.WriteFloat(3.0f); // sigmaY
     parcel.WriteInt32(static_cast<int32_t>(TileMode::CLAMP)); // tileMode
+    parcel.WriteInt32(static_cast<int32_t>(ImageBlurType::GAUSS)); // blurType
+    parcel.WriteFloat(0.0f); // cropRect left
+    parcel.WriteFloat(0.0f); // cropRect top
+    parcel.WriteFloat(100.0f); // cropRect right
+    parcel.WriteFloat(100.0f); // cropRect bottom
     parcel.WriteBool(false); // hasInput = false
-    
+
     auto lazyFilter = ImageFilterLazy::Unmarshalling(parcel);
     EXPECT_NE(lazyFilter, nullptr); // Should succeed with ObjectHelper setup
-    
+
     if (lazyFilter) {
         EXPECT_TRUE(lazyFilter->IsLazy());
         EXPECT_EQ(lazyFilter->GetType(), ImageFilter::FilterType::LAZY_IMAGE_FILTER);
-        
+
         // Verify the underlying object
         auto imageFilterObj = lazyFilter->GetImageFilterObj();
         EXPECT_NE(imageFilterObj, nullptr);
@@ -340,7 +377,7 @@ HWTEST_F(ImageFilterLazyTest, Unmarshalling002, TestSize.Level1)
     Parcel parcel;
     parcel.WriteInt32(999); // Invalid type
     parcel.WriteInt32(888); // Invalid subType
-    
+
     auto lazyFilter = ImageFilterLazy::Unmarshalling(parcel);
     EXPECT_EQ(lazyFilter, nullptr);
 }
@@ -357,15 +394,15 @@ HWTEST_F(ImageFilterLazyTest, MaterializeCache001, TestSize.Level1)
 {
     auto lazyBlur = ImageFilterLazy::CreateBlur(5.0f, 5.0f);
     ASSERT_NE(lazyBlur, nullptr);
-    
+
     // First call to Materialize should create the filter
     auto filter1 = lazyBlur->Materialize();
     EXPECT_NE(filter1, nullptr);
-    
+
     // Second call should return the same cached instance
     auto filter2 = lazyBlur->Materialize();
     EXPECT_EQ(filter1, filter2);
-    
+
     // After clearing cache, third call should still work
     lazyBlur->ClearCache();
     auto filter3 = lazyBlur->Materialize();
@@ -400,22 +437,22 @@ HWTEST_F(ImageFilterLazyTest, CreateBlurEdgeCases001, TestSize.Level1)
     // Test with zero sigma values
     auto lazyBlur1 = ImageFilterLazy::CreateBlur(0.0f, 0.0f);
     EXPECT_NE(lazyBlur1, nullptr);
-    
+
     // Test with very small positive values
     auto lazyBlur2 = ImageFilterLazy::CreateBlur(0.001f, 0.001f);
     EXPECT_NE(lazyBlur2, nullptr);
-    
+
     // Test with very large values
     auto lazyBlur3 = ImageFilterLazy::CreateBlur(1000.0f, 1000.0f);
     EXPECT_NE(lazyBlur3, nullptr);
-    
+
     // Test with different TileModes
     auto lazyBlur4 = ImageFilterLazy::CreateBlur(2.0f, 2.0f, TileMode::REPEAT);
     EXPECT_NE(lazyBlur4, nullptr);
-    
+
     auto lazyBlur5 = ImageFilterLazy::CreateBlur(2.0f, 2.0f, TileMode::MIRROR);
     EXPECT_NE(lazyBlur5, nullptr);
-    
+
     auto lazyBlur6 = ImageFilterLazy::CreateBlur(2.0f, 2.0f, TileMode::DECAL);
     EXPECT_NE(lazyBlur6, nullptr);
 }
@@ -432,20 +469,20 @@ HWTEST_F(ImageFilterLazyTest, CreateOffsetEdgeCases001, TestSize.Level1)
     // Test with zero offset
     auto lazyOffset1 = ImageFilterLazy::CreateOffset(0.0f, 0.0f);
     EXPECT_NE(lazyOffset1, nullptr);
-    
+
     // Test with negative offset
     auto lazyOffset2 = ImageFilterLazy::CreateOffset(-10.0f, -20.0f);
     EXPECT_NE(lazyOffset2, nullptr);
-    
+
     // Test with very large offset
     auto lazyOffset3 = ImageFilterLazy::CreateOffset(10000.0f, -10000.0f);
     EXPECT_NE(lazyOffset3, nullptr);
-    
+
     // Test with empty crop rect
     Rect emptyCropRect(0, 0, 0, 0);
     auto lazyOffset4 = ImageFilterLazy::CreateOffset(5.0f, 5.0f, nullptr, emptyCropRect);
     EXPECT_NE(lazyOffset4, nullptr);
-    
+
     // Test with invalid crop rect (negative dimensions)
     Rect invalidCropRect(100, 100, 50, 50);
     auto lazyOffset5 = ImageFilterLazy::CreateOffset(5.0f, 5.0f, nullptr, invalidCropRect);
@@ -464,16 +501,17 @@ HWTEST_F(ImageFilterLazyTest, ChainedLazyFilters001, TestSize.Level1)
     // Create a chain: Blur -> Offset -> ColorFilter
     auto lazyBlur = ImageFilterLazy::CreateBlur(2.0f, 2.0f);
     ASSERT_NE(lazyBlur, nullptr);
-    
+
     auto lazyOffset = ImageFilterLazy::CreateOffset(10.0f, 15.0f, lazyBlur);
     ASSERT_NE(lazyOffset, nullptr);
-    
+
     auto colorFilter = ColorFilter::CreateSrgbGammaToLinear();
     ASSERT_NE(colorFilter, nullptr);
-    
-    auto lazyColorFilter = ImageFilterLazy::CreateColorFilter(colorFilter, lazyOffset);
+
+    Rect cropRect(30.0f, 30.0f, 130.0f, 130.0f);
+    auto lazyColorFilter = ImageFilterLazy::CreateColorFilter(colorFilter, lazyOffset, cropRect);
     ASSERT_NE(lazyColorFilter, nullptr);
-    
+
     // Test that the entire chain can be materialized
     auto materializedFilter = lazyColorFilter->Materialize();
     EXPECT_NE(materializedFilter, nullptr);
@@ -491,15 +529,16 @@ HWTEST_F(ImageFilterLazyTest, MixedLazyAndNormalFilters001, TestSize.Level1)
 {
     // Create a normal blur filter
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto normalBlur = ImageFilter::CreateBlurImageFilter(3.0f, 3.0f, TileMode::CLAMP, nullptr, ImageBlurType::GAUSS, blurCropRect);
+    auto normalBlur = ImageFilter::CreateBlurImageFilter(3.0f, 3.0f, TileMode::CLAMP, nullptr, 
+        ImageBlurType::GAUSS, blurCropRect);
     ASSERT_NE(normalBlur, nullptr);
     EXPECT_FALSE(normalBlur->IsLazy());
-    
+
     // Use normal filter as input to lazy offset
     auto lazyOffset = ImageFilterLazy::CreateOffset(5.0f, 10.0f, normalBlur);
     ASSERT_NE(lazyOffset, nullptr);
     EXPECT_TRUE(lazyOffset->IsLazy());
-    
+
     // Materialize the lazy offset
     auto materializedFilter = lazyOffset->Materialize();
     EXPECT_NE(materializedFilter, nullptr);
@@ -518,22 +557,22 @@ HWTEST_F(ImageFilterLazyTest, MultipleInstancesIndependence001, TestSize.Level1)
     // Create two identical lazy blur filters
     auto lazyBlur1 = ImageFilterLazy::CreateBlur(4.0f, 4.0f);
     auto lazyBlur2 = ImageFilterLazy::CreateBlur(4.0f, 4.0f);
-    
+
     ASSERT_NE(lazyBlur1, nullptr);
     ASSERT_NE(lazyBlur2, nullptr);
     EXPECT_NE(lazyBlur1, lazyBlur2); // Different instances
-    
+
     // Materialize one filter
     auto filter1 = lazyBlur1->Materialize();
     EXPECT_NE(filter1, nullptr);
-    
+
     // Clear cache of first filter
     lazyBlur1->ClearCache();
-    
+
     // Second filter should still be able to materialize independently
     auto filter2 = lazyBlur2->Materialize();
     EXPECT_NE(filter2, nullptr);
-    
+
     // Both materialized filters should be different instances
     EXPECT_NE(filter1, filter2);
 }
@@ -549,23 +588,23 @@ HWTEST_F(ImageFilterLazyTest, MemoryEfficiency001, TestSize.Level1)
 {
     auto lazyBlur = ImageFilterLazy::CreateBlur(6.0f, 6.0f);
     ASSERT_NE(lazyBlur, nullptr);
-    
+
     // Materialize to create cache
     auto filter1 = lazyBlur->Materialize();
     EXPECT_NE(filter1, nullptr);
-    
+
     // Clear cache to free memory
     lazyBlur->ClearCache();
-    
+
     // Re-materialize should work without issues
     auto filter2 = lazyBlur->Materialize();
     EXPECT_NE(filter2, nullptr);
-    
+
     // Multiple cache clears should be safe
     lazyBlur->ClearCache();
     lazyBlur->ClearCache();
     lazyBlur->ClearCache();
-    
+
     // Should still be able to materialize
     auto filter3 = lazyBlur->Materialize();
     EXPECT_NE(filter3, nullptr);
@@ -583,7 +622,7 @@ HWTEST_F(ImageFilterLazyTest, TDD_GetFilterInfo001, TestSize.Level1)
     // TDD: Test for a hypothetical GetFilterInfo method that returns filter metadata
     auto lazyBlur = ImageFilterLazy::CreateBlur(3.0f, 4.0f, TileMode::CLAMP);
     ASSERT_NE(lazyBlur, nullptr);
-    
+
     // Test GetFilterInfo method - this should return metadata about the filter
     // without materializing it (keeping it lazy)
     // Uncomment when GetFilterInfo is implemented:
@@ -607,14 +646,14 @@ HWTEST_F(ImageFilterLazyTest, TDD_Clone001, TestSize.Level1)
     // TDD: Test for a hypothetical Clone method that creates a deep copy
     auto originalLazy = ImageFilterLazy::CreateOffset(10.0f, 20.0f);
     ASSERT_NE(originalLazy, nullptr);
-    
+
     // Test Clone method - should create independent copy
     // Uncomment when Clone is implemented:
     // auto clonedLazy = originalLazy->Clone();
     // EXPECT_NE(clonedLazy, nullptr);
     // EXPECT_NE(originalLazy, clonedLazy); // Different instances
     // EXPECT_TRUE(clonedLazy->IsLazy());
-    
+
     // Both should be able to materialize independently
     // auto original = originalLazy->Materialize();
     // auto cloned = clonedLazy->Materialize();
@@ -635,13 +674,13 @@ HWTEST_F(ImageFilterLazyTest, TDD_EstimateMemoryUsage001, TestSize.Level1)
     // TDD: Test for a hypothetical EstimateMemoryUsage method for memory optimization
     auto lazyBlur = ImageFilterLazy::CreateBlur(10.0f, 10.0f);
     ASSERT_NE(lazyBlur, nullptr);
-    
+
     // Test EstimateMemoryUsage - should return estimated memory before materialization
     // Uncomment when EstimateMemoryUsage is implemented:
     // size_t estimatedSize = lazyBlur->EstimateMemoryUsage();
     // EXPECT_GT(estimatedSize, 0); // Should return positive size estimate
     // EXPECT_TRUE(lazyBlur->IsLazy()); // Should still be lazy
-    
+
     // After materialization, actual memory usage should be trackable
     // auto materialized = lazyBlur->Materialize();
     // size_t actualSize = lazyBlur->GetActualMemoryUsage();

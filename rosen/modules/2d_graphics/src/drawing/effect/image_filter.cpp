@@ -211,9 +211,18 @@ bool ImageFilter::Marshalling(Parcel& parcel)
 
     // Use Serialize to convert to Data then serialize
     auto data = Serialize();
-    if (!data) {
-        LOGE("ImageFilter::Marshalling, Serialize failed");
+
+    // Write flag indicating whether data is valid
+    if (!parcel.WriteBool(data != nullptr)) {
+        LOGE("ImageFilter::Marshalling, failed to write hasData flag");
         return false;
+    }
+
+    // If data is null (empty filter), just write the flag and return success
+    // This prevents parcel failure when underlying filter creation failed
+    if (!data) {
+        LOGD("ImageFilter::Marshalling, Serialize returned null data (empty filter), continuing with empty marker");
+        return true;
     }
 
     // Use registered callback for Data marshalling
@@ -243,6 +252,20 @@ std::shared_ptr<ImageFilter> ImageFilter::Unmarshalling(Parcel& parcel)
         typeValue >= static_cast<int32_t>(FilterType::LAZY_IMAGE_FILTER)) {
         LOGE("ImageFilter::Unmarshalling, invalid type value: %{public}d", typeValue);
         return nullptr;
+    }
+
+    // Read hasData flag
+    bool hasData;
+    if (!parcel.ReadBool(hasData)) {
+        LOGE("ImageFilter::Unmarshalling, failed to read hasData flag");
+        return nullptr;
+    }
+
+    // If no data (empty filter), create an empty ImageFilter and return
+    if (!hasData) {
+        LOGD("ImageFilter::Unmarshalling, empty filter marker detected, creating empty ImageFilter");
+        auto imageFilter = std::make_shared<ImageFilter>(static_cast<FilterType>(typeValue));
+        return imageFilter;
     }
 
     // Use registered callback for Data unmarshalling

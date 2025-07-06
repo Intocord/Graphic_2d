@@ -29,7 +29,8 @@ class BlurImageFilterObj final : public ImageFilterObj {
 public:
     static std::shared_ptr<BlurImageFilterObj> CreateForUnmarshalling();
     static std::shared_ptr<BlurImageFilterObj> Create(scalar sigmaX, scalar sigmaY,
-        TileMode tileMode, const std::shared_ptr<ImageFilter>& input);
+        TileMode tileMode, const std::shared_ptr<ImageFilter>& input, 
+        ImageBlurType blurType = ImageBlurType::GAUSS, const Rect& cropRect = noCropRect);
     virtual ~BlurImageFilterObj() = default;
 
 #ifdef ROSEN_OHOS
@@ -40,11 +41,14 @@ public:
 
 private:
     BlurImageFilterObj();
-    BlurImageFilterObj(scalar sigmaX, scalar sigmaY, TileMode tileMode, const std::shared_ptr<ImageFilter>& input);
+    BlurImageFilterObj(scalar sigmaX, scalar sigmaY, TileMode tileMode, const std::shared_ptr<ImageFilter>& input,
+        ImageBlurType blurType = ImageBlurType::GAUSS, const Rect& cropRect = noCropRect);
     scalar sigmaX_;
     scalar sigmaY_;
     TileMode tileMode_;
     std::shared_ptr<ImageFilter> input_;
+    ImageBlurType blurType_;
+    Rect cropRect_;
 };
 } // namespace Drawing
 } // namespace Rosen

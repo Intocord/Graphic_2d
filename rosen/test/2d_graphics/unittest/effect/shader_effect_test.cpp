@@ -1219,6 +1219,106 @@ HWTEST_F(ShaderEffectTest, TypePreservation001, TestSize.Level1)
         EXPECT_EQ(unmarshaledShader->GetType(), expectedType);
     }
 }
+
+/*
+ * @tc.name: MarshallingEmptyData001
+ * @tc.desc: Test ShaderEffect::Marshalling with empty Serialize data
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ShaderEffectTest, MarshallingEmptyData001, TestSize.Level1)
+{
+    // Create a mock shader that will return null from Serialize
+    class MockShaderEffect : public ShaderEffect {
+    public:
+        MockShaderEffect() : ShaderEffect(ShaderEffectType::COLOR_SHADER) {}
+        
+        // Override Serialize to return null to simulate empty data scenario
+        std::shared_ptr<Data> Serialize() const override {
+            return nullptr;
+        }
+    };
+    
+    auto mockShader = std::make_shared<MockShaderEffect>();
+    Parcel parcel;
+    
+    // Should succeed even with null Serialize data
+    bool result = mockShader->Marshalling(parcel);
+    EXPECT_TRUE(result);
+    
+    // Verify the parcel contains the expected structure
+    parcel.RewindRead(0);
+    
+    // Read type
+    int32_t type;
+    EXPECT_TRUE(parcel.ReadInt32(type));
+    EXPECT_EQ(type, static_cast<int32_t>(ShaderEffect::ShaderEffectType::COLOR_SHADER));
+    
+    // Read hasData flag - should be false
+    bool hasData;
+    EXPECT_TRUE(parcel.ReadBool(hasData));
+    EXPECT_FALSE(hasData);
+    
+    // No more data should be available since hasData was false
+    EXPECT_EQ(parcel.GetDataSize() - parcel.GetReadPosition(), 0);
+}
+
+/*
+ * @tc.name: UnmarshallingEmptyData001
+ * @tc.desc: Test ShaderEffect::Unmarshalling with empty data marker
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ShaderEffectTest, UnmarshallingEmptyData001, TestSize.Level1)
+{
+    Parcel parcel;
+    
+    // Write type
+    EXPECT_TRUE(parcel.WriteInt32(static_cast<int32_t>(ShaderEffect::ShaderEffectType::COLOR_SHADER)));
+    
+    // Write hasData as false to simulate empty data scenario
+    EXPECT_TRUE(parcel.WriteBool(false));
+    
+    // Reset read position
+    parcel.RewindRead(0);
+    
+    // Should successfully create empty shader
+    auto shader = ShaderEffect::Unmarshalling(parcel);
+    EXPECT_NE(shader, nullptr);
+    EXPECT_EQ(shader->GetType(), ShaderEffect::ShaderEffectType::COLOR_SHADER);
+}
+
+/*
+ * @tc.name: MarshallingUnmarshallingEmptyData001
+ * @tc.desc: Test round-trip Marshalling and Unmarshalling with empty data
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ShaderEffectTest, MarshallingUnmarshallingEmptyData001, TestSize.Level1)
+{
+    // Create a mock shader that will return null from Serialize
+    class MockShaderEffect : public ShaderEffect {
+    public:
+        MockShaderEffect() : ShaderEffect(ShaderEffectType::LINEAR_GRADIENT) {}
+        
+        std::shared_ptr<Data> Serialize() const override {
+            return nullptr;
+        }
+    };
+    
+    auto originalShader = std::make_shared<MockShaderEffect>();
+    Parcel parcel;
+    
+    // Marshal - should succeed with empty data
+    bool marshalResult = originalShader->Marshalling(parcel);
+    EXPECT_TRUE(marshalResult);
+    
+    // Unmarshal - should create empty shader with correct type
+    parcel.RewindRead(0);
+    auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel);
+    EXPECT_NE(unmarshaledShader, nullptr);
+    EXPECT_EQ(unmarshaledShader->GetType(), ShaderEffect::ShaderEffectType::LINEAR_GRADIENT);
+}
 #endif
 
 } // namespace Drawing

@@ -30,9 +30,10 @@ namespace Drawing {
 class DRAWING_API ImageFilterLazy : public ImageFilter {
 public:
     static std::shared_ptr<ImageFilterLazy> CreateBlur(scalar sigmaX, scalar sigmaY,
-        TileMode tileMode = TileMode::DECAL, const std::shared_ptr<ImageFilter>& input = nullptr);
+        TileMode tileMode = TileMode::DECAL, const std::shared_ptr<ImageFilter>& input = nullptr,
+        ImageBlurType blurType = ImageBlurType::GAUSS, const Rect& cropRect = noCropRect);
     static std::shared_ptr<ImageFilterLazy> CreateColorFilter(const std::shared_ptr<ColorFilter>& colorFilter,
-        const std::shared_ptr<ImageFilter>& input = nullptr);
+        const std::shared_ptr<ImageFilter>& input = nullptr, const Rect& cropRect = noCropRect);
     static std::shared_ptr<ImageFilterLazy> CreateOffset(scalar dx, scalar dy,
         const std::shared_ptr<ImageFilter>& input = nullptr, const Rect& cropRect = noCropRect);
     static std::shared_ptr<ImageFilterLazy> CreateShader(const std::shared_ptr<ShaderEffect>& shader,
@@ -48,15 +49,15 @@ public:
     std::shared_ptr<ImageFilterObj> GetImageFilterObj() { return imageFilterObj_; }
     std::shared_ptr<ImageFilterObj> GetImageFilterObj() const { return imageFilterObj_; }
     std::shared_ptr<ImageFilter> Materialize();
-    
+
     // Clear cached materialized filter to save memory
     void ClearCache() { imageFilterCache_.reset(); }
 
     // WARNING: Do not call Serialize()/Deserialize() on Lazy objects!
     // Use Object Marshalling()/Unmarshalling() instead.
     // These methods will return nullptr/false and log errors.
-    std::shared_ptr<Data> Serialize() const;
-    bool Deserialize(std::shared_ptr<Data> data);
+    std::shared_ptr<Data> Serialize() const override;
+    bool Deserialize(std::shared_ptr<Data> data) override;
 
 #ifdef ROSEN_OHOS
     virtual bool Marshalling(Parcel& parcel) override;

@@ -35,9 +35,9 @@ ImageFilterLazy::ImageFilterLazy(std::shared_ptr<ImageFilterObj> imageFilterObj)
 }
 
 std::shared_ptr<ImageFilterLazy> ImageFilterLazy::CreateBlur(scalar sigmaX, scalar sigmaY,
-    TileMode tileMode, const std::shared_ptr<ImageFilter>& input)
+    TileMode tileMode, const std::shared_ptr<ImageFilter>& input, ImageBlurType blurType, const Rect& cropRect)
 {
-    auto blurImageFilterObj = BlurImageFilterObj::Create(sigmaX, sigmaY, tileMode, input);
+    auto blurImageFilterObj = BlurImageFilterObj::Create(sigmaX, sigmaY, tileMode, input, blurType, cropRect);
     if (!blurImageFilterObj) {
         LOGE("ImageFilterLazy::CreateBlur, failed to create BlurImageFilterObj");
         return nullptr;
@@ -46,14 +46,14 @@ std::shared_ptr<ImageFilterLazy> ImageFilterLazy::CreateBlur(scalar sigmaX, scal
 }
 
 std::shared_ptr<ImageFilterLazy> ImageFilterLazy::CreateColorFilter(const std::shared_ptr<ColorFilter>& colorFilter,
-    const std::shared_ptr<ImageFilter>& input)
+    const std::shared_ptr<ImageFilter>& input, const Rect& cropRect)
 {
     if (!colorFilter) {
         LOGE("ImageFilterLazy::CreateColorFilter, colorFilter is null");
         return nullptr;
     }
-    
-    auto colorFilterImageFilterObj = ColorFilterImageFilterObj::Create(colorFilter, input);
+
+    auto colorFilterImageFilterObj = ColorFilterImageFilterObj::Create(colorFilter, input, cropRect);
     if (!colorFilterImageFilterObj) {
         LOGE("ImageFilterLazy::CreateColorFilter, failed to create ColorFilterImageFilterObj");
         return nullptr;
@@ -79,7 +79,7 @@ std::shared_ptr<ImageFilterLazy> ImageFilterLazy::CreateShader(const std::shared
         LOGE("ImageFilterLazy::CreateShader, shader is null");
         return nullptr;
     }
-    
+
     auto shaderImageFilterObj = ShaderImageFilterObj::Create(shader, cropRect);
     if (!shaderImageFilterObj) {
         LOGE("ImageFilterLazy::CreateShader, failed to create ShaderImageFilterObj");
@@ -154,7 +154,8 @@ std::shared_ptr<ImageFilterLazy> ImageFilterLazy::Unmarshalling(Parcel& parcel, 
     auto func = ObjectHelper::Instance().GetFunc(type, subType);
     auto obj = func ? func(parcel, depth + 1) : nullptr;
     if (!obj) {
-        LOGE("ImageFilterLazy::Unmarshalling, failed to create ImageFilterObj for type=%{public}d, subType=%{public}d", type, subType);
+        LOGE("ImageFilterLazy::Unmarshalling, failed to create ImageFilterObj for type=%{public}d, subType=%{public}d",
+             type, subType);
         return nullptr;
     }
 

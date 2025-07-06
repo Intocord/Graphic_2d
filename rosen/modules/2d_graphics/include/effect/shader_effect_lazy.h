@@ -42,8 +42,8 @@ public:
     // WARNING: Do not call Serialize()/Deserialize() on Lazy objects!
     // Use ExtendObject Marshalling()/Unmarshalling() instead.
     // These methods will return nullptr/false and log errors.
-    std::shared_ptr<Data> Serialize() const;
-    bool Deserialize(std::shared_ptr<Data> data);
+    std::shared_ptr<Data> Serialize() const override;
+    bool Deserialize(std::shared_ptr<Data> data) override;
 
 #ifdef ROSEN_OHOS
     virtual bool Marshalling(Parcel& parcel) override;

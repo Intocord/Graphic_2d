@@ -31,7 +31,9 @@ BlurImageFilterObj::BlurImageFilterObj()
       sigmaX_(0.0f),
       sigmaY_(0.0f),
       tileMode_(TileMode::DECAL),
-      input_(nullptr)
+      input_(nullptr),
+      blurType_(ImageBlurType::GAUSS),
+      cropRect_(noCropRect)
 {
 }
 
@@ -41,18 +43,22 @@ std::shared_ptr<BlurImageFilterObj> BlurImageFilterObj::CreateForUnmarshalling()
 }
 
 std::shared_ptr<BlurImageFilterObj> BlurImageFilterObj::Create(scalar sigmaX, scalar sigmaY,
-    TileMode tileMode, const std::shared_ptr<ImageFilter>& input)
+    TileMode tileMode, const std::shared_ptr<ImageFilter>& input, 
+    ImageBlurType blurType, const Rect& cropRect)
 {
-    return std::shared_ptr<BlurImageFilterObj>(new BlurImageFilterObj(sigmaX, sigmaY, tileMode, input));
+    return std::shared_ptr<BlurImageFilterObj>(new BlurImageFilterObj(sigmaX, sigmaY, tileMode, input, 
+        blurType, cropRect));
 }
 
 BlurImageFilterObj::BlurImageFilterObj(scalar sigmaX, scalar sigmaY,
-    TileMode tileMode, const std::shared_ptr<ImageFilter>& input)
+    TileMode tileMode, const std::shared_ptr<ImageFilter>& input, ImageBlurType blurType, const Rect& cropRect)
     : ImageFilterObj(static_cast<int32_t>(ImageFilter::FilterType::BLUR)),
       sigmaX_(sigmaX),
       sigmaY_(sigmaY),
       tileMode_(tileMode),
-      input_(input)
+      input_(input),
+      blurType_(blurType),
+      cropRect_(cropRect)
 {
 }
 
@@ -65,7 +71,8 @@ std::shared_ptr<void> BlurImageFilterObj::GenerateBaseObject()
         actualInput = lazyInput->Materialize();
     }
 
-    auto blurImageFilter = ImageFilter::CreateBlurImageFilter(sigmaX_, sigmaY_, tileMode_, actualInput);
+    auto blurImageFilter = ImageFilter::CreateBlurImageFilter(sigmaX_, sigmaY_, tileMode_, actualInput, 
+        blurType_, cropRect_);
     return std::static_pointer_cast<void>(blurImageFilter);
 }
 
@@ -80,6 +87,11 @@ bool BlurImageFilterObj::Marshalling(Parcel& parcel)
     ret &= parcel.WriteFloat(sigmaX_);
     ret &= parcel.WriteFloat(sigmaY_);
     ret &= parcel.WriteInt32(static_cast<int32_t>(tileMode_));
+    ret &= parcel.WriteInt32(static_cast<int32_t>(blurType_));
+    ret &= parcel.WriteFloat(cropRect_.GetLeft());
+    ret &= parcel.WriteFloat(cropRect_.GetTop());
+    ret &= parcel.WriteFloat(cropRect_.GetRight());
+    ret &= parcel.WriteFloat(cropRect_.GetBottom());
 
     if (!ret) {
         LOGE("BlurImageFilterObj::Marshalling, failed to write basic data");
@@ -131,6 +143,21 @@ bool BlurImageFilterObj::Unmarshalling(Parcel& parcel, int32_t depth)
         return false;
     }
     tileMode_ = static_cast<TileMode>(tileModeValue);
+
+    int32_t blurTypeValue;
+    if (!parcel.ReadInt32(blurTypeValue)) {
+        LOGE("BlurImageFilterObj::Unmarshalling, failed to read blurType");
+        return false;
+    }
+    blurType_ = static_cast<ImageBlurType>(blurTypeValue);
+
+    float left, top, right, bottom;
+    if (!parcel.ReadFloat(left) || !parcel.ReadFloat(top) || 
+        !parcel.ReadFloat(right) || !parcel.ReadFloat(bottom)) {
+        LOGE("BlurImageFilterObj::Unmarshalling, failed to read cropRect");
+        return false;
+    }
+    cropRect_ = Rect(left, top, right, bottom);
 
     // Deserialize input ImageFilter
     bool hasInput;

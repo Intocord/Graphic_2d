@@ -807,6 +807,106 @@ HWTEST_F(ImageFilterTest, UnmarshallingErrorHandling001, TestSize.Level1)
     }
 }
 
+/*
+ * @tc.name: MarshallingEmptyData001
+ * @tc.desc: Test ImageFilter::Marshalling with empty Serialize data
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ImageFilterTest, MarshallingEmptyData001, TestSize.Level1)
+{
+    // Create a mock filter that will return null from Serialize
+    class MockImageFilter : public ImageFilter {
+    public:
+        MockImageFilter() : ImageFilter(FilterType::BLUR) {}
+        
+        // Override Serialize to return null to simulate empty data scenario
+        std::shared_ptr<Data> Serialize() const override {
+            return nullptr;
+        }
+    };
+    
+    auto mockFilter = std::make_shared<MockImageFilter>();
+    Parcel parcel;
+    
+    // Should succeed even with null Serialize data
+    bool result = mockFilter->Marshalling(parcel);
+    EXPECT_TRUE(result);
+    
+    // Verify the parcel contains the expected structure
+    parcel.RewindRead(0);
+    
+    // Read type
+    int32_t type;
+    EXPECT_TRUE(parcel.ReadInt32(type));
+    EXPECT_EQ(type, static_cast<int32_t>(ImageFilter::FilterType::BLUR));
+    
+    // Read hasData flag - should be false
+    bool hasData;
+    EXPECT_TRUE(parcel.ReadBool(hasData));
+    EXPECT_FALSE(hasData);
+    
+    // No more data should be available since hasData was false
+    EXPECT_EQ(parcel.GetDataSize() - parcel.GetReadPosition(), 0);
+}
+
+/*
+ * @tc.name: UnmarshallingEmptyData001
+ * @tc.desc: Test ImageFilter::Unmarshalling with empty data marker
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ImageFilterTest, UnmarshallingEmptyData001, TestSize.Level1)
+{
+    Parcel parcel;
+    
+    // Write type
+    EXPECT_TRUE(parcel.WriteInt32(static_cast<int32_t>(ImageFilter::FilterType::BLUR)));
+    
+    // Write hasData as false to simulate empty data scenario
+    EXPECT_TRUE(parcel.WriteBool(false));
+    
+    // Reset read position
+    parcel.RewindRead(0);
+    
+    // Should successfully create empty filter
+    auto filter = ImageFilter::Unmarshalling(parcel);
+    EXPECT_NE(filter, nullptr);
+    EXPECT_EQ(filter->GetType(), ImageFilter::FilterType::BLUR);
+}
+
+/*
+ * @tc.name: MarshallingUnmarshallingEmptyData001
+ * @tc.desc: Test round-trip Marshalling and Unmarshalling with empty data
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ImageFilterTest, MarshallingUnmarshallingEmptyData001, TestSize.Level1)
+{
+    // Create a mock filter that will return null from Serialize
+    class MockImageFilter : public ImageFilter {
+    public:
+        MockImageFilter() : ImageFilter(FilterType::COLOR_FILTER) {}
+        
+        std::shared_ptr<Data> Serialize() const override {
+            return nullptr;
+        }
+    };
+    
+    auto originalFilter = std::make_shared<MockImageFilter>();
+    Parcel parcel;
+    
+    // Marshal - should succeed with empty data
+    bool marshalResult = originalFilter->Marshalling(parcel);
+    EXPECT_TRUE(marshalResult);
+    
+    // Unmarshal - should create empty filter with correct type
+    parcel.RewindRead(0);
+    auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel);
+    EXPECT_NE(unmarshaledFilter, nullptr);
+    EXPECT_EQ(unmarshaledFilter->GetType(), ImageFilter::FilterType::COLOR_FILTER);
+}
+
 #endif
 
 } // namespace Drawing

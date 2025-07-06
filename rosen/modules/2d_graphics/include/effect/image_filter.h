@@ -153,8 +153,8 @@ public:
     {
         return DrawingType::COMMON;
     }
-    std::shared_ptr<Data> Serialize() const;
-    bool Deserialize(std::shared_ptr<Data> data);
+    virtual std::shared_ptr<Data> Serialize() const;
+    virtual bool Deserialize(std::shared_ptr<Data> data);
 #ifdef ROSEN_OHOS
     virtual bool Marshalling(Parcel& parcel);
     static std::shared_ptr<ImageFilter> Unmarshalling(Parcel& parcel);

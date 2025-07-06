@@ -28,7 +28,7 @@ class ColorFilterImageFilterObj final : public ImageFilterObj {
 public:
     static std::shared_ptr<ColorFilterImageFilterObj> CreateForUnmarshalling();
     static std::shared_ptr<ColorFilterImageFilterObj> Create(const std::shared_ptr<ColorFilter>& colorFilter,
-        const std::shared_ptr<ImageFilter>& input);
+        const std::shared_ptr<ImageFilter>& input, const Rect& cropRect = noCropRect);
     virtual ~ColorFilterImageFilterObj() = default;
 
 #ifdef ROSEN_OHOS
@@ -39,9 +39,11 @@ public:
 
 private:
     ColorFilterImageFilterObj();
-    ColorFilterImageFilterObj(const std::shared_ptr<ColorFilter>& colorFilter, const std::shared_ptr<ImageFilter>& input);
+    ColorFilterImageFilterObj(const std::shared_ptr<ColorFilter>& colorFilter,
+        const std::shared_ptr<ImageFilter>& input, const Rect& cropRect = noCropRect);
     std::shared_ptr<ColorFilter> colorFilter_;
     std::shared_ptr<ImageFilter> input_;
+    Rect cropRect_;
 };
 } // namespace Drawing
 } // namespace Rosen

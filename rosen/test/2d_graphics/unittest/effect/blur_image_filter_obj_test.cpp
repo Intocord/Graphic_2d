@@ -393,6 +393,11 @@ HWTEST_F(BlurImageFilterObjTest, Unmarshalling005, TestSize.Level1)
     parcel.WriteFloat(5.0f); // sigmaX
     parcel.WriteFloat(8.0f); // sigmaY
     parcel.WriteInt32(static_cast<int32_t>(TileMode::DECAL)); // tileMode
+    parcel.WriteInt32(static_cast<int32_t>(ImageBlurType::GAUSS)); // blurType
+    parcel.WriteFloat(0.0f); // cropRect left
+    parcel.WriteFloat(0.0f); // cropRect top
+    parcel.WriteFloat(100.0f); // cropRect right
+    parcel.WriteFloat(100.0f); // cropRect bottom
     parcel.WriteBool(false); // hasInput = false
     auto obj = BlurImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
