@@ -23,7 +23,7 @@
 #include <cstring>
 #include <securec.h>
 #include <mutex>
-#include "v1_2/include/idisplay_composer_interface.h"
+#include "v1_3/include/idisplay_composer_interface.h"
 
 #define CHECK_DEVICE_NULL(sptrDevice)                                \
     do {                                                             \
@@ -289,7 +289,7 @@ bool HdiScreen::GetDisplayPropertyForHardCursor(uint32_t screenId)
     uint64_t propertyValue = 0;
     if (device_->GetDisplayProperty(screenId,
         HDI::Display::Composer::V1_2::DISPLAY_CAPBILITY_HARDWARE_CURSOR, propertyValue)
-        != HDI::Display::Composer::V1_2::DISPLAY_SUCCESS) {
+        != HDI::Display::Composer::V1_3::DISPLAY_SUCCESS) {
         return false;
     }
     if (propertyValue) {
