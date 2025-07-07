@@ -428,10 +428,6 @@ void RSUniRenderVisitor::CheckPixelFormat(RSSurfaceRenderNode& node)
         RS_LOGD("RSUniRenderVisitor::CheckPixelFormat HdrImageEnabled false");
         return;
     }
-    if (curScreenNode_->GetForceCloseHdr()) {
-        RS_LOGD("RSUniRenderVisitor::CheckPixelFormat curScreenNode_ forceclosehdr.");
-        return;
-    }
     if (node.GetHDRPresent() || node.IsHdrEffectColorGamut()) {
         RS_LOGD("RSUniRenderVisitor::CheckPixelFormat HDRService SetHDRPresent true, surfaceNode: %{public}" PRIu64 "",
             node.GetId());
@@ -442,8 +438,8 @@ void RSUniRenderVisitor::CheckPixelFormat(RSSurfaceRenderNode& node)
         if (node.IsHdrEffectColorGamut()) {
             curScreenNode_->CollectHdrStatus(HdrStatus::HDR_EFFECT);
         }
-        RSHdrUtil::SetHDRParam(node, true);
-        if (curScreenNode_->GetIsLuminanceStatusChange()) {
+        RSHdrUtil::SetHDRParam(*curScreenNode_, node, true);
+        if (curScreenNode_->GetIsLuminanceStatusChange() && !curScreenNode_->GetForceCloseHdr()) {
             node.SetContentDirty();
         }
     }
@@ -634,7 +630,7 @@ void RSUniRenderVisitor::ResetDisplayDirtyRegion()
         IsWatermarkFlagChanged() ||
         zoomStateChange_ ||
         isCompleteRenderEnabled_ ||
-        curScreenNode_->GetIsLuminanceStatusChange() ||
+        (curScreenNode_->GetIsLuminanceStatusChange() && !curScreenNode_->GetForceCloseHdr()) ||
         IsFirstFrameOfOverdrawSwitch() ||
         IsFirstFrameOfDrawingCacheDfxSwitch() ||
         IsAccessibilityConfigChanged() ||
@@ -2141,11 +2137,9 @@ void RSUniRenderVisitor::UpdateHwcNodeDirtyRegionAndCreateLayer(std::shared_ptr<
                 node->GetName().c_str(), node->GetId());
             hwcVisitor_->PrintHiperfLog(node, "uniRender HDR");
             hwcNodePtr->SetHardwareForcedDisabledState(true);
-            if (!curScreenNode_->GetForceCloseHdr()) {
-                // DRM will force HDR to use unirender
-                curScreenNode_->SetHasUniRenderHdrSurface(curScreenNode_->GetHasUniRenderHdrSurface() ||
-                RSHdrUtil::CheckIsHdrSurface(*hwcNodePtr) != HdrStatus::NO_HDR);
-            }
+            // DRM will force HDR to use unirender
+            curScreenNode_->SetHasUniRenderHdrSurface(curScreenNode_->GetHasUniRenderHdrSurface() ||
+            RSHdrUtil::CheckIsHdrSurface(*hwcNodePtr) != HdrStatus::NO_HDR);
             hwcVisitor_->Statistics().UpdateHwcDisabledReasonForDFX(hwcNodePtr->GetId(),
                 HwcDisabledReasons::DISABLED_BY_RENDER_HDR_SURFACE, hwcNodePtr->GetName());
         }
