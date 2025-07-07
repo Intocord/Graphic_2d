@@ -17,6 +17,9 @@
 
 #include "pipeline/render_thread/rs_uni_render_thread.h"
 #include "platform/common/rs_log.h"
+#ifdef SUBTREE_PARALLEL_ENABLE
+#include "rs_parallel_manager.h"
+#endif
 
 namespace OHOS::Rosen::DrawableV2 {
 RSEffectRenderNodeDrawable::Registrar RSEffectRenderNodeDrawable::instance_;
@@ -64,6 +67,14 @@ void RSEffectRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         SetDrawSkipType(DrawSkipType::OCCLUSION_SKIP);
         return;
     }
+
+#ifdef SUBTREE_PARALLEL_ENABLE
+    if (paintFilterCanvas->IsQuickDraw()) {
+        RSParallelManager::Singleton().OnQuickDraw(this, canvas, false);
+        return;
+    }
+#endif
+
     const Drawing::Rect& bounds = effectParams->GetFrameRect();
     
     RSRenderNodeSingleDrawableLocker singleLocker(this);
