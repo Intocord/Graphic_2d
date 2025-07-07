@@ -285,15 +285,16 @@ HWTEST_F(RSImageBaseTest, UnmarshallingTest, TestSize.Level1)
 HWTEST_F(RSImageBaseTest, ProcessYUVImageTest, TestSize.Level1)
 {
     auto imageBase = std::make_shared<RSImageBase>();
+    Drawing::Canvas canvas;
     ASSERT_NE(imageBase, nullptr);
     std::shared_ptr<Drawing::GPUContext> gpuContext = nullptr;
-    imageBase->ProcessYUVImage(gpuContext);
+    imageBase->ProcessYUVImage(gpuContext, canvas);
     gpuContext = std::make_shared<Drawing::GPUContext>();
-    imageBase->ProcessYUVImage(gpuContext);
+    imageBase->ProcessYUVImage(gpuContext, canvas);
     auto pixelMap = std::make_shared<Media::PixelMap>();
     pixelMap->imageInfo_.pixelFormat = Media::PixelFormat::NV12;
     imageBase->SetPixelMap(pixelMap);
-    imageBase->ProcessYUVImage(gpuContext);
+    imageBase->ProcessYUVImage(gpuContext, canvas);
     EXPECT_EQ(RSPixelMapUtil::ConvertYUVPixelMapToDrawingImage(gpuContext, pixelMap), nullptr);
 }
 

@@ -851,6 +851,21 @@ CrossNodeOffScreenRenderDebugType RSSystemProperties::GetCrossNodeOffScreenStatu
     return static_cast<CrossNodeOffScreenRenderDebugType>(ConvertToInt(type, 1));
 }
 
+bool RSSystemProperties::GetSubtreeParallelEnable()
+{
+    static const bool subtreeParallelEnable = std::atoi((system::GetParameter(
+        "persist.sys.graphic.subtreeParallelEnable", "1")).c_str()) != 0;
+    return subtreeParallelEnable;
+}
+
+bool RSSystemProperties::GetSubtreeLogEnabled()
+{
+    static const bool subtreeLogEnabled = std::atoi((system::GetParameter(
+        "persist.sys.graphic.subtreeLogEnabled", "1")).c_str()) != 0;
+    return subtreeLogEnabled;
+}
+
+
 bool RSSystemProperties::GetUIFirstEnabled()
 {
 #ifdef ROSEN_EMULATOR
