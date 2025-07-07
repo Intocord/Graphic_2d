@@ -67,6 +67,7 @@ rs_display_effect_sources = [
 ]
 rs_effect_feature_sources = [
   "rs_effect_feature/effect_background_blur_test.cpp",
+  "rs_effect_feature/effect_foreground_blur_test.cpp",
   "rs_effect_feature/effect_linear_gradient_blur_test.cpp",
   "rs_effect_feature/effect_magnifier_test.cpp",
   "rs_effect_feature/effect_pixel_stretch_test.cpp",
