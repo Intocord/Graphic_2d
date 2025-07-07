@@ -2134,6 +2134,48 @@ ErrCode RSRenderServiceConnection::SetScreenHDRFormat(ScreenId id, int32_t modeI
     }
 }
 
+ErrCode RSRenderServiceConnection::GetScreenHDRStatus(ScreenId id, HdrStatus& hdrStatus, int32_t& resCode)
+{
+    if (mainThread_ == nullptr) {
+        resCode = StatusCode::SCREEN_NOT_FOUND;
+        return ERR_INVALID_VALUE;
+    }
+
+    // If getting HDR status times out, it will default to returning with HDR.
+    hdrStatus = HdrStatus::HDR_EFFECT;
+    resCode = StatusCode::SUCCESS;
+    ErrCode errCode = ERR_OK;
+
+    auto isTimeout = std::make_shared<bool>(0);
+    std::weak_ptr<bool> isTimeoutWeak = isTimeout;
+    auto task = [id, mainThread = mainThread_, &resCode, &errCode, &hdrStatus, isTimeoutWeak]() {
+        if (isTimeoutWeak.expired()) {
+            RS_LOGE("GetScreenHDRStatus time out, ScreenId: [%{public}" PRIu64 "]", id);
+            return;
+        }
+        std::shared_ptr<RSScreenRenderNode> screenNode = nullptr;
+        auto& nodeMap = mainThread->GetContext().GetNodeMap();
+        nodeMap.TraverseScreenNodes([id, &screenNode](const std::shared_ptr<RSScreenRenderNode>& node) {
+            if (node && node->GetScreenId() == id) {
+                screenNode = node;
+            }
+        });
+        if (screenNode == nullptr) {
+            resCode = StatusCode::SCREEN_NOT_FOUND;
+            errCode = ERR_INVALID_VALUE;
+            return;
+        }
+        hdrStatus = screenNode->GetLastDisplayHDRStatus();
+        resCode = StatusCode::SUCCESS;
+        errCode = ERR_OK;
+    };
+    auto timeoutDuration = std::chrono::milliseconds(100); // 100毫秒
+    auto span = std::chrono::duration_cast<std::chrono::nanoseconds>(timeoutDuration);
+    mainThread_->ScheduleTask(task).wait_for(span);
+    isTimeout.reset();
+    return errCode;
+}
+
 ErrCode RSRenderServiceConnection::GetScreenSupportedColorSpaces(
     ScreenId id, std::vector<GraphicCM_ColorSpaceType>& colorSpaces, int32_t& resCode)
 {
