@@ -58,9 +58,21 @@ public:
     void FilterNodeByPid(pid_t pid, bool immediate = false);
     void MoveRenderNodeMap(
         std::shared_ptr<std::unordered_map<NodeId, std::shared_ptr<RSBaseRenderNode>>> subRenderNodeMap, pid_t pid);
-    void TraversalNodes(std::function<void (const std::shared_ptr<RSBaseRenderNode>&)> func) const;
+    void TraversalNodes(std::function<void (const std::shared_ptr<RSBaseRenderNode>&)> func) const
+    {
+        for (const auto& [pid, subMap] : renderNodeMap_) {
+            for (const auto& [nodeId, node] : subMap) {
+                func(node);
+            }
+        }
+    }
     void TraversalNodesByPid(int pid, std::function<void (const std::shared_ptr<RSBaseRenderNode>&)> func) const;
-    void TraverseSurfaceNodes(std::function<void (const std::shared_ptr<RSSurfaceRenderNode>&)> func) const;
+    void TraverseSurfaceNodes(std::function<void (const std::shared_ptr<RSSurfaceRenderNode>&)> func) const
+    {
+        for (const auto& [_, node] : surfaceNodeMap_) {
+            func(node);
+        }
+    }
     void TraverseSurfaceNodesBreakOnCondition(
         std::function<bool (const std::shared_ptr<RSSurfaceRenderNode>&)> func) const;
     void TraverseScreenNodes(std::function<void (const std::shared_ptr<RSScreenRenderNode>&)> func) const;
@@ -71,10 +83,16 @@ public:
     bool IsResidentProcessNode(NodeId id) const;
     bool IsUIExtensionSurfaceNode(NodeId id) const;
 
-    NodeId GetEntryViewNodeId() const;
+    NodeId GetEntryViewNodeId() const
+    {
+        return entryViewNodeId_;
+    }
     NodeId GetWallPaperViewNodeId() const;
     NodeId GetScreenLockWindowNodeId() const;
-    NodeId GetNegativeScreenNodeId() const;
+    NodeId GetNegativeScreenNodeId() const
+    {
+        return negativeScreenNodeId_;
+    }
     void ObtainScreenLockWindowNodeId(const std::shared_ptr<RSSurfaceRenderNode> surfaceNode);
     void ObtainLauncherNodeId(const std::shared_ptr<RSSurfaceRenderNode> surfaceNode);
 
