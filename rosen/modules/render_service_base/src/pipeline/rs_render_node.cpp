@@ -2145,16 +2145,6 @@ bool RSRenderNode::IsDirty() const
     return dirtyStatus_ != NodeDirty::CLEAN || GetRenderProperties().IsDirty();
 }
 
-bool RSRenderNode::IsSubTreeDirty() const
-{
-    return isSubTreeDirty_;
-}
-
-void RSRenderNode::SetSubTreeDirty(bool val)
-{
-    isSubTreeDirty_ = val;
-}
-
 void RSRenderNode::SetParentSubTreeDirty()
 {
     auto parentNode = parent_.lock();
@@ -3424,11 +3414,6 @@ void RSRenderNode::SetSharedTransitionParam(const std::shared_ptr<SharedTransiti
         parent->AddDirtyType(ModifierNG::RSModifierType::CHILDREN);
         parent->SetDirty();
     }
-}
-
-const std::shared_ptr<SharedTransitionParam>& RSRenderNode::GetSharedTransitionParam() const
-{
-    return sharedTransitionParam_;
 }
 
 void RSRenderNode::SetGlobalAlpha(float alpha)

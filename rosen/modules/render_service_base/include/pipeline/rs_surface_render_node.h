@@ -185,7 +185,10 @@ public:
 
     bool IsHardwareEnabledTopSurface() const;
     void SetHardCursorStatus(bool status);
-    bool GetHardCursorStatus() const;
+    bool GetHardCursorStatus() const
+    {
+        return isHardCursor_;
+    }
     bool GetHardCursorLastStatus() const;
 
     void SetLayerTop(bool isTop, bool isTopLayerForceRefresh = true);
@@ -265,7 +268,10 @@ public:
     }
 
     void SetForceHardwareAndFixRotation(bool flag);
-    bool GetFixRotationByUser() const;
+    bool GetFixRotationByUser() const
+    {
+        return isFixRotationByUser_;
+    }
     bool IsInFixedRotation() const;
     void SetInFixedRotation(bool isRotating);
 
@@ -613,7 +619,10 @@ public:
     bool GetBootAnimation() const override;
 
     void SetGlobalPositionEnabled(bool isEnabled);
-    bool GetGlobalPositionEnabled() const override;
+    bool GetGlobalPositionEnabled() const override
+    {
+        return isGlobalPositionEnabled_;
+    }
 
     void SetHwcGlobalPositionEnabled(bool isEnabled);
     bool GetHwcGlobalPositionEnabled() const;
@@ -632,7 +641,10 @@ public:
         const std::unordered_map<ScreenId, std::unordered_set<uint64_t>>& allWhiteListInfo);
 
     // get whether it is a security/skip layer itself
-    LeashPersistentId GetLeashPersistentId() const;
+    LeashPersistentId GetLeashPersistentId() const
+    {
+        return leashPersistentId_;
+    }
 
     // set ability state that surfaceNode belongs to as foreground or background
     void SetAbilityState(RSSurfaceNodeAbilityState abilityState);
@@ -668,10 +680,16 @@ public:
     void SetIsClonedNodeOnTheTree(bool isOnTheTree);
 
     void SetForceUIFirst(bool forceUIFirst);
-    bool GetForceUIFirst() const;
+    bool GetForceUIFirst() const
+    {
+        return forceUIFirst_;
+    }
 
     bool GetForceDrawWithSkipped() const;
-    void SetForceDrawWithSkipped(bool GetForceDrawWithSkipped);
+    void SetForceDrawWithSkipped(bool GetForceDrawWithSkipped)
+    {
+        uifirstForceDrawWithSkipped_ = GetForceDrawWithSkipped;
+    }
 
     void SetUIFirstIsPurge(bool IsPurge)
     {
@@ -696,7 +714,10 @@ public:
     // Used to distinguish whether this node is an Anco node
     void SetAncoFlags(uint32_t flags);
     // Determine whether it is an Anco node
-    uint32_t GetAncoFlags() const;
+    uint32_t GetAncoFlags() const
+    {
+        return ancoFlags_.load();
+    }
     // Set the buffer srcRect of the anco node. Only used on anco nodes.
     void SetAncoSrcCrop(const Rect& srcCrop);
 
@@ -711,7 +732,10 @@ public:
 
     bool IsHdrEffectColorGamut() const;
 
-    const std::shared_ptr<RSDirtyRegionManager>& GetDirtyManager() const;
+    const std::shared_ptr<RSDirtyRegionManager>& GetDirtyManager() const
+    {
+        return dirtyManager_;
+    }
     std::shared_ptr<RSDirtyRegionManager> GetCacheSurfaceDirtyManager() const;
 
     void SetSrcRect(const RectI& rect)
@@ -1072,14 +1096,20 @@ public:
 
     // manage abilities' nodeid info
     void UpdateAbilityNodeIds(NodeId id, bool isAdded);
-    const std::unordered_set<NodeId>& GetAbilityNodeIds() const;
+    const std::unordered_set<NodeId>& GetAbilityNodeIds() const
+    {
+        return abilityNodeIds_;
+    }
     void AddAbilityComponentNodeIds(std::unordered_set<NodeId>& nodeIds);
     void ResetAbilityNodeIds();
 
     // manage appWindowNode's child hardware enabled nodes info
     void ResetChildHardwareEnabledNodes();
     void AddChildHardwareEnabledNode(WeakPtr childNode);
-    const std::vector<WeakPtr>& GetChildHardwareEnabledNodes() const;
+    const std::vector<std::weak_ptr<RSSurfaceRenderNode>>& GetChildHardwareEnabledNodes() const
+    {
+        return childHardwareEnabledNodes_;
+    }
 
     bool IsFocusedNode(uint64_t focusedNodeId) const
     {
@@ -1172,9 +1202,15 @@ public:
     void SetWaitUifirstFirstFrame(bool wait);
 
     void SetCacheSurfaceProcessedStatus(CacheProcessStatus cacheProcessStatus);
-    CacheProcessStatus GetCacheSurfaceProcessedStatus() const;
+    CacheProcessStatus GetCacheSurfaceProcessedStatus() const
+    {
+        return cacheProcessStatus_.load();
+    }
 
-    void RegisterTreeStateChangeCallback(TreeStateChangeCallback callback);
+    void RegisterTreeStateChangeCallback(TreeStateChangeCallback callback)
+    {
+        treeStateChangeCallback_ = callback;
+    }
     void NotifyTreeStateChange();
 
     /* For filter cache occlusion calculation */
@@ -1345,7 +1381,10 @@ public:
     }
     bool QuerySubAssignable(bool isRotation);
     bool QueryIfAllHwcChildrenForceDisabledByFilter();
-    bool GetHasSharedTransitionNode() const;
+    bool GetHasSharedTransitionNode() const
+    {
+        return hasSharedTransitionNode_;
+    }
     void SetHasSharedTransitionNode(bool hasSharedTransitionNode);
     Vector2f GetGravityTranslate(float imgWidth, float imgHeight);
     void UpdateTransparentSurface();
@@ -1399,7 +1438,10 @@ public:
         return overDrawBufferNodeCornerRadius_;
     }
 
-    bool HasSubSurfaceNodes() const;
+    bool HasSubSurfaceNodes() const
+    {
+        return childSubSurfaceNodes_.size() != 0;
+    }
     void SetIsSubSurfaceNode(bool isSubSurfaceNode);
     bool IsSubSurfaceNode() const;
     const std::map<NodeId, RSSurfaceRenderNode::WeakPtr>& GetChildSubSurfaceNodes() const;
@@ -1407,7 +1449,10 @@ public:
     std::string SubSurfaceNodesDump() const;
 
     void SetIsNodeToBeCaptured(bool isNodeToBeCaptured);
-    bool IsNodeToBeCaptured() const;
+    bool IsNodeToBeCaptured() const
+    {
+        return isNodeToBeCaptured_;
+    }
 
     void SetDoDirectComposition(bool flag)
     {

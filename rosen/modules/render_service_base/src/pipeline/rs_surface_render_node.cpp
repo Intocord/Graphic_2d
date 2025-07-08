@@ -508,11 +508,6 @@ void RSSurfaceRenderNode::OnTreeStateChanged()
     SyncColorGamutInfoToFirstLevelNode();
 }
 
-bool RSSurfaceRenderNode::HasSubSurfaceNodes() const
-{
-    return childSubSurfaceNodes_.size() != 0;
-}
-
 void RSSurfaceRenderNode::SetIsSubSurfaceNode(bool isSubSurfaceNode)
 {
 #ifdef RS_ENABLE_GPU
@@ -613,11 +608,6 @@ void RSSurfaceRenderNode::SetIsNodeToBeCaptured(bool isNodeToBeCaptured)
         AddToPendingSyncList();
     }
 #endif
-}
-
-bool RSSurfaceRenderNode::IsNodeToBeCaptured() const
-{
-    return isNodeToBeCaptured_;
 }
 
 void RSSurfaceRenderNode::OnResetParent()
@@ -770,11 +760,6 @@ void RSSurfaceRenderNode::SetContextBounds(const Vector4f bounds)
     SendCommandFromRT(command, GetId());
 }
 
-const std::shared_ptr<RSDirtyRegionManager>& RSSurfaceRenderNode::GetDirtyManager() const
-{
-    return dirtyManager_;
-}
-
 std::shared_ptr<RSDirtyRegionManager> RSSurfaceRenderNode::GetCacheSurfaceDirtyManager() const
 {
     return cacheSurfaceDirtyManager_;
@@ -903,11 +888,6 @@ void RSSurfaceRenderNode::SetGlobalPositionEnabled(bool isEnabled)
     ROSEN_LOGI("RSSurfaceRenderNode::SetGlobalPositionEnabled id:%{public}" PRIu64 ", isEnabled:%{public}d",
         GetId(), isEnabled);
 #endif
-}
-
-bool RSSurfaceRenderNode::GetGlobalPositionEnabled() const
-{
-    return isGlobalPositionEnabled_;
 }
 
 void RSSurfaceRenderNode::SetHwcGlobalPositionEnabled(bool isEnabled)
@@ -1051,11 +1031,6 @@ void RSSurfaceRenderNode::SetSkipLayer(bool isSkipLayer)
         specialLayerManager_.RemoveIds(SpecialLayerType::SKIP, GetId());
     }
     UpdateSpecialLayerInfoByTypeChange(SpecialLayerType::SKIP, isSkipLayer);
-}
-
-LeashPersistentId RSSurfaceRenderNode::GetLeashPersistentId() const
-{
-    return leashPersistentId_;
 }
 
 void RSSurfaceRenderNode::SetSnapshotSkipLayer(bool isSnapshotSkipLayer)
@@ -1270,19 +1245,10 @@ void RSSurfaceRenderNode::SetForceUIFirst(bool forceUIFirst)
     }
     forceUIFirst_ = forceUIFirst;
 }
-bool RSSurfaceRenderNode::GetForceUIFirst() const
-{
-    return forceUIFirst_;
-}
 
 bool RSSurfaceRenderNode::GetForceDrawWithSkipped() const
 {
     return uifirstForceDrawWithSkipped_;
-}
-
-void RSSurfaceRenderNode::SetForceDrawWithSkipped(bool GetForceDrawWithSkipped)
-{
-    uifirstForceDrawWithSkipped_ = GetForceDrawWithSkipped;
 }
 
 void RSSurfaceRenderNode::SetHDRPresent(bool hasHdrPresent)
@@ -1438,11 +1404,6 @@ void RSSurfaceRenderNode::SetAncoFlags(uint32_t flags)
     surfaceParams->SetAncoFlags(flags);
 }
 
-uint32_t RSSurfaceRenderNode::GetAncoFlags() const
-{
-    return ancoFlags_.load();
-}
-
 void RSSurfaceRenderNode::SetAncoSrcCrop(const Rect& srcCrop)
 {
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
@@ -1522,11 +1483,6 @@ void RSSurfaceRenderNode::SetHardCursorStatus(bool status)
         AddToPendingSyncList();
     }
 #endif
-}
-
-bool RSSurfaceRenderNode::GetHardCursorStatus() const
-{
-    return isHardCursor_;
 }
 
 bool RSSurfaceRenderNode::GetHardCursorLastStatus() const
@@ -2831,11 +2787,6 @@ void RSSurfaceRenderNode::UpdateSurfaceCacheContentStatic(
     surfaceCacheContentStatic_ = surfaceCacheContentStatic_ && dirtyContentNodeNum_ == 0 && dirtyGeoNodeNum_ == 0;
 }
 
-const std::unordered_set<NodeId>& RSSurfaceRenderNode::GetAbilityNodeIds() const
-{
-    return abilityNodeIds_;
-}
-
 void RSSurfaceRenderNode::ResetChildHardwareEnabledNodes()
 {
     childHardwareEnabledNodes_.clear();
@@ -2868,11 +2819,6 @@ void RSSurfaceRenderNode::UpdateChildHardwareEnabledNode(NodeId id, bool isOnTre
                 return hwcNodePtr->GetId() == id;
             }), childHardwareEnabledNodes_.end());
     }
-}
-
-const std::vector<std::weak_ptr<RSSurfaceRenderNode>>& RSSurfaceRenderNode::GetChildHardwareEnabledNodes() const
-{
-    return childHardwareEnabledNodes_;
 }
 
 void RSSurfaceRenderNode::SetHwcChildrenDisabledState()
@@ -3121,11 +3067,6 @@ bool RSSurfaceRenderNode::GetUIExtensionUnobscured() const
     return UIExtensionUnobscured_;
 }
 
-CacheProcessStatus RSSurfaceRenderNode::GetCacheSurfaceProcessedStatus() const
-{
-    return cacheProcessStatus_.load();
-}
-
 void RSSurfaceRenderNode::SetCacheSurfaceProcessedStatus(CacheProcessStatus cacheProcessStatus)
 {
     cacheProcessStatus_.store(cacheProcessStatus);
@@ -3190,11 +3131,6 @@ void RSSurfaceRenderNode::UpdateTransparentSurface()
 bool RSSurfaceRenderNode::GetHasTransparentSurface() const
 {
     return hasTransparentSurface_;
-}
-
-bool RSSurfaceRenderNode::GetHasSharedTransitionNode() const
-{
-    return hasSharedTransitionNode_;
 }
 
 void RSSurfaceRenderNode::SetHasSharedTransitionNode(bool hasSharedTransitionNode)

@@ -170,8 +170,15 @@ public:
         return isAccumulatedClipFlagChanged_;
     }
     bool IsDirty() const;
-    bool IsSubTreeDirty() const;
-    void SetSubTreeDirty(bool val);
+    bool IsSubTreeDirty() const
+    {
+        return isSubTreeDirty_;
+    }
+
+    void SetSubTreeDirty(bool val)
+    {
+        isSubTreeDirty_ = val;
+    }
     void SetParentSubTreeDirty();
     // attention: current all base node's dirty ops causing content dirty
     // if there is any new dirty op, check it
@@ -680,7 +687,10 @@ public:
     /////////////////////////////////////////////
 
     void SetSharedTransitionParam(const std::shared_ptr<SharedTransitionParam>& sharedTransitionParam);
-    const std::shared_ptr<SharedTransitionParam>& GetSharedTransitionParam() const;
+    const std::shared_ptr<SharedTransitionParam>& GetSharedTransitionParam() const
+    {
+        return sharedTransitionParam_;
+    }
 
     void SetGlobalAlpha(float alpha);
     float GetGlobalAlpha() const;

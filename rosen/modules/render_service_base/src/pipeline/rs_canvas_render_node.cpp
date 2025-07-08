@@ -341,11 +341,6 @@ void RSCanvasRenderNode::SetHDRPresent(bool hasHdrPresent)
     hasHdrPresent_ = hasHdrPresent;
 }
 
-bool RSCanvasRenderNode::GetHDRPresent() const
-{
-    return hasHdrPresent_;
-}
-
 void RSCanvasRenderNode::SetColorGamut(uint32_t gamut)
 {
     if (colorGamut_ == gamut) {
@@ -393,12 +388,6 @@ void RSCanvasRenderNode::SetLinkedRootNodeId(NodeId rootNodeId)
     }
 
     linkedRootNodeId_ = rootNodeId;
-}
-
-// [Attention] Only used in PC window resize scene now
-NodeId RSCanvasRenderNode::GetLinkedRootNodeId() const
-{
-    return linkedRootNodeId_;
 }
 
 } // namespace Rosen
