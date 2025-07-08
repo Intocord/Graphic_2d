@@ -19,8 +19,6 @@
 #include "custom_symbol_config.h"
 #include "texgine/src/font_descriptor_mgr.h"
 #include "txt/platform.h"
-
-#include "render/rs_typeface_cache.h"
 #include "text/typeface.h"
 #include "utils/text_log.h"
 #include "utils/text_trace.h"
@@ -206,10 +204,6 @@ void FontCollection::ClearThemeFont()
         TypefaceWithAlias ta(themeFamily, face);
         typefaceSet_.erase(ta);
         dfmanager_->LoadThemeFont("", themeFamily, nullptr, 0);
-        if (face) {
-            uint64_t globalId = RSTypefaceCache::GenGlobalUniqueId(face->GetUniqueID());
-            RSTypefaceCache::Instance().RemoveDrawingTypefaceByGlobalUniqueId(globalId);
-        }
     }
     fontCollection_->ClearFontFamilyCache();
     SPText::DefaultFamilyNameMgr::GetInstance().ModifyThemeFontFamilies(0);
@@ -243,8 +237,6 @@ bool FontCollection::UnloadFont(const std::string& familyName)
             FontDescriptorMgrInstance.DeleteDynamicTypefaceFromCache(familyName);
             ClearCaches();
             familyNames_.erase(it->GetHash());
-            uint64_t globalId = RSTypefaceCache::GenGlobalUniqueId(it->GetTypeface()->GetUniqueID());
-            RSTypefaceCache::Instance().RemoveDrawingTypefaceByGlobalUniqueId(globalId);
             typefaceSet_.erase(it++);
         } else {
             ++it;

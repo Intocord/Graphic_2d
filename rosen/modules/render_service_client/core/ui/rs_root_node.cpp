@@ -49,6 +49,7 @@ bool RegisterTypefaceCallback()
             static Rosen::RSInterfaces& rsInterface = Rosen::RSInterfaces::GetInstance();
             rsInterface.UnRegisterTypeface(uniqueID);
         };
+        Drawing::Typeface::RegisterOnTypefaceDestroyed(typefaceDestroyedFunc);
     });
     return true;
 }
@@ -64,6 +65,7 @@ public:
     {
         Drawing::Typeface::RegisterCallBackFunc(nullptr);
         Drawing::Typeface::UnRegisterCallBackFunc(nullptr);
+        Drawing::Typeface::RegisterOnTypefaceDestroyed(nullptr);
     }
 };
 
