@@ -68,11 +68,6 @@ void RSRenderNodeMap::ObtainScreenLockWindowNodeId(const std::shared_ptr<RSSurfa
     }
 }
 
-NodeId RSRenderNodeMap::GetEntryViewNodeId() const
-{
-    return entryViewNodeId_;
-}
-
 NodeId RSRenderNodeMap::GetWallPaperViewNodeId() const
 {
     return wallpaperViewNodeId_;
@@ -81,11 +76,6 @@ NodeId RSRenderNodeMap::GetWallPaperViewNodeId() const
 NodeId RSRenderNodeMap::GetScreenLockWindowNodeId() const
 {
     return screenLockWindowNodeId_;
-}
-
-NodeId RSRenderNodeMap::GetNegativeScreenNodeId() const
-{
-    return negativeScreenNodeId_;
 }
 
 static bool IsResidentProcess(const std::shared_ptr<RSSurfaceRenderNode> surfaceNode)
@@ -316,15 +306,6 @@ void RSRenderNodeMap::FilterNodeByPid(pid_t pid, bool immediate)
     }
 }
 
-void RSRenderNodeMap::TraversalNodes(std::function<void (const std::shared_ptr<RSBaseRenderNode>&)> func) const
-{
-    for (const auto& [_, subMap] : renderNodeMap_) {
-        for (const auto& [_, node] : subMap) {
-            func(node);
-        }
-    }
-}
-
 void RSRenderNodeMap::TraversalNodesByPid(int pid,
     std::function<void (const std::shared_ptr<RSBaseRenderNode>&)> func) const
 {
@@ -340,13 +321,6 @@ void RSRenderNodeMap::TraverseCanvasDrawingNodes(
     std::function<void(const std::shared_ptr<RSCanvasDrawingRenderNode>&)> func) const
 {
     for (const auto& [_, node] : canvasDrawingNodeMap_) {
-        func(node);
-    }
-}
-
-void RSRenderNodeMap::TraverseSurfaceNodes(std::function<void (const std::shared_ptr<RSSurfaceRenderNode>&)> func) const
-{
-    for (const auto& [_, node] : surfaceNodeMap_) {
         func(node);
     }
 }
