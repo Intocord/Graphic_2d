@@ -407,7 +407,6 @@ static inline void WaitUntilUploadTextureTaskFinished(bool isUniRender)
 RSMainThread* RSMainThread::Instance()
 {
     static RSMainThread instance;
-    RSAnimationFraction::Init();
     return &instance;
 }
 
@@ -416,6 +415,7 @@ RSMainThread::RSMainThread() : rsParallelType_(RSSystemParameters::GetRsParallel
 {
     context_ = std::make_shared<RSContext>();
     context_->Initialize();
+    RSAnimationFraction::Init();
 }
 
 RSMainThread::~RSMainThread() noexcept
