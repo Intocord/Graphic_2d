@@ -1015,10 +1015,10 @@ HWTEST_F(RSSurfaceRenderNodeThreeTest, IsCollaborationForcedHwcTest, TestSize.Le
     config.nodeType = RSSurfaceNodeType::SELF_DRAWING_NODE;
     config.bundleName = collaborationBundleName;
     auto node = std::make_shared<RSSurfaceRenderNode>(config);
-    ASSERT_FALSE(node->IsCollaborationForcedHwcTest());
+    ASSERT_FALSE(node->IsCollaborationForcedHwc());
 
     RsCommonHook::Instance().SetCollaborationBundleName(collaborationBundleName);
-    ASSERT_TRUE(node->IsCollaborationForcedHwcTest());
+    ASSERT_TRUE(node->IsCollaborationForcedHwc());
 }
 } // namespace Rosen
 } // namespace OHOS
