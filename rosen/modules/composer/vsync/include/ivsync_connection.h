@@ -36,6 +36,8 @@ public:
 
     virtual VsyncError Destroy() = 0;
     virtual VsyncError SetUiDvsyncSwitch(bool dvsyncSwitch) = 0;
+    virtual VsyncError SetUiDvsyncConfig(int32_t bufferCount, bool delayEnable, bool nativeDelayEnable) = 0;
+    virtual VsyncError GetDVSyncDelayNumber(uint32_t &delayNum) = 0;
     virtual VsyncError SetUiDvsyncConfig(int32_t bufferCount) = 0;
     virtual VsyncError SetNativeDVSyncSwitch(bool dvsyncSwitch) = 0;
 
@@ -48,6 +50,7 @@ protected:
         IVSYNC_CONNECTION_SET_RATE,
         IVSYNC_CONNECTION_DESTROY,
         IVSYNC_CONNECTION_SET_UI_DVSYNC_SWITCH,
+        IVSYNC_CONNECTION_GET_DVSYNC_DELAY_NUM,
         IVSYNC_CONNECTION_SET_UI_DVSYNC_CONFIG,
         IVSYNC_CONNECTION_SET_NATIVE_DVSYNC_SWITCH,
     };

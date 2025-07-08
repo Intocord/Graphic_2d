@@ -101,6 +101,18 @@ public:
         frameCallbacks_.push_back(cb);
     }
 
+    uint32_t GetDelayNum()
+    {
+        std::lock_guard<std::mutex> locker(mtx_);
+        return delayNum_;
+    }
+
+    void SetDelayNum(uint32_t delay)
+    {
+        std::lock_guard<std::mutex> locker(mtx_);
+        return delayNum_ = delay;
+    }
+
     void RegisterFdShutDownCallback(FdShutDownCallback cb);
     void RegisterReadableCallback(ReadableCallback cb);
 
@@ -128,6 +140,7 @@ private:
     FdShutDownCallback fdShutDownCallback_ = nullptr;
     ReadableCallback readableCallback_ = nullptr;
     std::mutex cbMutex_;
+    uint32_t delayNum_ = 0;
 };
 
 #ifdef __OHOS__
@@ -238,12 +251,22 @@ public:
     virtual VsyncError SetUiDvsyncSwitch(bool dvsyncSwitch);
 
     /**
-     * @brief set UI Dvsync configuration.
+     * @brief set Dvsync dynamic configuration.
      *
      * @param bufferCount is buffer count.
+     * @param delayEnable is dvsync delay enable.
+     * @param nativeDelayEnable is dvsync native delay enable.
      * @return Returns an error code.
      */
-    virtual VsyncError SetUiDvsyncConfig(int32_t bufferCount);
+    virtual VsyncError SetUiDvsyncConfig(int32_t bufferCount, bool delayEnable, bool nativeDelayEnable);
+
+    /**
+     * @brief set DVSync delay num.
+     * 
+     * @param delay is num for delay before enable.
+     * @return Return an error code.
+     */
+    virtual vsyncError GetDVSyncDelayNumber(uint32_t delay);
 
     /**
      * @brief request next vsync signal.

@@ -32,10 +32,11 @@ public:
     virtual VsyncError RequestNextVSync(
         const std::string& fromWhom, int64_t lastVSyncTS, const int64_t& requestVsyncTime = 0) override;
     virtual VsyncError GetReceiveFd(int32_t &fd) override;
+    virtual VsyncError GetDVSyncDelayNumber(uint32_t &delayNumber) override;
     virtual VsyncError SetVSyncRate(int32_t rate) override;
     virtual VsyncError Destroy() override;
     virtual VsyncError SetUiDvsyncSwitch(bool dvsyncSwitch) override;
-    virtual VsyncError SetUiDvsyncConfig(int32_t bufferCount) override;
+    virtual VsyncError SetUiDvsyncConfig(int32_t bufferCount, bool delayEnable, bool nativeDelayEnable) override;
     virtual VsyncError SetNativeDVSyncSwitch(bool dvsyncSwitch) override;
 
 private:

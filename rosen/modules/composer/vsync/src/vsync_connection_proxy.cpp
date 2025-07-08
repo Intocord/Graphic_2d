@@ -107,7 +107,7 @@ VsyncError VSyncConnectionProxy::SetNativeDVSyncSwitch(bool dvsyncSwitch)
     return static_cast<VsyncError>(ret.ReadInt32());
 }
 
-VsyncError VSyncConnectionProxy::SetUiDvsyncConfig(int32_t bufferCount)
+VsyncError VSyncConnectionProxy::SetUiDvsyncConfig(int32_t bufferCount, bool delayEnable, bool nativeDelayEnable)
 {
     MessageOption opt(MessageOption::TF_ASYNC);
     MessageParcel arg;
@@ -121,6 +121,14 @@ VsyncError VSyncConnectionProxy::SetUiDvsyncConfig(int32_t bufferCount)
         VLOGE("SetUiDvsyncConfig bufferCount error");
         return VSYNC_ERROR_UNKOWN;
     }
+    if (!arg.WriteBool(delayEnable)) {
+        VLOGE("SetUiDvsyncConfig delayEnable error");
+        return VSYNC_ERROR_UNKOWN;
+    }
+    if (!arg.WriteBool(nativeDelayEnable)) {
+        VLOGE("SetUiDvsyncConfig nativeDelayEnable error");
+        return VSYNC_ERROR_UNKOWN;
+    }
     auto remote = Remote();
     if (remote == nullptr) {
         VLOGE("remote is null");
@@ -131,6 +139,37 @@ VsyncError VSyncConnectionProxy::SetUiDvsyncConfig(int32_t bufferCount)
         return VSYNC_ERROR_UNKOWN;
     }
     return static_cast<VsyncError>(ret.ReadInt32());
+}
+
+VsyncError VSyncConnectionProxy::GetDVSyncDelayNumber(uint32_t &delayNum)
+{
+    MessageOption opt(MessageOption::TF_ASYNC);
+    MessageParcel arg;
+    MessageParcel ret;
+ 
+    if (!arg.WriteInterfaceToken(GetDescriptor())) {
+        VLOGE("Failed to write interface token");
+        return VSYNC_ERROR_API_FAILED;
+    }
+    auto remote = Remote();
+    if (remote == nullptr) {
+        VLOGE("remote is null");
+        return VSYNC_ERROR_API_FAILED;
+    }
+    int res = remote->SendRequest(IVSYNC_CONNECTION_GET_DVSYNC_DELAY_NUM, arg, ret, opt);
+    if (res != NO_ERROR) {
+        return VSYNC_ERROR_UNKOWN;
+    }
+    res = ret.ReadInt32();
+    if (res != VSYNC_ERROR_OK) {
+        return static_cast<VsyncError>(res);
+    }
+    delayNum = ret.ReadUint32();
+    if (delayNum == 0) {
+        VLOGI("GetReceiveFdAndDelay Invalid delayNum:%{public}u", delayNum);
+        return VSYNC_ERROR_API_FAILED;
+    }
+    return VSYNC_ERROR_OK;
 }
 
 VsyncError VSyncConnectionProxy::GetReceiveFd(int32_t &fd)
