@@ -960,6 +960,157 @@ HWTEST_F(BlendShaderObjTest, UnmarshallingSrcNonLazyShaderFailure001, TestSize.L
     EXPECT_FALSE(result);
     ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
 }
+
+// Mock class that always fails GenerateBaseObject()
+class MockFailingShaderEffectObj : public ShaderEffectObj {
+public:
+    MockFailingShaderEffectObj() : ShaderEffectObj(static_cast<int32_t>(ShaderEffect::ShaderEffectType::BLEND))
+    {
+    }
+
+    virtual std::shared_ptr<void> GenerateBaseObject() override
+    {
+        // Always return nullptr to simulate failure
+        return nullptr;
+    }
+
+#ifdef ROSEN_OHOS
+    virtual bool Marshalling(Parcel& parcel) override
+    {
+        // Minimal implementation
+        return parcel.WriteInt32(type_) && parcel.WriteInt32(subType_);
+    }
+
+    virtual bool Unmarshalling(Parcel& parcel, int32_t depth = 0) override
+    {
+        // Minimal implementation
+        return true;
+    }
+#endif
+};
+
+/*
+ * @tc.name: GenerateBaseObjectLazyMaterializeFail001
+ * @tc.desc: Test BlendShaderObj::GenerateBaseObject with Lazy shader that fails to materialize
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(BlendShaderObjTest, GenerateBaseObjectLazyMaterializeFail001, TestSize.Level1)
+{
+    // Strategy: Create a LazyShader with a MockFailingShaderEffectObj that always returns nullptr
+    // This will cause Materialize() to fail, which should make BlendShaderObj::GenerateBaseObject() return nullptr
+
+    // Create a mock ShaderEffectObj that will fail GenerateBaseObject()
+    auto failingObj = std::make_shared<MockFailingShaderEffectObj>();
+    ASSERT_NE(failingObj, nullptr);
+
+    // Verify that the mock object fails as expected
+    auto baseObject = failingObj->GenerateBaseObject();
+    EXPECT_EQ(baseObject, nullptr);
+
+    // Create LazyShader using the failing ShaderEffectObj
+    auto failingLazyShader = ShaderEffectLazy::CreateFromShaderEffectObj(failingObj);
+    ASSERT_NE(failingLazyShader, nullptr);
+    EXPECT_TRUE(failingLazyShader->IsLazy());
+
+    // Verify that the LazyShader fails to materialize due to the failing ShaderEffectObj
+    auto materializedShader = failingLazyShader->Materialize();
+    EXPECT_EQ(materializedShader, nullptr);
+
+    // Now create a BlendShaderObj with the failing LazyShader and a normal shader
+    auto normalShader = ShaderEffect::CreateColorShader(0xFF00FF00);
+    ASSERT_NE(normalShader, nullptr);
+
+    // Test case 1: Failing LazyShader as dst, normal shader as src
+    auto blendObj1 = BlendShaderObj::Create(failingLazyShader, normalShader, BlendMode::SRC_OVER);
+    ASSERT_NE(blendObj1, nullptr);
+
+    // This should return nullptr because the dst LazyShader fails to materialize
+    auto result1 = blendObj1->GenerateBaseObject();
+    EXPECT_EQ(result1, nullptr); // Target branch: if (!actualDst) return nullptr;
+
+    // Test case 2: Normal shader as dst, failing LazyShader as src
+    auto blendObj2 = BlendShaderObj::Create(normalShader, failingLazyShader, BlendMode::MULTIPLY);
+    ASSERT_NE(blendObj2, nullptr);
+
+    // This should return nullptr because the src LazyShader fails to materialize
+    auto result2 = blendObj2->GenerateBaseObject();
+    EXPECT_EQ(result2, nullptr); // Target branch: if (!actualSrc) return nullptr;
+
+    // Test case 3: Both shaders are failing LazyShaders
+    auto blendObj3 = BlendShaderObj::Create(failingLazyShader, failingLazyShader, BlendMode::SCREEN);
+    ASSERT_NE(blendObj3, nullptr);
+
+    // This should return nullptr because both LazyShaders fail to materialize
+    auto result3 = blendObj3->GenerateBaseObject();
+    EXPECT_EQ(result3, nullptr); // Target branch: if (!actualDst) return nullptr;
+}
+
+/*
+ * @tc.name: GenerateBaseObjectMixedLazyNormal001
+ * @tc.desc: Test BlendShaderObj::GenerateBaseObject with mixed lazy and normal shaders
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(BlendShaderObjTest, GenerateBaseObjectMixedLazyNormal001, TestSize.Level1)
+{
+    // Test mixed scenarios: one lazy, one normal
+    auto normalDst = ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto normalSrc = ShaderEffect::CreateColorShader(0xFF00FF00);
+
+    // Create a valid lazy shader
+    auto lazyShader = ShaderEffectLazy::CreateBlendShader(normalDst, normalSrc, BlendMode::MULTIPLY);
+    ASSERT_NE(lazyShader, nullptr);
+    EXPECT_TRUE(lazyShader->IsLazy());
+
+    // Test 1: Normal dst + Lazy src
+    auto blendObj1 = BlendShaderObj::Create(normalDst, lazyShader, BlendMode::SCREEN);
+    ASSERT_NE(blendObj1, nullptr);
+
+    auto baseObject1 = blendObj1->GenerateBaseObject();
+    EXPECT_NE(baseObject1, nullptr);
+
+    auto generatedShader1 = std::static_pointer_cast<ShaderEffect>(baseObject1);
+    EXPECT_NE(generatedShader1, nullptr);
+    if (generatedShader1) {
+        EXPECT_EQ(generatedShader1->GetType(), ShaderEffect::ShaderEffectType::BLEND);
+        EXPECT_FALSE(generatedShader1->IsLazy()); // Should be materialized
+    }
+
+    // Test 2: Lazy dst + Normal src
+    auto blendObj2 = BlendShaderObj::Create(lazyShader, normalSrc, BlendMode::OVERLAY);
+    ASSERT_NE(blendObj2, nullptr);
+
+    auto baseObject2 = blendObj2->GenerateBaseObject();
+    EXPECT_NE(baseObject2, nullptr);
+
+    auto generatedShader2 = std::static_pointer_cast<ShaderEffect>(baseObject2);
+    EXPECT_NE(generatedShader2, nullptr);
+    if (generatedShader2) {
+        EXPECT_EQ(generatedShader2->GetType(), ShaderEffect::ShaderEffectType::BLEND);
+        EXPECT_FALSE(generatedShader2->IsLazy()); // Should be materialized
+    }
+
+    // Test 3: Both lazy shaders
+    auto lazyShader2 = ShaderEffectLazy::CreateBlendShader(normalDst, normalSrc, BlendMode::DARKEN);
+    ASSERT_NE(lazyShader2, nullptr);
+
+    auto blendObj3 = BlendShaderObj::Create(lazyShader, lazyShader2, BlendMode::LIGHTEN);
+    ASSERT_NE(blendObj3, nullptr);
+
+    auto baseObject3 = blendObj3->GenerateBaseObject();
+    EXPECT_NE(baseObject3, nullptr);
+
+    auto generatedShader3 = std::static_pointer_cast<ShaderEffect>(baseObject3);
+    EXPECT_NE(generatedShader3, nullptr);
+    if (generatedShader3) {
+        EXPECT_EQ(generatedShader3->GetType(), ShaderEffect::ShaderEffectType::BLEND);
+        EXPECT_FALSE(generatedShader3->IsLazy()); // Should be materialized
+    }
+}
+
 #endif
 
 } // namespace Drawing

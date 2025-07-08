@@ -21,9 +21,9 @@
 #include "recording/draw_cmd_list.h"
 #include "utils/vertices.h"
 #include "pixel_map.h"
-#include "effect/shader_effect_lazy.h"
-#include "effect/image_filter_lazy.h"
 #include "effect/filter.h"
+#include "effect/image_filter_lazy.h"
+#include "effect/shader_effect_lazy.h"
 #include "transaction/rs_marshalling_helper.h"
 #include "message_parcel.h"
 #include "recording/recording_canvas.h"
@@ -841,7 +841,6 @@ HWTEST_F(CmdListHelperTest, ShaderEffectLazyDirectRoundTrip001, TestSize.Level1)
     // Add ShaderEffect to CmdList - this tests AddShaderEffectToCmdList lazy handling
     FlattenableHandle handle = CmdListHelper::AddShaderEffectToCmdList(*cmdList, lazyShader);
     EXPECT_EQ(handle.type, static_cast<uint32_t>(ShaderEffect::ShaderEffectType::LAZY_SHADER));
-    
     // First add might return offset 0, let's test with multiple adds
     FlattenableHandle handle2 = CmdListHelper::AddShaderEffectToCmdList(*cmdList, lazyShader);
     EXPECT_EQ(handle2.type, static_cast<uint32_t>(ShaderEffect::ShaderEffectType::LAZY_SHADER));
@@ -1060,7 +1059,6 @@ HWTEST_F(CmdListHelperTest, ShaderEffectLazyVsNormalMarshalling001, TestSize.Lev
 {
     // Create shared DrawCmdList for both shaders
     auto cmdList = std::make_shared<DrawCmdList>(800, 600, DrawCmdList::UnmarshalMode::IMMEDIATE);
-    
     // Test Normal ShaderEffect
     auto normalShader = ShaderEffect::CreateColorShader(0xFF0000FF);
     auto originalNormalData = normalShader->Serialize();
@@ -1105,7 +1103,6 @@ HWTEST_F(CmdListHelperTest, ShaderEffectLazyVsNormalMarshalling001, TestSize.Lev
     ASSERT_NE(retrievedNormalData, nullptr);
     ASSERT_GT(retrievedNormalData->GetSize(), 0);
     EXPECT_EQ(originalNormalData->GetSize(), retrievedNormalData->GetSize());
-    
     const uint8_t* originalNormalBytes = reinterpret_cast<const uint8_t*>(originalNormalData->GetData());
     const uint8_t* retrievedNormalBytes = reinterpret_cast<const uint8_t*>(retrievedNormalData->GetData());
     ASSERT_NE(originalNormalBytes, nullptr);
@@ -1118,13 +1115,118 @@ HWTEST_F(CmdListHelperTest, ShaderEffectLazyVsNormalMarshalling001, TestSize.Lev
     ASSERT_NE(retrievedLazyData, nullptr);
     ASSERT_GT(retrievedLazyData->GetSize(), 0);
     EXPECT_EQ(originalLazyData->GetSize(), retrievedLazyData->GetSize());
-    
     const uint8_t* originalLazyBytes = reinterpret_cast<const uint8_t*>(originalLazyData->GetData());
     const uint8_t* retrievedLazyBytes = reinterpret_cast<const uint8_t*>(retrievedLazyData->GetData());
     ASSERT_NE(originalLazyBytes, nullptr);
     ASSERT_NE(retrievedLazyBytes, nullptr);
     int lazyMemcmpResult = memcmp(originalLazyBytes, retrievedLazyBytes, originalLazyData->GetSize());
     EXPECT_EQ(lazyMemcmpResult, 0);
+}
+
+/*
+ * @tc.name: ShaderEffectLazyNullObjHandling001
+ * @tc.desc: Test AddShaderEffectToCmdList with ShaderEffectLazy that has null shaderEffectObj
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(CmdListHelperTest, ShaderEffectLazyNullObjHandling001, TestSize.Level1)
+{
+    // Create a DrawCmdList for testing
+    auto cmdList = std::make_shared<DrawCmdList>(800, 600, DrawCmdList::UnmarshalMode::IMMEDIATE);
+    ASSERT_NE(cmdList, nullptr);
+
+    // Create a ShaderEffectLazy with null shaderEffectObj using CreateForUnmarshalling()
+    auto lazyShaderWithNullObj = ShaderEffectLazy::CreateForUnmarshalling();
+    ASSERT_NE(lazyShaderWithNullObj, nullptr);
+    EXPECT_TRUE(lazyShaderWithNullObj->IsLazy());
+    // Verify that GetShaderEffectObj() returns nullptr
+    EXPECT_EQ(lazyShaderWithNullObj->GetShaderEffectObj(), nullptr);
+
+    // This should trigger the (!shaderEffectObj) branch and return { 0 }
+    FlattenableHandle handle = CmdListHelper::AddShaderEffectToCmdList(*cmdList, lazyShaderWithNullObj);
+    // Verify the expected return value when shaderEffectObj is null
+    EXPECT_EQ(handle.offset, 0);
+    EXPECT_EQ(handle.size, 0);
+    EXPECT_EQ(handle.type, 0);
+}
+
+/*
+ * @tc.name: ImageFilterLazyNullObjHandling001
+ * @tc.desc: Test AddImageFilterToCmdList with ImageFilterLazy that has null imageFilterObj
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(CmdListHelperTest, ImageFilterLazyNullObjHandling001, TestSize.Level1)
+{
+    // Create a DrawCmdList for testing
+    auto cmdList = std::make_shared<DrawCmdList>(800, 600, DrawCmdList::UnmarshalMode::IMMEDIATE);
+    ASSERT_NE(cmdList, nullptr);
+
+    // Create a ImageFilterLazy with null imageFilterObj using default constructor
+    auto lazyFilterWithNullObj = std::shared_ptr<ImageFilterLazy>(new ImageFilterLazy());
+    ASSERT_NE(lazyFilterWithNullObj, nullptr);
+    EXPECT_TRUE(lazyFilterWithNullObj->IsLazy());
+    // Verify that GetImageFilterObj() returns nullptr
+    EXPECT_EQ(lazyFilterWithNullObj->GetImageFilterObj(), nullptr);
+
+    // This should trigger the (!imageFilterObj) branch and return { 0 }
+    FlattenableHandle handle = CmdListHelper::AddImageFilterToCmdList(*cmdList, lazyFilterWithNullObj);
+    // Verify the expected return value when imageFilterObj is null
+    EXPECT_EQ(handle.offset, 0);
+    EXPECT_EQ(handle.size, 0);
+    EXPECT_EQ(handle.type, 0);
+}
+
+/*
+ * @tc.name: GetShaderEffectFromCmdListNullDrawingObj001
+ * @tc.desc: Test GetShaderEffectFromCmdList with invalid offset causing null drawingObj
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(CmdListHelperTest, GetShaderEffectFromCmdListNullDrawingObj001, TestSize.Level1)
+{
+    // Create a DrawCmdList for testing
+    auto cmdList = std::make_shared<DrawCmdList>(800, 600, DrawCmdList::UnmarshalMode::IMMEDIATE);
+    ASSERT_NE(cmdList, nullptr);
+
+    // Create a FlattenableHandle with LAZY_SHADER type but invalid offset
+    FlattenableHandle invalidHandle;
+    invalidHandle.offset = 9999; // Use a large invalid offset
+    invalidHandle.size = 1;
+    invalidHandle.type = static_cast<uint32_t>(ShaderEffect::ShaderEffectType::LAZY_SHADER);
+
+    // This should trigger the (!drawingObj) branch and return nullptr
+    auto retrievedShader = CmdListHelper::GetShaderEffectFromCmdList(*cmdList, invalidHandle);
+    // Verify the expected return value when drawingObj is null
+    EXPECT_EQ(retrievedShader, nullptr);
+}
+
+/*
+ * @tc.name: GetImageFilterFromCmdListNullDrawingObj001
+ * @tc.desc: Test GetImageFilterFromCmdList with invalid offset causing null drawingObj
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(CmdListHelperTest, GetImageFilterFromCmdListNullDrawingObj001, TestSize.Level1)
+{
+    // Create a DrawCmdList for testing
+    auto cmdList = std::make_shared<DrawCmdList>(800, 600, DrawCmdList::UnmarshalMode::IMMEDIATE);
+    ASSERT_NE(cmdList, nullptr);
+
+    // Create a FlattenableHandle with LAZY_IMAGE_FILTER type but invalid offset
+    FlattenableHandle invalidHandle;
+    invalidHandle.offset = 9999; // Use a large invalid offset
+    invalidHandle.size = 1;
+    invalidHandle.type = static_cast<uint32_t>(ImageFilter::FilterType::LAZY_IMAGE_FILTER);
+
+    // This should trigger the (!drawingObj) branch and return nullptr
+    auto retrievedFilter = CmdListHelper::GetImageFilterFromCmdList(*cmdList, invalidHandle);
+    // Verify the expected return value when drawingObj is null
+    EXPECT_EQ(retrievedFilter, nullptr);
 }
 
 /*
@@ -1232,7 +1334,6 @@ HWTEST_F(CmdListHelperTest, ImageFilterLazyDirectRoundTrip001, TestSize.Level1)
     // Add ImageFilter to CmdList - this tests AddImageFilterToCmdList lazy handling
     FlattenableHandle handle = CmdListHelper::AddImageFilterToCmdList(*cmdList, lazyFilter);
     EXPECT_EQ(handle.type, static_cast<uint32_t>(ImageFilter::FilterType::LAZY_IMAGE_FILTER));
-    
     // First add might return offset 0, let's test with multiple adds
     FlattenableHandle handle2 = CmdListHelper::AddImageFilterToCmdList(*cmdList, lazyFilter);
     EXPECT_EQ(handle2.type, static_cast<uint32_t>(ImageFilter::FilterType::LAZY_IMAGE_FILTER));
@@ -1439,7 +1540,6 @@ HWTEST_F(CmdListHelperTest, ImageFilterLazyVsNormalMarshalling001, TestSize.Leve
 {
     // Create shared DrawCmdList for both filters
     auto cmdList = std::make_shared<DrawCmdList>(800, 600, DrawCmdList::UnmarshalMode::IMMEDIATE);
-    
     // Test Normal ImageFilter
     auto normalFilter = ImageFilter::CreateBlurImageFilter(3.0f, 3.0f, TileMode::CLAMP, nullptr);
     auto originalNormalData = normalFilter->Serialize();
@@ -1482,7 +1582,6 @@ HWTEST_F(CmdListHelperTest, ImageFilterLazyVsNormalMarshalling001, TestSize.Leve
     ASSERT_NE(retrievedNormalData, nullptr);
     ASSERT_GT(retrievedNormalData->GetSize(), 0);
     EXPECT_EQ(originalNormalData->GetSize(), retrievedNormalData->GetSize());
-    
     const uint8_t* originalNormalBytes = reinterpret_cast<const uint8_t*>(originalNormalData->GetData());
     const uint8_t* retrievedNormalBytes = reinterpret_cast<const uint8_t*>(retrievedNormalData->GetData());
     ASSERT_NE(originalNormalBytes, nullptr);
@@ -1495,7 +1594,6 @@ HWTEST_F(CmdListHelperTest, ImageFilterLazyVsNormalMarshalling001, TestSize.Leve
     ASSERT_NE(retrievedLazyData, nullptr);
     ASSERT_GT(retrievedLazyData->GetSize(), 0);
     EXPECT_EQ(originalLazyData->GetSize(), retrievedLazyData->GetSize());
-    
     const uint8_t* originalLazyBytes = reinterpret_cast<const uint8_t*>(originalLazyData->GetData());
     const uint8_t* retrievedLazyBytes = reinterpret_cast<const uint8_t*>(retrievedLazyData->GetData());
     ASSERT_NE(originalLazyBytes, nullptr);
