@@ -311,8 +311,14 @@ HWTEST_F(BlurImageFilterObjTest, Unmarshalling001, TestSize.Level1)
     parcel.WriteFloat(8.0f); // sigmaX
     parcel.WriteFloat(12.0f); // sigmaY
     parcel.WriteInt32(static_cast<int32_t>(TileMode::CLAMP)); // tileMode
+    parcel.WriteInt32(static_cast<int32_t>(ImageBlurType::GAUSS)); // blurType
+    parcel.WriteFloat(0.0f); // cropRect left
+    parcel.WriteFloat(0.0f); // cropRect top
+    parcel.WriteFloat(100.0f); // cropRect right
+    parcel.WriteFloat(100.0f); // cropRect bottom
     parcel.WriteBool(true); // hasInput = true
     parcel.WriteBool(false); // isLazy = false
+    // No ImageFilter data written, so ImageFilter::Unmarshalling will fail
     auto obj = BlurImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
     bool result = obj->Unmarshalling(parcel);
@@ -332,10 +338,16 @@ HWTEST_F(BlurImageFilterObjTest, Unmarshalling002, TestSize.Level1)
     parcel.WriteFloat(6.0f); // sigmaX
     parcel.WriteFloat(9.0f); // sigmaY
     parcel.WriteInt32(static_cast<int32_t>(TileMode::REPEAT)); // tileMode
+    parcel.WriteInt32(static_cast<int32_t>(ImageBlurType::GAUSS)); // blurType
+    parcel.WriteFloat(0.0f); // cropRect left
+    parcel.WriteFloat(0.0f); // cropRect top
+    parcel.WriteFloat(100.0f); // cropRect right
+    parcel.WriteFloat(100.0f); // cropRect bottom
     parcel.WriteBool(true); // hasInput = true
     parcel.WriteBool(true); // isLazy = true
+    // Write incomplete ImageFilterLazy data to cause ImageFilterLazy::Unmarshalling to fail
     parcel.WriteInt32(static_cast<int32_t>(Drawing::Object::ObjectType::IMAGE_FILTER));
-    parcel.WriteInt32(static_cast<int32_t>(ImageFilter::FilterType::BLUR));
+    // Missing subType data will cause ImageFilterLazy::Unmarshalling to fail
     auto obj = BlurImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
     bool result = obj->Unmarshalling(parcel);
@@ -414,7 +426,6 @@ HWTEST_F(BlurImageFilterObjTest, Unmarshalling005, TestSize.Level1)
  */
 HWTEST_F(BlurImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, TestSize.Level1)
 {
-    LOGE("================start BlurImageFilterObjTest MarshallingUnmarshallingRoundTrip001");
     scalar originalSigmaX = 10.0f;
     scalar originalSigmaY = 15.0f;
     TileMode originalTileMode = TileMode::CLAMP;
@@ -453,7 +464,6 @@ HWTEST_F(BlurImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, TestSize.
     EXPECT_TRUE(newBaseObject != nullptr);
     ObjectHelper::Instance().SetDataMarshallingCallback(nullptr);
     ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
-    LOGE("================end BlurImageFilterObjTest MarshallingUnmarshallingRoundTrip001");
 }
 
 /*
@@ -528,6 +538,161 @@ HWTEST_F(BlurImageFilterObjTest, EdgeCases002, TestSize.Level1)
     EXPECT_TRUE(obj != nullptr);
     auto baseObject = obj->GenerateBaseObject();
     EXPECT_TRUE(baseObject != nullptr);
+}
+
+/*
+ * @tc.name: UnmarshallingReadSigmaXFailure001
+ * @tc.desc: Test BlurImageFilterObj::Unmarshalling with parcel.ReadFloat(sigmaX_) failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(BlurImageFilterObjTest, UnmarshallingReadSigmaXFailure001, TestSize.Level1)
+{
+    auto obj = BlurImageFilterObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+
+    // Create an empty Parcel - ReadFloat will fail due to no data
+    MessageParcel emptyParcel;
+    bool result = obj->Unmarshalling(emptyParcel, 0);
+    EXPECT_FALSE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingReadSigmaYFailure001
+ * @tc.desc: Test BlurImageFilterObj::Unmarshalling with parcel.ReadFloat(sigmaY_) failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(BlurImageFilterObjTest, UnmarshallingReadSigmaYFailure001, TestSize.Level1)
+{
+    auto obj = BlurImageFilterObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+
+    // Create a Parcel with only sigmaX - sigmaY read will fail
+    MessageParcel parcel;
+    parcel.WriteFloat(5.0f); // sigmaX
+    // No sigmaY written, so ReadFloat(sigmaY_) will fail
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingReadTileModeFailure001
+ * @tc.desc: Test BlurImageFilterObj::Unmarshalling with parcel.ReadInt32(tileModeValue) failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(BlurImageFilterObjTest, UnmarshallingReadTileModeFailure001, TestSize.Level1)
+{
+    auto obj = BlurImageFilterObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+
+    // Create a Parcel with sigmaX and sigmaY only - tileMode read will fail
+    MessageParcel parcel;
+    parcel.WriteFloat(5.0f); // sigmaX
+    parcel.WriteFloat(6.0f); // sigmaY
+    // No tileMode written, so ReadInt32(tileModeValue) will fail
+
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingReadBlurTypeFailure001
+ * @tc.desc: Test BlurImageFilterObj::Unmarshalling with parcel.ReadInt32(blurTypeValue) failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(BlurImageFilterObjTest, UnmarshallingReadBlurTypeFailure001, TestSize.Level1)
+{
+    auto obj = BlurImageFilterObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+
+    // Create a Parcel missing blurType - blurType read will fail
+    MessageParcel parcel;
+    parcel.WriteFloat(5.0f); // sigmaX
+    parcel.WriteFloat(6.0f); // sigmaY
+    parcel.WriteInt32(static_cast<int32_t>(TileMode::CLAMP)); // tileMode
+    // No blurType written, so ReadInt32(blurTypeValue) will fail
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingReadCropRectFailure001
+ * @tc.desc: Test BlurImageFilterObj::Unmarshalling with cropRect read failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(BlurImageFilterObjTest, UnmarshallingReadCropRectFailure001, TestSize.Level1)
+{
+    auto obj = BlurImageFilterObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+
+    // Create a Parcel missing cropRect components - cropRect read will fail
+    MessageParcel parcel;
+    parcel.WriteFloat(5.0f); // sigmaX
+    parcel.WriteFloat(6.0f); // sigmaY
+    parcel.WriteInt32(static_cast<int32_t>(TileMode::CLAMP)); // tileMode
+    parcel.WriteInt32(static_cast<int32_t>(ImageBlurType::GAUSS)); // blurType
+    parcel.WriteFloat(0.0f); // left
+    parcel.WriteFloat(0.0f); // top
+    // Missing right and bottom, so cropRect read will fail
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingReadHasInputFailure001
+ * @tc.desc: Test BlurImageFilterObj::Unmarshalling with parcel.ReadBool(hasInput) failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(BlurImageFilterObjTest, UnmarshallingReadHasInputFailure001, TestSize.Level1)
+{
+    auto obj = BlurImageFilterObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+
+    // Create a Parcel missing hasInput flag - hasInput read will fail
+    MessageParcel parcel;
+    parcel.WriteFloat(5.0f); // sigmaX
+    parcel.WriteFloat(6.0f); // sigmaY
+    parcel.WriteInt32(static_cast<int32_t>(TileMode::CLAMP)); // tileMode
+    parcel.WriteInt32(static_cast<int32_t>(ImageBlurType::GAUSS)); // blurType
+    parcel.WriteFloat(0.0f); // left
+    parcel.WriteFloat(0.0f); // top
+    parcel.WriteFloat(100.0f); // right
+    parcel.WriteFloat(100.0f); // bottom
+    // No hasInput written, so ReadBool(hasInput) will fail
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingReadIsLazyFailure001
+ * @tc.desc: Test BlurImageFilterObj::Unmarshalling with parcel.ReadBool(isLazy) failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(BlurImageFilterObjTest, UnmarshallingReadIsLazyFailure001, TestSize.Level1)
+{
+    auto obj = BlurImageFilterObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+
+    // Create a Parcel missing isLazy flag - isLazy read will fail
+    MessageParcel parcel;
+    parcel.WriteFloat(5.0f); // sigmaX
+    parcel.WriteFloat(6.0f); // sigmaY
+    parcel.WriteInt32(static_cast<int32_t>(TileMode::CLAMP)); // tileMode
+    parcel.WriteInt32(static_cast<int32_t>(ImageBlurType::GAUSS)); // blurType
+    parcel.WriteFloat(0.0f); // left
+    parcel.WriteFloat(0.0f); // top
+    parcel.WriteFloat(100.0f); // right
+    parcel.WriteFloat(100.0f); // bottom
+    parcel.WriteBool(true); // hasInput = true
+    // No isLazy written, so ReadBool(isLazy) will fail
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
 }
 #endif
 } // namespace Drawing

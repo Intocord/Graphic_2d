@@ -282,7 +282,7 @@ HWTEST_F(ShaderEffectLazyTest, MaterializeWithEmptyShader001, TestSize.Level1)
     class MockShaderEffectObj : public ShaderEffectObj {
     public:
         MockShaderEffectObj() : ShaderEffectObj(static_cast<int32_t>(ShaderEffect::ShaderEffectType::COLOR_SHADER)) {}
-        
+
         std::shared_ptr<void> GenerateBaseObject() override {
             // Return a shader that will have empty Serialize data
             class MockShaderEffect : public ShaderEffect {
@@ -294,17 +294,17 @@ HWTEST_F(ShaderEffectLazyTest, MaterializeWithEmptyShader001, TestSize.Level1)
             };
             return std::static_pointer_cast<void>(std::make_shared<MockShaderEffect>());
         }
-        
+
 #ifdef ROSEN_OHOS
         bool Marshalling(Parcel& parcel) override { return true; }
         bool Unmarshalling(Parcel& parcel, int32_t depth) override { return true; }
 #endif
     };
-    
+
     auto mockObj = std::make_shared<MockShaderEffectObj>();
     auto lazyShader = ShaderEffectLazy::CreateFromShaderEffectObj(mockObj);
     EXPECT_NE(lazyShader, nullptr);
-    
+
     // Materialize should succeed even with empty underlying shader
     auto materializedShader = lazyShader->Materialize();
     EXPECT_NE(materializedShader, nullptr);
@@ -322,18 +322,18 @@ HWTEST_F(ShaderEffectLazyTest, LazyContainingException001, TestSize.Level1)
     // Create shaders that may fail during creation/serialization
     auto baseShader = ShaderEffect::CreateColorShader(0xFF0000FF);
     auto blendShader = ShaderEffect::CreateColorShader(0xFF00FF00);
-    
+
     // Create lazy shader with these base shaders
     auto lazyShader = ShaderEffectLazy::CreateBlendShader(baseShader, blendShader, BlendMode::SRC_OVER);
     EXPECT_NE(lazyShader, nullptr);
     EXPECT_TRUE(lazyShader->IsLazy());
-    
+
     // Test materialization - should handle potential exceptions gracefully
     auto materializedShader = lazyShader->Materialize();
     EXPECT_NE(materializedShader, nullptr);
     EXPECT_FALSE(materializedShader->IsLazy());
     EXPECT_EQ(materializedShader->GetType(), ShaderEffect::ShaderEffectType::BLEND);
-    
+
     // Test that materialized shader can be used normally
     auto secondMaterialization = lazyShader->Materialize();
     EXPECT_NE(secondMaterialization, nullptr);
@@ -354,36 +354,87 @@ HWTEST_F(ShaderEffectLazyTest, LazyShaderMarshallingWithEmptyData001, TestSize.L
     public:
         MockFailingShaderEffectObj() 
             : ShaderEffectObj(static_cast<int32_t>(ShaderEffect::ShaderEffectType::COLOR_SHADER)) {}
-        
+
         std::shared_ptr<void> GenerateBaseObject() override {
             return std::static_pointer_cast<void>(ShaderEffect::CreateColorShader(0xFF0000FF));
         }
-        
+
         bool Marshalling(Parcel& parcel) override {
             // Simulate marshalling failure scenarios
             return false;
         }
-        
+
         bool Unmarshalling(Parcel& parcel, int32_t depth) override {
             return true;
         }
     };
-    
+
     auto mockObj = std::make_shared<MockFailingShaderEffectObj>();
     auto lazyShader = ShaderEffectLazy::CreateFromShaderEffectObj(mockObj);
     EXPECT_NE(lazyShader, nullptr);
-    
+
     // Even if underlying object marshalling fails, lazy wrapper should handle gracefully
     Parcel parcel;
-    
+
     // The lazy shader should still attempt marshalling
     // Actual behavior depends on implementation - this tests defensive programming
     EXPECT_TRUE(lazyShader != nullptr);
     EXPECT_TRUE(lazyShader->IsLazy());
-    
+
     // Test that the lazy shader can still materialize despite marshalling issues
     auto materializedShader = lazyShader->Materialize();
     EXPECT_NE(materializedShader, nullptr);
+#endif
+}
+
+/*
+ * @tc.name: UnmarshallingReadTypeFailure001
+ * @tc.desc: Test ShaderEffectLazy::Unmarshalling with parcel.ReadInt32(type) failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ShaderEffectLazyTest, UnmarshallingReadTypeFailure001, TestSize.Level1)
+{
+#ifdef ROSEN_OHOS
+    // Create an empty Parcel - ReadInt32 will fail due to no data
+    Parcel emptyParcel;
+    auto result = ShaderEffectLazy::Unmarshalling(emptyParcel, 0);
+    EXPECT_EQ(result, nullptr);
+#endif
+}
+
+/*
+ * @tc.name: UnmarshallingReadSubTypeFailure001
+ * @tc.desc: Test ShaderEffectLazy::Unmarshalling with parcel.ReadInt32(subType) failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ShaderEffectLazyTest, UnmarshallingReadSubTypeFailure001, TestSize.Level1)
+{
+#ifdef ROSEN_OHOS
+    // Create a Parcel with only one int32 - first ReadInt32 succeeds, second fails
+    Parcel parcel;
+    parcel.WriteInt32(static_cast<int32_t>(Object::ObjectType::SHADER_EFFECT));
+    // No second int32 written, so second ReadInt32 will fail
+    auto result = ShaderEffectLazy::Unmarshalling(parcel, 0);
+    EXPECT_EQ(result, nullptr);
+#endif
+}
+
+/*
+ * @tc.name: UnmarshallingCreateFromShaderEffectObjFailure001
+ * @tc.desc: Test ShaderEffectLazy::Unmarshalling with CreateFromShaderEffectObj failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ShaderEffectLazyTest, UnmarshallingCreateFromShaderEffectObjFailure001, TestSize.Level1)
+{
+#ifdef ROSEN_OHOS
+    // Since we can't easily mock ObjectHelper to make it return null object,
+    // we'll test the CreateFromShaderEffectObj failure directly
+    std::shared_ptr<ShaderEffectObj> nullObj = nullptr;
+    auto result = ShaderEffectLazy::CreateFromShaderEffectObj(nullObj);
+    EXPECT_EQ(result, nullptr);
 #endif
 }
 

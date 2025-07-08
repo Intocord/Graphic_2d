@@ -47,6 +47,7 @@
 #include "render/rs_shader.h"
 #include "recording/record_cmd.h"
 #include "transaction/rs_ashmem_helper.h"
+#include "effect/shader_effect_lazy.h"
 
 #ifdef ROSEN_OHOS
 #include "buffer_utils.h"
@@ -1903,6 +1904,43 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest053, TestSize.Level1)
     // test max depth
     EXPECT_FALSE(RSMarshallingHelper::Marshalling(*parcel, drawCmdList));
     RSMarshallingHelper::EndNoSharedMem();
+}
+
+/**
+ * @tc.name: MarshallingDrawCmdListObjectLimitTest001
+ * @tc.desc: Verify function Marshalling DrawCmdList with object count exceeding USHRT_MAX
+ * @tc.type:FUNC
+ * @tc.require: issues
+ */
+HWTEST_F(RSMarshallingHelperTest, MarshallingDrawCmdListObjectLimitTest001, TestSize.Level1)
+{
+    // Create RecordingCanvas and draw operations to get DrawCmdList
+    int32_t width = 100;
+    int32_t height = 100;
+    auto canvas = std::make_shared<Drawing::RecordingCanvas>(width, height);
+
+    // Draw a rect to create a valid DrawCmdList
+    Drawing::Rect rect(0, 0, width, height);
+    canvas->DrawRect(rect);
+
+    auto drawCmdList = canvas->GetDrawCmdList();
+    ASSERT_NE(drawCmdList, nullptr);
+
+    // Add objects to exceed USHRT_MAX limit (65535)
+    // Create ShaderEffectLazy and get ShaderEffectObj from it
+    auto normalDstShader = Drawing::ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto normalSrcShader = Drawing::ShaderEffect::CreateColorShader(0xFF00FF00);
+    auto lazyShader = Drawing::ShaderEffectLazy::CreateBlendShader(normalDstShader, normalSrcShader, Drawing::BlendMode::SRC_OVER);
+    auto shaderObj = lazyShader->GetShaderEffectObj();
+
+    // Add USHRT_MAX + 1 objects to trigger the limit check
+    for (uint32_t i = 0; i <= USHRT_MAX; i++) {
+        drawCmdList->AddDrawingObject(shaderObj);
+    }
+
+    Parcel parcel;
+    // This should fail because object count exceeds USHRT_MAX
+    EXPECT_FALSE(RSMarshallingHelper::Marshalling(parcel, drawCmdList));
 }
 } // namespace Rosen
 } // namespace OHOS

@@ -140,11 +140,12 @@ bool ImageFilterLazy::Marshalling(Parcel& parcel)
 std::shared_ptr<ImageFilterLazy> ImageFilterLazy::Unmarshalling(Parcel& parcel, int32_t depth)
 {
     // Read type and subType with safety checks
-    int32_t type, subType;
+    int32_t type;
     if (!parcel.ReadInt32(type)) {
         LOGE("ImageFilterLazy::Unmarshalling, failed to read type");
         return nullptr;
     }
+    int32_t subType;
     if (!parcel.ReadInt32(subType)) {
         LOGE("ImageFilterLazy::Unmarshalling, failed to read subType");
         return nullptr;

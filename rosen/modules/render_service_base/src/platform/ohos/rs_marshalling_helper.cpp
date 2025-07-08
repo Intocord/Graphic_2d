@@ -272,12 +272,8 @@ bool UnmarshallingExtendObjectToDrawCmdList(Parcel& parcel, std::shared_ptr<Draw
     return val->SetupExtendObject(objectVec);
 }
 
-bool MarshallingDrawingObjectFromDrawCmdList(Parcel& parcel, const std::shared_ptr<Drawing::DrawCmdList>& val)
+static bool MarshallingDrawingObjectFromDrawCmdList(Parcel& parcel, const std::shared_ptr<Drawing::DrawCmdList>& val)
 {
-    if (!val) {
-        ROSEN_LOGE("unirender: RSMarshallingHelper::MarshallingDrawingObjectFromDrawCmdList failed with null CmdList");
-        return false;
-    }
     std::vector<std::shared_ptr<Drawing::Object>> objectVec;
     uint32_t objectSize = val->GetAllDrawingObject(objectVec);
     if (!parcel.WriteUint32(objectSize)) {
@@ -299,12 +295,8 @@ bool MarshallingDrawingObjectFromDrawCmdList(Parcel& parcel, const std::shared_p
     return true;
 }
 
-bool UnmarshallingDrawingObjectToDrawCmdList(Parcel& parcel, std::shared_ptr<Drawing::DrawCmdList>& val)
+static bool UnmarshallingDrawingObjectToDrawCmdList(Parcel& parcel, std::shared_ptr<Drawing::DrawCmdList>& val)
 {
-    if (!val) {
-        ROSEN_LOGE("unirender: RSMarshallingHelper::UnmarshallingDrawingObjectToDrawCmdList failed with null CmdList");
-        return false;
-    }
     uint32_t objectSize = parcel.ReadUint32();
     if (objectSize == 0) {
         return true;

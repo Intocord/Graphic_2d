@@ -688,6 +688,53 @@ HWTEST_F(ImageFilterLazyTest, TDD_EstimateMemoryUsage001, TestSize.Level1)
     // EXPECT_GE(actualSize, estimatedSize * 0.5); // Actual should be reasonably close to estimate
 }
 
+#ifdef ROSEN_OHOS
+/*
+ * @tc.name: UnmarshallingReadTypeFailure001
+ * @tc.desc: Test ImageFilterLazy::Unmarshalling with parcel.ReadInt32(type) failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ImageFilterLazyTest, UnmarshallingReadTypeFailure001, TestSize.Level1)
+{
+    // Create an empty Parcel - ReadInt32 will fail due to no data
+    Parcel emptyParcel;
+    auto result = ImageFilterLazy::Unmarshalling(emptyParcel, 0);
+    EXPECT_EQ(result, nullptr);
+}
+
+/*
+ * @tc.name: UnmarshallingReadSubTypeFailure001
+ * @tc.desc: Test ImageFilterLazy::Unmarshalling with parcel.ReadInt32(subType) failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ImageFilterLazyTest, UnmarshallingReadSubTypeFailure001, TestSize.Level1)
+{
+    // Create a Parcel with only one int32 - first ReadInt32 succeeds, second fails
+    Parcel parcel;
+    parcel.WriteInt32(static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER));
+    // No second int32 written, so second ReadInt32 will fail
+
+    auto result = ImageFilterLazy::Unmarshalling(parcel, 0);
+    EXPECT_EQ(result, nullptr);
+}
+
+/*
+ * @tc.name: UnmarshallingCreateFromImageFilterObjFailure001
+ * @tc.desc: Test ImageFilterLazy::Unmarshalling with CreateFromImageFilterObj failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ImageFilterLazyTest, UnmarshallingCreateFromImageFilterObjFailure001, TestSize.Level1)
+{
+    // Since we can't easily mock ObjectHelper to make it return null object,
+    // we'll test the CreateFromImageFilterObj failure directly
+    std::shared_ptr<ImageFilterObj> nullObj = nullptr;
+    auto result = ImageFilterLazy::CreateFromImageFilterObj(nullObj);
+    EXPECT_EQ(result, nullptr);
+}
+#endif
 
 } // namespace Drawing
 } // namespace Rosen

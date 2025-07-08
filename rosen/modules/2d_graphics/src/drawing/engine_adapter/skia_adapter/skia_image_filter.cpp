@@ -82,7 +82,6 @@ void SkiaImageFilter::InitWithBlur(scalar sigmaX, scalar sigmaY, TileMode mode, 
     SkImageFilters::CropRect skCropRect(skiaRect);
 #endif
     filter_ = SkImageFilters::Blur(sigmaX, sigmaY, ConvertToSkTileMode(mode), input, skCropRect);
-    LOGE("SkiaImageFilter::InitWithBlur filter is nullptr");
 }
 
 void SkiaImageFilter::InitWithColor(const ColorFilter& colorFilter,
@@ -228,7 +227,6 @@ void SkiaImageFilter::SetSkImageFilter(const sk_sp<SkImageFilter>& filter)
 std::shared_ptr<Data> SkiaImageFilter::Serialize() const
 {
     if (filter_ == nullptr) {
-        LOGD("SkiaImageFilter::Serialize: filter_ is nullptr!");
         return nullptr;
     }
 

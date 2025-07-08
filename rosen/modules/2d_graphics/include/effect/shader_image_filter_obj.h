@@ -31,7 +31,8 @@ namespace Drawing {
 class ShaderImageFilterObj final : public ImageFilterObj {
 public:
     static std::shared_ptr<ShaderImageFilterObj> CreateForUnmarshalling();
-    static std::shared_ptr<ShaderImageFilterObj> Create(const std::shared_ptr<ShaderEffect>& shader, const Rect& cropRect);
+    static std::shared_ptr<ShaderImageFilterObj> Create(const std::shared_ptr<ShaderEffect>& shader,
+        const Rect& cropRect);
     virtual ~ShaderImageFilterObj() = default;
 
 #ifdef ROSEN_OHOS

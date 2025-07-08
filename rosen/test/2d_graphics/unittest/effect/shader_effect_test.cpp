@@ -1143,40 +1143,6 @@ HWTEST_F(ShaderEffectTest, MarshallingUnmarshalling001, TestSize.Level1)
  */
 HWTEST_F(ShaderEffectTest, TypeValidation001, TestSize.Level1)
 {
-    // Test boundary values - valid types should work
-    std::vector<ShaderEffect::ShaderEffectType> validTypes = {
-        ShaderEffect::ShaderEffectType::COLOR_SHADER,    // First valid type
-        ShaderEffect::ShaderEffectType::BLEND,
-        ShaderEffect::ShaderEffectType::IMAGE,
-        ShaderEffect::ShaderEffectType::PICTURE,
-        ShaderEffect::ShaderEffectType::LINEAR_GRADIENT,
-        ShaderEffect::ShaderEffectType::RADIAL_GRADIENT,
-        ShaderEffect::ShaderEffectType::CONICAL_GRADIENT,
-        ShaderEffect::ShaderEffectType::SWEEP_GRADIENT,
-        ShaderEffect::ShaderEffectType::LIGHT_UP,
-        ShaderEffect::ShaderEffectType::EXTEND_SHADER,
-        ShaderEffect::ShaderEffectType::SDF_SHADER       // Last valid type
-    };
-
-    for (auto type : validTypes) {
-        Parcel parcel;
-        parcel.WriteInt32(static_cast<int32_t>(type));
-
-        // Write minimal valid data for callback
-        std::vector<uint8_t> validData = {0x00, 0x01, 0x02, 0x03};
-        parcel.WriteInt32(validData.size());
-        parcel.WriteBuffer(validData.data(), validData.size());
-
-        parcel.RewindRead(0);
-
-        // Note: This may still fail at Deserialize step due to invalid data,
-        // but should pass type validation
-        auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel);
-        // We expect the shader to be created (type validation passes)
-        // but Deserialize might fail with dummy data
-        // The key point is that type validation should not cause nullptr return
-    }
-
     // Test invalid type values should be rejected
     std::vector<int32_t> invalidTypes = {
         static_cast<int32_t>(ShaderEffect::ShaderEffectType::NO_TYPE),        // Lower boundary

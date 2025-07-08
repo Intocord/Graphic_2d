@@ -1589,6 +1589,7 @@ HWTEST_F(CanvasTest, AttachBrushWithLazyImageFilterForRecording001, TestSize.Lev
     EXPECT_TRUE(internalImageFilter != nullptr);
     EXPECT_TRUE(internalImageFilter->IsLazy());  // Should remain lazy
 }
+
 /**
  * @tc.name: AttachPenWithNullLazyImageFilter001
  * @tc.desc: Test for AttachPen with null lazy image filter
@@ -1641,6 +1642,98 @@ HWTEST_F(CanvasTest, AttachBrushWithNullLazyImageFilter001, TestSize.Level1)
     // Verify no filter in canvas's internal brush
     auto& internalBrush = canvas->GetMutableBrush();
     EXPECT_FALSE(internalBrush.HasFilter() && internalBrush.GetFilter().GetImageFilter() != nullptr);
+}
+
+/**
+ * @tc.name: AttachPenWithFailedLazyShaderMaterialization001
+ * @tc.desc: Test for AttachPen with lazy shader that fails to materialize
+ * @tc.type: FUNC
+ * @tc.require: AttachPen lazy shader materialization failure handling
+ */
+HWTEST_F(CanvasTest, AttachPenWithFailedLazyShaderMaterialization001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    ASSERT_TRUE(canvas != nullptr);
+    EXPECT_EQ(canvas->GetDrawingType(), DrawingType::COMMON);
+
+    Pen pen(Color::COLOR_RED);
+
+    // Create a lazy shader that will fail to materialize
+    // Use CreateForUnmarshalling which creates an empty lazy shader that fails materialization
+    auto failingLazyShader = ShaderEffectLazy::CreateForUnmarshalling();
+    pen.SetShaderEffect(failingLazyShader);
+
+    // Verify lazy shader is set and is lazy
+    EXPECT_TRUE(pen.GetShaderEffect() != nullptr);
+    EXPECT_TRUE(pen.GetShaderEffect()->IsLazy());
+
+    canvas->AttachPen(pen);
+
+    // Verify that materialization failed and shader was set to nullptr
+    auto& internalPen = canvas->GetMutablePen();
+    auto internalShader = internalPen.GetShaderEffect();
+    EXPECT_TRUE(internalShader == nullptr);  // Should be null due to materialization failure
+}
+
+/**
+ * @tc.name: AttachBrushWithFailedLazyShaderMaterialization001
+ * @tc.desc: Test for AttachBrush with lazy shader that fails to materialize
+ * @tc.type: FUNC
+ * @tc.require: AttachBrush lazy shader materialization failure handling
+ */
+HWTEST_F(CanvasTest, AttachBrushWithFailedLazyShaderMaterialization001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    ASSERT_TRUE(canvas != nullptr);
+    EXPECT_EQ(canvas->GetDrawingType(), DrawingType::COMMON);
+
+    Brush brush(Color::COLOR_BLUE);
+
+    // Create a lazy shader that will fail to materialize
+    auto failingLazyShader = ShaderEffectLazy::CreateForUnmarshalling();
+    brush.SetShaderEffect(failingLazyShader);
+
+    // Verify lazy shader is set and is lazy
+    EXPECT_TRUE(brush.GetShaderEffect() != nullptr);
+    EXPECT_TRUE(brush.GetShaderEffect()->IsLazy());
+
+    canvas->AttachBrush(brush);
+
+    // Verify that materialization failed and shader was set to nullptr
+    auto& internalBrush = canvas->GetMutableBrush();
+    auto internalShader = internalBrush.GetShaderEffect();
+    EXPECT_TRUE(internalShader == nullptr);  // Should be null due to materialization failure
+}
+
+/**
+ * @tc.name: AttachPaintWithFailedLazyShaderMaterialization001
+ * @tc.desc: Test for AttachPaint with lazy shader that fails to materialize
+ * @tc.type: FUNC
+ * @tc.require: AttachPaint lazy shader materialization failure handling
+ */
+HWTEST_F(CanvasTest, AttachPaintWithFailedLazyShaderMaterialization001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    ASSERT_TRUE(canvas != nullptr);
+    EXPECT_EQ(canvas->GetDrawingType(), DrawingType::COMMON);
+
+    Paint paint;
+    paint.SetColor(Color::COLOR_MAGENTA);
+
+    // Create a lazy shader that will fail to materialize
+    auto failingLazyShader = ShaderEffectLazy::CreateForUnmarshalling();
+    paint.SetShaderEffect(failingLazyShader);
+
+    // Verify lazy shader is set and is lazy
+    EXPECT_TRUE(paint.GetShaderEffect() != nullptr);
+    EXPECT_TRUE(paint.GetShaderEffect()->IsLazy());
+
+    canvas->AttachPaint(paint);
+
+    // Verify that shader materialization failed and was set to nullptr
+    auto& internalPen = canvas->GetMutablePen();
+    auto internalShader = internalPen.GetShaderEffect();
+    EXPECT_TRUE(internalShader == nullptr);  // Should be null due to materialization failure
 }
 } // namespace Drawing
 } // namespace Rosen

@@ -524,14 +524,14 @@ HWTEST_F(OffsetImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, TestSiz
     MessageParcel parcel;
     bool marshalResult = originalObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
-    
+
     // Get original marshalled data for comparison
     size_t originalDataSize = parcel.GetDataSize();
     EXPECT_GT(originalDataSize, 0);
-    
+
     // Reset parcel for reading
     parcel.RewindRead(0);
-    
+
     auto newObj = OffsetImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(newObj != nullptr);
     int32_t type = parcel.ReadInt32();
@@ -546,24 +546,24 @@ HWTEST_F(OffsetImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, TestSiz
     auto newBaseObject = newObj->GenerateBaseObject();
     EXPECT_TRUE(originalBaseObject != nullptr);
     EXPECT_TRUE(newBaseObject != nullptr);
-    
+
     // Memory content comparison - marshal the unmarshalled object and compare
     MessageParcel parcel2;
     bool marshalResult2 = newObj->Marshalling(parcel2);
     EXPECT_TRUE(marshalResult2);
-    
+
     // Verify marshalled data sizes match
     size_t unmarshalledDataSize = parcel2.GetDataSize();
     EXPECT_EQ(originalDataSize, unmarshalledDataSize);
-    
+
     // Compare marshalled data content byte by byte
     if (originalDataSize == unmarshalledDataSize && originalDataSize > 0) {
         const uint8_t* originalData = reinterpret_cast<const uint8_t*>(parcel.GetData());
         const uint8_t* unmarshalledData = reinterpret_cast<const uint8_t*>(parcel2.GetData());
-        
+
         ASSERT_NE(originalData, nullptr);
         ASSERT_NE(unmarshalledData, nullptr);
-        
+
         // Compare data content
         bool contentMatches = true;
         for (size_t i = 0; i < originalDataSize; i++) {
@@ -611,14 +611,14 @@ HWTEST_F(OffsetImageFilterObjTest, MarshallingUnmarshallingRoundTrip002, TestSiz
     MessageParcel parcel;
     bool marshalResult = originalObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
-    
+
     // Get original marshalled data for comparison
     size_t originalDataSize = parcel.GetDataSize();
     EXPECT_GT(originalDataSize, 0);
-    
+
     // Reset parcel for reading
     parcel.RewindRead(0);
-    
+
     auto newObj = OffsetImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(newObj != nullptr);
     int32_t type = parcel.ReadInt32();
@@ -633,24 +633,24 @@ HWTEST_F(OffsetImageFilterObjTest, MarshallingUnmarshallingRoundTrip002, TestSiz
     auto newBaseObject = newObj->GenerateBaseObject();
     EXPECT_TRUE(originalBaseObject != nullptr);
     EXPECT_TRUE(newBaseObject != nullptr);
-    
+
     // Memory content comparison - marshal the unmarshalled object and compare
     MessageParcel parcel2;
     bool marshalResult2 = newObj->Marshalling(parcel2);
     EXPECT_TRUE(marshalResult2);
-    
+
     // Verify marshalled data sizes match
     size_t unmarshalledDataSize = parcel2.GetDataSize();
     EXPECT_EQ(originalDataSize, unmarshalledDataSize);
-    
+
     // Compare marshalled data content byte by byte
     if (originalDataSize == unmarshalledDataSize && originalDataSize > 0) {
         const uint8_t* originalData = reinterpret_cast<const uint8_t*>(parcel.GetData());
         const uint8_t* unmarshalledData = reinterpret_cast<const uint8_t*>(parcel2.GetData());
-        
+
         ASSERT_NE(originalData, nullptr);
         ASSERT_NE(unmarshalledData, nullptr);
-        
+
         // Compare data content
         bool contentMatches = true;
         for (size_t i = 0; i < originalDataSize; i++) {
@@ -772,6 +772,184 @@ HWTEST_F(OffsetImageFilterObjTest, EdgeCases002, TestSize.Level1)
     EXPECT_TRUE(obj != nullptr);
     auto baseObject = obj->GenerateBaseObject();
     EXPECT_TRUE(baseObject != nullptr);
+}
+
+/*
+ * @tc.name: UnmarshallingReadDxFailure001
+ * @tc.desc: Test OffsetImageFilterObj::Unmarshalling with parcel.ReadFloat(dx_) failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(OffsetImageFilterObjTest, UnmarshallingReadDxFailure001, TestSize.Level1)
+{
+    auto obj = OffsetImageFilterObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+
+    // Create an empty Parcel - ReadFloat will fail due to no data
+    MessageParcel emptyParcel;
+    bool result = obj->Unmarshalling(emptyParcel, 0);
+    EXPECT_FALSE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingReadDyFailure001
+ * @tc.desc: Test OffsetImageFilterObj::Unmarshalling with parcel.ReadFloat(dy_) failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(OffsetImageFilterObjTest, UnmarshallingReadDyFailure001, TestSize.Level1)
+{
+    auto obj = OffsetImageFilterObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+
+    // Create a Parcel with only dx - dy read will fail
+    MessageParcel parcel;
+    parcel.WriteFloat(10.0f); // dx
+    // No dy written, so ReadFloat(dy_) will fail
+
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingReadLeftFailure001
+ * @tc.desc: Test OffsetImageFilterObj::Unmarshalling with cropRect left read failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(OffsetImageFilterObjTest, UnmarshallingReadLeftFailure001, TestSize.Level1)
+{
+    auto obj = OffsetImageFilterObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+
+    // Create a Parcel with dx and dy only - left read will fail
+    MessageParcel parcel;
+    parcel.WriteFloat(10.0f); // dx
+    parcel.WriteFloat(20.0f); // dy
+    // No left written, so ReadFloat(left) will fail
+
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingReadTopFailure001
+ * @tc.desc: Test OffsetImageFilterObj::Unmarshalling with cropRect top read failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(OffsetImageFilterObjTest, UnmarshallingReadTopFailure001, TestSize.Level1)
+{
+    auto obj = OffsetImageFilterObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+
+    // Create a Parcel missing top - top read will fail
+    MessageParcel parcel;
+    parcel.WriteFloat(10.0f); // dx
+    parcel.WriteFloat(20.0f); // dy
+    parcel.WriteFloat(0.0f);  // left
+    // No top written, so ReadFloat(top) will fail
+
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingReadRightFailure001
+ * @tc.desc: Test OffsetImageFilterObj::Unmarshalling with cropRect right read failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(OffsetImageFilterObjTest, UnmarshallingReadRightFailure001, TestSize.Level1)
+{
+    auto obj = OffsetImageFilterObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+
+    // Create a Parcel missing right - right read will fail
+    MessageParcel parcel;
+    parcel.WriteFloat(10.0f); // dx
+    parcel.WriteFloat(20.0f); // dy
+    parcel.WriteFloat(0.0f);  // left
+    parcel.WriteFloat(0.0f);  // top
+    // No right written, so ReadFloat(right) will fail
+
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingReadBottomFailure001
+ * @tc.desc: Test OffsetImageFilterObj::Unmarshalling with cropRect bottom read failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(OffsetImageFilterObjTest, UnmarshallingReadBottomFailure001, TestSize.Level1)
+{
+    auto obj = OffsetImageFilterObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+
+    // Create a Parcel missing bottom - bottom read will fail
+    MessageParcel parcel;
+    parcel.WriteFloat(10.0f); // dx
+    parcel.WriteFloat(20.0f); // dy
+    parcel.WriteFloat(0.0f);  // left
+    parcel.WriteFloat(0.0f);  // top
+    parcel.WriteFloat(100.0f); // right
+    // No bottom written, so ReadFloat(bottom) will fail
+
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingReadHasInputFailure001
+ * @tc.desc: Test OffsetImageFilterObj::Unmarshalling with parcel.ReadBool(hasInput) failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(OffsetImageFilterObjTest, UnmarshallingReadHasInputFailure001, TestSize.Level1)
+{
+    auto obj = OffsetImageFilterObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+
+    // Create a Parcel missing hasInput flag - hasInput read will fail
+    MessageParcel parcel;
+    parcel.WriteFloat(10.0f); // dx
+    parcel.WriteFloat(20.0f); // dy
+    parcel.WriteFloat(0.0f);  // left
+    parcel.WriteFloat(0.0f);  // top
+    parcel.WriteFloat(100.0f); // right
+    parcel.WriteFloat(100.0f); // bottom
+    // No hasInput written, so ReadBool(hasInput) will fail
+
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingReadIsLazyFailure001
+ * @tc.desc: Test OffsetImageFilterObj::Unmarshalling with parcel.ReadBool(isLazy) failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(OffsetImageFilterObjTest, UnmarshallingReadIsLazyFailure001, TestSize.Level1)
+{
+    auto obj = OffsetImageFilterObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+
+    // Create a Parcel missing isLazy flag - isLazy read will fail
+    MessageParcel parcel;
+    parcel.WriteFloat(10.0f); // dx
+    parcel.WriteFloat(20.0f); // dy
+    parcel.WriteFloat(0.0f);  // left
+    parcel.WriteFloat(0.0f);  // top
+    parcel.WriteFloat(100.0f); // right
+    parcel.WriteFloat(100.0f); // bottom
+    parcel.WriteBool(true);   // hasInput = true
+    // No isLazy written, so ReadBool(isLazy) will fail
+
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
 }
 #endif
 } // namespace Drawing
