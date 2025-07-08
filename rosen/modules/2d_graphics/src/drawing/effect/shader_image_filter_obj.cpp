@@ -111,19 +111,22 @@ bool ShaderImageFilterObj::Unmarshalling(Parcel& parcel, int32_t depth)
     // Here directly read ShaderImageFilterObj specific data
 
     // Deserialize cropRect
-    float left, top, right, bottom;
+    float left;
     if (!parcel.ReadFloat(left)) {
         LOGE("ShaderImageFilterObj::Unmarshalling, failed to read cropRect left");
         return false;
     }
+    float top;
     if (!parcel.ReadFloat(top)) {
         LOGE("ShaderImageFilterObj::Unmarshalling, failed to read cropRect top");
         return false;
     }
+    float right;
     if (!parcel.ReadFloat(right)) {
         LOGE("ShaderImageFilterObj::Unmarshalling, failed to read cropRect right");
         return false;
     }
+    float bottom;
     if (!parcel.ReadFloat(bottom)) {
         LOGE("ShaderImageFilterObj::Unmarshalling, failed to read cropRect bottom");
         return false;

@@ -102,11 +102,12 @@ bool ShaderEffectLazy::Marshalling(Parcel& parcel)
 std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::Unmarshalling(Parcel& parcel, int32_t depth)
 {
     // Read type and subType with safety checks
-    int32_t type, subType;
+    int32_t type;
     if (!parcel.ReadInt32(type)) {
         LOGE("ShaderEffectLazy::Unmarshalling, failed to read type");
         return nullptr;
     }
+    int32_t subType;
     if (!parcel.ReadInt32(subType)) {
         LOGE("ShaderEffectLazy::Unmarshalling, failed to read subType");
         return nullptr;

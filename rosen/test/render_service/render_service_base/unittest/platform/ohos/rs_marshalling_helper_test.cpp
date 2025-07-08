@@ -28,6 +28,7 @@
 #include "common/rs_common_def.h"
 #include "common/rs_matrix3.h"
 #include "common/rs_vector4.h"
+#include "effect/shader_effect_lazy.h"
 #include "memory/rs_memory_track.h"
 #include "modifier/rs_render_modifier.h"
 #include "pipeline/rs_draw_cmd.h"
@@ -47,7 +48,6 @@
 #include "render/rs_shader.h"
 #include "recording/record_cmd.h"
 #include "transaction/rs_ashmem_helper.h"
-#include "effect/shader_effect_lazy.h"
 
 #ifdef ROSEN_OHOS
 #include "buffer_utils.h"

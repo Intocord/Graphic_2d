@@ -22,6 +22,8 @@
 #include "utils/vertices.h"
 #include "pixel_map.h"
 #include "effect/shader_effect_lazy.h"
+#include "effect/image_filter_lazy.h"
+#include "effect/filter.h"
 #include "transaction/rs_marshalling_helper.h"
 #include "message_parcel.h"
 #include "recording/recording_canvas.h"
@@ -1112,6 +1114,383 @@ HWTEST_F(CmdListHelperTest, ShaderEffectLazyVsNormalMarshalling001, TestSize.Lev
     EXPECT_EQ(normalMemcmpResult, 0);
 
     // Compare lazy shader: original materialized vs retrieved after marshalling
+    auto retrievedLazyData = retrievedLazy->Serialize();
+    ASSERT_NE(retrievedLazyData, nullptr);
+    ASSERT_GT(retrievedLazyData->GetSize(), 0);
+    EXPECT_EQ(originalLazyData->GetSize(), retrievedLazyData->GetSize());
+    
+    const uint8_t* originalLazyBytes = reinterpret_cast<const uint8_t*>(originalLazyData->GetData());
+    const uint8_t* retrievedLazyBytes = reinterpret_cast<const uint8_t*>(retrievedLazyData->GetData());
+    ASSERT_NE(originalLazyBytes, nullptr);
+    ASSERT_NE(retrievedLazyBytes, nullptr);
+    int lazyMemcmpResult = memcmp(originalLazyBytes, retrievedLazyBytes, originalLazyData->GetSize());
+    EXPECT_EQ(lazyMemcmpResult, 0);
+}
+
+/*
+ * @tc.name: ImageFilterLazyMarshallingRoundTrip001
+ * @tc.desc: Test complete marshalling/unmarshalling round trip for Lazy ImageFilter using RSMarshallingHelper
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(CmdListHelperTest, ImageFilterLazyMarshallingRoundTrip001, TestSize.Level1)
+{
+    // Create RecordingCanvas with IMMEDIATE mode to generate valid DrawCmdList
+    RecordingCanvas canvas(800, 600, true);
+
+    // Create Lazy ImageFilter
+    auto lazyFilter = ImageFilterLazy::CreateBlur(5.0f, 5.0f, TileMode::CLAMP, nullptr);
+    ASSERT_NE(lazyFilter, nullptr);
+    EXPECT_TRUE(lazyFilter->IsLazy());
+
+    // Create a Brush with the Lazy ImageFilter and perform actual drawing
+    Brush brush;
+    Filter filter;
+    filter.SetImageFilter(lazyFilter);
+    brush.SetFilter(filter);
+    canvas.AttachBrush(brush);
+
+    // Perform actual drawing operation to populate the CmdList
+    Rect rect(0, 0, 100, 100);
+    canvas.DrawRect(rect);
+
+    // Get the populated DrawCmdList
+    auto originalCmdList = canvas.GetDrawCmdList();
+    ASSERT_NE(originalCmdList, nullptr);
+    EXPECT_FALSE(originalCmdList->IsEmpty());
+
+    // Serialize using RSMarshallingHelper
+    MessageParcel parcel;
+    bool marshalResult = RSMarshallingHelper::Marshalling(parcel, originalCmdList, 0);
+    EXPECT_TRUE(marshalResult);
+
+    // Verify marshalled data exists
+    size_t originalDataSize = parcel.GetDataSize();
+    EXPECT_GT(originalDataSize, 0);
+
+    // Reset parcel for reading
+    parcel.RewindRead(0);
+
+    // Deserialize using RSMarshallingHelper
+    std::shared_ptr<Drawing::DrawCmdList> deserializedCmdList;
+    bool unmarshalResult = RSMarshallingHelper::Unmarshalling(parcel, deserializedCmdList);
+    EXPECT_TRUE(unmarshalResult);
+    ASSERT_NE(deserializedCmdList, nullptr);
+
+    // Verify the deserialized CmdList is not empty
+    EXPECT_FALSE(deserializedCmdList->IsEmpty());
+}
+
+/*
+ * @tc.name: ImageFilterLazyBasicFunctionality001
+ * @tc.desc: Test basic lazy image filter functionality without complex operations
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(CmdListHelperTest, ImageFilterLazyBasicFunctionality001, TestSize.Level1)
+{
+    // Test 1: Verify lazy image filter creation and basic properties
+    auto lazyFilter = ImageFilterLazy::CreateBlur(3.0f, 3.0f, TileMode::CLAMP, nullptr);
+
+    ASSERT_NE(lazyFilter, nullptr);
+    EXPECT_TRUE(lazyFilter->IsLazy());
+    EXPECT_EQ(lazyFilter->GetType(), ImageFilter::FilterType::LAZY_IMAGE_FILTER);
+
+    // Test 2: Verify materialization works correctly
+    auto materializedFilter = lazyFilter->Materialize();
+    ASSERT_NE(materializedFilter, nullptr);
+    EXPECT_FALSE(materializedFilter->IsLazy());
+    EXPECT_EQ(materializedFilter->GetType(), ImageFilter::FilterType::BLUR);
+
+    // Test 3: Test normal (non-lazy) image filter for comparison
+    auto normalFilter = ImageFilter::CreateBlurImageFilter(2.0f, 2.0f, TileMode::CLAMP, nullptr);
+    ASSERT_NE(normalFilter, nullptr);
+    EXPECT_FALSE(normalFilter->IsLazy());
+    EXPECT_EQ(normalFilter->GetType(), ImageFilter::FilterType::BLUR);
+}
+
+/*
+ * @tc.name: ImageFilterLazyDirectRoundTrip001
+ * @tc.desc: Test direct AddImageFilterToCmdList and GetImageFilterFromCmdList for Lazy ImageFilter
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(CmdListHelperTest, ImageFilterLazyDirectRoundTrip001, TestSize.Level1)
+{
+    // Create a simple DrawCmdList for testing
+    auto cmdList = std::make_shared<DrawCmdList>(800, 600, DrawCmdList::UnmarshalMode::IMMEDIATE);
+    ASSERT_NE(cmdList, nullptr);
+
+    // Create Lazy ImageFilter
+    auto lazyFilter = ImageFilterLazy::CreateBlur(4.0f, 4.0f, TileMode::REPEAT, nullptr);
+    ASSERT_NE(lazyFilter, nullptr);
+    EXPECT_TRUE(lazyFilter->IsLazy());
+
+    // Add ImageFilter to CmdList - this tests AddImageFilterToCmdList lazy handling
+    FlattenableHandle handle = CmdListHelper::AddImageFilterToCmdList(*cmdList, lazyFilter);
+    EXPECT_EQ(handle.type, static_cast<uint32_t>(ImageFilter::FilterType::LAZY_IMAGE_FILTER));
+    
+    // First add might return offset 0, let's test with multiple adds
+    FlattenableHandle handle2 = CmdListHelper::AddImageFilterToCmdList(*cmdList, lazyFilter);
+    EXPECT_EQ(handle2.type, static_cast<uint32_t>(ImageFilter::FilterType::LAZY_IMAGE_FILTER));
+
+    // The first add might be at offset 0, so let's check the second add has higher offset
+    EXPECT_GE(handle2.offset, handle.offset);
+
+    // Retrieve ImageFilter from CmdList - this tests GetImageFilterFromCmdList lazy handling
+    auto retrievedFilter = CmdListHelper::GetImageFilterFromCmdList(*cmdList, handle);
+    ASSERT_NE(retrievedFilter, nullptr);
+    EXPECT_FALSE(retrievedFilter->IsLazy()); // Should be materialized
+    EXPECT_EQ(retrievedFilter->GetType(), ImageFilter::FilterType::BLUR);
+}
+
+/*
+ * @tc.name: ImageFilterLazyDataComparison001
+ * @tc.desc: Test memory content comparison for Lazy ImageFilter Data serialization
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(CmdListHelperTest, ImageFilterLazyDataComparison001, TestSize.Level1)
+{
+    // Create Lazy ImageFilter
+    auto originalLazyFilter = ImageFilterLazy::CreateBlur(6.0f, 6.0f, TileMode::MIRROR, nullptr);
+    ASSERT_NE(originalLazyFilter, nullptr);
+
+    // Get materialized version for Data comparison
+    auto originalMaterialized = originalLazyFilter->Materialize();
+    ASSERT_NE(originalMaterialized, nullptr);
+
+    // Serialize original materialized filter to Data
+    auto originalData = originalMaterialized->Serialize();
+    ASSERT_NE(originalData, nullptr);
+    ASSERT_GT(originalData->GetSize(), 0);
+
+    // Round trip through CmdList + RSMarshallingHelper
+    auto cmdList = std::make_shared<DrawCmdList>(800, 600, DrawCmdList::UnmarshalMode::IMMEDIATE);
+    FlattenableHandle handle = CmdListHelper::AddImageFilterToCmdList(*cmdList, originalLazyFilter);
+
+    MessageParcel parcel;
+    bool marshalResult = RSMarshallingHelper::Marshalling(parcel, cmdList, 0);
+    EXPECT_TRUE(marshalResult);
+
+    parcel.RewindRead(0);
+    std::shared_ptr<Drawing::DrawCmdList> deserializedCmdList;
+    bool unmarshalResult = RSMarshallingHelper::Unmarshalling(parcel, deserializedCmdList);
+    EXPECT_TRUE(unmarshalResult);
+
+    // Retrieve and serialize the round-trip result
+    auto retrievedFilter = CmdListHelper::GetImageFilterFromCmdList(*deserializedCmdList, handle);
+    ASSERT_NE(retrievedFilter, nullptr);
+
+    auto retrievedData = retrievedFilter->Serialize();
+    ASSERT_NE(retrievedData, nullptr);
+    ASSERT_GT(retrievedData->GetSize(), 0);
+
+    // Compare Data memory content
+    EXPECT_EQ(originalData->GetSize(), retrievedData->GetSize());
+
+    const uint8_t* originalBytes = reinterpret_cast<const uint8_t*>(originalData->GetData());
+    const uint8_t* retrievedBytes = reinterpret_cast<const uint8_t*>(retrievedData->GetData());
+
+    ASSERT_NE(originalBytes, nullptr);
+    ASSERT_NE(retrievedBytes, nullptr);
+
+    // Compare memory content using memcmp
+    int memcmpResult = memcmp(originalBytes, retrievedBytes, originalData->GetSize());
+    EXPECT_EQ(memcmpResult, 0);
+}
+
+/*
+ * @tc.name: ImageFilterNestedLazyDataIntegrity001
+ * @tc.desc: Test data integrity for nested Lazy ImageFilter through complete marshalling
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(CmdListHelperTest, ImageFilterNestedLazyDataIntegrity001, TestSize.Level1)
+{
+    // Create nested Lazy ImageFilter
+    auto lazyFilter1 = ImageFilterLazy::CreateBlur(2.0f, 2.0f, TileMode::CLAMP, nullptr);
+    auto lazyFilter2 = ImageFilterLazy::CreateBlur(4.0f, 4.0f, TileMode::REPEAT, lazyFilter1);
+
+    ASSERT_NE(lazyFilter2, nullptr);
+
+    // Establish baseline: materialize and serialize original
+    auto originalMaterialized = lazyFilter2->Materialize();
+    ASSERT_NE(originalMaterialized, nullptr);
+    auto originalData = originalMaterialized->Serialize();
+    ASSERT_NE(originalData, nullptr);
+    ASSERT_GT(originalData->GetSize(), 0);
+
+    // Multiple round trips to test stability
+    std::shared_ptr<ImageFilter> currentFilter = lazyFilter2;
+
+    for (int round = 0; round < 3; ++round) {
+        // Create new CmdList for this round
+        auto cmdList = std::make_shared<DrawCmdList>(800, 600, DrawCmdList::UnmarshalMode::IMMEDIATE);
+        FlattenableHandle handle = CmdListHelper::AddImageFilterToCmdList(*cmdList, currentFilter);
+
+        // Full marshalling round trip
+        MessageParcel parcel;
+        EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel, cmdList, 0));
+
+        parcel.RewindRead(0);
+        std::shared_ptr<Drawing::DrawCmdList> deserializedCmdList;
+        EXPECT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, deserializedCmdList));
+
+        // Retrieve and verify
+        auto roundTripFilter = CmdListHelper::GetImageFilterFromCmdList(*deserializedCmdList, handle);
+        ASSERT_NE(roundTripFilter, nullptr);
+        EXPECT_FALSE(roundTripFilter->IsLazy());
+
+        // Serialize and compare Data
+        auto roundTripData = roundTripFilter->Serialize();
+        ASSERT_NE(roundTripData, nullptr);
+        ASSERT_GT(roundTripData->GetSize(), 0);
+        EXPECT_EQ(originalData->GetSize(), roundTripData->GetSize());
+
+        // Memory content should remain identical after multiple round trips
+        int memcmpResult = memcmp(originalData->GetData(), roundTripData->GetData(), originalData->GetSize());
+        EXPECT_EQ(memcmpResult, 0);
+
+        // Prepare for next round
+        currentFilter = roundTripFilter;
+    }
+}
+
+/*
+ * @tc.name: ImageFilterLazyBatchDataIntegrity001
+ * @tc.desc: Test data integrity for batch of different Lazy ImageFilter types
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(CmdListHelperTest, ImageFilterLazyBatchDataIntegrity001, TestSize.Level1)
+{
+    auto cmdList = std::make_shared<DrawCmdList>(800, 600, DrawCmdList::UnmarshalMode::IMMEDIATE);
+
+    // Create multiple different Lazy ImageFilters
+    std::vector<std::shared_ptr<ImageFilterLazy>> lazyFilters;
+    std::vector<std::shared_ptr<Data>> originalDataList;
+    std::vector<FlattenableHandle> handles;
+
+    // Type 1: Blur ImageFilter
+    auto filter1 = ImageFilterLazy::CreateBlur(3.0f, 3.0f, TileMode::CLAMP, nullptr);
+    lazyFilters.push_back(filter1);
+
+    // Type 2: Offset ImageFilter
+    auto filter2 = ImageFilterLazy::CreateOffset(10.0f, 15.0f, nullptr);
+    lazyFilters.push_back(filter2);
+
+    // Collect original data and add to CmdList
+    for (auto& lazyFilter : lazyFilters) {
+        ASSERT_NE(lazyFilter, nullptr);
+
+        auto materialized = lazyFilter->Materialize();
+        ASSERT_NE(materialized, nullptr);
+
+        auto originalData = materialized->Serialize();
+        ASSERT_NE(originalData, nullptr);
+        ASSERT_GT(originalData->GetSize(), 0);
+        originalDataList.push_back(originalData);
+
+        FlattenableHandle handle = CmdListHelper::AddImageFilterToCmdList(*cmdList, lazyFilter);
+        handles.push_back(handle);
+    }
+
+    // Full marshalling round trip
+    MessageParcel parcel;
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel, cmdList, 0));
+
+    parcel.RewindRead(0);
+    std::shared_ptr<Drawing::DrawCmdList> deserializedCmdList;
+    EXPECT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, deserializedCmdList));
+
+    // Verify each filter's data integrity
+    for (size_t i = 0; i < lazyFilters.size(); ++i) {
+        auto retrievedFilter = CmdListHelper::GetImageFilterFromCmdList(*deserializedCmdList, handles[i]);
+        ASSERT_NE(retrievedFilter, nullptr);
+        EXPECT_FALSE(retrievedFilter->IsLazy());
+
+        auto retrievedData = retrievedFilter->Serialize();
+        ASSERT_NE(retrievedData, nullptr);
+        ASSERT_GT(retrievedData->GetSize(), 0);
+
+        auto& originalData = originalDataList[i];
+        EXPECT_EQ(originalData->GetSize(), retrievedData->GetSize());
+
+        int memcmpResult = memcmp(originalData->GetData(), retrievedData->GetData(), originalData->GetSize());
+        EXPECT_EQ(memcmpResult, 0);
+    }
+}
+
+/*
+ * @tc.name: ImageFilterLazyVsNormalMarshalling001
+ * @tc.desc: Compare complete marshalling process between Lazy and Normal ImageFilter
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(CmdListHelperTest, ImageFilterLazyVsNormalMarshalling001, TestSize.Level1)
+{
+    // Create shared DrawCmdList for both filters
+    auto cmdList = std::make_shared<DrawCmdList>(800, 600, DrawCmdList::UnmarshalMode::IMMEDIATE);
+    
+    // Test Normal ImageFilter
+    auto normalFilter = ImageFilter::CreateBlurImageFilter(3.0f, 3.0f, TileMode::CLAMP, nullptr);
+    auto originalNormalData = normalFilter->Serialize();
+    ASSERT_NE(originalNormalData, nullptr);
+    ASSERT_GT(originalNormalData->GetSize(), 0);
+    FlattenableHandle normalHandle = CmdListHelper::AddImageFilterToCmdList(*cmdList, normalFilter);
+
+    // Test Lazy ImageFilter
+    auto lazyFilter = ImageFilterLazy::CreateBlur(3.0f, 3.0f, TileMode::CLAMP, nullptr);
+    auto originalLazyMaterialized = lazyFilter->Materialize();
+    ASSERT_NE(originalLazyMaterialized, nullptr);
+    auto originalLazyData = originalLazyMaterialized->Serialize();
+    ASSERT_NE(originalLazyData, nullptr);
+    ASSERT_GT(originalLazyData->GetSize(), 0);
+    FlattenableHandle lazyHandle = CmdListHelper::AddImageFilterToCmdList(*cmdList, lazyFilter);
+
+    // Shared marshalling/unmarshalling process
+    MessageParcel parcel;
+    bool marshalResult = RSMarshallingHelper::Marshalling(parcel, cmdList, 0);
+    EXPECT_TRUE(marshalResult);
+    EXPECT_GT(parcel.GetDataSize(), 0);
+
+    parcel.RewindRead(0);
+    std::shared_ptr<Drawing::DrawCmdList> deserializedCmdList;
+    bool unmarshalResult = RSMarshallingHelper::Unmarshalling(parcel, deserializedCmdList);
+    EXPECT_TRUE(unmarshalResult);
+    ASSERT_NE(deserializedCmdList, nullptr);
+
+    // Verify both filters can be retrieved and compare data integrity
+    auto retrievedNormal = CmdListHelper::GetImageFilterFromCmdList(*deserializedCmdList, normalHandle);
+    auto retrievedLazy = CmdListHelper::GetImageFilterFromCmdList(*deserializedCmdList, lazyHandle);
+
+    ASSERT_NE(retrievedNormal, nullptr);
+    ASSERT_NE(retrievedLazy, nullptr);
+    EXPECT_FALSE(retrievedNormal->IsLazy());
+    EXPECT_FALSE(retrievedLazy->IsLazy());
+
+    // Compare normal filter: original vs retrieved after marshalling
+    auto retrievedNormalData = retrievedNormal->Serialize();
+    ASSERT_NE(retrievedNormalData, nullptr);
+    ASSERT_GT(retrievedNormalData->GetSize(), 0);
+    EXPECT_EQ(originalNormalData->GetSize(), retrievedNormalData->GetSize());
+    
+    const uint8_t* originalNormalBytes = reinterpret_cast<const uint8_t*>(originalNormalData->GetData());
+    const uint8_t* retrievedNormalBytes = reinterpret_cast<const uint8_t*>(retrievedNormalData->GetData());
+    ASSERT_NE(originalNormalBytes, nullptr);
+    ASSERT_NE(retrievedNormalBytes, nullptr);
+    int normalMemcmpResult = memcmp(originalNormalBytes, retrievedNormalBytes, originalNormalData->GetSize());
+    EXPECT_EQ(normalMemcmpResult, 0);
+
+    // Compare lazy filter: original materialized vs retrieved after marshalling
     auto retrievedLazyData = retrievedLazy->Serialize();
     ASSERT_NE(retrievedLazyData, nullptr);
     ASSERT_GT(retrievedLazyData->GetSize(), 0);

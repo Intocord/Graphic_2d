@@ -25,6 +25,7 @@ namespace OHOS {
 namespace Rosen {
 namespace Drawing {
 
+// Only supports the Drawing NDK interface.
 class DRAWING_API ShaderEffectLazy : public ShaderEffect {
 public:
     static std::shared_ptr<ShaderEffectLazy> CreateBlendShader(const std::shared_ptr<ShaderEffect>& dst, 

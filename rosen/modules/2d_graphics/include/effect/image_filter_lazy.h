@@ -27,6 +27,7 @@ namespace OHOS {
 namespace Rosen {
 namespace Drawing {
 
+// Only supports the Drawing NDK interface.
 class DRAWING_API ImageFilterLazy : public ImageFilter {
 public:
     static std::shared_ptr<ImageFilterLazy> CreateBlur(scalar sigmaX, scalar sigmaY,

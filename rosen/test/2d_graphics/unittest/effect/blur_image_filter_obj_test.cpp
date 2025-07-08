@@ -592,7 +592,6 @@ HWTEST_F(BlurImageFilterObjTest, UnmarshallingReadTileModeFailure001, TestSize.L
     parcel.WriteFloat(5.0f); // sigmaX
     parcel.WriteFloat(6.0f); // sigmaY
     // No tileMode written, so ReadInt32(tileModeValue) will fail
-
     bool result = obj->Unmarshalling(parcel, 0);
     EXPECT_FALSE(result);
 }

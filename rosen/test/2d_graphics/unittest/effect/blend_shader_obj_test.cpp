@@ -789,6 +789,177 @@ HWTEST_F(BlendShaderObjTest, DepthProtectionTest004, TestSize.Level1)
     bool result = shaderObj->Unmarshalling(parcel, attackDepth);
     EXPECT_FALSE(result); // Should fail immediately due to depth protection
 }
+
+/*
+ * @tc.name: UnmarshallingReadBlendModeFailure001
+ * @tc.desc: Test BlendShaderObj::Unmarshalling with parcel.ReadInt32(blendModeValue) failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(BlendShaderObjTest, UnmarshallingReadBlendModeFailure001, TestSize.Level1)
+{
+    auto obj = BlendShaderObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+    // Create an empty Parcel - ReadInt32 will fail due to no data
+    MessageParcel emptyParcel;
+    bool result = obj->Unmarshalling(emptyParcel, 0);
+    EXPECT_FALSE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingReadIsDstLazyFailure001
+ * @tc.desc: Test BlendShaderObj::Unmarshalling with parcel.ReadBool(isDstLazy) failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(BlendShaderObjTest, UnmarshallingReadIsDstLazyFailure001, TestSize.Level1)
+{
+    auto obj = BlendShaderObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+    // Create a Parcel with only blendMode - isDstLazy read will fail
+    MessageParcel parcel;
+    parcel.WriteInt32(static_cast<int32_t>(BlendMode::SRC_OVER)); // blendMode
+    // No isDstLazy written, so ReadBool(isDstLazy) will fail
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingDstLazyShaderFailure001
+ * @tc.desc: Test BlendShaderObj::Unmarshalling with ShaderEffectLazy::Unmarshalling failure for dst
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(BlendShaderObjTest, UnmarshallingDstLazyShaderFailure001, TestSize.Level1)
+{
+    auto obj = BlendShaderObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+    // Create a Parcel with basic data but isDstLazy=true
+    MessageParcel parcel;
+    parcel.WriteInt32(static_cast<int32_t>(BlendMode::MULTIPLY)); // blendMode
+    parcel.WriteBool(true); // isDstLazy = true
+    // Write incomplete data for ShaderEffectLazy to cause failure
+    parcel.WriteInt32(static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
+    // Missing subType data will cause ShaderEffectLazy::Unmarshalling to fail
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingDstNonLazyShaderFailure001
+ * @tc.desc: Test BlendShaderObj::Unmarshalling with ShaderEffect::Unmarshalling failure for dst
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(BlendShaderObjTest, UnmarshallingDstNonLazyShaderFailure001, TestSize.Level1)
+{
+    auto obj = BlendShaderObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+    // Create a Parcel with basic data but isDstLazy=false
+    MessageParcel parcel;
+    parcel.WriteInt32(static_cast<int32_t>(BlendMode::OVERLAY)); // blendMode
+    parcel.WriteBool(false); // isDstLazy = false
+    // No shader data written, so ShaderEffect::Unmarshalling will fail
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingReadIsSrcLazyFailure001
+ * @tc.desc: Test BlendShaderObj::Unmarshalling with parcel.ReadBool(isSrcLazy) failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(BlendShaderObjTest, UnmarshallingReadIsSrcLazyFailure001, TestSize.Level1)
+{
+    auto obj = BlendShaderObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+    // Setup successful dst shader unmarshalling first
+    ObjectHelper::Instance().SetDataUnmarshallingCallback(
+        [](Parcel& parcel) -> std::shared_ptr<Drawing::Data> {
+            std::shared_ptr<Drawing::Data> data;
+            if (RSMarshallingHelper::Unmarshalling(parcel, data)) {
+                return data;
+            }
+            return nullptr;
+        });
+    MessageParcel parcel;
+    parcel.WriteInt32(static_cast<int32_t>(BlendMode::SCREEN)); // blendMode
+    parcel.WriteBool(false); // isDstLazy = false
+    // Write minimal shader data for dst to succeed
+    parcel.WriteInt32(static_cast<int32_t>(ShaderEffect::ShaderEffectType::COLOR_SHADER));
+    parcel.WriteInt32(0xFF0000FF); // color
+    // No isSrcLazy written, so ReadBool(isSrcLazy) will fail
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
+    ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
+}
+
+/*
+ * @tc.name: UnmarshallingSrcLazyShaderFailure001
+ * @tc.desc: Test BlendShaderObj::Unmarshalling with ShaderEffectLazy::Unmarshalling failure for src
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(BlendShaderObjTest, UnmarshallingSrcLazyShaderFailure001, TestSize.Level1)
+{
+    auto obj = BlendShaderObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+    // Setup successful dst shader unmarshalling first
+    ObjectHelper::Instance().SetDataUnmarshallingCallback(
+        [](Parcel& parcel) -> std::shared_ptr<Drawing::Data> {
+            std::shared_ptr<Drawing::Data> data;
+            if (RSMarshallingHelper::Unmarshalling(parcel, data)) {
+                return data;
+            }
+            return nullptr;
+        });
+    MessageParcel parcel;
+    parcel.WriteInt32(static_cast<int32_t>(BlendMode::DARKEN)); // blendMode
+    parcel.WriteBool(false); // isDstLazy = false
+    // Write minimal shader data for dst to succeed
+    parcel.WriteInt32(static_cast<int32_t>(ShaderEffect::ShaderEffectType::COLOR_SHADER));
+    parcel.WriteInt32(0xFF0000FF); // color
+    parcel.WriteBool(true); // isSrcLazy = true
+    // Write incomplete data for ShaderEffectLazy to cause failure
+    parcel.WriteInt32(static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
+    // Missing subType data will cause ShaderEffectLazy::Unmarshalling to fail
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
+    ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
+}
+
+/*
+ * @tc.name: UnmarshallingSrcNonLazyShaderFailure001
+ * @tc.desc: Test BlendShaderObj::Unmarshalling with ShaderEffect::Unmarshalling failure for src
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(BlendShaderObjTest, UnmarshallingSrcNonLazyShaderFailure001, TestSize.Level1)
+{
+    auto obj = BlendShaderObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+    // Setup successful dst shader unmarshalling first
+    ObjectHelper::Instance().SetDataUnmarshallingCallback(
+        [](Parcel& parcel) -> std::shared_ptr<Drawing::Data> {
+            std::shared_ptr<Drawing::Data> data;
+            if (RSMarshallingHelper::Unmarshalling(parcel, data)) {
+                return data;
+            }
+            return nullptr;
+        });
+    MessageParcel parcel;
+    parcel.WriteInt32(static_cast<int32_t>(BlendMode::LIGHTEN)); // blendMode
+    parcel.WriteBool(false); // isDstLazy = false
+    // Write minimal shader data for dst to succeed
+    parcel.WriteInt32(static_cast<int32_t>(ShaderEffect::ShaderEffectType::COLOR_SHADER));
+    parcel.WriteInt32(0xFF0000FF); // color
+    parcel.WriteBool(false); // isSrcLazy = false
+    // No src shader data written, so ShaderEffect::Unmarshalling will fail
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
+    ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
+}
 #endif
 
 } // namespace Drawing

@@ -962,6 +962,146 @@ HWTEST_F(ShaderImageFilterObjTest, EdgeCases002, TestSize.Level1)
     auto baseObject = obj->GenerateBaseObject();
     EXPECT_TRUE(baseObject != nullptr);
 }
+
+/*
+ * @tc.name: UnmarshallingReadLeftFailure001
+ * @tc.desc: Test ShaderImageFilterObj::Unmarshalling with parcel.ReadFloat(left) failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ShaderImageFilterObjTest, UnmarshallingReadLeftFailure001, TestSize.Level1)
+{
+    auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+    // Create an empty Parcel - ReadFloat will fail due to no data
+    MessageParcel emptyParcel;
+    bool result = obj->Unmarshalling(emptyParcel, 0);
+    EXPECT_FALSE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingReadTopFailure001
+ * @tc.desc: Test ShaderImageFilterObj::Unmarshalling with parcel.ReadFloat(top) failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ShaderImageFilterObjTest, UnmarshallingReadTopFailure001, TestSize.Level1)
+{
+    auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+    // Create a Parcel with only left - top read will fail
+    MessageParcel parcel;
+    parcel.WriteFloat(10.0f); // left
+    // No top written, so ReadFloat(top) will fail
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingReadRightFailure001
+ * @tc.desc: Test ShaderImageFilterObj::Unmarshalling with parcel.ReadFloat(right) failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ShaderImageFilterObjTest, UnmarshallingReadRightFailure001, TestSize.Level1)
+{
+    auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+    // Create a Parcel with left and top only - right read will fail
+    MessageParcel parcel;
+    parcel.WriteFloat(10.0f); // left
+    parcel.WriteFloat(20.0f); // top
+    // No right written, so ReadFloat(right) will fail
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingReadBottomFailure001
+ * @tc.desc: Test ShaderImageFilterObj::Unmarshalling with parcel.ReadFloat(bottom) failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ShaderImageFilterObjTest, UnmarshallingReadBottomFailure001, TestSize.Level1)
+{
+    auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+    // Create a Parcel with left, top, and right only - bottom read will fail
+    MessageParcel parcel;
+    parcel.WriteFloat(10.0f); // left
+    parcel.WriteFloat(20.0f); // top
+    parcel.WriteFloat(110.0f); // right
+    // No bottom written, so ReadFloat(bottom) will fail
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingReadIsLazyFailure001
+ * @tc.desc: Test ShaderImageFilterObj::Unmarshalling with parcel.ReadBool(isLazy) failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ShaderImageFilterObjTest, UnmarshallingReadIsLazyFailure001, TestSize.Level1)
+{
+    auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+    // Create a Parcel with cropRect only - isLazy read will fail
+    MessageParcel parcel;
+    parcel.WriteFloat(10.0f); // left
+    parcel.WriteFloat(20.0f); // top
+    parcel.WriteFloat(110.0f); // right
+    parcel.WriteFloat(120.0f); // bottom
+    // No isLazy written, so ReadBool(isLazy) will fail
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingNonLazyShaderFailure001
+ * @tc.desc: Test ShaderImageFilterObj::Unmarshalling with ShaderEffect::Unmarshalling failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ShaderImageFilterObjTest, UnmarshallingNonLazyShaderFailure001, TestSize.Level1)
+{
+    auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+    // Create a Parcel with complete basic data but isLazy=false
+    MessageParcel parcel;
+    parcel.WriteFloat(10.0f); // left
+    parcel.WriteFloat(20.0f); // top
+    parcel.WriteFloat(110.0f); // right
+    parcel.WriteFloat(120.0f); // bottom
+    parcel.WriteBool(false); // isLazy = false
+    // No shader data written, so ShaderEffect::Unmarshalling will fail
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingLazyShaderFailure001
+ * @tc.desc: Test ShaderImageFilterObj::Unmarshalling with ShaderEffectLazy::Unmarshalling failure
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ShaderImageFilterObjTest, UnmarshallingLazyShaderFailure001, TestSize.Level1)
+{
+    auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
+    EXPECT_TRUE(obj != nullptr);
+    // Create a Parcel with complete basic data but isLazy=true
+    MessageParcel parcel;
+    parcel.WriteFloat(10.0f); // left
+    parcel.WriteFloat(20.0f); // top
+    parcel.WriteFloat(110.0f); // right
+    parcel.WriteFloat(120.0f); // bottom
+    parcel.WriteBool(true); // isLazy = true
+    // Write incomplete data for ShaderEffectLazy to cause failure
+    parcel.WriteInt32(static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
+    // Missing subType data will cause ShaderEffectLazy::Unmarshalling to fail
+    bool result = obj->Unmarshalling(parcel, 0);
+    EXPECT_FALSE(result);
+}
 #endif
 } // namespace Drawing
 } // namespace Rosen
