@@ -33,6 +33,7 @@
 #include "drawable/rs_misc_drawable.h"
 #include "drawable/rs_property_drawable_foreground.h"
 #include "drawable/rs_render_node_drawable_adapter.h"
+#include "feature/opinc/rs_opinc_manager.h"
 #include "modifier/rs_modifier_type.h"
 #include "modifier_ng/geometry/rs_transform_render_modifier.h"
 #include "modifier_ng/rs_render_modifier_ng.h"
@@ -55,6 +56,7 @@
 #include "property/rs_property_trace.h"
 #include "render/rs_foreground_effect_filter.h"
 #include "render/rs_render_filter.h"
+#include "screen_manager/rs_screen_manager.h"
 #include "transaction/rs_transaction_proxy.h"
 #include "visitor/rs_node_visitor.h"
 #include "rs_profiler.h"
@@ -1335,7 +1337,10 @@ void RSRenderNode::Prepare(const std::shared_ptr<RSNodeVisitor>& visitor)
     if (!visitor) {
         return;
     }
-    ApplyModifiers();
+    if (isFullChildrenListValid_ || !isChildrenSorted_ ||
+        childrenHasSharedTransition_ || !(!RSRenderNode::IsDirty() || dirtyTypes_.node())) {
+        ApplyModifiers();
+    }
     visitor->PrepareChildren(*this);
 }
 
@@ -1344,7 +1349,10 @@ void RSRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor)
     if (!visitor) {
         return;
     }
-    ApplyModifiers();
+    if (isFullChildrenListValid_ || !isChildrenSorted_ ||
+        childrenHasSharedTransition_ || !(!RSRenderNode::IsDirty() || dirtyTypes_.node())) {
+        ApplyModifiers();
+    }
     visitor->QuickPrepareChildren(*this);
 
     // fallback for global root node
@@ -2183,6 +2191,7 @@ void RSRenderNode::UpdateRenderStatus(RectI& dirtyRegion, bool isPartialRenderEn
         isRenderUpdateIgnored_ = intersectRect.IsEmpty();
     }
 }
+
 
 void RSRenderNode::MapAndUpdateChildrenRect()
 {
@@ -4910,7 +4919,12 @@ void RSRenderNode::UpdateRenderParams()
     stagingRenderParams_->SetFrameRect({ 0, 0, GetRenderProperties().GetFrameWidth(),
         GetRenderProperties().GetFrameHeight() });
     stagingRenderParams_->SetShouldPaint(shouldPaint_);
-    stagingRenderParams_->SetCacheSize(GetOptionalBufferSize());
+    if (boundsModifier_) {
+        auto renderProperty = boundsModifier_->GetProperty();
+#ifdef RS_ENABLE_PREFETCH
+        __builtin_prefetch(&renderProperty, 0, 1);
+#endif
+    }
     stagingRenderParams_->SetAlphaOffScreen(GetRenderProperties().GetAlphaOffscreen());
     stagingRenderParams_->SetForegroundFilterCache(GetRenderProperties().GetForegroundFilterCache());
     stagingRenderParams_->SetBackgroundFilter(GetRenderProperties().GetBackgroundFilter());
@@ -4923,6 +4937,7 @@ void RSRenderNode::UpdateRenderParams()
     stagingRenderParams_->SetHasGlobalCorner(!globalCornerRadius_.IsZero());
     stagingRenderParams_->SetFirstLevelCrossNode(isFirstLevelCrossNode_);
     stagingRenderParams_->SetAbsRotation(absRotation_);
+    stagingRenderParams_->SetCacheSize(GetOptionalBufferSize());
     stagingRenderParams_->SetVirtualScreenWhiteListInfo(hasVirtualScreenWhiteList_);
     auto cloneSourceNode = GetSourceCrossNode().lock();
     if (cloneSourceNode) {
@@ -5645,6 +5660,47 @@ void RSRenderNode::SetNeedUseCmdlistDrawRegion(bool needUseCmdlistDrawRegion)
 bool RSRenderNode::GetNeedUseCmdlistDrawRegion()
 {
     return RSSystemProperties::GetOptimizeCanvasDrawRegionEnabled() && needUseCmdlistDrawRegion_;
+}
+
+void RSRenderNode::NodePostPrepare(
+    std::shared_ptr<RSSurfaceRenderNode> curSurfaceNode, std::unordered_set<NodeId> allBlackList,
+    const RectI& clipRect, bool isDrawingCacheEnabled, float curAlpha)
+{
+    MapAndUpdateChildrenRect();
+    UpdateSubTreeInfo(clipRect);
+    UpdateLocalDrawRect();
+    UpdateAbsDrawRect();
+    ResetChangeState();
+    SetHasUnobscuredUEC();
+    if (curSurfaceNode == nullptr) {
+        UpdateVirtualScreenWhiteListInfo();
+    }
+    if (isDrawingCacheEnabled) {
+        bool isInBlackList = false;
+        if (GetType() == RSRenderNodeType::SURFACE_NODE) {
+            auto& surfaceNode = static_cast<RSSurfaceRenderNode&>(this);
+            if (surfaceNode.IsLeashWindow() &&
+                allBlackList.find(surfaceNode.GetLeashPersistentId()) != allBlackList.end()) {
+                isInBlackList = true;
+            }
+        }
+        UpdateDrawingCacheInfoAfterChildren(isInBlackList);
+    }
+    if (auto nodeParent = GetParent().lock()) {
+        nodeParent->UpdateChildUifirstSupportFlag(GetUifirstSupportFlag());
+        nodeParent->GetOpincCache().UpdateSubTreeSupportFlag(
+            RSOpincManager::Instance().OpincGetNodeSupportFlag(this),
+            GetOpincCache().OpincGetRootFlag(),
+            nodeParent->GetNodeGroupType() == RSRenderNode::NodeGroupType::NONE);
+    }
+    auto& stagingRenderParams = GetStagingRenderParams();
+    if (stagingRenderParams != nullptr) {
+        if (GetSharedTransitionParam() && GetRenderProperties().GetSandBox()) {
+            stagingRenderParams->SetAlpha(curAlpha);
+        } else {
+            stagingRenderParams->SetAlpha(GetRenderProperties().GetAlpha());
+        }
+    }
 }
 } // namespace Rosen
 } // namespace OHOS

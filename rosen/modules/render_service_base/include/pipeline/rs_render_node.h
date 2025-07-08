@@ -387,6 +387,9 @@ public:
     void UpdateSubTreeSkipDirtyForDFX(RSDirtyRegionManager& dirtyManager, const RectI& rect);
     // update node's local draw region (based on node itself, including childrenRect)
     bool UpdateLocalDrawRect();
+    void NodePostPrepare(
+        std::shared_ptr<RSSurfaceRenderNode> curSurfaceNode,  std::unordered_set<NodeId> allBlackList,
+        const RectI& clipRect, bool isDrawingCacheEnabled, float curAlpha);
 
     bool Update(RSDirtyRegionManager& dirtyManager, const std::shared_ptr<RSRenderNode>& parent, bool parentDirty,
         std::optional<RectI> clipRect = std::nullopt);
@@ -1019,6 +1022,8 @@ protected:
     bool lastFrameHasVisibleEffect_ = false;
     bool waitSync_ = false;
     mutable bool isFullChildrenListValid_ = true;
+    mutable bool isChildrenSorted = true;
+    mutable bool childrenHasSharedTransition_ = false;
     bool isOnTheTree_ = false;
     bool isChildSupportUifirst_ = true;
     bool isUifirstNode_ = true;
@@ -1058,8 +1063,6 @@ private:
     bool isCloneCrossNode_ = false;
     bool isFirstLevelCrossNode_ = false;
     bool autoClearCloneNode_ = false;
-    bool isChildrenSorted_ = true;
-    bool childrenHasSharedTransition_ = false;
     uint8_t nodeGroupType_ = NodeGroupType::NONE;
     bool shouldPaint_ = true;
     // drawing group cache

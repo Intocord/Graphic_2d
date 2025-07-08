@@ -103,7 +103,10 @@ void RSCanvasRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visi
     if (!visitor) {
         return;
     }
-    ApplyModifiers();
+    if (isFullChildrenListValid_ || !isChildrenSorted_ ||
+        childrenHasSharedTransition_ || !(!RSRenderNode::IsDirty() || dirtyTypes_.node())) {
+        ApplyModifiers();
+    }
 #if defined(ROSEN_OHOS) && defined(ENABLE_HPAE_BLUR)
     visitor->RegisterHpaeCallback(*this);
 #endif
@@ -115,7 +118,10 @@ void RSCanvasRenderNode::Prepare(const std::shared_ptr<RSNodeVisitor>& visitor)
     if (!visitor) {
         return;
     }
-    ApplyModifiers();
+    if (isFullChildrenListValid_ || !isChildrenSorted_ ||
+        childrenHasSharedTransition_ || !(!RSRenderNode::IsDirty() || dirtyTypes_.node())) {
+        ApplyModifiers();
+    }
     visitor->PrepareCanvasRenderNode(*this);
 }
 

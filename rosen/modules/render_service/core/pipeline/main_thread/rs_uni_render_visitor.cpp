@@ -1608,7 +1608,8 @@ void RSUniRenderVisitor::QuickPrepareCanvasRenderNode(RSCanvasRenderNode& node)
     auto preOffscreenCanvasNodeId = offscreenCanvasNodeId_;
     globalShouldPaint_ &= node.ShouldPaint();
     CheckFilterCacheNeedForceClearOrSave(node);
-    if (IsAccessibilityConfigChanged()) {
+    bool isAccessibilityConfigChanged = IsAccessibilityConfigChanged();
+    if (isAccessibilityConfigChanged) {
         node.SetIsAccessibilityConfigChanged(true);
     }
     UpdateDrawingCacheInfoBeforeChildren(node);
@@ -1622,7 +1623,7 @@ void RSUniRenderVisitor::QuickPrepareCanvasRenderNode(RSCanvasRenderNode& node)
     // 4. the node is marked as a root node of opinc and the high-contrast state change
     auto isSelfDirty = node.IsSubTreeDirty() || node.IsContentDirty() ||
         node.GetNodeGroupType() > RSRenderNode::NodeGroupType::NONE ||
-        (node.GetOpincCache().OpincGetRootFlag() && IsAccessibilityConfigChanged());
+        (node.GetOpincCache().OpincGetRootFlag() && isAccessibilityConfigChanged);
     node.GetOpincCache().OpincQuickMarkStableNode(unchangeMarkInApp_, unchangeMarkEnable_, isSelfDirty);
     node.UpdateOpincParam();
     RectI prepareClipRect = prepareClipRect_;
@@ -1635,7 +1636,11 @@ void RSUniRenderVisitor::QuickPrepareCanvasRenderNode(RSCanvasRenderNode& node)
         node.UpdateDrawRectAndDirtyRegion(*dirtyManager, dirtyFlag_, prepareClipRect_, parentSurfaceNodeMatrix_);
 
     // update prepare clip before children
-    hwcVisitor_->UpdatePrepareClip(node);
+    if (node.GetRenderProperties().GetBoundsGeometry() &&
+        (node.GetRenderProperties().GetClipToBounds() || node.GetRenderProperties().GetClipToFrame() ||
+        node.GetRenderProperties().GetClipToRect())) {
+        hwcVisitor_->UpdatePrepareClip(node);
+    }
     node.UpdateCurCornerRadius(curCornerRadius_);
 
     bool isCurrOffscreen = hwcVisitor_->UpdateIsOffscreen(node);
@@ -1719,7 +1724,9 @@ bool RSUniRenderVisitor::NeedPrepareChindrenInReverseOrder(RSRenderNode& node) c
 
 void RSUniRenderVisitor::QuickPrepareChildren(RSRenderNode& node)
 {
-    MergeRemovedChildDirtyRegion(node, true);
+    if (UNLIKELY(node.HasRemovedChild())) {
+        MergeRemovedChildDirtyRegion(node, true);
+    }
     if (node.LastFrameSubTreeSkipped() && curSurfaceDirtyManager_) {
         node.ForceMergeSubTreeDirtyRegion(*curSurfaceDirtyManager_, prepareClipRect_);
     }
@@ -1729,6 +1736,7 @@ void RSUniRenderVisitor::QuickPrepareChildren(RSRenderNode& node)
     ancestorNodeHasAnimation_ = ancestorNodeHasAnimation_ || node.GetCurFrameHasAnimation();
     node.ResetChildRelevantFlags();
     node.ResetChildUifirstSupportFlag();
+    bool isFirstLevelCrossNode = node.IsFirstLevelCrossNode();
     auto children = node.GetSortedChildren();
 
     if (NeedPrepareChindrenInReverseOrder(node)) {
@@ -1736,8 +1744,8 @@ void RSUniRenderVisitor::QuickPrepareChildren(RSRenderNode& node)
         curFrameInfoDetail.curFrameReverseChildren = true;
         RS_LOGD("RSUniRenderVisitor::%{public}s NeedPrepareChindrenInReverseOrder nodeId: %{public}" PRIu64,
             __func__, node.GetId());
-        std::for_each(
-            (*children).rbegin(), (*children).rend(), [this, &node](const std::shared_ptr<RSRenderNode>& child) {
+        std::for_each((*children).rbegin(), (*children).rend(),
+            [this, isFirstLevelCrossNode](const std::shared_ptr<RSRenderNode>& child) {
             if (!child) {
                 return;
             }
@@ -1745,7 +1753,7 @@ void RSUniRenderVisitor::QuickPrepareChildren(RSRenderNode& node)
             auto containerDirty = curContainerDirty_;
             curDirty_ = child->IsDirty();
             curContainerDirty_ = curContainerDirty_ || child->IsDirty();
-            child->SetFirstLevelCrossNode(node.IsFirstLevelCrossNode() || child->IsCrossNode());
+            child->SetFirstLevelCrossNode(isFirstLevelCrossNode || child->IsCrossNode());
             child->GetHwcRecorder().SetZOrderForHwcEnableByFilter(hwcVisitor_->curZOrderForHwcEnableByFilter_++);
             child->QuickPrepare(shared_from_this());
             curContainerDirty_ = containerDirty;
@@ -1753,18 +1761,28 @@ void RSUniRenderVisitor::QuickPrepareChildren(RSRenderNode& node)
     } else {
         auto& curFrameInfoDetail = node.GetCurFrameInfoDetail();
         curFrameInfoDetail.curFrameReverseChildren = false;
-        std::for_each(
-            (*children).begin(), (*children).end(), [this, &node](const std::shared_ptr<RSRenderNode>& child) {
+        std::for_each((*children).begin(), (*children).end(),
+            [this, isFirstLevelCrossNode](const std::shared_ptr<RSRenderNode>& child) {
             if (!child) {
                 return;
             }
             rsScreenNodeChildNum_++;
             curDirty_ = child->IsDirty();
-            child->SetFirstLevelCrossNode(node.IsFirstLevelCrossNode() || child->IsCrossNode());
+            child->SetFirstLevelCrossNode(isFirstLevelCrossNode || child->IsCrossNode());
             child->GetHwcRecorder().SetZOrderForHwcEnableByFilter(hwcVisitor_->curZOrderForHwcEnableByFilter_++);
             child->QuickPrepare(shared_from_this());
         });
     }
+    const auto& property = node.GetRenderProperties();
+#ifdef RS_ENABLE_PREFETCH
+    __builtin_prefetch(&property, 0, 1)
+#endif
+/*
+    const auto& geoPtr = surfaceNode.GetRenderProperties().GetBoundsGeometry();
+#ifdef RS_ENABLE_PREFETCH
+    __builtin_prefetch(&geoPtr, 0, 1)
+#endif
+*/
     ancestorNodeHasAnimation_ = animationBackup;
     node.ResetGeoUpdateDelay();
 }
@@ -2842,6 +2860,14 @@ void RSUniRenderVisitor::UpdateOccludedStatusWithFilterNode(std::shared_ptr<RSSu
 
 void RSUniRenderVisitor::CollectEffectInfo(RSRenderNode& node)
 {
+    /*
+    bool needFilter = node.GetRenderProperties.NeedFilter() || node.ChildHasVisibleFilter();
+    bool needEffect = node.GetRenderProperties.GetUseEffect( ) || node.ChildHasVisibleEffect()
+    bool needTranstion = node.GetSharedTransitionParam() || node.ChildHasSharedTransition();
+    if (!(needFilter || needEffect || needTranstion)) {
+        return;
+    }
+    */
     auto nodeParent = node.GetParent().lock();
     if (nodeParent == nullptr) {
         return;
@@ -2869,12 +2895,29 @@ CM_INLINE void RSUniRenderVisitor::PostPrepare(RSRenderNode& node, bool subTreeS
     if (!curDirtyManager) {
         return;
     }
+    /*
+    auto sharedTransitionParam = node.GetSharedTransitionParam();
+#ifdef RS_ENABLE_PREFETCH
+    __builtin_prefetch(&sharedTransitionParam, 0, 1)
+#endif
+    */
     auto isOccluded = curSurfaceNode_ ?
         curSurfaceNode_->IsMainWindowType() && curSurfaceNode_->GetVisibleRegion().IsEmpty() : false;
     if (subTreeSkipped && (!isOccluded || node.IsFirstLevelCrossNode())) {
         hwcVisitor_->UpdateHwcNodeRectInSkippedSubTree(node);
         CheckFilterNodeInSkippedSubTreeNeedClearCache(node, *curDirtyManager);
         UpdateSubSurfaceNodeRectInSkippedSubTree(node);
+        /*
+        if (curSurfaceNode_ && !curSurfaceNode_->GetChildHardwareEnabledNodes().empty()) {
+            hwcVisitor_->UpdateHwcNodeRectInSkippedSubTree(node);
+        }
+        if (!node.GetVisibleFilterChild().empty()) {
+            CheckFilterNodeInSkippedSubTreeNeedClearCache(node, *curDirtyManager);
+        }
+        if (curSurfaceNode_ && !curSurfaceNode_->GetChildSubSurfaceNodes().empty()) {
+            UpdateSubSurfaceNodeRectInSkippedSubTree(node);
+        }
+        */
     }
     if (node.NeedUpdateDrawableBehindWindow()) {
         node.GetMutableRenderProperties().SetNeedDrawBehindWindow(node.NeedDrawBehindWindow());
@@ -2898,41 +2941,7 @@ CM_INLINE void RSUniRenderVisitor::PostPrepare(RSRenderNode& node, bool subTreeS
         node.SetGlobalAlpha(curAlpha_);
     }
     CollectEffectInfo(node);
-    node.MapAndUpdateChildrenRect();
-    node.UpdateSubTreeInfo(prepareClipRect_);
-    node.UpdateLocalDrawRect();
-    node.UpdateAbsDrawRect();
-    node.ResetChangeState();
-    node.SetHasUnobscuredUEC();
-    if (curSurfaceNode_ == nullptr) {
-        node.UpdateVirtualScreenWhiteListInfo();
-    }
-    if (isDrawingCacheEnabled_) {
-        bool isInBlackList = false;
-        if (node.GetType() == RSRenderNodeType::SURFACE_NODE) {
-            auto& surfaceNode = static_cast<RSSurfaceRenderNode&>(node);
-            if (surfaceNode.IsLeashWindow() &&
-                allBlackList_.find(surfaceNode.GetLeashPersistentId()) != allBlackList_.end()) {
-                isInBlackList = true;
-            }
-        }
-        node.UpdateDrawingCacheInfoAfterChildren(isInBlackList);
-    }
-    if (auto nodeParent = node.GetParent().lock()) {
-        nodeParent->UpdateChildUifirstSupportFlag(node.GetUifirstSupportFlag());
-        nodeParent->GetOpincCache().UpdateSubTreeSupportFlag(
-            RSOpincManager::Instance().OpincGetNodeSupportFlag(node),
-            node.GetOpincCache().OpincGetRootFlag(),
-            nodeParent->GetNodeGroupType() == RSRenderNode::NodeGroupType::NONE);
-    }
-    auto& stagingRenderParams = node.GetStagingRenderParams();
-    if (stagingRenderParams != nullptr) {
-        if (node.GetSharedTransitionParam() && node.GetRenderProperties().GetSandBox()) {
-            stagingRenderParams->SetAlpha(curAlpha_);
-        } else {
-            stagingRenderParams->SetAlpha(node.GetRenderProperties().GetAlpha());
-        }
-    }
+    node.NodePostPrepare(curSurfaceNode_, prepareClipRect_, isDrawingCacheEnabled_, curAlpha_);
 
     // Collect prepared subtree into the control-level occlusion culling handler.
     // For the surface node, trigger occlusion detection.
