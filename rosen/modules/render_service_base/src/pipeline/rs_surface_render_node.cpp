@@ -3901,7 +3901,7 @@ bool RSSurfaceRenderNode::isForcedClipHole() const
     return (tvPlayerBundleName == bundleName_);
 }
 
-bool RSSurfaceRenderNode::IsCollaborationForceHwc() const
+bool RSSurfaceRenderNode::IsCollaborationForcedHwc() const
 {
     const std::string collaborationBundleName = RsCommonHook::Instance().GetCollaborationBundleName();
     if (collaborationBundleName.empty()) {

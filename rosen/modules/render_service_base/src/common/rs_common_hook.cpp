@@ -113,7 +113,7 @@ void RsCommonHook::SetCollaborationBundleName(const std::string& bundleName)
     collaborationBundleName_ = bundleName;
 }
 
-std::string RsCommonHook::GetCollaborationBundleName() const
+const std::string& RsCommonHook::GetCollaborationBundleName() const
 {
     return collaborationBundleName_;
 }

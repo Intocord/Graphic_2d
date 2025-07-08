@@ -41,7 +41,7 @@ public:
     std::string GetTvPlayerBundleName() const;
 
     void SetCollaborationBundleName(const std::string& bundleName);
-    std::string GetCollaborationBundleName() const;
+    const std::string& GetCollaborationBundleName() const;
 
     // use in updating hwcnode hardware state with background alpha
     void SetHardwareEnabledByHwcnodeBelowSelfInAppFlag(bool hardwareEnabledByHwcNodeSkippedFlag);

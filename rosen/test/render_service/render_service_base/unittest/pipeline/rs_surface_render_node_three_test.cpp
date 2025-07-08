@@ -1001,12 +1001,12 @@ HWTEST_F(RSSurfaceRenderNodeThreeTest, IsHardwareForcedDisabledTest002, TestSize
 }
 
 /**
- * @tc.name: IsCollaborationForceHwcTest
- * @tc.desc: IsCollaborationForceHwc test
+ * @tc.name: IsCollaborationForcedHwcTest
+ * @tc.desc: IsCollaborationForcedHwc test
  * @tc.type: FUNC
  * @tc.require: issuesICKNNB
  */
-HWTEST_F(RSSurfaceRenderNodeThreeTest, IsCollaborationForceHwcTest, TestSize.Level1)
+HWTEST_F(RSSurfaceRenderNodeThreeTest, IsCollaborationForcedHwcTest, TestSize.Level1)
 {
     const std::string collaborationBundleName = "com.huawei.hmos.devicecollaboration";
 
@@ -1015,10 +1015,10 @@ HWTEST_F(RSSurfaceRenderNodeThreeTest, IsCollaborationForceHwcTest, TestSize.Lev
     config.nodeType = RSSurfaceNodeType::SELF_DRAWING_NODE;
     config.bundleName = collaborationBundleName;
     auto node = std::make_shared<RSSurfaceRenderNode>(config);
-    ASSERT_FALSE(node->IsCollaborationForceHwcTest());
+    ASSERT_FALSE(node->IsCollaborationForcedHwcTest());
 
     RsCommonHook::Instance().SetCollaborationBundleName(collaborationBundleName);
-    ASSERT_TRUE(node->IsCollaborationForceHwcTest());
+    ASSERT_TRUE(node->IsCollaborationForcedHwcTest());
 }
 } // namespace Rosen
 } // namespace OHOS

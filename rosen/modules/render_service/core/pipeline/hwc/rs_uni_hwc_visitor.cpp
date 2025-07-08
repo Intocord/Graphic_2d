@@ -912,8 +912,8 @@ void RSUniHwcVisitor::CalcHwcNodeEnableByFilterRect(std::shared_ptr<RSSurfaceRen
     if (!node) {
         return;
     }
-    if (filterZOrder != 0 && node.GetHwcRecorder().GetZOrderForHwcEnableByFilter() != 0 &&
-        node->IsCollaborationForceHwc() && node->GetInstanceRootNodeId() == filterNode.GetInstanceRootNodeId() &&
+    if (filterZOrder != 0 && node->GetHwcRecorder().GetZOrderForHwcEnableByFilter() != 0 &&
+        node->IsCollaborationForcedHwc() && node->GetInstanceRootNodeId() == filterNode.GetInstanceRootNodeId() &&
         RSUniHwcComputeUtil::IsBlendNeedBackground(filterNode)) {
         if (IsBackFilterBehindSurface(node, filterNode.GetId())) {
             return;
