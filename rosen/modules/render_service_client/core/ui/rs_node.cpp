@@ -212,6 +212,12 @@ RSNode::~RSNode()
                                                   [](const auto& child) { return child.expired(); }),
             parentPtr->children_.end());
     }
+    // In order to avoid some issues of incomplete adaptation, after enabling multiple instances,
+    // unmarshalling still needs to be added to the global nodeMap. Therefore, when disassembling,
+    // the global map needs to be deleted
+    if (skipDestroyCommandInDestructor_) {
+        RSNodeMap::MutableInstance().UnregisterNode(id_);
+    }
     auto rsUIContext = rsUIContext_.lock();
     if (rsUIContext != nullptr) {
         // tell RT/RS to destroy related render node
@@ -4486,7 +4492,6 @@ void RSNode::InitUniRenderEnabled()
     static bool inited = false;
     if (!inited) {
         inited = true;
-        isMultiInstanceOpen_ = RSSystemProperties::GetRSClientMultiInstanceEnabled();
         g_isUniRenderEnabled = RSSystemProperties::GetUniRenderEnabled();
         ROSEN_LOGD("RSNode::InitUniRenderEnabled:%{public}d", g_isUniRenderEnabled);
     }
