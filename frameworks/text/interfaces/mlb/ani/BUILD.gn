@@ -30,6 +30,7 @@ config("text_config") {
     "$graphic_2d_root/interfaces/kits/ani/drawing",
     "$graphic_2d_root/rosen/modules/2d_engine/rosen_text/export/rosen_text",
     "$graphic_2d_root/rosen/modules/2d_graphics/include",
+    "$graphic_2d_root/rosen/modules/texgine/src",
   ]
 }
 
