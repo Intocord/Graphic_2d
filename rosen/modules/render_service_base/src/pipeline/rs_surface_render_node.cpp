@@ -3903,7 +3903,7 @@ bool RSSurfaceRenderNode::isForcedClipHole() const
 
 bool RSSurfaceRenderNode::IsCollaborationForcedHwc() const
 {
-    const std::string collaborationBundleName = RsCommonHook::Instance().GetCollaborationBundleName();
+    const std::string& collaborationBundleName = RsCommonHook::Instance().GetCollaborationBundleName();
     if (collaborationBundleName.empty()) {
         return false;
     }
