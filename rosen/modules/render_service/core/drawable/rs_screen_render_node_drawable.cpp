@@ -199,7 +199,7 @@ std::unique_ptr<RSRenderFrame> RSScreenRenderNodeDrawable::RequestFrame(
     RSAncoManager::Instance()->SetAncoHebcStatus(AncoHebcStatus::INITIAL);
 
     auto renderFrame = renderEngine->RequestFrame(std::static_pointer_cast<RSSurfaceOhos>(rsSurface),
-        bufferConfig, false, isHebc);
+        bufferConfig, params.IsHDRStatusChanged(), false, isHebc);
     if (!renderFrame) {
         RS_LOGE("RSScreenRenderNodeDrawable::RequestFrame renderEngine requestFrame is null");
         return nullptr;

@@ -153,7 +153,7 @@ bool RSBaseRenderEngine::NeedForceCPU(const std::vector<LayerInfoPtr>& layers)
 
 std::unique_ptr<RSRenderFrame> RSBaseRenderEngine::RequestFrame(
     const std::shared_ptr<RSSurfaceOhos>& rsSurface,
-    const BufferRequestConfig& config, bool forceCPU, bool useAFBC,
+    const BufferRequestConfig& config, bool isHDRStatusChanged, bool forceCPU, bool useAFBC,
     const FrameContextConfig& frameContextConfig)
 {
 #ifdef RS_ENABLE_VK
@@ -205,6 +205,8 @@ std::unique_ptr<RSRenderFrame> RSBaseRenderEngine::RequestFrame(
         std::static_pointer_cast<RSSurfaceOhosVulkan>(rsSurface)->SetSkContext(skContext_);
     }
 #endif
+    rsSurface->SetBufferReallocFlag(isHDRStatusChanged);
+    RS_LOGE("RSBaseRenderEngine::SetBufferReallocFlag isHDRStatusChanged: %{public}d", isHDRStatusChanged);
     auto surfaceFrame = rsSurface->RequestFrame(config.width, config.height, 0, useAFBC,
         frameContextConfig.isProtected);
     RS_OPTIONAL_TRACE_END();

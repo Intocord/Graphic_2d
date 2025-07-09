@@ -161,7 +161,7 @@ public:
 
     // There would only one user(thread) to renderFrame(request frame) at one time.
     std::unique_ptr<RSRenderFrame> RequestFrame(const std::shared_ptr<RSSurfaceOhos>& rsSurface,
-        const BufferRequestConfig& config, bool forceCPU = false, bool useAFBC = true,
+        const BufferRequestConfig& config, bool isHDRStatusChanged, bool forceCPU = false, bool useAFBC = true,
         const FrameContextConfig& frameContextConfig = {false, false});
     std::shared_ptr<RSSurfaceOhos> MakeRSSurface(const sptr<Surface>& targetSurface, bool forceCPU);
     static void SetUiTimeStamp(const std::unique_ptr<RSRenderFrame>& renderFrame,
