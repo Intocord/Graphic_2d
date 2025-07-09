@@ -64,47 +64,23 @@ public:
         return eglDisplay_;
     }
 
-    void SetColorSpace(GraphicColorGamut colorSpace) override
-    {
-        colorSpace_ = colorSpace;
-    }
-
-    GraphicColorGamut GetColorSpace() const override
-    {
-        return colorSpace_;
-    }
-
-#ifndef ROSEN_CROSS_PLATFORM
-    void SetPixelFormat(int32_t pixelFormat) override
-    {
-        pixelFormat_ = pixelFormat;
-    }
-
-    int32_t GetPixelFormat() const override
-    {
-        return pixelFormat_;
-    }
-#endif
-
-    bool IsEglContextReady() const override
+private:
+    bool IsEglContextReady() const
     {
         return eglContext_ != EGL_NO_CONTEXT;
     }
 
+    void InitializeEglContext();
+    void CreatePbufferSurface();
+
+    EGLConfig config_;
+    EGLNativeWindowType nativeWindow_;
     EGLDisplay eglDisplay_ = EGL_NO_DISPLAY;
     EGLContext eglContext_ = EGL_NO_CONTEXT;
     EGLSurface eglSurface_ = EGL_NO_SURFACE;
     EGLSurface pbufferSurface_ = EGL_NO_SURFACE;
-    const std::string UNIRENDER_CACHE_DIR = "/data/service/el0/render_service";
-private:
-    void InitializeEglContext();
-    void CreatePbufferSurface();
 
-    std::mutex shareContextMutex_;
-    EGLConfig config_;
-    EGLNativeWindowType nativeWindow_;
-    int32_t pixelFormat_ = GraphicPixelFormat::GRAPHIC_PIXEL_FMT_RGBA_8888;
-    GraphicColorGamut colorSpace_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
+    const std::string UNIRENDER_CACHE_DIR = "/data/service/el0/render_service";
 };
 } // namespace Rosen
 } // namespace OHOS

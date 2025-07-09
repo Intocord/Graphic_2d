@@ -76,10 +76,28 @@ public:
         return surface_;
     }
 
-    static std::shared_ptr<Drawing::ColorSpace> ConvertColorGamutToColorSpace(GraphicColorGamut colorGamut);
-#ifdef ROSEN_IOS
-    std::shared_ptr<Drawing::ColorSpace> ColorSpace() const { return color_space_; }
+    void SetColorSpace(GraphicColorGamut colorSpace)
+    {
+        colorSpace_ = colorSpace;
+    }
+
+    GraphicColorGamut GetColorSpace() const
+    {
+        return colorSpace_;
+    }
+
+#ifndef ROSEN_CROSS_PLATFORM
+    void SetPixelFormat(int32_t pixelFormat)
+    {
+        pixelFormat_ = pixelFormat;
+    }
+
+    int32_t GetPixelFormat() const
+    {
+        return pixelFormat_;
+    }
 #endif
+    static std::shared_ptr<Drawing::ColorSpace> ConvertColorGamutToColorSpace(GraphicColorGamut colorGamut);
 
     // EGL special function
     virtual EGLSurface GetEGLSurface() const { return EGL_NO_SURFACE; }
@@ -96,35 +114,18 @@ public:
     virtual EGLint QueryEglBufferAge() { return 0; }
     virtual void DamageFrame(const std::vector<RectI> &rects) { return; }
     virtual void ClearRedundantResources() { return; }
-    virtual void SetColorSpace(GraphicColorGamut colorSpace) { return; }
-    virtual GraphicColorGamut GetColorSpace() const { return GraphicColorGamut::GRAPHIC_COLOR_GAMUT_INVALID; }
-    virtual bool IsEglContextReady() const { return false; }
-#ifndef ROSEN_CROSS_PLATFORM
-    virtual void SetPixelFormat(int32_t pixelFormat) { return; }
-    virtual int32_t GetPixelFormat() const { return 0; }
-#endif
 
 protected:
     RenderContext() = default;
     std::shared_ptr<Drawing::GPUContext> drGPUContext_ = nullptr;
     std::shared_ptr<Drawing::Surface> surface_ = nullptr;
+    std::mutex shareContextMutex_;
     bool isUniRender_ = false;
     bool isUniRenderMode_ = false;
     std::string cacheDir_ = "";
     std::shared_ptr<MemoryHandler> mHandler_ = nullptr;
-
-#ifdef ROSEN_IOS
-    std::shared_ptr<Drawing::ColorSpace> color_space_ = nullptr;
-    void *layer_ = nullptr;
-    static EGLContext resourceContext;
-    static std::mutex resourceContextMutex;
-
-    uint32_t framebuffer_ = 0;
-    uint32_t colorbuffer_ = 0;
-    int32_t storage_width_ = 0;
-    int32_t storage_height_ = 0;
-    bool valid_ = false;
-#endif
+    int32_t pixelFormat_ = GraphicPixelFormat::GRAPHIC_PIXEL_FMT_RGBA_8888;
+    GraphicColorGamut colorSpace_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
 };
 } // namespace Rosen
 } // namespace OHOS

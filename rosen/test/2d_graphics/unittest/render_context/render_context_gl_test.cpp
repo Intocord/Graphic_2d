@@ -78,7 +78,7 @@ HWTEST_F(RenderContextGLTest, ClearRedundantResources, TestSize.Level1)
  
     renderContext->SetUpGpuContext();
     renderContext->ClearRedundantResources();
-    EXPECT_EQ(renderContext->eglSurface_, EGL_NO_SURFACE);
+    EXPECT_EQ(renderContext->GetEGLSurface(), EGL_NO_SURFACE);
 }
  
 /**
@@ -89,27 +89,13 @@ HWTEST_F(RenderContextGLTest, ClearRedundantResources, TestSize.Level1)
 HWTEST_F(RenderContextGLTest, DamageFrameTest, Level1)
 {
     auto renderContext = std::make_shared<RenderContextGL>();
-    renderContext->eglDisplay_ = EGL_NO_DISPLAY;
-    renderContext->eglSurface_ = EGL_NO_SURFACE;
-    renderContext->DamageFrame({});
-    renderContext->eglDisplay_ = EGL_NO_DISPLAY;
-    renderContext->eglSurface_ = static_cast<EGLSurface>((void*)(0x1));
-    renderContext->DamageFrame({});
-    renderContext->eglDisplay_ = static_cast<EGLDisplay>((void*)(0x1));
-    renderContext->eglSurface_ = EGL_NO_SURFACE;
-    renderContext->DamageFrame({});
-    renderContext->eglDisplay_ = static_cast<EGLDisplay>((void*)(0x1));
-    renderContext->eglSurface_ = static_cast<EGLSurface>((void*)(0x1));
-    renderContext->DamageFrame({});
-    EXPECT_NE(nullptr, renderContext);
-    
     renderContext->Init();
-    EXPECT_NE(nullptr, renderContext->eglDisplay_);
+    EXPECT_NE(nullptr, renderContext->GetEGLDisplay());
     renderContext->DamageFrame({});
     RectI rect{0, 0, 1, 1};
     auto rects = {rect};
     renderContext->DamageFrame(rects);
-    EXPECT_NE(nullptr, renderContext->eglDisplay_);
+    EXPECT_NE(nullptr, renderContext->GetEGLDisplay());
 }
  
 /**
@@ -120,26 +106,9 @@ HWTEST_F(RenderContextGLTest, DamageFrameTest, Level1)
 HWTEST_F(RenderContextGLTest, QueryEglBufferAgeTest, Level1)
 {
     auto renderContext = std::make_shared<RenderContextGL>();
-    renderContext->eglDisplay_ = EGL_NO_DISPLAY;
-    renderContext->eglSurface_ = EGL_NO_SURFACE;
-    auto res = renderContext->QueryEglBufferAge();
-    EXPECT_EQ(EGL_UNKNOWN, res);
-    renderContext->eglDisplay_ = EGL_NO_DISPLAY;
-    renderContext->eglSurface_ = static_cast<EGLSurface>((void*)(0x1));
-    res = renderContext->QueryEglBufferAge();
-    EXPECT_EQ(EGL_UNKNOWN, res);
-    renderContext->eglDisplay_ = static_cast<EGLDisplay>((void*)(0x1));
-    renderContext->eglSurface_ = EGL_NO_SURFACE;
-    res = renderContext->QueryEglBufferAge();
-    EXPECT_EQ(EGL_UNKNOWN, res);
-    renderContext->eglDisplay_ = static_cast<EGLDisplay>((void*)(0x1));
-    renderContext->eglSurface_ = static_cast<EGLSurface>((void*)(0x1));
-    res = renderContext->QueryEglBufferAge();
-    EXPECT_EQ(EGL_UNKNOWN, res);
- 
     renderContext->Init();
-    renderContext->MakeCurrent(renderContext->eglSurface_, renderContext->eglContext_);
-    res = renderContext->QueryEglBufferAge();
+    renderContext->MakeCurrent(renderContext->GetEGLSurface(), renderContext->GetEGLContext());
+    auto res = renderContext->QueryEglBufferAge();
     EXPECT_EQ(EGL_UNKNOWN, res);
 }
  
@@ -198,13 +167,13 @@ HWTEST_F(RenderContextGLTest, AcquireSurfaceTest, Function | SmallTest | Level2)
 HWTEST_F(RenderContextGLTest, DestroyEGLSurfaceTest, Function | SmallTest | Level2)
 {
     auto renderContext = std::make_shared<RenderContextGL>();
-    renderContext->DestroyEGLSurface(renderContext->eglSurface_);
-    EXPECT_EQ(renderContext->eglSurface_, nullptr);
+    renderContext->DestroyEGLSurface(renderContext->GetEGLSurface());
+    EXPECT_EQ(renderContext->GetEGLSurface(), nullptr);
  
     renderContext->Init();
-    renderContext->MakeCurrent(renderContext->eglSurface_, renderContext->eglContext_);
-    renderContext->DestroyEGLSurface(renderContext->eglSurface_);
-    EXPECT_EQ(renderContext->eglSurface_, nullptr);
+    renderContext->MakeCurrent(renderContext->GetEGLSurface(), renderContext->GetEGLContext());
+    renderContext->DestroyEGLSurface(renderContext->GetEGLSurface());
+    EXPECT_EQ(renderContext->GetEGLSurface(), nullptr);
 }
  
 /**
@@ -235,7 +204,7 @@ HWTEST_F(RenderContextGLTest, SwapBuffersTest, Function | SmallTest | Level2)
 {
     auto renderContext = std::make_shared<RenderContextGL>();
     renderContext->SwapBuffers(EGL_NO_SURFACE);
-    EXPECT_EQ(renderContext->eglSurface_, EGL_NO_SURFACE);
+    EXPECT_EQ(renderContext->GetEGLSurface(), EGL_NO_SURFACE);
 }
  
 /**
@@ -247,7 +216,7 @@ HWTEST_F(RenderContextGLTest, CreateShareContextTest, Function | SmallTest | Lev
 {
     auto renderContext = std::make_shared<RenderContextGL>();
     renderContext->CreateShareContext();
-    EXPECT_EQ(renderContext->eglSurface_, EGL_NO_SURFACE);
+    EXPECT_EQ(renderContext->GetEGLSurface(), EGL_NO_SURFACE);
 }
  
 /**
@@ -259,9 +228,9 @@ HWTEST_F(RenderContextGLTest, MakeCurrentTest, Function | SmallTest | Level2)
 {
     auto renderContext = std::make_shared<RenderContextGL>();
     renderContext->MakeCurrent(EGL_NO_SURFACE, EGL_NO_CONTEXT);
-    EXPECT_EQ(renderContext->eglSurface_, EGL_NO_SURFACE);
+    EXPECT_EQ(renderContext->GetEGLSurface(), EGL_NO_SURFACE);
     renderContext->MakeCurrent(static_cast<EGLSurface>((void*)(0x1)), static_cast<EGLContext>((void*)(0x1)));
-    EXPECT_EQ(renderContext->eglSurface_, EGL_NO_SURFACE);
+    EXPECT_EQ(renderContext->GetEGLSurface(), EGL_NO_SURFACE);
 }
  
 /**
@@ -275,7 +244,7 @@ HWTEST_F(RenderContextGLTest, InitializeEglContextTest, Function | SmallTest | L
     auto res = renderContext->Init();
     EXPECT_EQ(res, true);
  
-    renderContext->eglContext_ = reinterpret_cast<EGLContext>((void*)(0x1));
+    renderContext->GetEGLContext() = reinterpret_cast<EGLContext>((void*)(0x1));
     renderContext->Init();
     EXPECT_EQ(res, true);
 }
@@ -290,7 +259,7 @@ HWTEST_F(RenderContextGLTest, CreatePbufferSurfaceTest001, Level1)
     auto renderContext = std::make_shared<RenderContextGL>();
     EXPECT_NE(renderContext, nullptr);
     renderContext->CreatePbufferSurface();
-    EXPECT_EQ(renderContext->eglDisplay_, EGL_NO_DISPLAY);
+    EXPECT_EQ(renderContext->GetEGLDisplay(), EGL_NO_DISPLAY);
 }
  
 /**
