@@ -650,7 +650,10 @@ void RSSurfaceRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& vis
     if (!visitor) {
         return;
     }
-    ApplyModifiers();
+    if (isFullChildrenListValid_ || !isChildrenSorted_ ||
+        childrenHasSharedTransition_ || !(!RSRenderNode::IsDirty() || dirtyTypes_.none())) {
+        ApplyModifiers();
+    }
     visitor->QuickPrepareSurfaceRenderNode(*this);
 }
 
@@ -689,7 +692,10 @@ void RSSurfaceRenderNode::Prepare(const std::shared_ptr<RSNodeVisitor>& visitor)
     if (!visitor) {
         return;
     }
-    ApplyModifiers();
+    if (isFullChildrenListValid_ || !isChildrenSorted_ ||
+        childrenHasSharedTransition_ || !(!RSRenderNode::IsDirty() || dirtyTypes_.none())) {
+        ApplyModifiers();
+    }
     visitor->PrepareSurfaceRenderNode(*this);
 }
 

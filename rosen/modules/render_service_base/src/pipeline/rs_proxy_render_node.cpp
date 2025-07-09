@@ -49,7 +49,10 @@ void RSProxyRenderNode::Prepare(const std::shared_ptr<RSNodeVisitor>& visitor)
     if (!visitor) {
         return;
     }
-    ApplyModifiers();
+    if (isFullChildrenListValid_ || !isChildrenSorted_ ||
+        childrenHasSharedTransition_ || !(!RSRenderNode::IsDirty() || dirtyTypes_.none())) {
+        ApplyModifiers();
+    }
     visitor->PrepareProxyRenderNode(*this);
 }
 
