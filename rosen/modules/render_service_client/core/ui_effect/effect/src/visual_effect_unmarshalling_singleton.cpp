@@ -30,12 +30,14 @@ void VisualEffectUnmarshallingSingleton::RegisterCallback(
 {
     std::lock_guard<std::mutex> lock(mutex_);
     unmarshallingFuncs_.insert_or_assign(type, func);
+    RS_LOGD("[ui_effect] VisualEffect register unmarshalling callback, type is %{public}d", type);
 }
 
 void VisualEffectUnmarshallingSingleton::UnregisterCallback(uint16_t type)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     unmarshallingFuncs_.erase(type);
+    RS_LOGD("[ui_effect] VisualEffect unregister unmarshalling callback, type is %{public}d", type);
 }
 
 VisualEffectUnmarshallingSingleton::UnmarshallingFunc VisualEffectUnmarshallingSingleton::GetCallback(uint16_t type)

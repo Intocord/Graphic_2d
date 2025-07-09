@@ -101,6 +101,24 @@ HWTEST_F(RSUIEffectMaskTest, RSUIEffectPixelMapMaskParaTest, TestSize.Level1)
     EXPECT_NE(nullptr, val);
     auto clonePara = pixelMapMaskPara->Clone();
     EXPECT_NE(nullptr, clonePara);
+
+    // test create
+    pixelMapMaskPara = std::make_shared<PixelMapMaskPara>();
+    EXPECT_NE(pixelMapMaskPara, nullptr);
+    auto pixelMapMaskPara1 = std::make_shared<PixelMapMaskPara>(*pixelMapMaskPara);
+
+    // test OnUnmarshalling
+    std::shared_ptr<MaskPara> valTest = nullptr;
+    Parcel parcelTest;
+    ASSERT_FALSE(PixelMapMaskPara::OnUnmarshalling(parcelTest, valTest));
+
+    parcelTest.FlushBuffer();
+    parcelTest.WriteUint16(666);
+    ASSERT_FALSE(PixelMapMaskPara::OnUnmarshalling(parcelTest, valTest));
+
+    parcelTest.FlushBuffer();
+    parcelTest.WriteUint16(static_cast<uint16_t>(MaskPara::Type::PIXEL_MAP_MASK));
+    ASSERT_FALSE(PixelMapMaskPara::OnUnmarshalling(parcelTest, valTest));
 }
 
 /**
@@ -133,6 +151,144 @@ HWTEST_F(RSUIEffectMaskTest, RSUIEffectRadialGradientMaskParaTest, TestSize.Leve
 }
 
 /**
+ * @tc.name: RSUIEffectRadialGradientMaskParaAbnormalTest001
+ * @tc.desc: Verify the RadialGradientMaskPara func
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(RSUIEffectMaskTest, RSUIEffectRadialGradientMaskParaAbnormalTest001, TestSize.Level1)
+{
+    Parcel parcelTest;
+    // test Marshalling
+    auto radialGradientMaskPara = std::make_shared<RadialGradientMaskPara>();
+    std::vector<float> colors;
+    for (int i = 0; i < (Rosen::MaskPara::UNMARSHALLING_MAX_VECTOR_SIZE + 1); i++) {
+        colors.push_back(0.1f);
+    }
+    radialGradientMaskPara->SetColors(colors);
+    ASSERT_FALSE(radialGradientMaskPara->Marshalling(parcelTest));
+
+    radialGradientMaskPara = std::make_shared<RadialGradientMaskPara>();
+    std::vector<float> positions;
+    for (int i = 0; i < (Rosen::MaskPara::UNMARSHALLING_MAX_VECTOR_SIZE + 1); i++) {
+        positions.push_back(0.1f);
+    }
+    radialGradientMaskPara->SetPositions(positions);
+    ASSERT_FALSE(radialGradientMaskPara->Marshalling(parcelTest));
+}
+
+/**
+ * @tc.name: RSUIEffectRadialGradientMaskParaAbnormalTest002
+ * @tc.desc: Verify the RadialGradientMaskPara func
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(RSUIEffectMaskTest, RSUIEffectRadialGradientMaskParaAbnormalTest002, TestSize.Level1)
+{
+    Parcel parcelTest;
+    // test OnUnmarshalling
+    std::shared_ptr<MaskPara> valTest = nullptr;
+    parcelTest.FlushBuffer();
+    ASSERT_FALSE(RadialGradientMaskPara::OnUnmarshalling(parcelTest, valTest));
+
+    parcelTest.FlushBuffer();
+    parcelTest.WriteUint16(666);
+    ASSERT_FALSE(RadialGradientMaskPara::OnUnmarshalling(parcelTest, valTest));
+
+    parcelTest.FlushBuffer();
+    parcelTest.WriteUint16(static_cast<uint16_t>(MaskPara::Type::RADIAL_GRADIENT_MASK));
+    ASSERT_FALSE(RadialGradientMaskPara::OnUnmarshalling(parcelTest, valTest));
+
+    parcelTest.FlushBuffer();
+    parcelTest.WriteUint16(static_cast<uint16_t>(MaskPara::Type::RADIAL_GRADIENT_MASK));
+    parcelTest.WriteFloat(0.1f);
+    ASSERT_FALSE(RadialGradientMaskPara::OnUnmarshalling(parcelTest, valTest));
+
+    parcelTest.FlushBuffer();
+    parcelTest.WriteUint16(static_cast<uint16_t>(MaskPara::Type::RADIAL_GRADIENT_MASK));
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteFloat(0.1f);
+    ASSERT_FALSE(RadialGradientMaskPara::OnUnmarshalling(parcelTest, valTest));
+
+    parcelTest.FlushBuffer();
+    parcelTest.WriteUint16(static_cast<uint16_t>(MaskPara::Type::RADIAL_GRADIENT_MASK));
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteFloat(0.1f);
+    ASSERT_FALSE(RadialGradientMaskPara::OnUnmarshalling(parcelTest, valTest));
+
+    parcelTest.FlushBuffer();
+    parcelTest.WriteUint16(static_cast<uint16_t>(MaskPara::Type::RADIAL_GRADIENT_MASK));
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteFloat(0.1f);
+    ASSERT_FALSE(RadialGradientMaskPara::OnUnmarshalling(parcelTest, valTest));
+}
+
+/**
+ * @tc.name: RSUIEffectRadialGradientMaskParaAbnormalTest003
+ * @tc.desc: Verify the RadialGradientMaskPara func
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(RSUIEffectMaskTest, RSUIEffectRadialGradientMaskParaAbnormalTest003, TestSize.Level1)
+{
+    Parcel parcelTest;
+    // test OnUnmarshalling
+    std::shared_ptr<MaskPara> valTest = nullptr;
+    parcelTest.FlushBuffer();
+    parcelTest.WriteUint16(static_cast<uint16_t>(MaskPara::Type::RADIAL_GRADIENT_MASK));
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteUint32(MaskPara::UNMARSHALLING_MAX_VECTOR_SIZE + 1);
+    ASSERT_FALSE(RadialGradientMaskPara::OnUnmarshalling(parcelTest, valTest));
+
+    parcelTest.FlushBuffer();
+    parcelTest.WriteUint16(static_cast<uint16_t>(MaskPara::Type::RADIAL_GRADIENT_MASK));
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteUint32(1);
+    ASSERT_FALSE(RadialGradientMaskPara::OnUnmarshalling(parcelTest, valTest));
+
+    parcelTest.FlushBuffer();
+    parcelTest.WriteUint16(static_cast<uint16_t>(MaskPara::Type::RADIAL_GRADIENT_MASK));
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteUint32(0);
+    ASSERT_FALSE(RadialGradientMaskPara::OnUnmarshalling(parcelTest, valTest));
+
+    parcelTest.FlushBuffer();
+    parcelTest.WriteUint16(static_cast<uint16_t>(MaskPara::Type::RADIAL_GRADIENT_MASK));
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteUint32(0);
+    parcelTest.WriteUint32(MaskPara::UNMARSHALLING_MAX_VECTOR_SIZE + 1);
+    ASSERT_FALSE(RadialGradientMaskPara::OnUnmarshalling(parcelTest, valTest));
+
+    parcelTest.FlushBuffer();
+    parcelTest.WriteUint16(static_cast<uint16_t>(MaskPara::Type::RADIAL_GRADIENT_MASK));
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteFloat(0.1f);
+    parcelTest.WriteUint32(0);
+    parcelTest.WriteUint32(1);
+    ASSERT_FALSE(RadialGradientMaskPara::OnUnmarshalling(parcelTest, valTest));
+}
+
+/**
  * @tc.name: RSUIEffectMaskUnmarshallingSingletonTest
  * @tc.desc: Verify the MaskUnmarshallingSingleton func
  * @tc.type: FUNC
@@ -151,5 +307,35 @@ HWTEST_F(RSUIEffectMaskTest, RSUIEffectMaskUnmarshallingSingletonTest, TestSize.
     EXPECT_EQ(nullptr, retFunc);
 }
 
+/**
+ * @tc.name: RSUIEffectMaskParamTest
+ * @tc.desc: Verify the MaskParam func
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(RSUIEffectMaskTest, RSUIEffectMaskParamTest, TestSize.Level1)
+{
+    ASSERT_FALSE(MaskPara::RegisterUnmarshallingCallback(MaskPara::Type::NONE, nullptr));
+
+    ASSERT_FALSE(MaskPara::RegisterUnmarshallingCallback(MaskPara::Type::PIXEL_MAP_MASK, nullptr));
+
+    auto maskParam = std::make_shared<MaskPara>();
+    EXPECT_NE(maskParam, nullptr);
+    Parcel parcel;
+    ASSERT_FALSE(maskParam->Marshalling(parcel));
+
+    std::shared_ptr<MaskPara> val = nullptr;
+    ASSERT_FALSE(maskParam->Unmarshalling(parcel, val));
+
+    parcel.WriteUint16(static_cast<uint16_t>(MaskPara::Type::NONE));
+    ASSERT_FALSE(maskParam->Unmarshalling(parcel, val));
+
+    Parcel parcel1;
+    parcel1.WriteUint16(666);
+    ASSERT_FALSE(maskParam->Unmarshalling(parcel1, val));
+
+    EXPECT_EQ(maskParam->Clone(), nullptr);
+}
 } // namespace Rosen
 } // namespace OHOS

@@ -261,6 +261,7 @@ public:
             case RSNGEffectType::PARTICLE_CIRCULAR_HALO: return "ParticleCircularHalo";
             case RSNGEffectType::RADIAL_GRADIENT_MASK: return "RadialGradientMask";
             case RSNGEffectType::WAVE_GRADIENT_MASK: return "WaveGradientMask";
+            case RSNGEffectType::MASK_TRANSITION: return "MaskTransition";
             default:
                 return "UNKNOWN";
         }
@@ -273,6 +274,9 @@ public:
 private:
     static void UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
         const std::string& desc, float value);
+    
+    static void UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+        const std::string& desc, bool value);
 
     static void UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
         const std::string& desc, const Vector4f& value);
