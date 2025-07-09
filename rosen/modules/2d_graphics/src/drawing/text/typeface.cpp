@@ -177,17 +177,6 @@ std::function<bool(std::shared_ptr<Typeface>)>& Typeface::GetTypefaceRegisterCal
     return registerTypefaceCallBack_;
 }
 
-std::function<bool(std::shared_ptr<Typeface>)> Typeface::unregisterTypefaceCallBack_ = nullptr;
-void Typeface::UnRegisterCallBackFunc(std::function<bool(std::shared_ptr<Typeface>)> func)
-{
-    unregisterTypefaceCallBack_ = func;
-}
-
-std::function<bool(std::shared_ptr<Typeface>)>& Typeface::GetTypefaceUnRegisterCallBack()
-{
-    return unregisterTypefaceCallBack_;
-}
-
 uint32_t Typeface::GetHash() const
 {
     if (typefaceImpl_) {

@@ -38,13 +38,6 @@ bool RegisterTypefaceCallback()
             };
         Drawing::Typeface::RegisterCallBackFunc(registerTypefaceFunc);
 
-        std::function<bool (std::shared_ptr<Drawing::Typeface>)> unregisterTypefaceFunc =
-            [] (std::shared_ptr<Drawing::Typeface> typeface) -> bool {
-                static Rosen::RSInterfaces& rsInterface = Rosen::RSInterfaces::GetInstance();
-                return typeface == nullptr ? false : rsInterface.UnRegisterTypeface(typeface->GetUniqueID());
-            };
-        Drawing::Typeface::UnRegisterCallBackFunc(unregisterTypefaceFunc);
-
         std::function<void (uint32_t)> typefaceDestroyedFunc = [] (uint32_t uniqueID) {
             static Rosen::RSInterfaces& rsInterface = Rosen::RSInterfaces::GetInstance();
             rsInterface.UnRegisterTypeface(uniqueID);
@@ -64,7 +57,6 @@ public:
     ~TypefaceAutoRegister()
     {
         Drawing::Typeface::RegisterCallBackFunc(nullptr);
-        Drawing::Typeface::UnRegisterCallBackFunc(nullptr);
         Drawing::Typeface::RegisterOnTypefaceDestroyed(nullptr);
     }
 };
