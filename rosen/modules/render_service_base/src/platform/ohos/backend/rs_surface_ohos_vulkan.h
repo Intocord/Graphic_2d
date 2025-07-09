@@ -67,7 +67,7 @@ public:
     void SetUiTimeStamp(const std::unique_ptr<RSSurfaceFrame>& frame, uint64_t uiTimestamp) override;
     void WaitSurfaceClear()
     {
-        if (context_->GetDrGPUContext()) {
+        if (context_ != nullptr && context_->GetDrGPUContext() != nullptr) {
             context_->GetDrGPUContext()->FlushAndSubmit(true);
         }
         mSurfaceMap.clear();

@@ -422,10 +422,9 @@ void RSRenderThreadVisitor::ProcessRootRenderNode(RSRootRenderNode& node)
 #if defined(RS_ENABLE_GL) || defined (RS_ENABLE_VK)
     auto rc = RSRenderThread::Instance().GetRenderContext();
     rsSurface->SetRenderContext(rc);
-#endif
-
-#ifdef RS_ENABLE_VK
-    rsSurface->GetRenderContext()->SetUpGpuContext();
+    if (RSSystemProperties::IsUseVulkan()) {
+        rsSurface->GetRenderContext()->SetUpGpuContext();
+    }
 #endif
     uiTimestamp_ = RSRenderThread::Instance().GetUITimestamp();
     RS_TRACE_BEGIN(ptr->GetName() + " rsSurface->RequestFrame");

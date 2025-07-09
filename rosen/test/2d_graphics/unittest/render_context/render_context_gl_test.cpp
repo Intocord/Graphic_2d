@@ -41,6 +41,10 @@ void RenderContextGLTest::TearDown() {}
  */
 HWTEST_F(RenderContextGLTest, CleanAllShaderCache, TestSize.Level1)
 {
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     auto renderContext = std::make_shared<RenderContextGL>();
     std::string result = renderContext->CleanAllShaderCache();
     EXPECT_EQ(result, "");
@@ -57,6 +61,10 @@ HWTEST_F(RenderContextGLTest, CleanAllShaderCache, TestSize.Level1)
  */
 HWTEST_F(RenderContextGLTest, GetShaderCacheSize, TestSize.Level1)
 {
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     auto renderContext = std::make_shared<RenderContextGL>();
     auto result = renderContext->GetShaderCacheSize();
     EXPECT_EQ(result, "");
@@ -73,6 +81,10 @@ HWTEST_F(RenderContextGLTest, GetShaderCacheSize, TestSize.Level1)
  */
 HWTEST_F(RenderContextGLTest, ClearRedundantResources, TestSize.Level1)
 {
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     auto renderContext = std::make_shared<RenderContextGL>();
     renderContext->ClearRedundantResources();
  
@@ -88,6 +100,10 @@ HWTEST_F(RenderContextGLTest, ClearRedundantResources, TestSize.Level1)
  */
 HWTEST_F(RenderContextGLTest, DamageFrameTest, Level1)
 {
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     auto renderContext = std::make_shared<RenderContextGL>();
     renderContext->Init();
     EXPECT_NE(nullptr, renderContext->GetEGLDisplay());
@@ -105,6 +121,10 @@ HWTEST_F(RenderContextGLTest, DamageFrameTest, Level1)
  */
 HWTEST_F(RenderContextGLTest, QueryEglBufferAgeTest, Level1)
 {
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     auto renderContext = std::make_shared<RenderContextGL>();
     renderContext->Init();
     renderContext->MakeCurrent(renderContext->GetEGLSurface(), renderContext->GetEGLContext());
@@ -119,6 +139,10 @@ HWTEST_F(RenderContextGLTest, QueryEglBufferAgeTest, Level1)
  */
 HWTEST_F(RenderContextGLTest, RenderFrameTest, Level1)
 {
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     auto renderContext = std::make_shared<RenderContextGL>();
     EXPECT_NE(renderContext, nullptr);
     renderContext->surface_ = nullptr;
@@ -136,6 +160,10 @@ HWTEST_F(RenderContextGLTest, RenderFrameTest, Level1)
  */
 HWTEST_F(RenderContextGLTest, AcquireSurfaceTest, Function | SmallTest | Level2)
 {
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     auto renderContext = std::make_shared<RenderContextGL>();
     renderContext->SetColorSpace(GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
     auto surface = renderContext->AcquireSurface(0, 0);
@@ -166,6 +194,10 @@ HWTEST_F(RenderContextGLTest, AcquireSurfaceTest, Function | SmallTest | Level2)
  */
 HWTEST_F(RenderContextGLTest, DestroyEGLSurfaceTest, Function | SmallTest | Level2)
 {
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     auto renderContext = std::make_shared<RenderContextGL>();
     renderContext->DestroyEGLSurface(renderContext->GetEGLSurface());
     EXPECT_EQ(renderContext->GetEGLSurface(), nullptr);
@@ -183,6 +215,10 @@ HWTEST_F(RenderContextGLTest, DestroyEGLSurfaceTest, Function | SmallTest | Leve
  */
 HWTEST_F(RenderContextGLTest, CreateEGLSurfaceTest, Function | SmallTest | Level2)
 {
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     auto renderContext = std::make_shared<RenderContextGL>();
     EGLSurface eglSurface = renderContext->CreateEGLSurface(nullptr);
     EXPECT_EQ(eglSurface, EGL_NO_SURFACE);
@@ -202,6 +238,10 @@ HWTEST_F(RenderContextGLTest, CreateEGLSurfaceTest, Function | SmallTest | Level
  */
 HWTEST_F(RenderContextGLTest, SwapBuffersTest, Function | SmallTest | Level2)
 {
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     auto renderContext = std::make_shared<RenderContextGL>();
     renderContext->SwapBuffers(EGL_NO_SURFACE);
     EXPECT_EQ(renderContext->GetEGLSurface(), EGL_NO_SURFACE);
@@ -214,6 +254,10 @@ HWTEST_F(RenderContextGLTest, SwapBuffersTest, Function | SmallTest | Level2)
  */
 HWTEST_F(RenderContextGLTest, CreateShareContextTest, Function | SmallTest | Level2)
 {
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     auto renderContext = std::make_shared<RenderContextGL>();
     renderContext->CreateShareContext();
     EXPECT_EQ(renderContext->GetEGLSurface(), EGL_NO_SURFACE);
@@ -226,6 +270,10 @@ HWTEST_F(RenderContextGLTest, CreateShareContextTest, Function | SmallTest | Lev
  */
 HWTEST_F(RenderContextGLTest, MakeCurrentTest, Function | SmallTest | Level2)
 {
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     auto renderContext = std::make_shared<RenderContextGL>();
     renderContext->MakeCurrent(EGL_NO_SURFACE, EGL_NO_CONTEXT);
     EXPECT_EQ(renderContext->GetEGLSurface(), EGL_NO_SURFACE);
@@ -240,12 +288,12 @@ HWTEST_F(RenderContextGLTest, MakeCurrentTest, Function | SmallTest | Level2)
  */
 HWTEST_F(RenderContextGLTest, InitializeEglContextTest, Function | SmallTest | Level2)
 {
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     auto renderContext = std::make_shared<RenderContextGL>();
     auto res = renderContext->Init();
-    EXPECT_EQ(res, true);
- 
-    renderContext->GetEGLContext() = reinterpret_cast<EGLContext>((void*)(0x1));
-    renderContext->Init();
     EXPECT_EQ(res, true);
 }
  
@@ -256,6 +304,10 @@ HWTEST_F(RenderContextGLTest, InitializeEglContextTest, Function | SmallTest | L
  */
 HWTEST_F(RenderContextGLTest, CreatePbufferSurfaceTest001, Level1)
 {
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     auto renderContext = std::make_shared<RenderContextGL>();
     EXPECT_NE(renderContext, nullptr);
     renderContext->CreatePbufferSurface();
@@ -269,6 +321,10 @@ HWTEST_F(RenderContextGLTest, CreatePbufferSurfaceTest001, Level1)
  */
 HWTEST_F(RenderContextGLTest, SetUpGpuContextTest, Level1)
 {
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     auto renderContext = std::make_shared<RenderContextGL>();
     EXPECT_NE(renderContext, nullptr);
     bool res = renderContext->SetUpGpuContext();
@@ -284,6 +340,10 @@ HWTEST_F(RenderContextGLTest, SetUpGpuContextTest, Level1)
  */
 HWTEST_F(RenderContextGLTest, AbandonContextTest, Level1)
 {
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
     auto renderContext = std::make_shared<RenderContextGL>();
     auto res = renderContext->AbandonContext();
     EXPECT_EQ(res, true);
