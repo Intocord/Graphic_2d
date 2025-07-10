@@ -44,6 +44,8 @@ public:
 
     virtual std::vector<std::shared_ptr<RSRenderPropertyBase>> GetLeafRenderProperties() override;
 
+    virtual void SetGeometry(Drawing::Canvas& canvas, float geoWidth, float geoHeight) override;
+
     std::shared_ptr<RSRenderMaskPara> GetRenderMask();
 
     bool ParseFilterValues() override;

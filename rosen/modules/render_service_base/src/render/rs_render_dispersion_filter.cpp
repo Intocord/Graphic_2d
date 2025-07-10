@@ -45,12 +45,13 @@ void RSRenderDispersionFilterPara::CalculateHash()
 #endif
     if (mask_) {
         auto maskHash = mask_->Hash();
-        hash_ = hashFunc(&maskHash, sizeof(maskHash), hash_);
+        basicHash_ = hashFunc(&maskHash, sizeof(maskHash), basicHash_);
     }
-    hash_ = hashFunc(&opacity_, sizeof(opacity_), hash_);
-    hash_ = hashFunc(&redOffset_, sizeof(redOffset_), hash_);
-    hash_ = hashFunc(&greenOffset_, sizeof(greenOffset_), hash_);
-    hash_ = hashFunc(&blueOffset_, sizeof(blueOffset_), hash_);
+    basicHash_ = hashFunc(&opacity_, sizeof(opacity_), basicHash_);
+    basicHash_ = hashFunc(&redOffset_, sizeof(redOffset_), basicHash_);
+    basicHash_ = hashFunc(&greenOffset_, sizeof(greenOffset_), basicHash_);
+    basicHash_ = hashFunc(&blueOffset_, sizeof(blueOffset_), basicHash_);
+    hash_ = basicHash_;
     hash_ = hashFunc(&geoWidth_, sizeof(geoWidth_), hash_);
     hash_ = hashFunc(&geoHeight_, sizeof(geoHeight_), hash_);
 }
@@ -64,6 +65,8 @@ std::shared_ptr<RSRenderFilterParaBase> RSRenderDispersionFilterPara::DeepCopy()
     copyFilter->greenOffset_ = greenOffset_;
     copyFilter->blueOffset_ = blueOffset_;
     copyFilter->mask_ = mask_;
+    copyFilter->geoWidth_ = geoWidth_;
+    copyFilter->geoHeight_ = geoHeight_;
     copyFilter->CalculateHash();
     return copyFilter;
 }
@@ -205,6 +208,24 @@ std::shared_ptr<RSRenderMaskPara> RSRenderDispersionFilterPara::GetRenderMask()
         return nullptr;
     }
     return std::static_pointer_cast<RSRenderMaskPara>(property);
+}
+
+void RSRenderDispersionFilterPara::SetGeometry(Drawing::Canvas& canvas, float geoWidth, float geoHeight)
+{
+    auto dst = canvas.GetDeviceClipBounds();
+    geoWidth_ = std::ceil(geoWidth);
+    geoHeight_ = std::ceil(geoHeight);
+    tranX_ = dst.GetLeft();
+    tranY_ = dst.GetTop();
+    mat_ = canvas.GetTotalMatrix();
+#ifdef USE_M133_SKIA
+    const auto hashFunc = SkChecksum::Hash32;
+#else
+    const auto hashFunc = SkOpts::hash;
+#endif
+    hash_ = basicHash_;
+    hash_ = hashFunc(&geoWidth_, sizeof(geoWidth_), hash_);
+    hash_ = hashFunc(&geoHeight_, sizeof(geoHeight_), hash_);
 }
 
 bool RSRenderDispersionFilterPara::ParseFilterValues()

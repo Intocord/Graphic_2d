@@ -38,13 +38,14 @@ void RSRenderColorGradientFilterPara::CalculateHash()
 #else
     const auto hashFunc = SkOpts::hash;
 #endif
-    hash_ = hashFunc(colors_.data(), colors_.size() * sizeof(float), hash_);
-    hash_ = hashFunc(positions_.data(), positions_.size() * sizeof(float), hash_);
-    hash_ = hashFunc(strengths_.data(), strengths_.size() * sizeof(float), hash_);
+    basicHash_ = hashFunc(colors_.data(), colors_.size() * sizeof(float), basicHash_);
+    basicHash_ = hashFunc(positions_.data(), positions_.size() * sizeof(float), basicHash_);
+    basicHash_ = hashFunc(strengths_.data(), strengths_.size() * sizeof(float), basicHash_);
     if (mask_) {
         auto maskHash = mask_->Hash();
-        hash_ = hashFunc(&maskHash, sizeof(maskHash), hash_);
+        basicHash_ = hashFunc(&maskHash, sizeof(maskHash), basicHash_);
     }
+    hash_ = basicHash_;
     hash_ = hashFunc(&geoWidth_, sizeof(geoWidth_), hash_);
     hash_ = hashFunc(&geoHeight_, sizeof(geoHeight_), hash_);
 }
@@ -57,6 +58,8 @@ std::shared_ptr<RSRenderFilterParaBase> RSRenderColorGradientFilterPara::DeepCop
     copyFilter->positions_ = positions_;
     copyFilter->strengths_ = strengths_;
     copyFilter->mask_ = mask_;
+    copyFilter->geoWidth_ = geoWidth_;
+    copyFilter->geoHeight_ = geoHeight_;
     copyFilter->CalculateHash();
     return copyFilter;
 }
@@ -241,6 +244,24 @@ std::vector<std::shared_ptr<RSRenderPropertyBase>> RSRenderColorGradientFilterPa
     }
 
     return out;
+}
+
+void RSRenderColorGradientFilterPara::SetGeometry(Drawing::Canvas& canvas, float geoWidth, float geoHeight)
+{
+    auto dst = canvas.GetDeviceClipBounds();
+    geoWidth_ = std::ceil(geoWidth);
+    geoHeight_ = std::ceil(geoHeight);
+    tranX_ = dst.GetLeft();
+    tranY_ = dst.GetTop();
+    mat_ = canvas.GetTotalMatrix();
+#ifdef USE_M133_SKIA
+    const auto hashFunc = SkChecksum::Hash32;
+#else
+    const auto hashFunc = SkOpts::hash;
+#endif
+    hash_ = basicHash_;
+    hash_ = hashFunc(&geoWidth_, sizeof(geoWidth_), hash_);
+    hash_ = hashFunc(&geoHeight_, sizeof(geoHeight_), hash_);
 }
 
 std::shared_ptr<RSRenderMaskPara> RSRenderColorGradientFilterPara::GetRenderMask()
