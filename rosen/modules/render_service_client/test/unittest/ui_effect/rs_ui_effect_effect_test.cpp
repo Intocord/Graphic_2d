@@ -15,11 +15,9 @@
 
 #include <gtest/gtest.h>
 
-#define protected public
 #include "effect/include/visual_effect.h"
 #include "effect/include/visual_effect_para.h"
 #include "effect/include/visual_effect_unmarshalling_singleton.h"
-#undef protected
 
 namespace OHOS {
 namespace Rosen {
