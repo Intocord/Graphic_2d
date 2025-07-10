@@ -238,6 +238,8 @@ private:
     void DrawUIFirstDfx(RSPaintFilterCanvas& canvas, MultiThreadCacheType enableType,
         RSSurfaceRenderParams& surfaceParams, bool drawCacheSuccess);
 
+    void CheckSurfaceDrawableValidDfx(DrawableV2::RSRenderNodeDrawableAdapter::Ptr& drawable);
+
     NodeId nodeId_ = 0;
     // Cache in RT
     RSDrawWindowCache drawWindowCache_;

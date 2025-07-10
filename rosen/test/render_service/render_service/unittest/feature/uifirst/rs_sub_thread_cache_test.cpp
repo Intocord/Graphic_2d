@@ -644,6 +644,23 @@ HWTEST_F(RSSubThreadCacheTest, DrawUIFirstDfxTest, TestSize.Level1)
 }
 
 /**
+ * @tc.name: DrawUIFirstDfx
+ * @tc.desc: Test DrawUIFirstDfx
+ * @tc.type: FUNC
+ * @tc.require: #I9NVOG
+ */
+HWTEST_F(RSSubThreadCacheTest, CheckSurfaceDrawableValidDfx, TestSize.Level1)
+{
+    ASSERT_NE(surfaceDrawable_, nullptr);
+    surfaceDrawable_->GetRsSubThreadCache().CheckSurfaceDrawableValidDfx(nullptr);
+    surfaceDrawable_->GetRsSubThreadCache().CheckSurfaceDrawableValidDfx(surfaceDrawable_);
+    NodeId id = 100;
+    auto canvasNode = std::make_shared<RSCanvasRenderNode>(id);
+    adapter = DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(canvasNode);
+    surfaceDrawable_->GetRsSubThreadCache().CheckSurfaceDrawableValidDfx(adapter);
+}
+
+/**
  * @tc.name: DealWithUIFirstCache
  * @tc.desc: Test not use uifirst cache
  * @tc.type: FUNC
