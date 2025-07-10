@@ -129,7 +129,11 @@ HWTEST_F(HgmVSyncGeneratorControllerTest, GetCurrentRate, TestSize.Level0)
 HWTEST_F(HgmVSyncGeneratorControllerTest, ChangeAdaptiveStatus, TestSize.Level0)
 {
     ASSERT_NE(controller, nullptr);
+    controller->rsController_->normalPhaseOffset_ = 0;
+    controller->rsController_->phaseOffset_ = 1;
     controller->ChangeAdaptiveStatus(true);
+    ASSERT_EQ(controller->rsController_->normalPhaseOffset_, controller->rsController_->phaseOffset_);
+    controller->rsController_->phaseOffset_ = 1;
     controller->rsController_ = nullptr;
     controller->ChangeAdaptiveStatus(true);
     controller->rsController_ = rsController;
