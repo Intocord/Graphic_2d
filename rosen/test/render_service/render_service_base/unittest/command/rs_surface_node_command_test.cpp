@@ -441,8 +441,8 @@ HWTEST_F(RSSurfaceNodeCommandTest, AttachToDisplay001, TestSize.Level1)
     context.nodeMap.renderNodeMap_[0][0] = std::make_shared<RSSurfaceRenderNode>(0);
     std::shared_ptr<RSScreenRenderNode> screenNode = nullptr;
     context.nodeMap.screenNodeMap_.emplace(0, screenNode);
-    context.nodeMap.logicaldisplayNodeMap_.clear();
-    EXPECT_TRUE(context.nodeMap.logicaldisplayNodeMap_.empty());
+    context.nodeMap.logicalDisplayNodeMap_.clear();
+    EXPECT_TRUE(context.nodeMap.logicalDisplayNodeMap_.empty());
 
     auto logicalDisplayNode = std::make_shared<RSLogicalDisplayRenderNode>(0, RSDisplayNodeConfig());
     logicalDisplayNode.reset();
@@ -480,8 +480,8 @@ HWTEST_F(RSSurfaceNodeCommandTest, DetachToDisplay001, TestSize.Level1)
     context.nodeMap.renderNodeMap_[0][0] = std::make_shared<RSSurfaceRenderNode>(0);
     std::shared_ptr<RSScreenRenderNode> screenNode = nullptr;
     context.nodeMap.screenNodeMap_.emplace(0, screenNode);
-    context.nodeMap.logicaldisplayNodeMap_.clear();
-    EXPECT_TRUE(context.nodeMap.logicaldisplayNodeMap_.empty());
+    context.nodeMap.logicalDisplayNodeMap_.clear();
+    EXPECT_TRUE(context.nodeMap.logicalDisplayNodeMap_.empty());
 
     auto logicalDisplayNode = std::make_shared<RSLogicalDisplayRenderNode>(0, RSDisplayNodeConfig());
     logicalDisplayNode.reset();
@@ -787,8 +787,8 @@ HWTEST_F(RSSurfaceNodeCommandTest, DetachFromWindowContainer002, TestSize.Level1
     context.nodeMap.renderNodeMap_[0][0] = std::make_shared<RSSurfaceRenderNode>(0);
     std::shared_ptr<RSScreenRenderNode> screenNode = nullptr;
     context.nodeMap.screenNodeMap_.emplace(0, screenNode);
-    context.nodeMap.logicaldisplayNodeMap_.clear();
-    EXPECT_TRUE(context.nodeMap.logicaldisplayNodeMap_.empty());
+    context.nodeMap.logicalDisplayNodeMap_.clear();
+    EXPECT_TRUE(context.nodeMap.logicalDisplayNodeMap_.empty());
 
     auto logicalDisplayNode = std::make_shared<RSLogicalDisplayRenderNode>(0, RSDisplayNodeConfig());
     logicalDisplayNode.reset();
