@@ -59,7 +59,6 @@ HWTEST_F(RSImplicitAnimationParamTest, ApplyTimingProtocolTest, Level1)
     ASSERT_NE(animation, nullptr);
 }
 
-#ifndef MODIFIER_NG
 /**
  * @tc.name: SyncProperties001
  * @tc.desc: Verify the RSImplicitCancelAnimationParam SyncProperties
@@ -82,7 +81,12 @@ HWTEST_F(RSImplicitAnimationParamTest, SyncProperties001, TestSize.Level1)
 
     std::shared_ptr<RSCanvasNode> node = RSCanvasNode::Create();
     auto property = std::make_shared<RSAnimatableProperty<float>>(100.f);
+#if defined(MODIFIER_NG)
+    auto modifier = std::make_shared<ModifierNG::RSBoundsModifier>();
+    modifier->AttachProperty(ModifierNG::RSPropertyType::BOUNDS, property);
+#else
     auto modifier = std::make_shared<RSBoundsModifier>(property);
+#endif
     modifier->AttachToNode(node);
     animationParam->AddPropertyToPendingSyncList(property);
     ret = animationParam->SyncProperties(rsUIContext);
@@ -112,7 +116,12 @@ HWTEST_F(RSImplicitAnimationParamTest, SyncProperties002, TestSize.Level1)
     auto property1 = std::make_shared<RSAnimatableProperty<float>>(100.f);
     auto startProperty1 = std::make_shared<RSAnimatableProperty<float>>(200.f);
     auto endProperty1 = std::make_shared<RSAnimatableProperty<float>>(500.f);
-    auto modifier1 = std::make_shared<RSBoundsModifier>(property1);
+#if defined(MODIFIER_NG)
+    auto modifier1 = std::make_shared<ModifierNG::RSBoundsModifier>();
+    modifier1->AttachProperty(ModifierNG::RSPropertyType::BOUNDS, property);
+#else
+    auto modifier1 = std::make_shared<RSBoundsModifier>(property);
+#endif
     node1->AddModifier(modifier1);
 
     auto animation1 = std::make_shared<RSCurveAnimation>(property1, startProperty1, endProperty1);
@@ -136,7 +145,12 @@ HWTEST_F(RSImplicitAnimationParamTest, SyncProperties002, TestSize.Level1)
     auto property2 = std::make_shared<RSAnimatableProperty<float>>(0.5f);
     auto startProperty2 = std::make_shared<RSAnimatableProperty<float>>(0.5f);
     auto endProperty2 = std::make_shared<RSAnimatableProperty<float>>(1.f);
+#if defined(MODIFIER_NG)
+    auto modifier2 = std::make_shared<ModifierNG::RSAlphaModifier>();
+    modifier2->AttachProperty(ModifierNG::RSPropertyType::ALPHA, property2);
+#else
     auto modifier2 = std::make_shared<RSAlphaModifier>(property2);
+#endif
     node2->AddModifier(modifier2);
 
     auto animation2 = std::make_shared<RSCurveAnimation>(property2, startProperty2, endProperty2);
@@ -154,7 +168,6 @@ HWTEST_F(RSImplicitAnimationParamTest, SyncProperties002, TestSize.Level1)
 
     GTEST_LOG_(INFO) << "RSImplicitAnimationParamTest SyncProperties002 end";
 }
-#endif
 
 /**
  * @tc.name: AddKeyframe001

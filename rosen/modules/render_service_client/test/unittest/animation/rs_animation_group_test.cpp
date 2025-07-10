@@ -73,7 +73,6 @@ HWTEST_F(RSAnimationGroupTest, AddAnimationTest001, TestSize.Level1)
     GTEST_LOG_(INFO) << "RSAnimationGroupTest AddAnimationTest001 end";
 }
 
-#ifndef MODIFIER_NG
 /**
  * @tc.name: AnimationGroupTest002
  * @tc.desc: Verify the AddAnimation of AnimationGroup
@@ -86,9 +85,16 @@ HWTEST_F(RSAnimationGroupTest, AddAnimationTest002, TestSize.Level1)
      * @tc.steps: step1. init AddAnimationTest
      */
     auto boundsProperty = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
-    auto boundsModifier = std::make_shared<RSBoundsModifier>(boundsProperty);
     auto alphaProperty = std::make_shared<RSAnimatableProperty<float>>(1.f);
+#if defined(MODIFIER_NG)
+    auto boundsModifier = std::make_shared<ModifierNG::RSBoundsModifier>();
+    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+    modifier->AttachProperty(ModifierNG::RSPropertyType::BOUNDS, boundsProperty);
+    modifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
+#else
+    auto boundsModifier = std::make_shared<RSBoundsModifier>(boundsProperty);
     auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaProperty);
+#endif
     canvasNode->AddModifier(boundsModifier);
     canvasNode->AddModifier(alphaModifier);
     rsUiDirector->SendMessages();
@@ -131,9 +137,16 @@ HWTEST_F(RSAnimationGroupTest, AddAnimationTest003, TestSize.Level1)
      * @tc.steps: step1. init AddAnimationTest
      */
     auto boundsProperty = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
-    auto boundsModifier = std::make_shared<RSBoundsModifier>(boundsProperty);
     auto alphaProperty = std::make_shared<RSAnimatableProperty<float>>(1.f);
+#if defined(MODIFIER_NG)
+    auto boundsModifier = std::make_shared<ModifierNG::RSBoundsModifier>();
+    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+    modifier->AttachProperty(ModifierNG::RSPropertyType::BOUNDS, boundsProperty);
+    modifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
+#else
+    auto boundsModifier = std::make_shared<RSBoundsModifier>(boundsProperty);
     auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaProperty);
+#endif
     canvasNode->AddModifier(boundsModifier);
     canvasNode->AddModifier(alphaModifier);
     rsUiDirector->SendMessages();
@@ -176,9 +189,16 @@ HWTEST_F(RSAnimationGroupTest, AnimationGroupTest004, TestSize.Level1)
      * @tc.steps: step1. init AddAnimation group
      */
     auto boundsProperty = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
-    auto boundsModifier = std::make_shared<RSBoundsModifier>(boundsProperty);
     auto alphaProperty = std::make_shared<RSAnimatableProperty<float>>(1.0f);
+#if defined(MODIFIER_NG)
+    auto boundsModifier = std::make_shared<ModifierNG::RSBoundsModifier>();
+    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+    modifier->AttachProperty(ModifierNG::RSPropertyType::BOUNDS, boundsProperty);
+    modifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
+#else
+    auto boundsModifier = std::make_shared<RSBoundsModifier>(boundsProperty);
     auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaProperty);
+#endif
     canvasNode->AddModifier(boundsModifier);
     canvasNode->AddModifier(alphaModifier);
     rsUiDirector->SendMessages();
@@ -212,7 +232,6 @@ HWTEST_F(RSAnimationGroupTest, AnimationGroupTest004, TestSize.Level1)
     NotifyStartAnimation();
     GTEST_LOG_(INFO) << "RSAnimationGroupTest AnimationGroupTest004 end";
 }
-#endif
 
 /**
  * @tc.name: RemoveAnimationTest001
@@ -255,7 +274,6 @@ HWTEST_F(RSAnimationGroupTest, RemoveAnimationTest001, TestSize.Level1)
     GTEST_LOG_(INFO) << "RSAnimationGroupTest RemoveAnimationTest001 end";
 }
 
-#ifndef MODIFIER_NG
 /**
  * @tc.name: RemoveAnimationTest002
  * @tc.desc: Verify the RemoveAnimation of AnimationGroup
@@ -268,9 +286,16 @@ HWTEST_F(RSAnimationGroupTest, RemoveAnimationTest002, TestSize.Level1)
      * @tc.steps: step1. init RemoveAnimationTest
      */
     auto boundsProperty = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
-    auto boundsModifier = std::make_shared<RSBoundsModifier>(boundsProperty);
     auto alphaProperty = std::make_shared<RSAnimatableProperty<float>>(1.f);
+#if defined(MODIFIER_NG)
+    auto boundsModifier = std::make_shared<ModifierNG::RSBoundsModifier>();
+    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+    modifier->AttachProperty(ModifierNG::RSPropertyType::BOUNDS, boundsProperty);
+    modifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
+#else
+    auto boundsModifier = std::make_shared<RSBoundsModifier>(boundsProperty);
     auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaProperty);
+#endif
     canvasNode->AddModifier(boundsModifier);
     canvasNode->AddModifier(alphaModifier);
     rsUiDirector->SendMessages();
@@ -314,9 +339,16 @@ HWTEST_F(RSAnimationGroupTest, RemoveAnimationTest003, TestSize.Level1)
      * @tc.steps: step1. init RemoveAnimationTest
      */
     auto boundsProperty = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
-    auto boundsModifier = std::make_shared<RSBoundsModifier>(boundsProperty);
     auto alphaProperty = std::make_shared<RSAnimatableProperty<float>>(1.f);
+#if defined(MODIFIER_NG)
+    auto boundsModifier = std::make_shared<ModifierNG::RSBoundsModifier>();
+    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+    modifier->AttachProperty(ModifierNG::RSPropertyType::BOUNDS, boundsProperty);
+    modifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
+#else
+    auto boundsModifier = std::make_shared<RSBoundsModifier>(boundsProperty);
     auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaProperty);
+#endif
     canvasNode->AddModifier(boundsModifier);
     canvasNode->AddModifier(alphaModifier);
     rsUiDirector->SendMessages();
@@ -361,9 +393,16 @@ HWTEST_F(RSAnimationGroupTest, RemoveAnimationTest004, TestSize.Level1)
      * @tc.steps: step1. init RemoveAnimationTest
      */
     auto boundsProperty = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
-    auto boundsModifier = std::make_shared<RSBoundsModifier>(boundsProperty);
     auto alphaProperty = std::make_shared<RSAnimatableProperty<float>>(1.0f);
+#if defined(MODIFIER_NG)
+    auto boundsModifier = std::make_shared<ModifierNG::RSBoundsModifier>();
+    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+    modifier->AttachProperty(ModifierNG::RSPropertyType::BOUNDS, boundsProperty);
+    modifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
+#else
+    auto boundsModifier = std::make_shared<RSBoundsModifier>(boundsProperty);
     auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaProperty);
+#endif    
     canvasNode->AddModifier(boundsModifier);
     canvasNode->AddModifier(alphaModifier);
     rsUiDirector->SendMessages();
@@ -412,9 +451,16 @@ HWTEST_F(RSAnimationGroupTest, RSNodeAnimateTest001, TestSize.Level1)
      * @tc.steps: step1. init RSAnimateTest
      */
     auto boundsProperty = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
-    auto boundsModifier = std::make_shared<RSBoundsModifier>(boundsProperty);
     auto alphaProperty = std::make_shared<RSAnimatableProperty<float>>(1.0f);
+#if defined(MODIFIER_NG)
+    auto boundsModifier = std::make_shared<ModifierNG::RSBoundsModifier>();
+    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+    modifier->AttachProperty(ModifierNG::RSPropertyType::BOUNDS, boundsProperty);
+    modifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
+#else
+    auto boundsModifier = std::make_shared<RSBoundsModifier>(boundsProperty);
     auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaProperty);
+#endif
     canvasNode->AddModifier(boundsModifier);
     canvasNode->AddModifier(alphaModifier);
     rsUiDirector->SendMessages();
@@ -436,7 +482,6 @@ HWTEST_F(RSAnimationGroupTest, RSNodeAnimateTest001, TestSize.Level1)
     NotifyStartAnimation();
     GTEST_LOG_(INFO) << "RSAnimationGroupTest RSNodeAnimateTest001 end";
 }
-#endif
 
 /**
  * @tc.name: RSAnimationGroupStatusTest001
@@ -467,7 +512,6 @@ HWTEST_F(RSAnimationGroupTest, RSAnimationGroupStatusTest001, TestSize.Level1)
     GTEST_LOG_(INFO) << "RSAnimationGroupTest RSAnimationGroupStatusTest001 end";
 }
 
-#ifndef MODIFIER_NG
 /**
  * @tc.name: RSAnimationGroupStatusTest002
  * @tc.desc: Verify the RSAnimationGroupStatus of AnimationGroup
@@ -480,9 +524,16 @@ HWTEST_F(RSAnimationGroupTest, RSAnimationGroupStatusTest002, TestSize.Level1)
      * @tc.steps: step1. init RSAnimationGroupStatus
      */
     auto boundsProperty = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
-    auto boundsModifier = std::make_shared<RSBoundsModifier>(boundsProperty);
     auto alphaProperty = std::make_shared<RSAnimatableProperty<float>>(1.f);
+#if defined(MODIFIER_NG)
+    auto boundsModifier = std::make_shared<ModifierNG::RSBoundsModifier>();
+    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+    modifier->AttachProperty(ModifierNG::RSPropertyType::BOUNDS, property);
+    modifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, property);
+#else
+    auto boundsModifier = std::make_shared<RSBoundsModifier>(boundsProperty);
     auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaProperty);
+#endif
     canvasNode->AddModifier(boundsModifier);
     canvasNode->AddModifier(alphaModifier);
     rsUiDirector->SendMessages();
@@ -519,6 +570,5 @@ HWTEST_F(RSAnimationGroupTest, RSAnimationGroupStatusTest002, TestSize.Level1)
     EXPECT_TRUE(animationGroup->IsFinished());
     GTEST_LOG_(INFO) << "RSAnimationGroupTest RSAnimationGroupStatusTest002 end";
 }
-#endif
 } // namespace Rosen
 } // namespace OHOS

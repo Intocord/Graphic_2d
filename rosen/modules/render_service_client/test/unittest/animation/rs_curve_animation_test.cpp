@@ -27,7 +27,6 @@ using namespace ANIMATIONTEST;
 class RSCurveAnimationTest : public RSAnimationBaseTest {
 };
 
-#ifndef MODIFIER_NG
 /**
  * @tc.name: GetTimingCurveTest001
  * @tc.desc: Verify the GetTimingCurve of CurveAnimationTest
@@ -40,7 +39,12 @@ HWTEST_F(RSCurveAnimationTest, GetTimingCurveTest001, TestSize.Level1)
      * @tc.steps: step1. init GetTimingCurve
      */
     auto property = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
+#if defined(MODIFIER_NG)
+    auto modifier = std::make_shared<ModifierNG::RSBoundsModifier>();
+    modifier->AttachProperty(ModifierNG::RSPropertyType::BOUNDS, property);
+#else
     auto modifier = std::make_shared<RSBoundsModifier>(property);
+#endif
     canvasNode->AddModifier(modifier);
     rsUiDirector->SendMessages();
     sleep(DELAY_TIME_ONE);
@@ -74,7 +78,12 @@ HWTEST_F(RSCurveAnimationTest, GetTimingCurveTest002, TestSize.Level1)
      * @tc.steps: step1. init GetTimingCurve
      */
     auto property = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
+#if defined(MODIFIER_NG)
+    auto modifier = std::make_shared<ModifierNG::RSBoundsModifier>();
+    modifier->AttachProperty(ModifierNG::RSPropertyType::BOUNDS, property);
+#else
     auto modifier = std::make_shared<RSBoundsModifier>(property);
+#endif
     canvasNode->AddModifier(modifier);
     rsUiDirector->SendMessages();
     sleep(DELAY_TIME_ONE);
@@ -107,7 +116,12 @@ HWTEST_F(RSCurveAnimationTest, GetTimingCurveTest003, TestSize.Level1)
      * @tc.steps: step1. init GetTimingCurve
      */
     auto property = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
+#if defined(MODIFIER_NG)
+    auto modifier = std::make_shared<ModifierNG::RSBoundsModifier>();
+    modifier->AttachProperty(ModifierNG::RSPropertyType::BOUNDS, property);
+#else
     auto modifier = std::make_shared<RSBoundsModifier>(property);
+#endif
     canvasNode->AddModifier(modifier);
     rsUiDirector->SendMessages();
     sleep(DELAY_TIME_ONE);
@@ -140,7 +154,12 @@ HWTEST_F(RSCurveAnimationTest, SetTimingCurveTest001, TestSize.Level1)
      * @tc.steps: step1. init GetTimingCurve
      */
     auto property = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
+#if defined(MODIFIER_NG)
+    auto modifier = std::make_shared<ModifierNG::RSBoundsModifier>();
+    modifier->AttachProperty(ModifierNG::RSPropertyType::BOUNDS, property);
+#else
     auto modifier = std::make_shared<RSBoundsModifier>(property);
+#endif
     canvasNode->AddModifier(modifier);
     rsUiDirector->SendMessages();
     sleep(DELAY_TIME_ONE);
@@ -174,7 +193,12 @@ HWTEST_F(RSCurveAnimationTest, SetTimingCurveTest002, TestSize.Level1)
      * @tc.steps: step1. init GetTimingCurve
      */
     auto property = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
+#if defined(MODIFIER_NG)
+    auto modifier = std::make_shared<ModifierNG::RSBoundsModifier>();
+    modifier->AttachProperty(ModifierNG::RSPropertyType::BOUNDS, property);
+#else
     auto modifier = std::make_shared<RSBoundsModifier>(property);
+#endif
     canvasNode->AddModifier(modifier);
     rsUiDirector->SendMessages();
     sleep(DELAY_TIME_ONE);
@@ -208,7 +232,12 @@ HWTEST_F(RSCurveAnimationTest, SetTimingCurveTest003, TestSize.Level1)
      * @tc.steps: step1. init GetTimingCurve
      */
     auto property = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
+#if defined(MODIFIER_NG)
+    auto modifier = std::make_shared<ModifierNG::RSBoundsModifier>();
+    modifier->AttachProperty(ModifierNG::RSPropertyType::BOUNDS, property);
+#else
     auto modifier = std::make_shared<RSBoundsModifier>(property);
+#endif
     canvasNode->AddModifier(modifier);
     rsUiDirector->SendMessages();
     sleep(DELAY_TIME_ONE);
@@ -242,7 +271,12 @@ HWTEST_F(RSCurveAnimationTest, SetTimingCurveTest004, TestSize.Level1)
      * @tc.steps: step1. init GetTimingCurve
      */
     auto property = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
+#if defined(MODIFIER_NG)
+    auto modifier = std::make_shared<ModifierNG::RSBoundsModifier>();
+    modifier->AttachProperty(ModifierNG::RSPropertyType::BOUNDS, property);
+#else
     auto modifier = std::make_shared<RSBoundsModifier>(property);
+#endif
     canvasNode->AddModifier(modifier);
     rsUiDirector->SendMessages();
     sleep(DELAY_TIME_ONE);
@@ -276,7 +310,12 @@ HWTEST_F(RSCurveAnimationTest, RSNodeAnimateTest001, TestSize.Level1)
      * @tc.steps: step1. init GetTimingCurve
      */
     auto property = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
+#if defined(MODIFIER_NG)
+    auto modifier = std::make_shared<ModifierNG::RSBoundsModifier>();
+    modifier->AttachProperty(ModifierNG::RSPropertyType::BOUNDS, property);
+#else
     auto modifier = std::make_shared<RSBoundsModifier>(property);
+#endif
     canvasNode->AddModifier(modifier);
     rsUiDirector->SendMessages();
     sleep(DELAY_TIME_ONE);
@@ -313,7 +352,12 @@ HWTEST_F(RSCurveAnimationTest, SetIsCustomTest001, TestSize.Level1)
      */
     auto value = Quaternion(0.382683, 0, 0, 0.92388);
     auto property = std::make_shared<RSAnimatableProperty<Quaternion>>();
+#if defined(MODIFIER_NG)
+    auto modifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    modifier->AttachProperty(ModifierNG::RSPropertyType::QUATERNION, value);
+#else
     auto modifier = std::make_shared<RSQuaternionModifier>(property);
+#endif
     canvasNode->AddModifier(modifier);
     rsUiDirector->SendMessages();
     sleep(DELAY_TIME_ONE);
@@ -348,7 +392,12 @@ HWTEST_F(RSCurveAnimationTest, SetIsCustomTest002, TestSize.Level1)
      * @tc.steps: step1. init SetIsCustom
      */
     auto property = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
+#if defined(MODIFIER_NG)
+    auto modifier = std::make_shared<ModifierNG::RSBoundsModifier>();
+    modifier->AttachProperty(ModifierNG::RSPropertyType::BOUNDS, property);
+#else
     auto modifier = std::make_shared<RSBoundsModifier>(property);
+#endif
     canvasNode->AddModifier(modifier);
     rsUiDirector->SendMessages();
     sleep(DELAY_TIME_ONE);
@@ -378,7 +427,6 @@ HWTEST_F(RSCurveAnimationTest, SetIsCustomTest002, TestSize.Level1)
     curveAnimation->IsSupportInteractiveAnimator();
     GTEST_LOG_(INFO) << "RSCurveAnimationTest SetIsCustomTest002 end" ;
 }
-#endif
 
 /**
  * @tc.name: IsSupportInteractiveAnimator001

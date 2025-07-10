@@ -397,7 +397,6 @@ public:
     }
 };
 
-#ifndef MODIFIER_NG
 /**
  * @tc.name: AnimationSupplementTest005
  * @tc.desc: Verify the setcallback of Animation
@@ -466,10 +465,17 @@ HWTEST_F(RSAnimationTest, AnimationSupplementTest005, TestSize.Level1)
     animation2->InitRotationId(node);
     animation2->SetRotation(node, 1.f);
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(10.f);
-    auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
-    node->AddModifier(rotationModifier);
     auto alphaProperty = std::make_shared<RSAnimatableProperty<float>>(0.1f);
-    auto alphaModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+    auto alphaModifier = std::make_shared<RSTransformModifier>();
+    alphaModifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
+#else
+    auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+    auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaProperty);
+#endif
+    node->AddModifier(rotationModifier);
     node->AddModifier(alphaModifier);
     id = animation2->GetRotationPropertyId(node);
     EXPECT_TRUE(id != rotationModifier->GetPropertyId());
@@ -509,7 +515,6 @@ HWTEST_F(RSAnimationTest, AnimationSupplementTest006, TestSize.Level1)
     modifierManager->RemoveAnimation(animation->GetId());
     GTEST_LOG_(INFO) << "RSAnimationTest AnimationSupplementTest006 end";
 }
-#endif
 
 /**
  * @tc.name: AnimationSupplementTest007
@@ -812,7 +817,6 @@ HWTEST_F(RSAnimationTest, AnimationSupplementTest015, TestSize.Level1)
     GTEST_LOG_(INFO) << "RSAnimationTest AnimationSupplementTest015 end";
 }
 
-#ifndef MODIFIER_NG
 /**
  * @tc.name: AnimationSupplementTest016
  * @tc.desc: Verify the setcallback of Animation
@@ -843,7 +847,12 @@ HWTEST_F(RSAnimationTest, AnimationSupplementTest016, TestSize.Level1)
     animation->OnUpdateStagingValue(false);
     animation->InitInterpolationValue();
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(10.f);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+#else
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#endif
     node->AddModifier(rotationModifier);
     animation->GetRotationPropertyId(node);
     animation->SetRotation(node, 1.f);
@@ -851,7 +860,6 @@ HWTEST_F(RSAnimationTest, AnimationSupplementTest016, TestSize.Level1)
     EXPECT_TRUE(animation->GetAutoReverse());
     GTEST_LOG_(INFO) << "RSAnimationTest AnimationSupplementTest016 end";
 }
-#endif
 
 /**
  * @tc.name: AnimationSupplementTest017
