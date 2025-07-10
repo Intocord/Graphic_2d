@@ -275,7 +275,7 @@ private:
     static void UpdateVisualEffectParamImpl(Drawing::GEVisualEffect& geFilter,
         const std::string& desc, float value);
     
-    static void UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+    static void UpdateVisualEffectParamImpl(Drawing::GEVisualEffect& geFilter,
         const std::string& desc, bool value);
 
     static void UpdateVisualEffectParamImpl(Drawing::GEVisualEffect& geFilter,
