@@ -66,6 +66,7 @@ typedef std::list<FilterDirtyRegionInfo> FilterDirtyRegionInfoList;
  */
 class RSB_EXPORT RSFilterDirtyCollector {
 public:
+    RSFilterDirtyCollector& operator=(const RSFilterDirtyCollector& collector) = delete;
     void CollectFilterDirtyRegionInfo(const FilterDirtyRegionInfo& filterInfo, bool syncToRT);
     FilterDirtyRegionInfoList& GetFilterDirtyRegionInfoList(bool syncToRT);
     void OnSync(RSFilterDirtyCollector& target) const;
