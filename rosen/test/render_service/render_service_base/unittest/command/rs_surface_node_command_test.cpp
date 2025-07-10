@@ -446,12 +446,12 @@ HWTEST_F(RSSurfaceNodeCommandTest, AttachToDisplay001, TestSize.Level1)
 
     auto logicalDisplayNode = std::make_shared<RSLogicalDisplayRenderNode>(0, RSDisplayNodeConfig());
     logicalDisplayNode.reset();
-    context.nodeMap.renderNodeMap_[0] = logicalDisplayNode;
+    context.nodeMap.logicaldisplayNodeMap_[0] = logicalDisplayNode;
     SurfaceNodeCommandHelper::AttachToDisplay(context, 0, 1);
 
     logicalDisplayNode = std::make_shared<RSLogicalDisplayRenderNode>(0, RSDisplayNodeConfig());
     logicalDisplayNode->SetScreenId(2);
-    context.nodeMap.renderNodeMap_[0] = logicalDisplayNode;
+    context.nodeMap.logicaldisplayNodeMap_[0] = logicalDisplayNode;
     SurfaceNodeCommandHelper::AttachToDisplay(context, 0, 1);
 
     context.nodeMap.logicalDisplayNodeMap_[0]->SetScreenId(1);
@@ -485,12 +485,12 @@ HWTEST_F(RSSurfaceNodeCommandTest, DetachToDisplay001, TestSize.Level1)
 
     auto logicalDisplayNode = std::make_shared<RSLogicalDisplayRenderNode>(0, RSDisplayNodeConfig());
     logicalDisplayNode.reset();
-    context.nodeMap.renderNodeMap_[0] = logicalDisplayNode;
+    context.nodeMap.logicaldisplayNodeMap_[0] = logicalDisplayNode;
     SurfaceNodeCommandHelper::DetachToDisplay(context, 0, 1);
 
     logicalDisplayNode = std::make_shared<RSLogicalDisplayRenderNode>(0, RSDisplayNodeConfig());
     logicalDisplayNode->SetScreenId(2);
-    context.nodeMap.renderNodeMap_[0] = logicalDisplayNode;
+    context.nodeMap.logicaldisplayNodeMap_[0] = logicalDisplayNode;
     SurfaceNodeCommandHelper::DetachToDisplay(context, 0, 1);
 
     context.nodeMap.logicalDisplayNodeMap_[0]->SetScreenId(1);
@@ -792,12 +792,12 @@ HWTEST_F(RSSurfaceNodeCommandTest, DetachFromWindowContainer002, TestSize.Level1
 
     auto logicalDisplayNode = std::make_shared<RSLogicalDisplayRenderNode>(0, RSDisplayNodeConfig());
     logicalDisplayNode.reset();
-    context.nodeMap.renderNodeMap_[0] = logicalDisplayNode;
+    context.nodeMap.logicaldisplayNodeMap_[0] = logicalDisplayNode;
     SurfaceNodeCommandHelper::DetachFromWindowContainer(context, 0, 1);
 
     logicalDisplayNode = std::make_shared<RSLogicalDisplayRenderNode>(0, RSDisplayNodeConfig());
     logicalDisplayNode->SetScreenId(2);
-    context.nodeMap.renderNodeMap_[0] = logicalDisplayNode;
+    context.nodeMap.logicaldisplayNodeMap_[0] = logicalDisplayNode;
     SurfaceNodeCommandHelper::DetachFromWindowContainer(context, 0, 1);
 
     context.nodeMap.logicalDisplayNodeMap_[0]->SetScreenId(1);
