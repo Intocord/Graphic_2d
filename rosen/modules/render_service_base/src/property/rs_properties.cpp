@@ -304,6 +304,14 @@ static const std::unordered_map<RSModifierType, ResetPropertyFunc> g_propertyRes
                                                                 prop->SetForegroundNGFilter({}); }},
     { RSModifierType::BACKGROUND_NG_FILTER,                 [](RSProperties* prop) {
                                                                 prop->SetBackgroundNGFilter({}); }},
+    { RSModifierType::SHADOW_BLENDER_CUBIC,                 [](RSProperties* prop) {
+                                                                prop->SetShadowBlenderCubicCoeff(0.0f); }},
+    { RSModifierType::SHADOW_BLENDER_QUADRATIC,             [](RSProperties* prop) {
+                                                                prop->SetShadowBlenderQuadraticCoeff(0.0f); }},
+    { RSModifierType::SHADOW_BLENDER_LINEAR,                [](RSProperties* prop) {
+                                                                prop->SetShadowBlenderLinearCoeff(0.0f); }},
+    { RSModifierType::SHADOW_BLENDER_CONSTANT,              [](RSProperties* prop) {
+                                                                prop->SetShadowBlenderConstantTerm(0.0f); }},
 };
 
 } // namespace
@@ -1949,6 +1957,70 @@ std::string RSProperties::GetBgBrightnessDescription() const
         ", fgBrightnessFract: " + std::to_string(bgBrightnessParams_->fraction_) +
         ", fgBrightnessHdr: " + std::to_string(fgBrightnessParams_->enableHdr_);
     return description;
+}
+
+void RSProperties::SetShadowBlenderCubicCoeff(bool cubic)
+{
+    if (!shadowBlenderParams_.has_value()) {
+        shadowBlenderParams_ = std::make_optional<RSShadowBlenderPara>();
+    }
+    shadowBlenderParams_->cubic_ = cubic;
+    isDrawn_ = true;
+    filterNeedUpdate_ = true;
+    SetDirty();
+    contentDirty_ = true;
+}
+
+void RSProperties::SetShadowBlenderQuadraticCoeff(bool quadratic)
+{
+    if (!shadowBlenderParams_.has_value()) {
+        shadowBlenderParams_ = std::make_optional<RSShadowBlenderPara>();
+    }
+    shadowBlenderParams_->quadratic_ = quadratic;
+    isDrawn_ = true;
+    filterNeedUpdate_ = true;
+    SetDirty();
+    contentDirty_ = true;
+}
+
+void RSProperties::SetShadowBlenderLinearCoeff(bool linear)
+{
+    if (!shadowBlenderParams_.has_value()) {
+        shadowBlenderParams_ = std::make_optional<RSShadowBlenderPara>();
+    }
+    shadowBlenderParams_->linear_ = linear;
+    isDrawn_ = true;
+    filterNeedUpdate_ = true;
+    SetDirty();
+    contentDirty_ = true;
+}
+
+void RSProperties::SetShadowBlenderConstantTerm(bool constant)
+{
+    if (!shadowBlenderParams_.has_value()) {
+        shadowBlenderParams_ = std::make_optional<RSShadowBlenderPara>();
+    }
+    shadowBlenderParams_->constant_ = const;
+    isDrawn_ = true;
+    filterNeedUpdate_ = true;
+    SetDirty();
+    contentDirty_ = true;
+}
+std::string GetShadowBlenderDescription() const
+{
+    if (!shadowBlenderParams_.has_value()) {
+        return "shadowBlenderParams_ is nullopt";
+    }
+    std::string description =
+        "ShadowBlender, cubic: " + std::to_string(shadowBlenderParams_->cubic_) +
+        ", quadratic: " + std::to_string(shadowBlenderParams_->quadratic_) +
+        ", linear: " + std::to_string(shadowBlenderParams_->linear_) +
+        ", constant: " + std::to_string(shadowBlenderParams_->constant_);
+    return description;
+}
+std::optional<RSShadowBlenderPara> GetShadowBlenderParams() const
+{
+    return shadowBlenderParams_;
 }
 
 void RSProperties::SetGreyCoef(const std::optional<Vector2f>& greyCoef)

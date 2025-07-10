@@ -261,6 +261,10 @@ public:
             case RSPropertyType::BEHIND_WINDOW_FILTER_SATURATION: return "BehindWindowFilterSaturation";
             case RSPropertyType::BEHIND_WINDOW_FILTER_BRIGHTNESS: return "BehindWindowFilterBrightness";
             case RSPropertyType::BEHIND_WINDOW_FILTER_MASK_COLOR: return "BehindWindowFilterMaskColor";
+            case RSPropertyType::SHADOW_BLENDER_CUBIC: return "ShadowBlenderCubic";
+            case RSPropertyType::SHADOW_BLENDER_QUADRATIC: return "ShadowBlenderQuadratic";
+            case RSPropertyType::SHADOW_BLENDER_LINEAR: return "ShadowBlenderLinear";
+            case RSPropertyType::SHADOW_BLENDER_CONSTANT: return "ShadowBlenderConstant";
             case RSPropertyType::FOREGROUND_SHADER: return "ForegroundShader";
             case RSPropertyType::CHILDREN: return "Children";
             default: return "Unknown";

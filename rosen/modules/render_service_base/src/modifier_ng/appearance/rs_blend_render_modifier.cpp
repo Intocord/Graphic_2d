@@ -31,7 +31,15 @@ const RSBlendRenderModifier::LegacyPropertyApplierMap RSBlendRenderModifier::Leg
     { RSPropertyType::FG_BRIGHTNESS_FRACTION,
         RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetFgBrightnessFract> },
     { RSPropertyType::FG_BRIGHTNESS_HDR,
-        RSRenderModifier::PropertyApplyHelper<bool, &RSProperties::SetFgBrightnessHdr> }
+        RSRenderModifier::PropertyApplyHelper<bool, &RSProperties::SetFgBrightnessHdr> },
+    { RSPropertyType::SHADOW_BLENDER_CUBIC,
+        RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetShadowBlenderCubicCoeff> },
+    { RSPropertyType::SHADOW_BLENDER_QUADRATIC,
+        RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetShadowBlenderQuadraticCoeff> },
+    { RSPropertyType::SHADOW_BLENDER_LINEAR,
+        RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetShadowBlenderLinearCoeff> },
+    { RSPropertyType::SHADOW_BLENDER_CONSTANT,
+        RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetShadowBlenderConstantTerm> },
 };
 
 void RSBlendRenderModifier::ResetProperties(RSProperties& properties)
@@ -44,5 +52,9 @@ void RSBlendRenderModifier::ResetProperties(RSProperties& properties)
     properties.SetFgBrightnessNegCoeff(Vector4f());
     properties.SetFgBrightnessFract(1.f);
     properties.SetFgBrightnessHdr(false);
+    properties.SetShadowBlenderCubicCoeff(0.f);
+    properties.SetShadowBlenderQuadraticCoeff(0.f);
+    properties.SetShadowBlenderLinearCoeff(0.f);
+    properties.SetShadowBlenderConstantTerm(0.f);
 }
 } // namespace OHOS::Rosen::ModifierNG

@@ -2713,7 +2713,25 @@ void RSNode::SetBlender(const Blender* blender)
                 SetEnableHDREffect(HdrEffectType::HDR_EFFECT_BRIGHTNESS_BLENDER, true);
             }
         }
+    } else if (Blender::SHADOW_BLENDER == blender->GetBlenderType()) {
+        auto shadowBlender = static_cast<const ShadowBlender*>(blender);
+        if (shadowBlender != nullptr) {
+            SetShadowBlenderParams({ shadowBlender->GetCubicCoeff(), shadowBlender->GetQuadraticCoeff(),
+                shadowBlender->GetLinearCoeff(), shadowBlender->GetConstantTerm() });
+        }
     }
+}
+
+void RSNode::SetShadowBlenderParams(const RSShadowBlenderPara& params)
+{
+    SetPropertyNG<ModifierNG::RSBlendModifier,
+        &ModifierNG::RSBlendModifier::SetShadowBlenderCubicCoeff>(params.cubic_);
+    SetPropertyNG<ModifierNG::RSBlendModifier,
+        &ModifierNG::RSBlendModifier::SetShadowBlenderQuadraticCoeff>(params.quadratic_);
+    SetPropertyNG<ModifierNG::RSBlendModifier,
+        &ModifierNG::RSBlendModifier::SetShadowBlenderLinearCoeff>(params.linear_);
+    SetPropertyNG<ModifierNG::RSBlendModifier,
+        &ModifierNG::RSBlendModifier::SetShadowBlenderConstantTerm>(params.constant_);
 }
 
 void RSNode::SetForegroundEffectRadius(const float blurRadius)

@@ -153,6 +153,32 @@ struct RSDynamicBrightnessPara {
     }
 };
 
+struct RSShadowBlenderPara {
+    float cubic_ = 0.0f;
+    float quadratic_ = 0.0f;
+    float linear_ = 0.0f;
+    float constant_ = 0.0f
+
+    RSShadowBlenderPara() = default;
+
+    RSShadowBlenderPara(float cubic, float quadratic, float linear, float constant)
+        : cubic_(cubic), quadratic_(quadratic), linear_(linear), constant_(constant) {}
+
+    inline bool IsValid() const
+    {
+        return ROSEN_GNE(cubic_, -100.0) && ROSEN_LNE(cubic_, 100.0) &&
+            ROSEN_GNE(quadratic_, -100.0) && ROSEN_LNE(quadratic_, 100.0) &&
+            ROSEN_GNE(linear_, -100.0) && ROSEN_LNE(linear_, 100.0) &&
+            ROSEN_GNE(constant_, -100.0) && ROSEN_LNE(constant_, 100.0);
+    }
+
+    bool operator==(const RSShadowBlenderPara& other) const
+    {
+        return (cubic_ == other.cubic_ && quadratic_ == other.quadratic_ &&
+            linear_ == other.linear_ && constant_ == other.constant_);
+    }
+};
+
 struct RSWaterRipplePara {
     uint32_t waveCount = 0;
     float rippleCenterX = 0.5f;

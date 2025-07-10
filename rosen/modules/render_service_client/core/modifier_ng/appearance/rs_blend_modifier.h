@@ -38,6 +38,10 @@ public:
     void SetFgBrightnessNegCoeff(const Vector4f& coeff);
     void SetFgBrightnessFract(float fract);
     void SetFgBrightnessHdr(bool hdr);
+    void SetShadowBlenderCubicCoeff(float cubic);
+    void SetShadowBlenderQuadraticCoeff(float quadratic);
+    void SetShadowBlenderLinearCoeff(float linear);
+    void SetShadowBlenderConstantTerm(float constant);
 
     RSColorBlendMode GetColorBlendMode() const;
     RSColorBlendApplyType GetColorBlendApplyType() const;
@@ -47,6 +51,10 @@ public:
     Vector4f GetFgBrightnessNegCoeff() const;
     float GetFgBrightnessFract() const;
     bool GetFgBrightnessHdr() const;
+    float GetShadowBlenderCubicCoeff();
+    float GetShadowBlenderQuadraticCoeff();
+    float GetShadowBlenderLinearCoeff();
+    float GetShadowBlenderConstantTerm();
 };
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_APPEARANCE_RS_BLEND_MODIFIER_H

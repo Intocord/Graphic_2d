@@ -95,4 +95,43 @@ bool RSBlendModifier::GetFgBrightnessHdr() const
 {
     return Getter(RSPropertyType::FG_BRIGHTNESS_HDR, false);
 }
+
+void RSBlendModifier::SetShadowBlenderCubicCoeff(float cubic)
+{
+    Setter(RSPropertyType::SHADOW_BLENDER_CUBIC, cubic);
+}
+
+float RSBlendModifier::GetShadowBlenderCubicCoeff() const
+{
+    return Getter(RSPropertyType::SHADOW_BLENDER_CUBIC, 0.f);
+}
+
+void RSBlendModifier::SetShadowBlenderQuadraticCoeff(float quadratic)
+{
+    Setter(RSPropertyType::SHADOW_BLENDER_QUADRATIC, quadratic);
+}
+
+float RSBlendModifier::GetShadowBlenderQuadraticCoeff() const
+{
+    return Getter(RSPropertyType::SHADOW_BLENDER_QUADRATIC, 0.f);
+}
+
+void RSBlendModifier::SetShadowBlenderLinearCoeff(float linear)
+{
+    Setter(RSPropertyType::SHADOW_BLENDER_LINEAR, linear);
+}
+
+float RSBlendModifier::GetShadowBlenderLinearCoeff() const
+{
+    return Getter(RSPropertyType::SHADOW_BLENDER_LINEAR, 0.f);
+}
+void RSBlendModifier::SetShadowBlenderConstantTerm(float constant)
+{
+    Setter(RSPropertyType::SHADOW_BLENDER_CONSTANT, constant);
+}
+
+float RSBlendModifier::GetShadowBlenderConstantTerm() const
+{
+    return Getter(RSPropertyType::SHADOW_BLENDER_CONSTANT, 0.f);
+}
 } // namespace OHOS::Rosen::ModifierNG

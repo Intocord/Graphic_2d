@@ -182,6 +182,10 @@ static const std::unordered_map<RSPropertyType, ThresholdType> g_propertyTypeToT
     { RSPropertyType::BEHIND_WINDOW_FILTER_SATURATION, ThresholdType::COARSE },
     { RSPropertyType::BEHIND_WINDOW_FILTER_BRIGHTNESS, ThresholdType::COARSE },
     { RSPropertyType::BEHIND_WINDOW_FILTER_MASK_COLOR, ThresholdType::COARSE },
+    { RSPropertyType::SHADOW_BLENDER_CUBIC ThresholdType::COARSE },
+    { RSPropertyType::SHADOW_BLENDER_QUADRATIC, ThresholdType::COARSE },
+    { RSPropertyType::SHADOW_BLENDER_LINEAR, ThresholdType::COARSE },
+    { RSPropertyType::SHADOW_BLENDER_CONSTANT, ThresholdType::COARSE },
     { RSPropertyType::CHILDREN, ThresholdType::DEFAULT }
 };
 
