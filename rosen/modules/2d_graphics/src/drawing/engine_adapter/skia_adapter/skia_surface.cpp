@@ -217,6 +217,11 @@ bool SkiaSurface::Bind(const FrameBuffer& frameBuffer)
     return true;
 }
 
+#ifdef RS_ENABLE_METAL
+std::shared_ptr<Surface> SkiaSurface::MakeFromBackendRenderTarget(GPUContext* gpuContext, const TextureInfo& info,
+    TextureOrigin origin, ColorType colorType, std::shared_ptr<ColorSpace> colorSpace,
+    void (*deleteVkImage)(void *), void* cleanHelper)
+#endif
 #ifdef RS_ENABLE_VK
 std::shared_ptr<Surface> SkiaSurface::MakeFromBackendRenderTarget(GPUContext* gpuContext, const TextureInfo& info,
     TextureOrigin origin, ColorType colorType, std::shared_ptr<ColorSpace> colorSpace,
