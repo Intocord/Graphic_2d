@@ -37,6 +37,7 @@ OH_NativeImage* OH_NativeImage_Create(uint32_t textureId, uint32_t textureTarget
     nativeImage->producer = producer;
     sptr<IBufferConsumerListener> listener = new SurfaceImageListener(surfaceImage);
     nativeImage->consumer->RegisterConsumerListener(listener);
+    // OH_NativeImage_SetDropBufferMode(nativeImage, true);
     return nativeImage;
 }
 
@@ -230,5 +231,5 @@ int32_t OH_NativeImage_SetDropBufferMode(OH_NativeImage* image, bool isOpen)
         BLOGE("parameter error");
         return SURFACE_ERROR_INVALID_PARAM;
     }
-    return image->consumer->SetDropBufferSwitch(isOpen);
+    return image->consumer->SetDropBufferMode(isOpen);
 }
