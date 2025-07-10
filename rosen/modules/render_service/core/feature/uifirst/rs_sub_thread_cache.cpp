@@ -561,6 +561,10 @@ void RsSubThreadCache::UpdateUifirstDirtyManager(DrawableV2::RSSurfaceRenderNode
     // nested surfacenode uifirstDirtyManager update is required
     for (const auto& nestedDrawable : surfaceDrawable->
         GetDrawableVectorById(surfaceParams->GetAllSubSurfaceNodeIds())) {
+        if (nestedDrawable && nestedDrawable->GetNodeType() != RSRenderNodeType::SURFACE_NODE) {
+            RS_LOGE("UpdateUifirstDirtyManager error Type %{public}d %{public}" PRIu64,
+                static_cast<int>(nestedDrawable->GetNodeType()), nestedDrawable->GetId());
+        }
         auto surfaceNodeDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(nestedDrawable);
         if (surfaceNodeDrawable) {
             isRecordCompletate = isRecordCompletate && surfaceNodeDrawable->GetRsSubThreadCache()
@@ -696,6 +700,10 @@ bool RsSubThreadCache::MergeUifirstAllSurfaceDirtyRegion(DrawableV2::RSSurfaceRe
     dirtyRects.Join(tempRect);
     for (const auto& nestedDrawable : surfaceDrawable->
         GetDrawableVectorById(surfaceParams->GetAllSubSurfaceNodeIds())) {
+        if (nestedDrawable && nestedDrawable->GetNodeType() != RSRenderNodeType::SURFACE_NODE) {
+            RS_LOGE("MergeUifirstAllSurfaceDirtyRegion error Type %{public}d %{public}" PRIu64,
+                static_cast<int>(nestedDrawable->GetNodeType()), nestedDrawable->GetId());
+        }
         auto surfaceNodeDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(nestedDrawable);
         if (surfaceNodeDrawable) {
             tempRect = {};
@@ -730,6 +738,10 @@ void RsSubThreadCache::UpadteAllSurfaceUifirstDirtyEnableState(DrawableV2::RSSur
     }
     for (const auto& nestedDrawable : surfaceDrawable->
         GetDrawableVectorById(surfaceParams->GetAllSubSurfaceNodeIds())) {
+        if (nestedDrawable && nestedDrawable->GetNodeType() != RSRenderNodeType::SURFACE_NODE) {
+            RS_LOGE("UpadteAllSurfaceUifirstDirtyEnableState error Type %{public}d %{public}" PRIu64,
+                static_cast<int>(nestedDrawable->GetNodeType()), nestedDrawable->GetId());
+        }
         auto surfaceNodeDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(nestedDrawable);
         if (surfaceNodeDrawable) {
             surfaceNodeDrawable->GetRsSubThreadCache().SetUifirstDirtyRegion(uifirstMergedDirtyRegion_);
