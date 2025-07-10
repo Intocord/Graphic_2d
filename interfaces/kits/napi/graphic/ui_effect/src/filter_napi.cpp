@@ -1074,7 +1074,7 @@ napi_value FilterNapi::SetMaskTransition(napi_env env, napi_callback_info info)
 
     float factor = 1.0f;
     if (UIEffectNapiUtils::GetType(env, argv[NUM_1]) == napi_number) {
-        double tmp = 0.0f;
+        double tmp = 0.0;
         if (napi_get_value_double(env, argv[NUM_1], &tmp) == napi_ok) {
             factor = static_cast<float>(tmp);
         }

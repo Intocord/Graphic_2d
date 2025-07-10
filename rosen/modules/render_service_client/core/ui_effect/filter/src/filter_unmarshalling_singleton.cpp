@@ -30,12 +30,14 @@ void FilterUnmarshallingSingleton::RegisterCallback(
 {
     std::lock_guard<std::mutex> lock(mutex_);
     unmarshallingFuncs_.insert_or_assign(type, func);
+    RS_LOGD("[ui_effect] Filter register unmarshalling callback, type is %{public}d", type);
 }
 
 void FilterUnmarshallingSingleton::UnregisterCallback(uint16_t type)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     unmarshallingFuncs_.erase(type);
+    RS_LOGD("[ui_effect] Filter unregister unmarshalling callback, type is %{public}d", type);
 }
 
 FilterUnmarshallingSingleton::UnmarshallingFunc FilterUnmarshallingSingleton::GetCallback(uint16_t type)

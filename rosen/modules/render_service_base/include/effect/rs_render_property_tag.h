@@ -79,6 +79,7 @@ enum class RSNGEffectType : int16_t {
     LIGHT_BLUR,
     LINEAR_GRADIENT_BLUR,
     ALWAYS_SNAPSHOT,
+    MASK_TRANSITION,
     // mask type
     RIPPLE_MASK,
     DOUBLE_RIPPLE_MASK,
