@@ -47,6 +47,8 @@ public:
 
     std::shared_ptr<RSRenderMaskPara> GetRenderMask();
 
+    virtual void SetGeometry(Drawing::Canvas& canvas, float geoWidth, float geoHeight) override;
+
     RSUIFilterType GetMaskType() const
     {
         return maskType_;

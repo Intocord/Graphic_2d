@@ -104,6 +104,20 @@ HWTEST_F(RSRenderDisplacementDistortFilterTest, GetLeafRenderProperties001, Test
 }
 
 /**
+ * @tc.name: SetGeometry001
+ * @tc.desc: Verify function SetGeometry
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSRenderDisplacementDistortFilterTest, SetGeometry001, TestSize.Level1)
+{
+    auto rsRenderDispDistortFilterPara = std::make_shared<RSRenderDispDistortFilterPara>(0);
+    Drawing::Canvas canvas(100, 100);
+    rsRenderDispDistortFilterPara->SetGeometry(canvas, 50.5f, 50.5f);
+    EXPECT_FLOAT_EQ(rsRenderDispDistortFilterPara->geoWidth_, 51.0f);
+    EXPECT_FLOAT_EQ(rsRenderDispDistortFilterPara->geoHeight_, 51.0f);
+}
+
+/**
  * @tc.name: GetRenderMask001
  * @tc.desc:
  * @tc.type:FUNC

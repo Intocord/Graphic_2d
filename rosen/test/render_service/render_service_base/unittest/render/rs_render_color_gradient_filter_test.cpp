@@ -58,9 +58,9 @@ HWTEST_F(RSRenderColorGradientFilterTest, GetDescription001, TestSize.Level1)
  */
 HWTEST_F(RSRenderColorGradientFilterTest, WriteToParcel001, TestSize.Level1)
 {
-    auto fliterPara = std::make_shared<RSRenderColorGradientFilterPara>(0);
+    auto filterPara = std::make_shared<RSRenderColorGradientFilterPara>(0);
     Parcel parcel;
-    auto ret = fliterPara->WriteToParcel(parcel);
+    auto ret = filterPara->WriteToParcel(parcel);
     EXPECT_FALSE(ret);
 
     // 1.0, 0.0, 0.0, 1.0 is the color rgba params
@@ -69,18 +69,18 @@ HWTEST_F(RSRenderColorGradientFilterTest, WriteToParcel001, TestSize.Level1)
     std::vector<float> strengths = { 0.5 }; // 0.5 is strength params
 
     auto color = std::make_shared<RSRenderAnimatableProperty<std::vector<float>>>(colors);
-    fliterPara->Setter(RSUIFilterType::COLOR_GRADIENT_COLOR, color);
-    ret = fliterPara->WriteToParcel(parcel);
+    filterPara->Setter(RSUIFilterType::COLOR_GRADIENT_COLOR, color);
+    ret = filterPara->WriteToParcel(parcel);
     EXPECT_FALSE(ret);
 
     auto position = std::make_shared<RSRenderAnimatableProperty<std::vector<float>>>(positions);
-    fliterPara->Setter(RSUIFilterType::COLOR_GRADIENT_POSITION, position);
-    ret = fliterPara->WriteToParcel(parcel);
+    filterPara->Setter(RSUIFilterType::COLOR_GRADIENT_POSITION, position);
+    ret = filterPara->WriteToParcel(parcel);
     EXPECT_FALSE(ret);
 
     auto strength = std::make_shared<RSRenderAnimatableProperty<std::vector<float>>>();
-    fliterPara->Setter(RSUIFilterType::COLOR_GRADIENT_STRENGTH, strength);
-    ret = fliterPara->WriteToParcel(parcel);
+    filterPara->Setter(RSUIFilterType::COLOR_GRADIENT_STRENGTH, strength);
+    ret = filterPara->WriteToParcel(parcel);
     EXPECT_FALSE(ret);
 }
 
@@ -91,15 +91,15 @@ HWTEST_F(RSRenderColorGradientFilterTest, WriteToParcel001, TestSize.Level1)
  */
 HWTEST_F(RSRenderColorGradientFilterTest, ReadFromParcel001, TestSize.Level1)
 {
-    auto fliterPara = std::make_shared<RSRenderColorGradientFilterPara>(0);
+    auto filterPara = std::make_shared<RSRenderColorGradientFilterPara>(0);
     Parcel parcel;
-    auto ret = fliterPara->ReadFromParcel(parcel);
+    auto ret = filterPara->ReadFromParcel(parcel);
     EXPECT_FALSE(ret);
 
-    ret = fliterPara->WriteToParcel(parcel);
+    ret = filterPara->WriteToParcel(parcel);
     EXPECT_FALSE(ret);
 
-    ret = fliterPara->ReadFromParcel(parcel);
+    ret = filterPara->ReadFromParcel(parcel);
     EXPECT_FALSE(ret);
 }
 
@@ -110,12 +110,12 @@ HWTEST_F(RSRenderColorGradientFilterTest, ReadFromParcel001, TestSize.Level1)
  */
 HWTEST_F(RSRenderColorGradientFilterTest, CreateMaskRenderProperty001, TestSize.Level1)
 {
-    auto fliterPara = std::make_shared<RSRenderColorGradientFilterPara>(0);
+    auto filterPara = std::make_shared<RSRenderColorGradientFilterPara>(0);
 
-    auto renderPropert = fliterPara->CreateMaskRenderProperty(RSUIFilterType::RIPPLE_MASK);
+    auto renderPropert = filterPara->CreateMaskRenderProperty(RSUIFilterType::RIPPLE_MASK);
     EXPECT_NE(renderPropert, nullptr);
 
-    renderPropert = fliterPara->CreateMaskRenderProperty(RSUIFilterType::BLUR);
+    renderPropert = filterPara->CreateMaskRenderProperty(RSUIFilterType::BLUR);
     EXPECT_EQ(renderPropert, nullptr);
 }
 
@@ -126,8 +126,8 @@ HWTEST_F(RSRenderColorGradientFilterTest, CreateMaskRenderProperty001, TestSize.
  */
 HWTEST_F(RSRenderColorGradientFilterTest, GetLeafRenderProperties001, TestSize.Level1)
 {
-    auto fliterPara = std::make_shared<RSRenderColorGradientFilterPara>(0);
-    auto rsRenderPropertyBaseVec = fliterPara->GetLeafRenderProperties();
+    auto filterPara = std::make_shared<RSRenderColorGradientFilterPara>(0);
+    auto rsRenderPropertyBaseVec = filterPara->GetLeafRenderProperties();
     EXPECT_TRUE(rsRenderPropertyBaseVec.empty());
 
     // 1.0, 0.0, 0.0, 1.0 is the color rgba params
@@ -136,19 +136,33 @@ HWTEST_F(RSRenderColorGradientFilterTest, GetLeafRenderProperties001, TestSize.L
     std::vector<float> strengths = { 0.5f }; // 0.5 is strength params
 
     auto color = std::make_shared<RSRenderAnimatableProperty<std::vector<float>>>(colors);
-    fliterPara->Setter(RSUIFilterType::COLOR_GRADIENT_COLOR, color);
-    rsRenderPropertyBaseVec = fliterPara->GetLeafRenderProperties();
+    filterPara->Setter(RSUIFilterType::COLOR_GRADIENT_COLOR, color);
+    rsRenderPropertyBaseVec = filterPara->GetLeafRenderProperties();
     EXPECT_TRUE(rsRenderPropertyBaseVec.empty());
 
     auto position = std::make_shared<RSRenderAnimatableProperty<std::vector<float>>>(positions);
-    fliterPara->Setter(RSUIFilterType::COLOR_GRADIENT_POSITION, position);
-    rsRenderPropertyBaseVec = fliterPara->GetLeafRenderProperties();
+    filterPara->Setter(RSUIFilterType::COLOR_GRADIENT_POSITION, position);
+    rsRenderPropertyBaseVec = filterPara->GetLeafRenderProperties();
     EXPECT_TRUE(rsRenderPropertyBaseVec.empty());
 
     auto strength = std::make_shared<RSRenderAnimatableProperty<std::vector<float>>>();
-    fliterPara->Setter(RSUIFilterType::COLOR_GRADIENT_STRENGTH, strength);
-    rsRenderPropertyBaseVec = fliterPara->GetLeafRenderProperties();
+    filterPara->Setter(RSUIFilterType::COLOR_GRADIENT_STRENGTH, strength);
+    rsRenderPropertyBaseVec = filterPara->GetLeafRenderProperties();
     EXPECT_FALSE(rsRenderPropertyBaseVec.empty());
+}
+
+/**
+ * @tc.name: SetGeometry001
+ * @tc.desc: Verify function SetGeometry
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSRenderColorGradientFilterTest, SetGeometry001, TestSize.Level1)
+{
+    auto filterPara = std::make_shared<RSRenderColorGradientFilterPara>(0);
+    Drawing::Canvas canvas(100, 100);
+    filterPara->SetGeometry(canvas, 50.5f, 50.5f);
+    EXPECT_FLOAT_EQ(filterPara->geoWidth_, 51.0f);
+    EXPECT_FLOAT_EQ(filterPara->geoHeight_, 51.0f);
 }
 
 /**

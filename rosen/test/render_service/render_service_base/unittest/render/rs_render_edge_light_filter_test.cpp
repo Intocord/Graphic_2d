@@ -182,6 +182,20 @@ HWTEST_F(RSRenderEdgeLightFilterTest, ParseFilterValuesTest001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetGeometry001
+ * @tc.desc: Verify function SetGeometry
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSRenderEdgeLightFilterTest, SetGeometry001, TestSize.Level1)
+{
+    auto rsRenderEdgeLightFilterPara = std::make_shared<RSRenderEdgeLightFilterPara>(0);
+    Drawing::Canvas canvas(100, 100);
+    rsRenderEdgeLightFilterPara->SetGeometry(canvas, 50.5f, 50.5f);
+    EXPECT_FLOAT_EQ(rsRenderEdgeLightFilterPara->geoWidth_, 51.0f);
+    EXPECT_FLOAT_EQ(rsRenderEdgeLightFilterPara->geoHeight_, 51.0f);
+}
+
+/**
  * @tc.name: CreateRenderProperty001
  * @tc.desc:
  * @tc.type:FUNC

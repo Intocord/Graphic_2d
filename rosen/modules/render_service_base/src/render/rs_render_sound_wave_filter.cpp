@@ -39,6 +39,8 @@ namespace Rosen {
         copyFilter->shockWaveProgressA_ = shockWaveProgressA_;
         copyFilter->shockWaveProgressB_ = shockWaveProgressB_;
         copyFilter->shockWaveTotalAlpha_ = shockWaveTotalAlpha_;
+        copyFilter->geoWidth_ = geoWidth_;
+        copyFilter->geoHeight_ = geoHeight_;
         copyFilter->CalculateHash();
         return copyFilter;
     }
@@ -159,6 +161,24 @@ namespace Rosen {
         return out;
     }
 
+    void RSRenderSoundWaveFilterPara::SetGeometry(Drawing::Canvas& canvas, float geoWidth, float geoHeight)
+    {
+        auto dst = canvas.GetDeviceClipBounds();
+        geoWidth_ = std::ceil(geoWidth);
+        geoHeight_ = std::ceil(geoHeight);
+        tranX_ = dst.GetLeft();
+        tranY_ = dst.GetTop();
+        mat_ = canvas.GetTotalMatrix();
+#ifdef USE_M133_SKIA
+        const auto hashFunc = SkChecksum::Hash32;
+#else
+        const auto hashFunc = SkOpts::hash;
+#endif
+        hash_ = basicHash_;
+        hash_ = hashFunc(&geoWidth_, sizeof(geoWidth_), hash_);
+        hash_ = hashFunc(&geoHeight_, sizeof(geoHeight_), hash_);
+    }
+
     bool RSRenderSoundWaveFilterPara::ParseFilterValues()
     {
         auto waveColorA =
@@ -211,16 +231,17 @@ namespace Rosen {
 #else
         const auto hashFunc = SkOpts::hash;
 #endif
-        hash_ = hashFunc(&colorA_, sizeof(colorA_), hash_);
-        hash_ = hashFunc(&colorB_, sizeof(colorB_), hash_);
-        hash_ = hashFunc(&colorC_, sizeof(colorC_), hash_);
-        hash_ = hashFunc(&colorProgress_, sizeof(colorProgress_), hash_);
-        hash_ = hashFunc(&soundIntensity_, sizeof(soundIntensity_), hash_);
-        hash_ = hashFunc(&shockWaveAlphaA_, sizeof(shockWaveAlphaA_), hash_);
-        hash_ = hashFunc(&shockWaveAlphaB_, sizeof(shockWaveAlphaB_), hash_);
-        hash_ = hashFunc(&shockWaveProgressA_, sizeof(shockWaveProgressA_), hash_);
-        hash_ = hashFunc(&shockWaveProgressB_, sizeof(shockWaveProgressB_), hash_);
-        hash_ = hashFunc(&shockWaveTotalAlpha_, sizeof(shockWaveTotalAlpha_), hash_);
+        basicHash_ = hashFunc(&colorA_, sizeof(colorA_), basicHash_);
+        basicHash_ = hashFunc(&colorB_, sizeof(colorB_), basicHash_);
+        basicHash_ = hashFunc(&colorC_, sizeof(colorC_), basicHash_);
+        basicHash_ = hashFunc(&colorProgress_, sizeof(colorProgress_), basicHash_);
+        basicHash_ = hashFunc(&soundIntensity_, sizeof(soundIntensity_), basicHash_);
+        basicHash_ = hashFunc(&shockWaveAlphaA_, sizeof(shockWaveAlphaA_), basicHash_);
+        basicHash_ = hashFunc(&shockWaveAlphaB_, sizeof(shockWaveAlphaB_), basicHash_);
+        basicHash_ = hashFunc(&shockWaveProgressA_, sizeof(shockWaveProgressA_), basicHash_);
+        basicHash_ = hashFunc(&shockWaveProgressB_, sizeof(shockWaveProgressB_), basicHash_);
+        basicHash_ = hashFunc(&shockWaveTotalAlpha_, sizeof(shockWaveTotalAlpha_), basicHash_);
+        hash_ = basicHash_;
         hash_ = hashFunc(&geoWidth_, sizeof(geoWidth_), hash_);
         hash_ = hashFunc(&geoHeight_, sizeof(geoHeight_), hash_);
     }

@@ -41,6 +41,9 @@ public:
     static std::shared_ptr<RSRenderPropertyBase> CreateRenderProperty(RSUIFilterType type);
 
     virtual std::vector<std::shared_ptr<RSRenderPropertyBase>> GetLeafRenderProperties() override;
+
+    virtual void SetGeometry(Drawing::Canvas& canvas, float geoWidth, float geoHeight) override;
+
     float GetColorProgress() const;
     float GetSoundIntensity() const;
     float GetShockWaveAlphaA() const;
