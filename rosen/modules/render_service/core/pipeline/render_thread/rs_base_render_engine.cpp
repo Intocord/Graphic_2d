@@ -205,6 +205,12 @@ std::unique_ptr<RSRenderFrame> RSBaseRenderEngine::RequestFrame(
         std::static_pointer_cast<RSSurfaceOhosVulkan>(rsSurface)->SetSkContext(skContext_);
     }
 #endif
+    if (isHDRStatusChanged_) {
+        RS_TRACE_NAME_FMT("RSBaseRenderEngine::SetBufferReallocFlag isHDRStatusChanged");
+        rsSurface->SetBufferReallocFlag(isHDRStatusChanged);
+        RS_LOGI("RSBaseRenderEngine::SetBufferReallocFlag isHDRStatusChanged");
+        isHDRStatusChanged_ = false;
+    }
     auto surfaceFrame = rsSurface->RequestFrame(config.width, config.height, 0, useAFBC,
         frameContextConfig.isProtected);
     RS_OPTIONAL_TRACE_END();
