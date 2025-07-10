@@ -15,6 +15,7 @@
 
 #include "ani_color_filter.h"
 #include "draw/color.h"
+#include "matrix_ani/ani_matrix.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {
@@ -33,6 +34,17 @@ ani_status AniColorFilter::AniInit(ani_env *env)
     std::array methods = {
         ani_native_function { "createBlendModeColorFilter", nullptr,
             reinterpret_cast<void*>(CreateBlendModeColorFilter) },
+        // ani_native_function { "createLightingColorFilter",
+        //     "L@ohos/graphics/common2D/common2D/Color;L@ohos/graphics/common2D/common2D/Color;:"
+        //     "L@ohos/graphics/drawing/drawing/ColorFilter;",
+        //     reinterpret_cast<void*>(CreateLightingColorFilterWithColor) },
+        // ani_native_function { "createLightingColorFilter", "DD:L@ohos/graphics/drawing/drawing/ColorFilter;",
+        //     reinterpret_cast<void*>(CreateLightingColorFilter) },
+        ani_native_function { "createMatrixColorFilter", nullptr, reinterpret_cast<void*>(CreateMatrixColorFilter) },
+        ani_native_function { "createComposeColorFilter", nullptr, reinterpret_cast<void*>(CreateComposeColorFilter) },
+        ani_native_function { "createLinearToSRGBGamma", nullptr, reinterpret_cast<void*>(CreateLinearToSRGBGamma) },
+        ani_native_function { "createLumaColorFilter", nullptr, reinterpret_cast<void*>(CreateLumaColorFilter) },
+        ani_native_function { "createSRGBGammaToLinear", nullptr, reinterpret_cast<void*>(CreateSRGBGammaToLinear) },
     };
 
     ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
@@ -75,6 +87,160 @@ ani_object AniColorFilter::CreateBlendModeColorFilter(
     if (isUndefined) {
         delete colorFilter;
         ROSEN_LOGE("AniColorFilter::CreateBlendModeColorFilter failed cause aniObj is undefined");
+    }
+    return aniObj;
+}
+
+// ani_object AniColorFilter::CreateLightingColorFilterWithColor(
+//     ani_env* env, [[maybe_unused]]ani_object obj, ani_object aniMultiplyColorObj, ani_object aniAddColorObj)
+// {
+//     Drawing::ColorQuad multiplyColor;
+//     if(!GetColorQuadFromColorObj(env, aniMultiplyColorObj, multiplyColor)) {
+//         ROSEN_LOGE("AniColorFilter::CreateLightingColorFilterWithColor failed cause by aniMultiplyColorObj");
+//         AniThrowError(env, "Invalid params."); // message length must be a multiple of 4, for example 16, 20, etc
+//         return CreateAniUndefined(env);
+//     }
+
+//     Drawing::ColorQuad addColor;
+//     if(!GetColorQuadFromColorObj(env, aniAddColorObj, addColor)) {
+//         ROSEN_LOGE("AniColorFilter::CreateLightingColorFilterWithColor failed cause by aniAddColorObj");
+//         AniThrowError(env, "Invalid params."); // message length must be a multiple of 4, for example 16, 20, etc
+//         return CreateAniUndefined(env);
+//     }
+//     AniColorFilter* colorFilter = new AniColorFilter(
+//         ColorFilter::CreateLightingColorFilter(multiplyColor, addColor));
+//     ani_object aniObj = CreateAniObjectStatic(env, ANI_CLASS_COLORFILTER_NAME, colorFilter);
+//     ani_boolean isUndefined;
+//     env->Reference_IsUndefined(aniObj, &isUndefined);
+//     if (isUndefined) {
+//         delete imageFilter;
+//         ROSEN_LOGE("AniImageFilter::CreateLightingColorFilterWithColor failed cause aniObj is undefined");
+//     }
+//     return aniObj;
+// }
+
+// ani_object AniColorFilter::CreateLightingColorFilter(
+//     ani_env* env, [[maybe_unused]]ani_object obj, ani_double multiplyColor, ani_double addColor)
+// {
+//     AniColorFilter* colorFilter = new AniColorFilter(
+//         ColorFilter::CreateLightingColorFilter(multiplyColor, addColor));
+//     ani_object aniObj = CreateAniObjectStatic(env, ANI_CLASS_COLORFILTER_NAME, colorFilter);
+//     ani_boolean isUndefined;
+//     env->Reference_IsUndefined(aniObj, &isUndefined);
+//     if (isUndefined) {
+//         delete colorFilter;
+//         ROSEN_LOGE("AniColorFilter::CreateLightingColorFilter failed cause aniObj is undefined");
+//     }
+//     return aniObj;
+// }
+
+ani_object AniColorFilter::CreateMatrixColorFilter(
+    ani_env* env, [[maybe_unused]]ani_object obj, ani_object aniMatrixArrayObj)
+{
+    ani_double aniLength;
+    if (ANI_OK != env->Object_GetPropertyByName_Double(aniMatrixArrayObj, "length", &aniLength)) {
+        ROSEN_LOGE("AniColorFilter::CreateMatrixColorFilter aniMatrixArrayObj are invalid");
+        AniThrowError(env, "Invalid param.");
+        return CreateAniUndefined(env);
+    }
+    uint32_t arraySize = aniLength;
+    if (arraySize == 0) {
+        ROSEN_LOGD("AniColorFilter::CreateMatrixColorFilter aniMatrixArrayObj size is empty.");
+        AniThrowError(env, "Invalid param.");
+        return CreateAniUndefined(env);
+    }
+    auto matrixArray = new (std::nothrow) float[arraySize];
+    if (!matrixArray) {
+        ROSEN_LOGE("AniColorFilter::CreateMatrixColorFilter create array with size of matrixArray failed");
+        AniThrowError(env, "Size of matrixArray exceed memory limit.");
+        return CreateAniUndefined(env);
+    }
+    for (uint32_t i = 0; i < arraySize; i++) {
+        ani_double value;
+        ani_ref valueRef;
+        if (ANI_OK !=  env->Object_CallMethodByName_Ref(
+            aniMatrixArrayObj, "$_get", "I:Lstd/core/Object;", &valueRef, (ani_int)i) ||
+            ANI_OK !=  env->Object_CallMethodByName_Double(
+                static_cast<ani_object>(valueRef), "unboxed", ":D", &value)) {
+            delete []matrixArray;
+            AniThrowError(env, "Incorrect DrawPixelMapMesh parameter vertex type.");
+            return CreateAniUndefined(env);
+        }
+        matrixArray[i] = value;
+    }
+    Drawing::ColorMatrix matrix;
+    matrix.SetArray(matrixArray);
+    AniColorFilter* colorFilter = new AniColorFilter(ColorFilter::CreateMatrixColorFilter(matrix));
+    ani_object aniObj = CreateAniObjectStatic(env, ANI_CLASS_COLORFILTER_NAME, colorFilter);
+    ani_boolean isUndefined;
+    env->Reference_IsUndefined(aniObj, &isUndefined);
+    if (isUndefined) {
+        delete colorFilter;
+        ROSEN_LOGE("AniColorFilter::CreateMatrixColorFilter failed cause aniObj is undefined");
+    }
+    return aniObj;
+}
+
+ani_object AniColorFilter::CreateComposeColorFilter(
+    ani_env* env, [[maybe_unused]] ani_object obj, ani_object aniOuterColorFilterObj, ani_object aniInnerColorFilterObj)
+{
+    auto aniOuterColorFilter = GetNativeFromObj<AniColorFilter>(env, aniOuterColorFilterObj);
+    if (aniOuterColorFilter == nullptr) {
+        AniThrowError(env, "AniColorFilter::CreateComposeColorFilter aniOuterColorFilterObj invalid params.");
+        return CreateAniUndefined(env);
+    }
+    auto aniInnerColorFilter = GetNativeFromObj<AniColorFilter>(env, aniInnerColorFilterObj);
+    if (aniOuterColorFilter == nullptr) {
+        AniThrowError(env, "AniColorFilter::CreateComposeColorFilter aniInnerColorFilterObj invalid params.");
+        return CreateAniUndefined(env);
+    }
+    AniColorFilter* colorFilter = new AniColorFilter(ColorFilter::CreateComposeColorFilter(
+        *(aniOuterColorFilter->GetColorFilter()), *(aniInnerColorFilter->GetColorFilter())));
+    ani_object aniObj = CreateAniObjectStatic(env, ANI_CLASS_COLORFILTER_NAME, colorFilter);
+    ani_boolean isUndefined;
+    env->Reference_IsUndefined(aniObj, &isUndefined);
+    if (isUndefined) {
+        delete colorFilter;
+        ROSEN_LOGE("AniColorFilter::CreateMatrixColorFilter failed cause aniObj is undefined");
+    }
+    return aniObj;
+}
+
+ani_object AniColorFilter::CreateLinearToSRGBGamma(ani_env* env, [[maybe_unused]] ani_object obj)
+{
+    AniColorFilter* colorFilter = new AniColorFilter(ColorFilter::CreateLinearToSrgbGamma());
+    ani_object aniObj = CreateAniObjectStatic(env, ANI_CLASS_COLORFILTER_NAME, colorFilter);
+    ani_boolean isUndefined;
+    env->Reference_IsUndefined(aniObj, &isUndefined);
+    if (isUndefined) {
+        delete colorFilter;
+        ROSEN_LOGE("AniColorFilter::CreateLinearToSRGBGamma failed cause aniObj is undefined");
+    }
+    return aniObj;
+}
+
+ani_object AniColorFilter::CreateLumaColorFilter(ani_env* env, [[maybe_unused]] ani_object obj)
+{
+    AniColorFilter* colorFilter = new AniColorFilter(ColorFilter::CreateLumaColorFilter());
+    ani_object aniObj = CreateAniObjectStatic(env, ANI_CLASS_COLORFILTER_NAME, colorFilter);
+    ani_boolean isUndefined;
+    env->Reference_IsUndefined(aniObj, &isUndefined);
+    if (isUndefined) {
+        delete colorFilter;
+        ROSEN_LOGE("AniColorFilter::CreateLinearToSRGBGamma failed cause aniObj is undefined");
+    }
+    return aniObj;
+}
+
+ani_object AniColorFilter::CreateSRGBGammaToLinear(ani_env* env, [[maybe_unused]] ani_object obj)
+{
+    AniColorFilter* colorFilter = new AniColorFilter(ColorFilter::CreateSrgbGammaToLinear());
+    ani_object aniObj = CreateAniObjectStatic(env, ANI_CLASS_COLORFILTER_NAME, colorFilter);
+    ani_boolean isUndefined;
+    env->Reference_IsUndefined(aniObj, &isUndefined);
+    if (isUndefined) {
+        delete colorFilter;
+        ROSEN_LOGE("AniColorFilter::CreateSRGBGammaToLinear failed cause aniObj is undefined");
     }
     return aniObj;
 }

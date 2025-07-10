@@ -23,6 +23,7 @@
 #include <string>
 #include "effect/color_filter.h"
 #include "utils/rect.h"
+#include "utils/point.h"
 
 #ifdef ROSEN_OHOS
 
@@ -49,6 +50,17 @@ namespace Rosen {
 namespace Drawing {
 
 constexpr char NATIVE_OBJ[] = "nativeObj";
+constexpr size_t ARGC_ZERO = 0;
+constexpr size_t ARGC_ONE = 1;
+constexpr size_t ARGC_TWO = 2;
+constexpr size_t ARGC_THREE = 3;
+constexpr size_t ARGC_FOUR = 4;
+constexpr size_t ARGC_FIVE = 5;
+constexpr size_t ARGC_SIX = 6;
+constexpr size_t ARGC_SEVEN = 7;
+constexpr size_t ARGC_EIGHT = 8;
+constexpr size_t ARGC_NINE = 9;
+constexpr int MAX_PAIRS_PATHVERB = 4;
 
 ani_status AniThrowError(ani_env* env, const std::string& message);
 

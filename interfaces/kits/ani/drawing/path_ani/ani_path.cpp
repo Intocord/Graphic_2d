@@ -14,8 +14,10 @@
  */
 
 #include "ani_path.h"
-#include "ani_path_iterator.h"
+#include "path_iterator_ani/ani_path_iterator.h"
 #include "ani_drawing_utils.h"
+#include "round_rect_ani/ani_round_rect.h"
+#include "matrix_ani/ani_matrix.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {
@@ -36,8 +38,8 @@ ani_status AniPath::AniInit(ani_env *env)
             reinterpret_cast<void*>(ConstructorWithPath) },
         ani_native_function { "arcTo", "DDDDDD:V", reinterpret_cast<void*>(ArcTo) },
         ani_native_function { "reset", ":V", reinterpret_cast<void*>(Reset) },
-        ani_native_function { "getSegment", ":Z" reinterpret_cast<void*>(GetSegment) },
-        ani_native_function { "getPathIterator", ":L@ohos/graphics/drawing/drawing/PathIterator;"
+        ani_native_function { "getSegment", nullptr, reinterpret_cast<void*>(GetSegment) },
+        ani_native_function { "getPathIterator", ":L@ohos/graphics/drawing/drawing/PathIterator;",
             reinterpret_cast<void*>(GetPathIterator) },
         ani_native_function { "rLineTo", "DD:V", reinterpret_cast<void*>(RLineTo) },
         ani_native_function { "addRoundRect", nullptr, reinterpret_cast<void*>(AddRoundRect) },
@@ -45,30 +47,31 @@ ani_status AniPath::AniInit(ani_env *env)
         ani_native_function { "transform", "L@ohos/graphics/drawing/drawing/Matrix;:V",
             reinterpret_cast<void*>(Transform) },
         ani_native_function { "offset", "DD:L@ohos/graphics/drawing/drawing/Path;", reinterpret_cast<void*>(Offset) },
-        ani_native_function { "addArc", "L@ohos/graphics/common2D/common2D/Rect;DD:v" reinterpret_cast<void*>(AddArc) },
+        ani_native_function { "addArc", "L@ohos/graphics/common2D/common2D/Rect;DD:v",
+            reinterpret_cast<void*>(AddArc) },
         ani_native_function { "rMoveTo", "DD:V", reinterpret_cast<void*>(RMoveTo) },
         ani_native_function { "getPositionAndTangent" , nullptr, reinterpret_cast<void*>(GetPositionAndTangent) },
-        // ani_native_function { "getLength", "", reinterpret_cast<void*>(GetLength) },
-        // ani_native_function { "op", ":B", reinterpret_cast<void*>(Op) },
-        // ani_native_function { "addPolygon", "", reinterpret_cast<void*>(AddPolygon) },
-        // ani_native_function { "conicTo", "", reinterpret_cast<void*>(ConicTo) },
-        // ani_native_function { "addCircle", "", reinterpret_cast<void*>(AddCircle) },
-        // ani_native_function { "rCubicTo", "", reinterpret_cast<void*>(RCubicTo) },
-        // ani_native_function { "rConicTo", "", reinterpret_cast<void*>(RConicTo) },
-        // ani_native_function { "setFillType", "", reinterpret_cast<void*>(SetFillType) },
-        // ani_native_function { "addRect", "", reinterpret_cast<void*>(AddRect) },
-        // ani_native_function { "getMatrix", "", reinterpret_cast<void*>(GetMatrix) },
-        // ani_native_function { "getBounds", "", reinterpret_cast<void*>(GetBounds) },
-        // ani_native_function { "addOval", "", reinterpret_cast<void*>(AddOval) },
-        // ani_native_function { "contains", "", reinterpret_cast<void*>(Contains) },
-        // ani_native_function { "addPath", "", reinterpret_cast<void*>(AddPath) },
-        // ani_native_function { "isClosed", "", reinterpret_cast<void*>(IsClosed) },
-        // ani_native_function { "buildFromSvgString", "", reinterpret_cast<void*>(BuildFromSvgStrin) },
-        // ani_native_function { "cubicTo", "", reinterpret_cast<void*>(CubicTo) },
-        // ani_native_function { "quadTo", "", reinterpret_cast<void*>(QuadTo) },
-        // ani_native_function { "lineTo", "", reinterpret_cast<void*>(LineTo) },
-        // ani_native_function { "moveTo", "", reinterpret_cast<void*>(MoveTo) },
-        // ani_native_function { "close", "", reinterpret_cast<void*>(Close) },
+        ani_native_function { "getLength", nullptr, reinterpret_cast<void*>(GetLength) },
+        ani_native_function { "op", nullptr, reinterpret_cast<void*>(Op) },
+        ani_native_function { "addPolygon", nullptr, reinterpret_cast<void*>(AddPolygon) },
+        ani_native_function { "conicTo", nullptr, reinterpret_cast<void*>(ConicTo) },
+        ani_native_function { "addCircle", nullptr, reinterpret_cast<void*>(AddCircle) },
+        ani_native_function { "rCubicTo", nullptr, reinterpret_cast<void*>(RCubicTo) },
+        ani_native_function { "rConicTo", nullptr, reinterpret_cast<void*>(RConicTo) },
+        ani_native_function { "setFillType", nullptr, reinterpret_cast<void*>(SetFillType) },
+        ani_native_function { "addRect", nullptr, reinterpret_cast<void*>(AddRect) },
+        ani_native_function { "getMatrix", nullptr, reinterpret_cast<void*>(GetMatrix) },
+        ani_native_function { "getBounds", nullptr, reinterpret_cast<void*>(GetBounds) },
+        ani_native_function { "addOval", nullptr, reinterpret_cast<void*>(AddOval) },
+        ani_native_function { "contains", nullptr, reinterpret_cast<void*>(Contains) },
+        ani_native_function { "addPath", nullptr, reinterpret_cast<void*>(AddPath) },
+        ani_native_function { "isClosed", nullptr, reinterpret_cast<void*>(IsClosed) },
+        ani_native_function { "buildFromSvgString", nullptr, reinterpret_cast<void*>(BuildFromSVGString) },
+        ani_native_function { "cubicTo", nullptr, reinterpret_cast<void*>(CubicTo) },
+        ani_native_function { "quadTo", nullptr, reinterpret_cast<void*>(QuadTo) },
+        ani_native_function { "lineTo", nullptr, reinterpret_cast<void*>(LineTo) },
+        ani_native_function { "moveTo", nullptr, reinterpret_cast<void*>(MoveTo) },
+        ani_native_function { "close", nullptr, reinterpret_cast<void*>(Close) },
     };
 
     ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
@@ -176,7 +179,7 @@ void AniPath::RLineTo(ani_env* env, ani_object obj, ani_double dx, ani_double dy
     aniPath->GetPath().RLineTo(dx, dy);
 }
 
-void AniPath::AddRoundRect(ani_env* env, ani_object obj, ani_object aniRoundRectObj, ani_obj aniPathDirectionObj)
+void AniPath::AddRoundRect(ani_env* env, ani_object obj, ani_object aniRoundRectObj, ani_object aniPathDirectionObj)
 {
     auto aniPath = GetNativeFromObj<AniPath>(env, obj);
     if (aniPath == nullptr) {
@@ -199,7 +202,7 @@ void AniPath::AddRoundRect(ani_env* env, ani_object obj, ani_object aniRoundRect
         return;
     }
     ani_int pathDirection = 0;
-    if (ANI_OK != env->EnumItem_GetValue_Int(aniPathDirection, &pathDirection)) {
+    if (ANI_OK != env->EnumItem_GetValue_Int(static_cast<ani_enum_item>(aniPathDirectionObj), &pathDirection)) {
         ROSEN_LOGE("AniPath::AddRoundRect aniPathDirection param error.");
         AniThrowError(env, "Invalid params."); // message length must be a multiple of 4, for example 16, 20, etc
         return;
@@ -232,7 +235,7 @@ void AniPath::Transform(ani_env* env, ani_object obj, ani_object aniMatrix)
         AniThrowError(env, "matrix Invalid params.");
         return;
     }
-    aniPath->GetPath().Tranform(newAniMatrix->GetMatrix());
+    aniPath->GetPath().Transform(matrix->GetMatrix());
 }
 
 ani_object AniPath::Offset(ani_env* env, ani_object obj, ani_double dx, ani_double dy)
@@ -241,9 +244,26 @@ ani_object AniPath::Offset(ani_env* env, ani_object obj, ani_double dx, ani_doub
     if (aniPath == nullptr) {
         ROSEN_LOGE("AniPath::Offset path is nullptr");
         AniThrowError(env, "aniPath Invalid params.");
-        return CreateAniUndefined();
+        return CreateAniUndefined(env);
     }
-    aniPath->GetPath().Offset(dx, dy);
+    Path* path = new Path();
+    aniPath->GetPath().Offset(path, dx, dy);
+    ani_object aniObj = CreateAniObject(env, ANI_CLASS_PATH_NAME, nullptr);
+    ani_boolean isUndefined;
+    env->Reference_IsUndefined(aniObj, &isUndefined);
+    if (isUndefined) {
+        delete path;
+        ROSEN_LOGE("AniImageFilter::CreateBlurImageFilter failed cause aniObj is undefined");
+        return aniObj;
+    }
+    AniPath* newAniPath = new AniPath(*path);
+    if (ANI_OK != env->Object_SetFieldByName_Long(aniObj, NATIVE_OBJ, reinterpret_cast<ani_long>(newAniPath))) {
+        delete newAniPath;
+        ROSEN_LOGE("ANiPath::Offset Set newAniPath failed.");
+        AniThrowError(env, "Invalid params.");
+        return CreateAniUndefined(env);
+    }
+    return aniObj;
 }
 
 void AniPath::AddArc(ani_env* env, ani_object obj, ani_object aniRectObj, ani_double startAngle, ani_double endAngle)
@@ -279,12 +299,12 @@ ani_boolean AniPath::GetPositionAndTangent(ani_env* env, ani_object obj, ani_boo
 {
     auto aniPath = GetNativeFromObj<AniPath>(env, obj);
     if (aniPath == nullptr) {
-        ROSEN_LOGE("AniPath::RMoveTo path is nullptr");
+        ROSEN_LOGE("AniPath::GetPositionAndTangent path is nullptr");
         AniThrowError(env, "aniPath Invalid params.");
         return false;
     }
     Drawing::Point position;
-    if (!GetPointFromAniPointObj(env, aniPosition, pointPosition)) {
+    if (!GetPointFromAniPointObj(env, aniPosition, position)) {
         ROSEN_LOGE("AniPath::GetPositionAndTangent aniPosition param error.");
         AniThrowError(env, "Invalid params.");
         return false;
@@ -302,6 +322,396 @@ ani_boolean AniPath::GetPositionAndTangent(ani_env* env, ani_object obj, ani_boo
     env->Object_SetPropertyByName_Double(aniTangent, "x", tangent.GetX());
     env->Object_SetPropertyByName_Double(aniTangent, "y", tangent.GetY());
     return static_cast<ani_boolean>(result);
+}
+
+ani_double AniPath::GetLength(ani_env* env, ani_object obj, ani_boolean forceClosed)
+{
+    auto aniPath = GetNativeFromObj<AniPath>(env, obj);
+    if (aniPath == nullptr) {
+        ROSEN_LOGE("AniPath::GetLength path is nullptr");
+        AniThrowError(env, "aniPath Invalid params.");
+        return false;
+    }
+    return aniPath->GetPath().GetLength(forceClosed);
+}
+
+ani_boolean AniPath::Op(ani_env* env, ani_object obj, ani_object aniPathObj, ani_enum_item aniPathOpEnum)
+{
+    auto aniPath = GetNativeFromObj<AniPath>(env, obj);
+    if (aniPath == nullptr) {
+        ROSEN_LOGE("AniPath::Op aniPath is nullptr");
+        AniThrowError(env, "aniPath Invalid params.");
+        return false;
+    }
+
+    auto aniNewPath = GetNativeFromObj<AniPath>(env, aniPathObj);
+    if (aniPath == nullptr) {
+        ROSEN_LOGE("AniPath::Op aniNewPath is nullptr");
+        AniThrowError(env, "aniPath Invalid params.");
+        return false;
+    }
+
+    ani_int pathOp;
+    if (ANI_OK != env->EnumItem_GetValue_Int(static_cast<ani_enum_item>(aniPathOpEnum), &pathOp)) {
+        ROSEN_LOGE("AniPath::Op failed cause by blendMode");
+        AniThrowError(env, "Invalid params. "); // message length must be a multiple of 4, for example 16, 20, etc
+        return false;
+    }
+
+    return aniPath->GetPath().Op(aniPath->GetPath(), aniNewPath->GetPath(), static_cast<Drawing::PathOp>(pathOp));
+}
+
+
+void AniPath::AddPolygon(ani_env* env, ani_object obj, ani_object aniPointArray, ani_boolean aniClose)
+{
+    auto aniPath = GetNativeFromObj<AniPath>(env, obj);
+    if (aniPath == nullptr) {
+        ROSEN_LOGE("AniPath::AddPolygon aniPath is nullptr");
+        AniThrowError(env, "aniPath Invalid params.");
+        return;
+    }
+    std::vector<Drawing::Point> points;
+    ani_double aniLength;
+    if (ANI_OK != env->Object_GetPropertyByName_Double(aniPointArray, "length", &aniLength)) {
+        ROSEN_LOGE("AniPath::AddPolygon aniPointsObj are invalid");
+        return;
+    }
+    uint32_t pointSize = aniLength;
+    if (pointSize == 0) {
+        ROSEN_LOGD("AniPath::AddPolygon aniPointArray size is empty.");
+        return;
+    }
+    points.reserve(pointSize);
+    for (uint32_t i = 0; i < pointSize; i++) {
+        ani_ref pointRef;
+        Drawing::Point point;
+        if (ANI_OK != env->Object_CallMethodByName_Ref(
+            aniPointArray, "$_get", "I:Lstd/core/Object;", &pointRef, (ani_int)i)) {
+            ROSEN_LOGE("AniPath::AddPolygon aniPointArray get pointRef failed.");
+            AniThrowError(env, "pointRef Invalid params.");
+            return;
+        }
+        if (!GetPointFromAniPointObj(env, static_cast<ani_object>(pointRef), point)) {
+            ROSEN_LOGE("AniPath::AddPolygon pointRef is invalid");
+            AniThrowError(env, "pointRef Invalid params.");
+            return;
+        }
+        points.push_back(point);
+    }
+    aniPath->GetPath().AddPoly(points, pointSize, aniClose);
+}
+
+void AniPath::ConicTo(ani_env* env, ani_object obj, ani_double ctrlX, ani_double ctrlY, ani_double endX,
+    ani_double endY, ani_double weight)
+{
+    auto aniPath = GetNativeFromObj<AniPath>(env, obj);
+    if (aniPath == nullptr) {
+        ROSEN_LOGE("AniPath::ConicTo aniPath is nullptr");
+        AniThrowError(env, "aniPath Invalid params.");
+        return;
+    }
+    aniPath->GetPath().ConicTo(ctrlX, ctrlY, endX, endY, weight);
+}
+
+void AniPath::AddCircle(
+    ani_env* env, ani_object obj, ani_double x, ani_double y, ani_double radius, ani_object aniPathDirectionObj)
+{
+    auto aniPath = GetNativeFromObj<AniPath>(env, obj);
+    if (aniPath == nullptr) {
+        ROSEN_LOGE("AniPath::AddCircle aniPath is nullptr");
+        AniThrowError(env, "aniPath Invalid params.");
+        return;
+    }
+    ani_boolean isUndefined;
+    env->Reference_IsUndefined(aniPathDirectionObj, &isUndefined);
+    if (isUndefined) {
+        aniPath->GetPath().AddCircle(x, y, radius);
+        return;
+    }
+    ani_int pathDirection = 0;
+    if (ANI_OK != env->EnumItem_GetValue_Int(static_cast<ani_enum_item>(aniPathDirectionObj), &pathDirection)) {
+        ROSEN_LOGE("AniPath::AddCircle aniPathDirection param error.");
+        AniThrowError(env, "Invalid params."); // message length must be a multiple of 4, for example 16, 20, etc
+        return;
+    }
+    aniPath->GetPath().AddCircle(x, y, radius, static_cast<PathDirection>(pathDirection));
+}
+
+void AniPath::RCubicTo(ani_env* env, ani_object obj, ani_double ctrlX1, ani_double ctrlY1,
+    ani_double ctrlX2, ani_double ctrlY2, ani_double endX, ani_double endY)
+{
+    auto aniPath = GetNativeFromObj<AniPath>(env, obj);
+    if (aniPath == nullptr) {
+        ROSEN_LOGE("AniPath::RCubicTo aniPath is nullptr");
+        AniThrowError(env, "aniPath Invalid params.");
+        return;
+    }
+    aniPath->GetPath().RCubicTo(ctrlX1, ctrlY1, ctrlX2, ctrlY2, endX, endY);
+}
+
+void AniPath::RConicTo(ani_env* env, ani_object obj, ani_double ctrlX, ani_double ctrlY, ani_double endX,
+    ani_double endY, ani_double weight)
+{
+    auto aniPath = GetNativeFromObj<AniPath>(env, obj);
+    if (aniPath == nullptr) {
+        ROSEN_LOGE("AniPath::RConicTo aniPath is nullptr");
+        AniThrowError(env, "aniPath Invalid params.");
+        return;
+    }
+    aniPath->GetPath().RConicTo(ctrlX, ctrlY, endX, endY, weight);
+}
+
+void AniPath::SetFillType(ani_env* env, ani_object obj, ani_enum_item aniPathFillType)
+{
+    auto aniPath = GetNativeFromObj<AniPath>(env, obj);
+    if (aniPath == nullptr) {
+        ROSEN_LOGE("AniPath::SetFillType aniPath is nullptr");
+        AniThrowError(env, "aniPath Invalid params.");
+        return;
+    }
+    ani_int pathFillType = 0;
+    if (ANI_OK != env->EnumItem_GetValue_Int(aniPathFillType, &pathFillType)) {
+        ROSEN_LOGE("AniPath::SetFillType aniPathDirection param error.");
+        AniThrowError(env, "Invalid params."); // message length must be a multiple of 4, for example 16, 20, etc
+        return;
+    }
+    aniPath->GetPath().SetFillStyle(static_cast<PathFillType>(pathFillType));
+}
+
+void AniPath::AddRect(ani_env* env, ani_object obj, ani_object aniRectObj, ani_object aniPathDirectionObj)
+{
+    auto aniPath = GetNativeFromObj<AniPath>(env, obj);
+    if (aniPath == nullptr) {
+        ROSEN_LOGE("AniPath::AddRect aniPath is nullptr");
+        AniThrowError(env, "aniPath Invalid params.");
+        return;
+    }
+    Drawing::Rect drawingRect;
+    if (!GetRectFromAniRectObj(env, aniRectObj, drawingRect)) {
+        ROSEN_LOGE("AniPath::AddRect rectObj param error.");
+        AniThrowError(env, "Invalid params. ");
+        return;
+    }
+
+    ani_boolean isUndefined;
+    env->Reference_IsUndefined(aniPathDirectionObj, &isUndefined);
+    if (isUndefined) {
+        aniPath->GetPath().AddRect(drawingRect);
+        return;
+    }
+    ani_int pathDirection = 0;
+    if (ANI_OK != env->EnumItem_GetValue_Int(static_cast<ani_enum_item>(aniPathDirectionObj), &pathDirection)) {
+        ROSEN_LOGE("AniPath::AddRect aniPathDirection param error.");
+        AniThrowError(env, "Invalid params."); // message length must be a multiple of 4, for example 16, 20, etc
+        return;
+    }
+    aniPath->GetPath().AddRect(drawingRect, static_cast<PathDirection>(pathDirection));
+}
+
+ani_boolean AniPath::GetMatrix(ani_env* env, ani_object obj, ani_boolean aniForceClosed, ani_double distance,
+    ani_object aniMatrixObj, ani_enum_item aniPathMeasureMatrixFlags)
+{
+    auto aniPath = GetNativeFromObj<AniPath>(env, obj);
+    if (aniPath == nullptr) {
+        ROSEN_LOGE("AniPath::GetMatrix aniPath is nullptr");
+        AniThrowError(env, "aniPath Invalid params.");
+        return false;
+    }
+    auto aniMatrix = GetNativeFromObj<AniMatrix>(env, aniMatrixObj);
+    if (aniMatrix == nullptr) {
+        ROSEN_LOGE("AniPath::GetMatrix aniMatrix is nullptr");
+        AniThrowError(env, "aniPath Invalid params.");
+        return false;
+    }
+
+    ani_int pathMeasureMatrixFlags = 0;
+    if (ANI_OK != env->EnumItem_GetValue_Int(aniPathMeasureMatrixFlags, &pathMeasureMatrixFlags)) {
+        ROSEN_LOGE("AniPath::AddRect aniPathDirection param error.");
+        AniThrowError(env, "Invalid params."); // message length must be a multiple of 4, for example 16, 20, etc
+        return false;
+    }
+    auto& matrix = aniMatrix->GetMatrix();
+    auto result = aniPath->GetPath().GetMatrix(
+        aniForceClosed, distance, &matrix, static_cast<PathMeasureMatrixFlags>(pathMeasureMatrixFlags));
+    if (ANI_OK != env->Object_SetFieldByName_Long(aniMatrixObj, NATIVE_OBJ, reinterpret_cast<ani_long>(aniMatrix))) {
+        ROSEN_LOGE("AniMatrix::Constructor failed create AniMatrix");
+        return false;
+    }
+    return result;
+}
+
+ani_object AniPath::GetBounds(ani_env* env, ani_object obj)
+{
+    auto aniPath = GetNativeFromObj<AniPath>(env, obj);
+    if (aniPath == nullptr) {
+        ROSEN_LOGE("AniPath::GetBounds aniPath is nullptr.");
+        AniThrowError(env, "aniPath Invalid params.");
+        return CreateAniUndefined(env);
+    }
+    Drawing::Rect rect = aniPath->GetPath().GetBounds();
+    ani_object aniRectObj = CreateAniObject(env, "L@ohos/graphics/common2D/common2D/Rect;", nullptr, nullptr);
+    if ((env->Object_SetPropertyByName_Double(obj, "left", ani_double(rect.GetLeft())) != ANI_OK) ||
+        (env->Object_SetPropertyByName_Double(obj, "top", ani_double(rect.GetTop())) != ANI_OK) ||
+        (env->Object_SetPropertyByName_Double(obj, "right", ani_double(rect.GetRight())) != ANI_OK) ||
+        (env->Object_SetPropertyByName_Double(obj, "bottom", ani_double(rect.GetBottom())) != ANI_OK)) {
+        ROSEN_LOGE("Set AniRectObj From rect failed.");
+        return CreateAniUndefined(env);
+    }
+    return aniRectObj;
+}
+
+void AniPath::AddOval(
+    ani_env* env, ani_object obj, ani_object aniRectObj, ani_double aniStart, ani_object aniPathDirectionObj)
+{
+    auto aniPath = GetNativeFromObj<AniPath>(env, obj);
+    if (aniPath == nullptr) {
+        ROSEN_LOGE("AniPath::AddOval aniPath is nullptr.");
+        AniThrowError(env, "aniPath Invalid params.");
+        return;
+    }
+    Drawing::Rect oval;
+    if (!GetRectFromAniRectObj(env, aniRectObj, oval)) {
+        ROSEN_LOGE("AniPath::AddOval aniRectObj param error.");
+        AniThrowError(env, "Invalid params. ");
+        return;
+    }
+    ani_boolean isUndefined;
+    env->Reference_IsUndefined(aniPathDirectionObj, &isUndefined);
+    if (isUndefined) {
+        aniPath->GetPath().AddOval(oval, static_cast<int32_t>(aniStart));
+        return;
+    }
+    ani_int pathDirection = 0;
+    if (ANI_OK != env->EnumItem_GetValue_Int(static_cast<ani_enum_item>(aniPathDirectionObj), &pathDirection)) {
+        ROSEN_LOGE("AniPath::AddRect aniPathDirection param error.");
+        AniThrowError(env, "Invalid params."); // message length must be a multiple of 4, for example 16, 20, etc
+        return;
+    }
+    aniPath->GetPath().AddOval(
+        oval, static_cast<int32_t>(aniStart), static_cast<Drawing::PathDirection>(pathDirection));
+}
+
+ani_boolean AniPath::Contains(ani_env* env, ani_object obj, ani_double x, ani_double y)
+{
+    auto aniPath = GetNativeFromObj<AniPath>(env, obj);
+    if (aniPath == nullptr) {
+        ROSEN_LOGE("AniPath::Contains aniPath is nullptr.");
+        AniThrowError(env, "aniPath Invalid params.");
+        return false;
+    }
+    return aniPath->GetPath().Contains(x, y);
+}
+
+void AniPath::AddPath(ani_env* env, ani_object obj, ani_object aniPathObj, ani_object aniMatrixObj)
+{
+    auto aniPath = GetNativeFromObj<AniPath>(env, obj);
+    if (aniPath == nullptr) {
+        ROSEN_LOGE("AniPath::AddPath aniPath is nullptr.");
+        AniThrowError(env, "aniPath Invalid params.");
+        return;
+    }
+    auto aniNewPath = GetNativeFromObj<AniPath>(env, aniPathObj);
+    if (aniPath == nullptr) {
+        ROSEN_LOGE("AniPath::AddPath aniNewPath is nullptr.");
+        AniThrowError(env, "aniNewPath Invalid params.");
+        return;
+    }
+
+    ani_boolean isUndefined;
+    ani_boolean isNull;
+    env->Reference_IsUndefined(aniMatrixObj, &isUndefined);
+    env->Reference_IsNull(aniMatrixObj, &isNull);
+    if (isUndefined || isNull) {
+        aniPath->GetPath().AddPath(aniNewPath->GetPath(), Drawing::Matrix());
+        return;
+    }
+    auto aniMatrix = GetNativeFromObj<AniMatrix>(env, aniMatrixObj);
+    if (aniMatrix == nullptr) {
+        ROSEN_LOGE("AniPath::AddPath aniMatrix is nullptr.");
+        AniThrowError(env, "aniMatrix Invalid params.");
+        return;
+    }
+    aniPath->GetPath().AddPath(aniNewPath->GetPath(), aniMatrix->GetMatrix());
+}
+
+ani_boolean AniPath::IsClosed(ani_env* env, ani_object obj)
+{
+    auto aniPath = GetNativeFromObj<AniPath>(env, obj);
+    if (aniPath == nullptr) {
+        ROSEN_LOGE("AniPath::IsClosed aniPath is nullptr.");
+        AniThrowError(env, "aniPath Invalid params.");
+        return false;
+    }
+    return aniPath->GetPath().IsClosed(false);
+}
+
+ani_boolean AniPath::BuildFromSVGString(ani_env* env, ani_object obj, ani_string aniStringObj)
+{
+    auto aniPath = GetNativeFromObj<AniPath>(env, obj);
+    if (aniPath == nullptr) {
+        ROSEN_LOGE("AniPath::BuildFromSVGString aniPath is nullptr.");
+        AniThrowError(env, "aniPath Invalid params.");
+        return false;
+    }
+    std::string str = CreateStdString(env, aniStringObj);
+    return aniPath->GetPath().BuildFromSVGString(str);
+}
+
+void AniPath::CubicTo(ani_env* env, ani_object obj, ani_double ctrlX1, ani_double ctrlY1, ani_double ctrlX2,
+    ani_double ctrlY2, ani_double endX, ani_double endY)
+{
+    auto aniPath = GetNativeFromObj<AniPath>(env, obj);
+    if (aniPath == nullptr) {
+        ROSEN_LOGE("AniPath::CubicTo aniPath is nullptr.");
+        AniThrowError(env, "aniPath Invalid params.");
+        return;
+    }
+    aniPath->GetPath().CubicTo(ctrlX1, ctrlY1, ctrlX2, ctrlY2, endX, endY);
+}
+
+void AniPath::QuadTo(ani_env* env, ani_object obj, ani_double ctrlX, ani_double ctrlY, ani_double ctrlX2,
+    ani_double ctrlY2)
+{
+    auto aniPath = GetNativeFromObj<AniPath>(env, obj);
+    if (aniPath == nullptr) {
+        ROSEN_LOGE("AniPath::QuadTo aniPath is nullptr.");
+        AniThrowError(env, "aniPath Invalid params.");
+        return;
+    }
+    aniPath->GetPath().QuadTo(ctrlX, ctrlY, ctrlX2, ctrlY2);
+}
+
+void AniPath::LineTo(ani_env* env, ani_object obj, ani_double x, ani_double y)
+{
+    auto aniPath = GetNativeFromObj<AniPath>(env, obj);
+    if (aniPath == nullptr) {
+        ROSEN_LOGE("AniPath::LineTo aniPath is nullptr.");
+        AniThrowError(env, "aniPath Invalid params.");
+        return;
+    }
+    aniPath->GetPath().LineTo(x, y);
+}
+
+void AniPath::MoveTo(ani_env* env, ani_object obj, ani_double x, ani_double y)
+{
+    auto aniPath = GetNativeFromObj<AniPath>(env, obj);
+    if (aniPath == nullptr) {
+        ROSEN_LOGE("AniPath::MoveTo aniPath is nullptr.");
+        AniThrowError(env, "aniPath Invalid params.");
+        return;
+    }
+    aniPath->GetPath().MoveTo(x, y);
+}
+
+void AniPath::Close(ani_env* env, ani_object obj)
+{
+    auto aniPath = GetNativeFromObj<AniPath>(env, obj);
+    if (aniPath == nullptr) {
+        ROSEN_LOGE("AniPath::Close aniPath is nullptr.");
+        AniThrowError(env, "aniPath Invalid params.");
+        return;
+    }
+    aniPath->GetPath().Close();
 }
 
 Path& AniPath::GetPath()

@@ -18,6 +18,9 @@
 namespace OHOS::Rosen {
 namespace Drawing {
 const char* ANI_CLASS_TYPEFACE_ARGUMENTS_NAME = "L@ohos/graphics/drawing/drawing/TypefaceArguments;";
+constexpr uint32_t AXIS_OFFSET_ZERO = 24;
+constexpr uint32_t AXIS_OFFSET_ONE = 16;
+constexpr uint32_t AXIS_OFFSET_TWO = 8;
 
 ani_status AniTypefaceArguments::AniInit(ani_env *env)
 {
@@ -30,6 +33,7 @@ ani_status AniTypefaceArguments::AniInit(ani_env *env)
 
     std::array methods = {
         ani_native_function { "constructorNative", ":V", reinterpret_cast<void*>(Constructor) },
+        ani_native_function { "addVariation", nullptr, reinterpret_cast<void*>(AddVariation) },
     };
 
     ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
@@ -49,6 +53,25 @@ void AniTypefaceArguments::Constructor(ani_env* env, ani_object obj)
         delete aniTypefaceArguments;
         return;
     }
+}
+
+uint32_t AniTypefaceArguments::ConvertAxisToNumber(const std::string& axis)
+{
+    return ((static_cast<uint32_t>(axis[ARGC_ZERO]) << AXIS_OFFSET_ZERO) |
+        (static_cast<uint32_t>(axis[ARGC_ONE]) << AXIS_OFFSET_ONE) |
+        (static_cast<uint32_t>(axis[ARGC_TWO]) << AXIS_OFFSET_TWO) | (static_cast<uint32_t>(axis[ARGC_THREE])));
+}
+
+void AniTypefaceArguments::AddVariation(ani_env* env, ani_object obj, ani_string aniAxis, ani_double value)
+{
+    std::string axis = CreateStdString(env, aniAxis);
+    auto aniTypefaceArguments = GetNativeFromObj<AniTypefaceArguments>(env, obj);
+    if (aniTypefaceArguments == nullptr) {
+        ROSEN_LOGE("AniTypefaceArguments::AddVariation aniTypefaceArguments invalid.");
+        AniThrowError(env, "Invalid params."); // message length must be a multiple of 4, for example 16, 20, etc
+        return;
+    }
+    aniTypefaceArguments->GetTypefaceArgumentsHelper().coordinate.push_back({ConvertAxisToNumber(axis), value});
 }
 
 TypefaceArgumentsHelper& AniTypefaceArguments::GetTypefaceArgumentsHelper()

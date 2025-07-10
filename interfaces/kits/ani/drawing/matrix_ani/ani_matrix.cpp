@@ -16,6 +16,8 @@
 #include "ani_matrix.h"
 
 namespace OHOS::Rosen {
+static constexpr uint32_t POLY_POINT_COUNT_MAX = 4;
+
 namespace Drawing {
 const char* ANI_CLASS_MATRIX_NAME = "L@ohos/graphics/drawing/drawing/Matrix;";
 constexpr int32_t NUMBER_ZREO = 0;
@@ -37,6 +39,27 @@ ani_status AniMatrix::AniInit(ani_env *env)
         ani_native_function { "getValue", "D:D", reinterpret_cast<void*>(GetValue) },
         ani_native_function { "reset", ":V", reinterpret_cast<void*>(Reset) },
         ani_native_function { "setTranslation", "DD:V", reinterpret_cast<void*>(SetTranslation) },
+        // ani_native_function { "rectStaysRect", nullptr, reinterpret_cast<void*>(RectStaysRect) },
+        // ani_native_function { "isAffine", nullptr, reinterpret_cast<void*>(IsAffine) },
+        ani_native_function { "preRotate", nullptr, reinterpret_cast<void*>(PreRotate) },
+        ani_native_function { "preScale", nullptr, reinterpret_cast<void*>(PreScale) },
+        ani_native_function { "setRectToRect", nullptr, reinterpret_cast<void*>(SetRectToRect) },
+        ani_native_function { "postScale", nullptr, reinterpret_cast<void*>(PostScale) },
+        ani_native_function { "postTranslate", nullptr, reinterpret_cast<void*>(PostTranslate) },
+        ani_native_function { "getAll", nullptr, reinterpret_cast<void*>(GetAll) },
+        ani_native_function { "setMatrix", nullptr, reinterpret_cast<void*>(SetMatrix) },
+        ani_native_function { "mapRect", nullptr, reinterpret_cast<void*>(MapRect) },
+        ani_native_function { "postRotate", nullptr, reinterpret_cast<void*>(PostRotate) },
+        ani_native_function { "invert", nullptr, reinterpret_cast<void*>(Invert) },
+        ani_native_function { "isEqual", nullptr, reinterpret_cast<void*>(IsEqual) },
+        ani_native_function { "setPolyToPoly", nullptr, reinterpret_cast<void*>(SetPolyToPoly) },
+        ani_native_function { "preConcat", nullptr, reinterpret_cast<void*>(PreConcat) },
+        ani_native_function { "isIdentity", nullptr, reinterpret_cast<void*>(IsIdentity) },
+        ani_native_function { "mapPoints", nullptr, reinterpret_cast<void*>(MapPoints) },
+        ani_native_function { "setRotation", nullptr, reinterpret_cast<void*>(SetRotation) },
+        ani_native_function { "preTranslate", nullptr, reinterpret_cast<void*>(PreTranslate) },
+        ani_native_function { "getValue", "D:", reinterpret_cast<void*>(GetValue) },
+        ani_native_function { "setScale", nullptr, reinterpret_cast<void*>(SetScale) },
     };
 
     ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
@@ -111,6 +134,468 @@ ani_double AniMatrix::GetValue(ani_env* env, ani_object obj, ani_double index)
     return aniMatrix->GetMatrix().Get(index);
 }
 
+// ani_boolean AniMatrix::RectStaysRect(ani_env* env, ani_object obj)
+// {
+//     auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
+//     if (aniMatrix == nullptr) {
+//         ROSEN_LOGE("AniMatrix::IsAffine obj invalid.");
+//         AniThrowError(env, "obj invalid params.");
+//         return;
+//     }
+//     return AniMatrix->GetMatrix().RectStaysRect();
+// }
+
+// ani_boolean AniMatrix::IsAffine(ani_env* env, ani_object obj)
+// {
+//     auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
+//     if (aniMatrix == nullptr) {
+//         ROSEN_LOGE("AniMatrix::IsAffine obj invalid.");
+//         AniThrowError(env, "obj invalid params.");
+//         return;
+//     }
+//     return aniMatrix->GetMatrix().IsAffine();
+// }
+
+void AniMatrix::PreRotate(ani_env* env, ani_object obj, ani_double degree, ani_double px, ani_double py)
+{
+    auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
+    if (aniMatrix == nullptr) {
+        AniThrowError(env, "PreRotate obj invalid params.");
+        return;
+    }
+    aniMatrix->GetMatrix().PreRotate(degree, px, py);
+}
+
+void AniMatrix::PreScale(ani_env* env, ani_object obj, ani_double sx, ani_double sy, ani_double px, ani_double py)
+{
+    auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
+    if (aniMatrix == nullptr) {
+        AniThrowError(env, "PreScale obj invalid params.");
+        return;
+    }
+    aniMatrix->GetMatrix().PreScale(sx, sy, px, py);
+}
+
+ani_boolean AniMatrix::SetRectToRect(ani_env* env, ani_object obj, ani_object aniSrcRectObj,
+    ani_object aniDstRectObj, ani_enum_item aniScaleToFit)
+{
+    auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
+    if (aniMatrix == nullptr) {
+        AniThrowError(env, "SetRectToRect obj invalid params.");
+        return false;
+    }
+    Drawing::Rect src;
+    if (!GetRectFromAniRectObj(env, aniSrcRectObj, src)) {
+        ROSEN_LOGE("AniMatrix::SetRectToRect get src failed");
+        AniThrowError(env, "Invalid params.");
+        return false;
+    }
+
+    Drawing::Rect dst;
+    if (!GetRectFromAniRectObj(env, aniDstRectObj, dst)) {
+        ROSEN_LOGE("AniMatrix::SetRectToRect get dst failed");
+        AniThrowError(env, "Invalid params.");
+        return false;
+    }
+
+    ani_int scaleToFit = 0;
+    if (ANI_OK != env->EnumItem_GetValue_Int(aniScaleToFit, &scaleToFit)) {
+        ROSEN_LOGE("AniMatrix::SetRectToRect aniScaleToFit param error.");
+        AniThrowError(env, "Invalid params."); // message length must be a multiple of 4, for example 16, 20, etc
+        return false;
+    }
+    return aniMatrix->GetMatrix().SetRectToRect(src, dst, static_cast<Drawing::ScaleToFit>(scaleToFit));
+}
+void AniMatrix::PostScale(ani_env* env, ani_object obj, ani_double sx, ani_double sy, ani_double px, ani_double py)
+{
+    auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
+    if (aniMatrix == nullptr) {
+        AniThrowError(env, "PostScale obj invalid params.");
+        return;
+    }
+    aniMatrix->GetMatrix().PostScale(sx, sy, px, py);
+}
+
+void AniMatrix::PostTranslate(ani_env* env, ani_object obj, ani_double dx, ani_double dy)
+{
+    auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
+    if (aniMatrix == nullptr) {
+        AniThrowError(env, "PostTranslate obj invalid params.");
+        return;
+    }
+    aniMatrix->GetMatrix().PostTranslate(dx, dy);
+}
+
+ani_object DoubleToObject(ani_env *env, double value)
+{
+    ani_object aniObject = nullptr;
+    ani_double doubleValue = static_cast<ani_double>(value);
+    ani_class aniClass;
+    static const char* className = "Lstd/core/Double;";
+    if (ANI_OK != env->FindClass(className, &aniClass)) {
+        ROSEN_LOGE("Not found '%{public}s'.", className);
+        return aniObject;
+    }
+    ani_method ctorMethod;
+    if (ANI_OK != env->Class_FindMethod(aniClass, "<ctor>", "D:V", &ctorMethod)) {
+        AniThrowError(env, "Class_FindMethod <ctor> Failed");
+        return aniObject;
+    }
+
+    if (ANI_OK != env->Object_New(aniClass, ctorMethod, &aniObject, doubleValue)) {
+        AniThrowError(env, "Object_New Array Faild");
+        return aniObject;
+    }
+    return aniObject;
+}
+
+ani_object AniMatrix::GetAll(ani_env* env, ani_object obj)
+{
+    auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
+    if (aniMatrix == nullptr) {
+        AniThrowError(env, "GetAll obj invalid params.");
+        return CreateAniUndefined(env);
+    }
+    Drawing::Matrix::Buffer buffer;
+    aniMatrix->GetMatrix().GetAll(buffer);
+
+    ani_class arrayCls = nullptr;
+    if (ANI_OK != env->FindClass("Lescompat/Array;", &arrayCls)) {
+        AniThrowError(env, "Find class failed.");
+        return CreateAniUndefined(env);
+    }
+    ani_method arrayCtor;
+    if (ANI_OK != env->Class_FindMethod(arrayCls, "<ctor>", "I:V", &arrayCtor)) {
+        AniThrowError(env, "Class_FindMethod <ctor> Failed");
+        return CreateAniUndefined(env);
+    }
+
+    ani_object arrayObj;
+    if (ANI_OK != env->Object_New(arrayCls, arrayCtor, &arrayObj, Drawing::Matrix::MATRIX_SIZE)) {
+        AniThrowError(env, "Object_New Array Faild");
+        return CreateAniUndefined(env);
+    }
+
+    ani_size index = 0;
+    for (auto item : buffer) {
+        ani_object aniValue = DoubleToObject(env, item);
+        if (ANI_OK != env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniValue)) {
+            AniThrowError(env, "Object_CallMethodByName_Void Array Faild");
+            return CreateAniUndefined(env);
+        }
+        index++;
+    }
+    return arrayObj;
+}
+
+void AniMatrix::SetMatrix(ani_env* env, ani_object obj, ani_object aniValueArrayObj)
+{
+    auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
+    if (aniMatrix == nullptr) {
+        ROSEN_LOGE("AniMatrix::SetMatrix obj are invalid");
+        AniThrowError(env, "obj invalid params.");
+        return;
+    }
+    std::vector<float> matrixVector;
+    ani_double aniLength;
+    if (ANI_OK != env->Object_GetPropertyByName_Double(aniValueArrayObj, "length", &aniLength)) {
+        ROSEN_LOGE("AniMatrix::SetMatrix aniValueArrayObj are invalid");
+        AniThrowError(env, "aniValueArrayObj invalid params.");
+        return;
+    }
+    uint32_t matrixSize = aniLength;
+    if (matrixSize != ARGC_NINE) {
+        ROSEN_LOGE("AniMatrix::SetMatrix aniValueArrayObj size invalid.");
+        AniThrowError(env, "Invalid array length params.");
+        return;
+    }
+    matrixVector.reserve(matrixSize);
+    for (uint32_t i = 0; i < matrixSize; i++) {
+        ani_ref matrixRef;
+        ani_double matrixValue;
+        if (ANI_OK != env->Object_CallMethodByName_Ref(
+            aniValueArrayObj, "$_get", "I:Lstd/core/Object;", &matrixRef, (ani_int)i)) {
+            ROSEN_LOGE("AniMatrix::SetMatrix aniValueArrayObj get pointRef failed.");
+            AniThrowError(env, "pointRef Invalid params.");
+            return;
+        }
+        if (ANI_OK != env->Object_CallMethodByName_Double(
+            static_cast<ani_object>(matrixRef), "unboxed", ":D", &matrixValue)) {
+            ROSEN_LOGE("AniMatrix::SetMatrix matrixRef is invalid");
+            AniThrowError(env, "matrixRef Invalid params.");
+            return;
+        }
+        matrixVector.push_back(matrixValue);
+    }
+    aniMatrix->GetMatrix().SetMatrix(matrixVector[ARGC_ZERO], matrixVector[ARGC_ONE], matrixVector[ARGC_TWO],
+        matrixVector[ARGC_THREE], matrixVector[ARGC_FOUR], matrixVector[ARGC_FIVE], matrixVector[ARGC_SIX],
+        matrixVector[ARGC_SEVEN], matrixVector[ARGC_EIGHT]);
+}
+
+ani_boolean AniMatrix::MapRect(ani_env* env, ani_object obj, ani_object aniDstRectObj, ani_object aniSrcRectObj)
+{
+    auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
+    if (aniMatrix == nullptr) {
+        ROSEN_LOGE("AniMatrix::MapRect obj are invalid");
+        AniThrowError(env, "obj invalid params.");
+        return false;
+    }
+    Drawing::Rect dst;
+    if (!GetRectFromAniRectObj(env, aniDstRectObj, dst)) {
+        ROSEN_LOGE("AniMatrix::MapRect aniDstRectObj param error.");
+        AniThrowError(env, "Invalid params.");
+        return false;
+    }
+
+    Drawing::Rect src;
+    if (!GetRectFromAniRectObj(env, aniSrcRectObj, src)) {
+        ROSEN_LOGE("AniMatrix::MapRect aniSrcRectObj param error.");
+        AniThrowError(env, "Invalid params.");
+        return false;
+    }
+    auto result = aniMatrix->GetMatrix().MapRect(dst, src);
+    if ((env->Object_SetPropertyByName_Double(aniDstRectObj, "left", ani_double(dst.GetLeft())) != ANI_OK) ||
+        (env->Object_SetPropertyByName_Double(aniDstRectObj, "top", ani_double(dst.GetTop())) != ANI_OK) ||
+        (env->Object_SetPropertyByName_Double(aniDstRectObj, "right", ani_double(dst.GetRight())) != ANI_OK) ||
+        (env->Object_SetPropertyByName_Double(aniDstRectObj, "bottom", ani_double(dst.GetBottom())) != ANI_OK)) {
+        ROSEN_LOGE("Set dstRectObject from rect failed.");
+        return false;
+    }
+    return result;
+}
+
+void AniMatrix::PostRotate(ani_env* env, ani_object obj, ani_double degree, ani_double px, ani_double py)
+{
+    auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
+    if (aniMatrix == nullptr) {
+        ROSEN_LOGE("AniMatrix::PostRotate obj are invalid");
+        AniThrowError(env, "obj invalid params.");
+        return;
+    }
+    aniMatrix->GetMatrix().PostRotate(degree, px, py);
+}
+
+ani_boolean AniMatrix::Invert(ani_env* env, ani_object obj, ani_object aniMatrixObj)
+{
+    auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
+    if (aniMatrix == nullptr) {
+        ROSEN_LOGE("AniMatrix::Invert obj are invalid");
+        AniThrowError(env, "obj invalid params.");
+        return false;
+    }
+
+    auto aniNewMatrix = GetNativeFromObj<AniMatrix>(env, aniMatrixObj);
+    if (aniNewMatrix == nullptr) {
+        ROSEN_LOGE("AniMatrix::Invert aniNewMatrix are invalid");
+        AniThrowError(env, "aniMatrixObj invalid params.");
+        return false;
+    }
+    auto& matrix = aniNewMatrix->GetMatrix();
+    auto result = aniMatrix->GetMatrix().Invert(matrix);
+    if (ANI_OK != env->Object_SetFieldByName_Long(aniMatrixObj, NATIVE_OBJ, reinterpret_cast<ani_long>(aniNewMatrix))) {
+        ROSEN_LOGE("AniMatrix::Constructor failed create AniMatrix");
+        return false;
+    }
+    return result;
+}
+
+ani_boolean AniMatrix::IsEqual(ani_env* env, ani_object obj, ani_object aniMatrixObj)
+{
+    auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
+    if (aniMatrix == nullptr) {
+        ROSEN_LOGE("AniMatrix::IsEqual obj are invalid");
+        AniThrowError(env, "obj invalid params.");
+        return false;
+    }
+    auto aniNewMatrix = GetNativeFromObj<AniMatrix>(env, aniMatrixObj);
+    if (aniNewMatrix == nullptr) {
+        ROSEN_LOGE("AniMatrix::IsEqual aniNewMatrix are invalid");
+        AniThrowError(env, "aniMatrixObj invalid params.");
+        return false;
+    }
+    return aniMatrix->GetMatrix().operator == (aniNewMatrix->GetMatrix());
+}
+
+bool ConvertFromAniPointsArray(
+    ani_env* env, ani_object aniPointArray, Drawing::Point* points, uint32_t pointSize)
+{
+    for (uint32_t i = 0; i < pointSize; i++) {
+        ani_ref pointRef;
+        Drawing::Point point;
+        if (ANI_OK != env->Object_CallMethodByName_Ref(
+            aniPointArray, "$_get", "I:Lstd/core/Object;", &pointRef, (ani_int)i)) {
+            ROSEN_LOGE("aniPointArray get pointRef failed.");
+            return false;
+        }
+        if (!GetPointFromAniPointObj(env, static_cast<ani_object>(pointRef), point)) {
+            ROSEN_LOGE("pointRef is invalid");
+            return false;
+        }
+        points[i] = point;
+    }
+    return true;
+}
+
+ani_boolean AniMatrix::SetPolyToPoly(ani_env* env, ani_object obj, ani_object aniSrcPointArray,
+    ani_object aniDstPointArray, ani_double count)
+{
+    auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
+    if (aniMatrix == nullptr) {
+        ROSEN_LOGE("AniMatrix::SetPolyToPoly obj are invalid");
+        AniThrowError(env, "obj invalid params.");
+        return false;
+    }
+
+    if (count > POLY_POINT_COUNT_MAX) {
+        ROSEN_LOGE("AniMatrix::SetPolyToPoly count > 4.");
+        AniThrowError(env, "Invalid param 'count' > 4");
+        return false;
+    }
+
+    Drawing::Point srcPoints[POLY_POINT_COUNT_MAX];
+    if(!ConvertFromAniPointsArray(env, aniSrcPointArray, srcPoints, POLY_POINT_COUNT_MAX)) {
+        AniThrowError(env, "aniSrcPointArray invalid params.");
+        return false;
+    }
+    Drawing::Point dstPoints[POLY_POINT_COUNT_MAX];
+    if (!ConvertFromAniPointsArray(env, aniDstPointArray, dstPoints, POLY_POINT_COUNT_MAX)) {
+        AniThrowError(env, "aniDstPointArray invalid params.");
+        return false;
+    }
+    return aniMatrix->GetMatrix().SetPolyToPoly(srcPoints, dstPoints, count);
+}
+
+void AniMatrix::PreConcat(ani_env* env, ani_object obj, ani_object aniMatrixObj)
+{
+    auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
+    if (aniMatrix == nullptr) {
+        ROSEN_LOGE("AniMatrix::PreConcat obj are invalid");
+        AniThrowError(env, "obj invalid params.");
+        return;
+    }
+    auto aniNewMatrix = GetNativeFromObj<AniMatrix>(env, aniMatrixObj);
+    if (aniNewMatrix == nullptr) {
+        ROSEN_LOGE("AniMatrix::PreConcat aniNewMatrix are invalid");
+        AniThrowError(env, "aniMatrixObj invalid params.");
+        return;
+    }
+    auto& matrix = aniNewMatrix->GetMatrix();
+    aniMatrix->GetMatrix().PreConcat(matrix);
+}
+
+ani_boolean AniMatrix::IsIdentity(ani_env* env, ani_object obj)
+{
+    auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
+    if (aniMatrix == nullptr) {
+        ROSEN_LOGE("AniMatrix::PreConcat obj are invalid");
+        AniThrowError(env, "obj invalid params.");
+        return false;
+    }
+    return aniMatrix->GetMatrix().IsIdentity();
+}
+
+ani_object GetPointArray(ani_env* env, const std::vector<Drawing::Point>& points, uint32_t count)
+{
+    ani_class arrayCls = nullptr;
+    if (ANI_OK != env->FindClass("Lescompat/Array;", &arrayCls)) {
+        AniThrowError(env, "FindClass Lescompat/Array; Failed");
+        return CreateAniUndefined(env);
+    }
+    ani_method arrayCtor;
+    if (ANI_OK != env->Class_FindMethod(arrayCls, "<ctor>", "I:V", &arrayCtor)) {
+        AniThrowError(env, "Class_FindMethod <ctor> Failed");
+        return CreateAniUndefined(env);
+    }
+
+    ani_object arrayObj;
+    if (ANI_OK != env->Object_New(arrayCls, arrayCtor, &arrayObj, count)) {
+        AniThrowError(env, "Object_New Array Faild");
+        return CreateAniUndefined(env);
+    }
+
+    ani_size index = 0;
+    for (auto item : points) {
+        ani_object aniPointObj = CreateAniObject(env, "L@ohos/graphics/common2D/common2D/Point;", nullptr, nullptr);
+        if ((env->Object_SetPropertyByName_Double(aniPointObj, "x", ani_double(item.GetX())) != ANI_OK) ||
+            (env->Object_SetPropertyByName_Double(aniPointObj, "y", ani_double(item.GetY())) != ANI_OK)) {
+            ROSEN_LOGE("Set aniPointObj from point failed.");
+            return CreateAniUndefined(env);
+        }
+
+        if (ANI_OK != env->Object_CallMethodByName_Void(
+            arrayObj, "$_set", "ILstd/core/Object;:V", index, aniPointObj)) {
+            ROSEN_LOGE("SObject_CallMethodByName_Void  $_set Faild ");
+            return CreateAniUndefined(env);
+        }
+        index++;
+    }
+    return arrayObj;
+}
+
+ani_object AniMatrix::MapPoints(ani_env* env, ani_object obj, ani_object aniSrcPointArray)
+{
+    auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
+    if (aniMatrix == nullptr) {
+        ROSEN_LOGE("AniMatrix::PreConcat obj are invalid");
+        AniThrowError(env, "obj invalid params.");
+        return CreateAniUndefined(env);
+    }
+    
+    ani_double aniLength;
+    if (ANI_OK != env->Object_GetPropertyByName_Double(aniSrcPointArray, "length", &aniLength)) {
+        ROSEN_LOGE("AniMatrix::MapPoints aniSrcPointArray are invalid");
+        AniThrowError(env, "aniSrcPointArray invalid params.");
+        return CreateAniUndefined(env);
+    }
+    uint32_t pointSize = aniLength;
+    if (pointSize == 0) {
+        ROSEN_LOGE("AniMatrix::MapPoints aniSrcPointArray size is empty.");
+        AniThrowError(env, "aniSrcPointArray invalid params.");
+        return CreateAniUndefined(env);
+    }
+    std::vector<Drawing::Point> srcPoints(pointSize);
+    std::vector<Drawing::Point> dstPoints(pointSize);
+    if(!ConvertFromAniPointsArray(env, aniSrcPointArray, srcPoints.data(), pointSize)) {
+        AniThrowError(env, "aniSrcPointArray invalid params.");
+        return CreateAniUndefined(env);
+    }
+    aniMatrix->GetMatrix().MapPoints(dstPoints, srcPoints, pointSize);
+    return GetPointArray(env, dstPoints, pointSize);
+}
+
+void AniMatrix::SetRotation(ani_env* env, ani_object obj, ani_double degree, ani_double px, ani_double py)
+{
+    auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
+    if (aniMatrix == nullptr) {
+        ROSEN_LOGE("AniMatrix::SetRotation obj are invalid");
+        AniThrowError(env, "obj invalid params.");
+        return;
+    }
+
+    aniMatrix->GetMatrix().Rotate(degree, px, py);
+}
+
+void AniMatrix::PreTranslate(ani_env* env, ani_object obj, ani_double dx, ani_double dy)
+{
+    auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
+    if (aniMatrix == nullptr) {
+        ROSEN_LOGE("AniMatrix::PreTranslate obj are invalid");
+        AniThrowError(env, "obj invalid params.");
+        return;
+    }
+    aniMatrix->GetMatrix().PreTranslate(dx, dy);
+}
+
+void AniMatrix::SetScale(ani_env* env, ani_object obj, ani_double sx, ani_double sy, ani_double px, ani_double py)
+{
+    auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
+    if (aniMatrix == nullptr) {
+        ROSEN_LOGE("AniMatrix::SetScale obj are invalid");
+        AniThrowError(env, "obj invalid params.");
+        return;
+    }
+    aniMatrix->GetMatrix().Scale(sx, sy, px, py);
+}
 
 Matrix& AniMatrix::GetMatrix()
 {

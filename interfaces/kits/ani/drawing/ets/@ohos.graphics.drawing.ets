@@ -560,6 +560,59 @@ namespace drawing {
   }
 
   /**
+   * ImageFilters are optional objects in the drawing pipeline.
+   *
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 12
+   */
+  class ImageFilter {
+    static { loadLibrary("drawing_ani"); }
+    private nativeObj : long = 0;
+    private cleaner: Cleaner | null = null;
+
+    registerCleaner(ptr: long): void {
+      this.cleaner = new Cleaner("ImageFilter", ptr);
+      destroyRegister.register(this, this.cleaner!, unregisterToken);
+    }
+
+    bindNativePtr(ptr: long): void {
+      if (this.nativeObj == 0) {
+        this.nativeObj = ptr;
+        this.registerCleaner(this.nativeObj);
+      }
+    }
+
+    /**
+     * Makes an ImageFilter object that blurs its input by the separate X and Y sigmas.
+     * @param { number } sigmaX - Indicates the Gaussian sigma value for blurring along the X axis. Must be > 0.
+     * @param { number } sigmaY - Indicates the Gaussian sigma value for blurring along the Y axis. Must be > 0.
+     * @param { TileMode } tileMode - Indicates the tile mode applied at edges.
+     * @param { ImageFilter | null } imageFilter - Indicates the input filter that is blurred,
+     * uses source bitmap if this is null.
+     * @returns { ImageFilter } ImageFilter object.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types; 3. Parameter verification failed.
+     * @static
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    static createBlurImageFilter(sigmaX: number, sigmaY: number,
+      tileMode: TileMode, imageFilter?: ImageFilter | null): ImageFilter;
+    /**
+     * Makes an ImageFilter object that applies the color filter to the input.
+     * @param { ColorFilter } colorFilter - Indicates the color filter that transforms the input image.
+     * @param { ImageFilter | null } imageFilter - Indicates the input filter, or uses the source bitmap if this is null.
+     * @returns { ImageFilter } ImageFilter object.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @static
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    static createFromColorFilter(colorFilter: ColorFilter, imageFilter?: ImageFilter | null): ImageFilter;
+  }
+
+  /**
    * Provides settings for strokes during drawing.
    * @syscap SystemCapability.Graphics.Drawing
    * @since 11
@@ -1005,6 +1058,28 @@ namespace drawing {
      */
     static native createImageLattice(xDivs: Array<number>, yDivs: Array<number>, fXCount: number, fYCount: number,
       fBounds?: common2D.Rect | null, fRectTypes?: Array<RectType> | null, fColors?: Array<common2D.Color> | Array<number> | null): Lattice;
+
+    /**
+     * Divide an image into a rectangular grid. Grid entries on even columns and even rows are fixed;
+     * these entries are always drawn at their original size if the destination is large enough. If the destination
+     * side is too small to hold the fixed entries, all fixed entries are scaled down to fit.
+     * The grid entries not on even columns and rows are scaled to fit the remaining space, if any.
+     * @param { Array<number> } xDivs - X coordinate of values used to divide the image.
+     * @param { Array<number> } yDivs - Y coordinate of values used to divide the image.
+     * @param { number } fXCount - Number of x coordinates. Must be >= 0.
+     * @param { number } fYCount - Number of y coordinates. Must be >= 0.
+     * @param { common2D.Rect | null } fBounds - Source bounds to draw from. The default value is null.
+     * @param { Array<RectType> | null } fRectTypes - Array of fill types. The default value is null.
+     * @param { Array<number> | null } fColors - Array of colors represented by ARGB color of hexadecimal format. The default value is null.
+     * @returns { Lattice } Lattice object.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types; 3. Parameter verification failed.
+     * @static
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    static createImageLattice(xDivs: Array<number>, yDivs: Array<number>, fXCount: number, fYCount: number,
+      fBounds?: common2D.Rect | null, fRectTypes?: Array<RectType> | null, fColors?: Array<number> | null): Lattice;
   }
 
   /**
@@ -1079,6 +1154,288 @@ namespace drawing {
      * @since 12
      */
     native getValue(index: number): number;
+
+    /**
+     * Sets matrix to matrix multiplied by matrix constructed from rotating by degrees around pivot point (px, py).
+     * This can be thought of as rotating around a pivot point after applying matrix.
+     * @param { number } degree - Indicates the angle of axes relative to upright axes.
+     * @param { number } px - Indicates the pivot on x-axis.
+     * @param { number } py - Indicates the pivot on y-axis.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native postRotate(degree: number, px: number, py: number): void;
+
+    /**
+     * Sets matrix to matrix multiplied by matrix constructed from scaling by (sx, sy) relative to pivot point (px, py).
+     * This can be thought of as scaling relative to a pivot point after applying matrix.
+     * @param { number } sx - Indicates the horizontal scale factor.
+     * @param { number } sy - Indicates the vertical scale factor.
+     * @param { number } px - Indicates the pivot on x-axis.
+     * @param { number } py - Indicates the pivot on y-axis.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native postScale(sx: number, sy: number, px: number, py: number): void;
+
+    /**
+     * Sets matrix to scale and translate src rect to dst rect.
+     * @param { common2D.Rect } src - Rect to map from.
+     * @param { common2D.Rect } dst - Rect to map to.
+     * @param { ScaleToFit } scaleToFit - Describes how matrix is constructed to map one rect to another.
+     * @returns { boolean } Returns true if dst is empty, and sets matrix to:
+               | 0 0 0 |
+               | 0 0 0 |
+               | 0 0 1 |.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types; 3. Parameter verification failed.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native setRectToRect(src: common2D.Rect, dst: common2D.Rect, scaleToFit: ScaleToFit): boolean;
+
+    /**
+     * Sets matrix to matrix multiplied by matrix constructed from scaling by (sx, sy) relative to pivot point (px, py).
+     * This can be thought of as scaling relative to a pivot point after applying matrix.
+     * @param { number } sx - Indicates the horizontal scale factor.
+     * @param { number } sy - Indicates the vertical scale factor.
+     * @param { number } px - Indicates the pivot on x-axis.
+     * @param { number } py - Indicates the pivot on y-axis.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native postScale(sx: number, sy: number, px: number, py: number): void;
+
+    /**
+     * Sets matrix to matrix multiplied by matrix constructed from translation (dx, dy).
+     * This can be thought of as moving the point to be mapped after applying matrix.
+     * @param { number } dx - Indicates the horizontal translation.
+     * @param { number } dy - Indicates the vertical translation.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native postTranslate(dx: number, dy: number): void;
+
+    /**
+     * Return nine scalar values contained by Matrix.
+     * @returns { Array<number> } nine scalar values contained by Matrix.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getAll(): Array<number>;
+
+    /**
+     * Sets matrix of canvas.
+     * @param { Matrix } matrix - Declares functions related to the matrix object in the drawing module.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native setMatrix(matrix: Matrix): void;
+
+    /**
+     * Sets dst to bounds of src corners mapped by matrix transformation.
+     * @param { common2D.Rect } dst - Rect to map from.
+     * @param { common2D.Rect } src - Rect to map to.
+     * @returns { boolean } Returns true if the mapped src is equal to the dst; returns false is not equal.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native mapRect(dst: common2D.Rect, src: common2D.Rect): boolean;
+
+    /**
+     * Sets matrix to matrix multiplied by matrix constructed from rotating by degrees around pivot point (px, py).
+     * This can be thought of as rotating around a pivot point after applying matrix.
+     * @param { number } degree - Indicates the angle of axes relative to upright axes.
+     * @param { number } px - Indicates the pivot on x-axis.
+     * @param { number } py - Indicates the pivot on y-axis.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native postRotate(degree: number, px: number, py: number): void;
+
+    /**
+     * Sets inverse to reciprocal matrix, returning true if matrix can be inverted.
+     * @param { Matrix } matrix - Indicates the Matrix object.
+     * @returns { Boolean } Returns true if matrix can be inverted; returns false otherwise.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native invert(matrix: Matrix): Boolean;
+
+    /**
+     * Returns true if the first matrix equals the second matrix.
+     * @param { Matrix } matrix - Indicates the Matrix object.
+     * @returns { Boolean } Returns true if the two matrices are equal; returns false otherwise.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native isEqual(matrix: Matrix): Boolean;
+
+    /**
+     * Sets Matrix to map src to dst. Count must be zero or greater, and four or less.
+     * @param { Array<common2D.Point> } src - Point to map from
+     * @param { Array<common2D.Point> } dst - Point to map to
+     * @param { number } count - Number of Point in src and dst
+     * @returns { boolean } Returns true if Matrix was constructed successfully
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native setPolyToPoly(src: Array<common2D.Point>, dst: Array<common2D.Point>, count: number): boolean;
+
+    /**
+     * Sets matrix total to matrix a multiplied by matrix b.
+     * @param { Matrix } matrix - Indicates the Matrix object.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native preConcat(matrix: Matrix): void;
+
+    /**
+     * Returns true if matrix is identity.
+     * @returns { Boolean } Returns true if matrix is identity; returns false otherwise.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native isIdentity(): Boolean;
+
+    /**
+     * Maps src array of length count to dst array of equal or greater length.
+     * This can be thought of as moving the point to be mapped before applying matrix.
+     * @param { Array<common2D.Point> } src - points to transform.
+     * @returns { Array<common2D.Point> } Return mapped points array.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native mapPoints(src: Array<common2D.Point>): Array<common2D.Point>;
+
+    /**
+     * Sets matrix to rotate by degrees about a pivot point at (px, py).
+     * @param { number } degree - Indicates the angle of axes relative to upright axes.
+     * @param { number } px - Indicates the pivot on x-axis.
+     * @param { number } py - Indicates the pivot on y-axis.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native setRotation(degree: number, px: number, py: number): void;
+
+    /**
+     * Sets matrix to matrix multiplied by matrix constructed from translation (dx, dy).
+     * This can be thought of as moving the point to be mapped before applying matrix.
+     * @param { number } dx - Indicates the horizontal translation.
+     * @param { number } dy - Indicates the vertical translation.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native preTranslate(dx: number, dy: number): void;
+
+    /**
+     * Get one matrix value. Index is between the range of 0-8.
+     * @param { number } index - one of 0-8
+     * @returns { number } Returns value corresponding to index.Returns 0 if out of range.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types; 3. Parameter verification failed.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getValue(index: number): number;
+
+    /**
+     * Sets matrix to scale by sx and sy, about a pivot point at (px, py).
+     * @param { number } sx - Indicates the horizontal scale factor.
+     * @param { number } sy - Indicates the vertical scale factor.
+     * @param { number } px - Indicates the pivot on x-axis.
+     * @param { number } py - Indicates the pivot on y-axis.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native setScale(sx: number, sy: number, px: number, py: number): void;
+  }
+
+  /**
+   * Enumerates of types of operation for the path.
+   * @enum { number }
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 18
+   */
+  enum PathIteratorVerb {
+    /**
+     * Move operation.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    MOVE = 0,
+
+    /**
+     * Line operation.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    LINE = 1,
+
+    /**
+     * Quad operation.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    QUAD = 2,
+
+    /**
+     * Conic operation.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    CONIC = 3,
+
+    /**
+     * Cubic operation.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    CUBIC = 4,
+
+    /**
+     * Close operation.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    CLOSE = 5,
+
+    /**
+     * There are no more operations in the path.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    DONE = CLOSE + 1,
   }
 
   /**
@@ -1131,6 +1488,69 @@ namespace drawing {
       * @since 12
       */
     COUNTER_CLOCKWISE = 1,
+  }
+
+  /**
+   * Enumerates fill type of path.
+   * @enum { number }
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 12
+   */
+  enum PathFillType {
+    /**
+     * Specifies that "inside" is computed by a non-zero sum of signed edge crossings.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    WINDING = 0,
+
+    /**
+     * Specifies that "inside" is computed by an odd number of edge crossings.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    EVEN_ODD = 1,
+
+    /**
+     * Same as winding, but draws outside of the path, rather than inside.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    INVERSE_WINDING = 2,
+
+    /**
+     * Same as evenOdd, but draws outside of the path, rather than inside.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    INVERSE_EVEN_ODD = 3,
+  }
+
+  /**
+  * Enumerate path measure flags for matrix.
+  * @enum { number }
+  * @syscap SystemCapability.Graphics.Drawing
+  * @since 12
+  */
+  enum PathMeasureMatrixFlags {
+    /**
+     * Gets position.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    GET_POSITION_MATRIX = 0,
+    /**
+     * Gets tangent.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    GET_TANGENT_MATRIX = 1,
+    /**
+     * Gets both position and tangent.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    GET_POSITION_AND_TANGENT_MATRIX = 2,
   }
 
   /**
@@ -1347,6 +1767,384 @@ namespace drawing {
      * @since 12
      */
     native getPositionAndTangent(forceClosed: boolean, distance: number, position: common2D.Point, tangent: common2D.Point): boolean;
+
+    /**
+     * Get path length.
+     * @param { boolean } forceClosed - Whether to close the Path.
+     * @returns { number } Return path length.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getLength(forceClosed: boolean): number;
+
+    /**
+     * Combines two paths.
+     * @param { Path } path - Indicates the Path object.
+     * @param { PathOp } pathOp - Indicates the operator to apply path.
+     * @returns { boolean } boolean - Returns true if constructed path is not empty; returns false otherwise.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types; 3. Parameter verification failed.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native op(path: Path, pathOp: PathOp): boolean;
+
+    /**
+     * Adds contour created from point array, adding (count - 1) line segments.
+     * @param { Array<common2D.Point> } points - Indicates the point array.
+     * @param { boolean } close - Indicates Whether to add lines that connect the end and start.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native addPolygon(points: Array<common2D.Point>, close: boolean): void;
+
+    /**
+     * Draws a conic from the last point of a path to the target point.
+     * @param { number } ctrlX - Indicates the x coordinate of the control point.
+     * @param { number } ctrlY - Indicates the y coordinate of the control point.
+     * @param { number } endX - Indicates the x coordinate of the target point.
+     * @param { number } endY - Indicates the y coordinate of the target point.
+     * @param { number } weight - Indicates the weight of added conic.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native conicTo(ctrlX: number, ctrlY: number, endX: number, endY: number, weight: number): void;
+
+    /**
+     * Adds a circle to the path, and wound in the specified direction.
+     * @param { number } x - Indicates the x coordinate of the center of the circle.
+     * @param { number } y - Indicates the y coordinate of the center of the circle.
+     * @param { number } radius - Indicates the radius of the circle.
+     * @param { PathDirection } pathDirection - The default value is CLOCKWISE.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types; 3. Parameter verification failed.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native addCircle(x: number, y: number, radius: number, pathDirection?: PathDirection): void;
+
+    /**
+     * Draws a cubic bezier curve from the last point of a path to the relative target point.
+     * @param { number } ctrlX1 - Indicates the x coordinate of the first relative control point.
+     * @param { number } ctrlY1 - Indicates the y coordinate of the first relative control point.
+     * @param { number } ctrlX2 - Indicates the x coordinate of the second relative control point.
+     * @param { number } ctrlY2 - Indicates the y coordinate of the second relative control point.
+     * @param { number } endX - Indicates the x coordinate of the relative target point.
+     * @param { number } endY - Indicates the y coordinate of the relative target point.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native rCubicTo(ctrlX1: number, ctrlY1: number, ctrlX2: number, ctrlY2: number, endX: number, endY: number): void;
+
+    /**
+     * Draws a conic from the last point of a path to the relative target point.
+     * @param { number } ctrlX - Indicates the x coordinate of the relative control point.
+     * @param { number } ctrlY - Indicates the y coordinate of the relative control point.
+     * @param { number } endX - Indicates the x coordinate of the relative target point.
+     * @param { number } endY - Indicates the y coordinate of the relative target point.
+     * @param { number } weight - Indicates the weight of added conic.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native rConicTo(ctrlX: number, ctrlY: number, endX: number, endY: number, weight: number): void;
+
+    /**
+     * Sets fill type, the rule used to fill path.
+     * @param { PathFillType } pathFillType - Indicates the enum path fill type.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types; 3. Parameter verification failed.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native setFillType(pathFillType: PathFillType): void;
+
+    /**
+     * Adds a new contour to the path, defined by the rect, and wound in the specified direction.
+     * @param { common2D.Rect } rect - Indicates the Rect object.
+     * @param { PathDirection } pathDirection - The default value is CLOCKWISE.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types; 3. Parameter verification failed.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native addRect(rect: common2D.Rect, pathDirection?: PathDirection): void;
+
+    /**
+     * Computes the corresponding matrix at the specified distance.
+     *
+     * @param { boolean } forceClosed - Whether to close the path.
+     * @param { number } distance - The distance from the start of the path.
+     * @param { Matrix } matrix - Indicates the pointer to an Matrix object.
+     * @param { PathMeasureMatrixFlags } flags - Indicates what should be returned in the matrix.
+     * @returns { boolean } - Returns false if there is no path, or a zero-length path was specified, in which case matrix is unchanged.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: Mandatory parameters are left unspecified.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+    */
+    native getMatrix(forceClosed: boolean, distance: number, matrix: Matrix, flags: PathMeasureMatrixFlags): boolean;
+
+    /**
+     * Gets the smallest bounding box that contains the path.
+     * @returns { common2D.Rect } Rect object.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    getBounds(): common2D.Rect;
+
+    /**
+     * Adds a oval to the path, defined by the rect, and wound in the specified direction.
+     * @param { common2D.Rect } rect - The bounds of the oval is described by a rect.
+     * @param { number } start - Indicates the index of initial point of ellipse.
+     * @param { PathDirection } pathDirection - The default value is CLOCKWISE.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types; 3. Parameter verification failed.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native addOval(rect: common2D.Rect, start: number, pathDirection?: PathDirection): void;
+
+    /**
+     * Returns the status that point (x, y) is contained by path.
+     * @param { number } x - Indicates the x-axis value of containment test.
+     * @param { number } y - Indicates the y-axis value of containment test.
+     * @returns { boolean } Returns true if the point (x, y) is contained by path; returns false otherwise.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native contains(x: number, y: number): boolean;
+
+    /**
+     * Appends src path to path, transformed by matrix.
+     * @param { Path } path - Indicates the Path object.
+     * @param { Matrix | null } matrix - Indicates transform applied to path. The default value is null.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native addPath(path: Path, matrix?: Matrix | null): void;
+
+    /**
+     * Determines whether the current contour is closed.
+     *
+     * @returns { boolean } - Returns true if the current contour is closed, otherwise false.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native isClosed(): boolean;
+
+    /**
+     * Parses the SVG format string that describes the drawing path, and sets the path.
+     *
+     * @param { string } str - A string in SVG format that describes the drawing path.
+     * @returns { boolean } true if build succeeded, otherwise false.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: Mandatory parameters are left unspecified.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native buildFromSvgString(str: string): boolean;
+
+    /**
+     * Draws a cubic Bezier curve from the last point of a path to the target point.
+     * @param { number } ctrlX1 - Indicates the x coordinate of the first control point.
+     * @param { number } ctrlY1 - Indicates the y coordinate of the first control point.
+     * @param { number } ctrlX2 - Indicates the x coordinate of the second control point.
+     * @param { number } ctrlY2 - Indicates the y coordinate of the second control point.
+     * @param { number } endX - Indicates the x coordinate of the target point.
+     * @param { number } endY - Indicates the y coordinate of the target point.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 11
+     */
+    native cubicTo(ctrlX1: number, ctrlY1: number, ctrlX2: number, ctrlY2: number, endX: number, endY: number): void;
+
+    /**
+     * Draws a quadratic Bezier curve from the last point of a path to the target point.
+     * @param { number } ctrlX - Indicates the x coordinate of the control point.
+     * @param { number } ctrlY - Indicates the y coordinate of the control point.
+     * @param { number } endX - Indicates the x coordinate of the target point.
+     * @param { number } endY - Indicates the y coordinate of the target point.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 11
+     */
+    native quadTo(ctrlX: number, ctrlY: number, endX: number, endY: number): void;
+
+    /**
+     * Draws a line segment from the last point of a path to the target point.
+     * @param { number } x - Indicates the x coordinate of the target point.
+     * @param { number } y - Indicates the y coordinate of the target point.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 11
+     */
+    native lineTo(x: number, y: number): void;
+
+    /**
+     * Sets the start point of a path
+     * @param { number } x - Indicates the x coordinate of the start point.
+     * @param { number } y - Indicates the y coordinate of the start point.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 11
+     */
+    native moveTo(x: number, y: number): void;
+
+    /**
+     * Closes a path. A line segment from the start point to the last point of the path is added.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 11
+     */
+    close(): void;
+  }
+
+  enum ScaleToFit {
+    /**
+     * Scales in x and y to fill destination Rect.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    FILL_SCALE_TO_FIT = 0,
+
+    /**
+     * Scales and aligns to left and top.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    START_SCALE_TO_FIT = 1,
+
+    /**
+     * Scales and aligns to center.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    CENTER_SCALE_TO_FIT = 2,
+
+    /**
+     * Scales and aligns to right and bottom.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    END_SCALE_TO_FIT = 3
+  }
+
+  /**
+   * Defines a PathEffect, which is used to affects stroked paths.
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 12
+   */
+  class PathEffect {
+    static { loadLibrary("drawing_ani"); }
+    private nativeObj : long = 0;
+    private cleaner: Cleaner | null = null;
+
+    registerCleaner(ptr: long): void {
+      this.cleaner = new Cleaner("PathEffect", ptr);
+      destroyRegister.register(this, this.cleaner!, unregisterToken);
+    }
+
+    bindNativePtr(ptr: long): void {
+      if (this.nativeObj == 0) {
+        this.nativeObj = ptr;
+        this.registerCleaner(this.nativeObj);
+      }
+    }
+
+    /**
+     * Makes a dash PathEffect.
+     * @param { Array<number> } intervals - Array of ON and OFF distances. Must contain an even number of entries (>=2),
+     * with the even indices specifying the "on" intervals, and the odd indices specifying the "off" intervals.
+     * @param { number } phase - Offset into the intervals array.
+     * @returns { PathEffect } PathEffect object.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types; 3. Parameter verification failed.
+     * @static
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    static createDashPathEffect(intervals: Array<number>, phase: number): PathEffect;
+
+    /**
+     * Makes a corner PathEffect.
+     * @param { number } radius - Indicates the radius of the tangent circle at the corners of the path.
+     * The radius must be greater than 0.
+     * @returns { PathEffect } PathEffect object.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types; 3. Parameter verification failed.
+     * @static
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    static createCornerPathEffect(radius: number): PathEffect;
+
+    /**
+     * Makes a discrete PathEffect.
+     * @param { number } segLength - Indicates the maximum segment length of the path.
+     * @param { number } dev - Indicates the deviation during drawing.
+     * @param { number } seedAssist - Indicates generate effect pseudo-random sequence, the default value is zero.
+     * @returns { PathEffect } PathEffect object.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types;
+     * @static
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    static createDiscretePathEffect(segLength: number, dev: number, seedAssist?: number): PathEffect;
+
+     /**
+      * Makes a compose PathEffect.
+      * @param { PathEffect } outer - Indicates the path effect that takes effect later in the combination path effect.
+      * @param { PathEffect } inner - Indicates the path effect of the first effect in the combination path effect.
+      * @returns { PathEffect } PathEffect object.
+      * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+      * <br>2. Incorrect parameter types;
+      * @static
+      * @syscap SystemCapability.Graphics.Drawing
+      * @since 18
+      */
+    static createComposePathEffect(outer: PathEffect, inner: PathEffect): PathEffect;
+
+     /**
+     * Makes a path dash PathEffect.
+     * @param { Path } path - Indicates the path to be used for the dash effect.
+     * @param { number } advance - Indicates the advance distance for the dash effect.
+     * @param { number } phase - Indicates the phase offset for the dash effect.
+     * @param { PathDashStyle } style - Indicates the style of the dash effect.
+     * @returns { PathEffect } PathEffect object.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types; 3. Parameter verification failed.
+     * @static
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    static createPathDashEffect(path: Path, advance: number, phase: number, style: PathDashStyle): PathEffect;
+
+     /**
+      * Makes a sum PathEffect.
+      * @param { PathEffect } firstPathEffect - Indicates the first path effect.
+      * @param { PathEffect } secondPathEffect - Indicates the second path effect.
+      * @returns { PathEffect } PathEffect object.
+      * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+      * <br>2. Incorrect parameter types.
+      * @static
+      * @syscap SystemCapability.Graphics.Drawing
+      * @since 18
+      */
+    static createSumPathEffect(firstPathEffect: PathEffect, secondPathEffect: PathEffect): PathEffect;
   }
 
   /**

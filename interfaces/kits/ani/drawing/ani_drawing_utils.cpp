@@ -165,7 +165,7 @@ bool GetPointFromAniPointObj(ani_env* env, ani_object obj, Drawing::Point& point
     }
     point.SetX(x);
     point.SetY(y);
-    rturn true;
+    return true;
 }
 } // namespace Drawing
 } // namespace Rosen
