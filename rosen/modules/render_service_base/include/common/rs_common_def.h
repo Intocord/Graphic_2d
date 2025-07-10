@@ -341,13 +341,6 @@ struct RSSurfaceCapturePermissions {
         }                                        \
     } while (0)
 
-#define IS_SCB_WINDOW_TYPE(windowType)                                                                                 \
-    (windowType == SurfaceWindowType::SYSTEM_SCB_WINDOW || windowType == SurfaceWindowType::SCB_DESKTOP ||             \
-        windowType == SurfaceWindowType::SCB_WALLPAPER || windowType == SurfaceWindowType::SCB_SCREEN_LOCK ||          \
-        windowType == SurfaceWindowType::SCB_NEGATIVE_SCREEN || windowType == SurfaceWindowType::SCB_DROPDOWN_PANEL || \
-        windowType == SurfaceWindowType::SCB_VOLUME_PANEL ||                                                           \
-        windowType == SurfaceWindowType::SCB_BANNER_NOTIFICATION || windowType == SurfaceWindowType::SCB_GESTURE_BACK)
-
 enum class DeviceType : uint8_t {
     PHONE,
     PC,
@@ -441,18 +434,27 @@ enum class SelfDrawingNodeType : uint8_t {
     XCOM,
 };
 
+// when add a new SurfaceWindowType:
+// if newtype is SYSTEM_SCB_WINDOW, add it between SYSTEM_SCB_WINDOW and SCB_WINDOW_TYPE_MAX,
+// if not, add it after SCB_WINDOW_TYPE_MAX
 enum class SurfaceWindowType : uint8_t {
     DEFAULT_WINDOW = 0,
-    SYSTEM_SCB_WINDOW = 1,
-    SCB_DESKTOP = 2,
-    SCB_WALLPAPER = 3,
-    SCB_SCREEN_LOCK = 4,
-    SCB_NEGATIVE_SCREEN = 5,
-    SCB_DROPDOWN_PANEL = 6,
-    SCB_VOLUME_PANEL = 7,
-    SCB_BANNER_NOTIFICATION = 8,
-    SCB_GESTURE_BACK = 9,
+    SYSTEM_SCB_WINDOW = 1,      // SCB window type start
+    SCB_DESKTOP,                // 2
+    SCB_WALLPAPER,              // 3
+    SCB_SCREEN_LOCK,            // 4
+    SCB_NEGATIVE_SCREEN,        // 5
+    SCB_DROPDOWN_PANEL,         // 6
+    SCB_VOLUME_PANEL,           // 7
+    SCB_BANNER_NOTIFICATION,    // 8
+    SCB_GESTURE_BACK,           // 9
+    SCB_WINDOW_TYPE_MAX,        // 10 SCB window type end
 };
+
+inline bool IsScbWindowType(SurfaceWindowType windowType)
+{
+    return (windowType >= SurfaceWindowType::SYSTEM_SCB_WINDOW && windowType < SurfaceWindowType::SCB_WINDOW_TYPE_MAX);
+}
 
 enum class SurfaceHwcNodeType : uint8_t {
     DEFAULT_HWC_TYPE = 0,

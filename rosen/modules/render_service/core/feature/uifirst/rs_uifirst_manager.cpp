@@ -1652,7 +1652,7 @@ bool RSUifirstManager::IsLeashWindowCache(RSSurfaceRenderNode& node, bool animat
         (node.GetForceUIFirst() || node.GetUIFirstSwitch() == RSUIFirstSwitch::FORCE_ENABLE_LIMIT)) &&
         !hasFilter && !isRotate;
 
-    bool needFilterSCB = IS_SCB_WINDOW_TYPE(node.GetSurfaceWindowType());
+    bool needFilterSCB = IsScbWindowType(node.GetSurfaceWindowType());
     if (needFilterSCB || node.IsSelfDrawingType()) {
         RS_TRACE_NAME_FMT("IsLeashWindowCache: needFilterSCB [%d]", needFilterSCB);
         return false;
@@ -1695,7 +1695,7 @@ bool RSUifirstManager::IsNonFocusWindowCache(RSSurfaceRenderNode& node, bool ani
     }
 
     std::string surfaceName = node.GetName();
-    bool needFilterSCB = IS_SCB_WINDOW_TYPE(node.GetSurfaceWindowType());
+    bool needFilterSCB = IsScbWindowType(node.GetSurfaceWindowType());
     if (!(node.GetForceUIFirst() || node.GetUIFirstSwitch() == RSUIFirstSwitch::FORCE_ENABLE_LIMIT)
         && (needFilterSCB || node.IsSelfDrawingType())) {
         return false;
