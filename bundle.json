@@ -158,6 +158,10 @@
             "//foundation/graphic/graphic_2d/etc:ohos.para.dac"
           ]
       },
+        "sub_component": [
+          "//foundation/graphic/graphic_2d/interfaces/kits/taihe:window_animation_manager_taihe_group",
+          "//foundation/graphic/graphic_2d/interfaces/kits/taihe:window_animation_manager_taihe_group_gen_only"
+        ],
         "inner_kits": [
           {
             "type": "so",

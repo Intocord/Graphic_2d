@@ -14,7 +14,7 @@
 import("//build/ohos.gni")
 import("../../../../../../graphic_config.gni")
 
-ohos_shared_library("windowanimationmanager_napi") {
+ohos_shared_library("windowanimationmanager_napi11") {
   include_dirs = []
 
   sources = [
