@@ -141,6 +141,20 @@ HWTEST_F(RSRenderDispersionFilterTest, GetRenderMask001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetGeometry001
+ * @tc.desc: Verify function SetGeometry
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSRenderDispersionFilterTest, SetGeometry001, TestSize.Level1)
+{
+    auto rsRenderDispersionFilterPara = std::make_shared<RSRenderDispersionFilterPara>(0);
+    Drawing::Canvas canvas(100, 100);
+    rsRenderDispersionFilterPara->SetGeometry(canvas, 50.5f, 50.5f);
+    EXPECT_FLOAT_EQ(rsRenderDispersionFilterPara->geoWidth_, 51.0f);
+    EXPECT_FLOAT_EQ(rsRenderDispersionFilterPara->geoHeight_, 51.0f);
+}
+
+/**
  * @tc.name: GenerateGEVisualEffect001
  * @tc.desc:
  * @tc.type:FUNC

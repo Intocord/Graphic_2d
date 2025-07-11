@@ -33,9 +33,10 @@ namespace Rosen {
 #else
         const auto hashFunc = SkOpts::hash;
 #endif
-        hash_ = hashFunc(&factor_, sizeof(factor_), hash_);
+        basicHash_ = hashFunc(&factor_, sizeof(factor_), basicHash_);
         auto maskHash = mask_->Hash();
-        hash_ = hashFunc(&maskHash, sizeof(maskHash), hash_);
+        basicHash_ = hashFunc(&maskHash, sizeof(maskHash), basicHash_);
+        hash_ = basicHash_;
         hash_ = hashFunc(&geoWidth_, sizeof(geoWidth_), hash_);
         hash_ = hashFunc(&geoHeight_, sizeof(geoHeight_), hash_);
     }
@@ -46,6 +47,8 @@ namespace Rosen {
         copyFilter->type_ = type_;
         copyFilter->factor_ = factor_;
         copyFilter->mask_ = mask_;
+        copyFilter->geoWidth_ = geoWidth_;
+        copyFilter->geoHeight_ = geoHeight_;
         copyFilter->CalculateHash();
         return copyFilter;
     }
@@ -163,6 +166,24 @@ namespace Rosen {
         std::vector<std::shared_ptr<RSRenderPropertyBase>> out = mask->GetLeafRenderProperties();
         out.push_back(factProperty);
         return out;
+    }
+
+    void RSRenderDispDistortFilterPara::SetGeometry(Drawing::Canvas& canvas, float geoWidth, float geoHeight)
+    {
+        auto dst = canvas.GetDeviceClipBounds();
+        geoWidth_ = std::ceil(geoWidth);
+        geoHeight_ = std::ceil(geoHeight);
+        tranX_ = dst.GetLeft();
+        tranY_ = dst.GetTop();
+        mat_ = canvas.GetTotalMatrix();
+    #ifdef USE_M133_SKIA
+        const auto hashFunc = SkChecksum::Hash32;
+    #else
+        const auto hashFunc = SkOpts::hash;
+    #endif
+        hash_ = basicHash_;
+        hash_ = hashFunc(&geoWidth_, sizeof(geoWidth_), hash_);
+        hash_ = hashFunc(&geoHeight_, sizeof(geoHeight_), hash_);
     }
 
     std::shared_ptr<RSRenderMaskPara> RSRenderDispDistortFilterPara::GetRenderMask()

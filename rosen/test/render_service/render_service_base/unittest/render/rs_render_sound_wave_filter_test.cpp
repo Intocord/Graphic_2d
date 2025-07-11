@@ -144,6 +144,20 @@ HWTEST_F(RSRenderSoundWaveFilterTest, GetLeafRenderProperties001, TestSize.Level
 }
 
 /**
+ * @tc.name: SetGeometry001
+ * @tc.desc: Verify function SetGeometry
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSRenderSoundWaveFilterTest, SetGeometry001, TestSize.Level1)
+{
+    auto rsRenderSoundWaveFilterPara = std::make_shared<RSRenderSoundWaveFilterPara>(0);
+    Drawing::Canvas canvas(100, 100);
+    rsRenderSoundWaveFilterPara->SetGeometry(canvas, 50.5f, 50.5f);
+    EXPECT_FLOAT_EQ(rsRenderSoundWaveFilterPara->geoWidth_, 51.0f);
+    EXPECT_FLOAT_EQ(rsRenderSoundWaveFilterPara->geoHeight_, 51.0f);
+}
+
+/**
  * @tc.name: RSRenderSoundWaveFilter001
  * @tc.desc: Verify function RSRenderSoundWaveFilter
  * @tc.type:FUNC

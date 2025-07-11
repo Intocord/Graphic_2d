@@ -44,14 +44,15 @@ void RSRenderEdgeLightFilterPara::CalculateHash()
 #else
     const auto hashFunc = SkOpts::hash;
 #endif
-    hash_ = hashFunc(&alpha_, sizeof(alpha_), hash_);
-    hash_ = hashFunc(&bloom_, sizeof(bloom_), hash_);
-    hash_ = hashFunc(&color_, sizeof(color_), hash_);
-    hash_ = hashFunc(&useRawColor_, sizeof(useRawColor_), hash_);
+    basicHash_ = hashFunc(&alpha_, sizeof(alpha_), basicHash_);
+    basicHash_ = hashFunc(&bloom_, sizeof(bloom_), basicHash_);
+    basicHash_ = hashFunc(&color_, sizeof(color_), basicHash_);
+    basicHash_ = hashFunc(&useRawColor_, sizeof(useRawColor_), basicHash_);
     if (mask_) {
         auto maskHash = mask_->Hash();
-        hash_ = hashFunc(&maskHash, sizeof(maskHash), hash_);
+        basicHash_ = hashFunc(&maskHash, sizeof(maskHash), basicHash_);
     }
+    hash_ = basicHash_;
     hash_ = hashFunc(&geoWidth_, sizeof(geoWidth_), hash_);
     hash_ = hashFunc(&geoHeight_, sizeof(geoHeight_), hash_);
 }
@@ -65,6 +66,8 @@ std::shared_ptr<RSRenderFilterParaBase> RSRenderEdgeLightFilterPara::DeepCopy() 
     copyFilter->color_ = color_;
     copyFilter->mask_ = mask_;
     copyFilter->useRawColor_ = useRawColor_;
+    copyFilter->geoWidth_ = geoWidth_;
+    copyFilter->geoHeight_ = geoHeight_;
     copyFilter->CalculateHash();
     return copyFilter;
 }
@@ -237,6 +240,24 @@ std::vector<std::shared_ptr<RSRenderPropertyBase>> RSRenderEdgeLightFilterPara::
         out.emplace_back(value);
     }
     return out;
+}
+
+void RSRenderEdgeLightFilterPara::SetGeometry(Drawing::Canvas& canvas, float geoWidth, float geoHeight)
+{
+    auto dst = canvas.GetDeviceClipBounds();
+    geoWidth_ = std::ceil(geoWidth);
+    geoHeight_ = std::ceil(geoHeight);
+    tranX_ = dst.GetLeft();
+    tranY_ = dst.GetTop();
+    mat_ = canvas.GetTotalMatrix();
+#ifdef USE_M133_SKIA
+    const auto hashFunc = SkChecksum::Hash32;
+#else
+    const auto hashFunc = SkOpts::hash;
+#endif
+    hash_ = basicHash_;
+    hash_ = hashFunc(&geoWidth_, sizeof(geoWidth_), hash_);
+    hash_ = hashFunc(&geoHeight_, sizeof(geoHeight_), hash_);
 }
 
 bool RSRenderEdgeLightFilterPara::ParseFilterValues()

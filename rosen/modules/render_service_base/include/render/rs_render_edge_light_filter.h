@@ -44,6 +44,8 @@ public:
 
     std::vector<std::shared_ptr<RSRenderPropertyBase>> GetLeafRenderProperties() override;
 
+    virtual void SetGeometry(Drawing::Canvas& canvas, float geoWidth, float geoHeight) override;
+
     RSUIFilterType GetMaskType() const
     {
         return maskType_;
