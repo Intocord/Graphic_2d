@@ -193,11 +193,11 @@ namespace text {
 
     /**
      * Add symbolId.
-     * @param { number } symbolId - Symbol Id
+     * @param { int } symbolId - Symbol Id
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native addSymbol(symbolId: number): void;
+    native addSymbol(symbolId: int): void;
   }
 
   /**
@@ -221,22 +221,22 @@ namespace text {
 
     /**
      * Calculates the positioning of all the glyphs.
-     * @param { number } width - Control how wide the text is allowed to be.
+     * @param { double } width - Control how wide the text is allowed to be.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native layoutSync(width: number): void;
+    native layoutSync(width: double): void;
 
     /**
      * Calculates the positioning of all the glyphs.
-     * @param { number } width - Control how wide the text is allowed to be.
+     * @param { double } width - Control how wide the text is allowed to be.
      * @returns { Promise<void> } The promise returned by the function.
      * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
      * <br>2. Incorrect parameter types.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 18
      */
-    async layout(width: number): Promise<void> {
+    async layout(width: double): Promise<void> {
       await new Promise<void>((resolve, reject) => {
         try {
           taskpool.execute((): void => {
@@ -253,88 +253,88 @@ namespace text {
     /**
      * Paint the laid out text onto the supplied canvas at (x, y).
      * @param { drawing.Canvas } canvas - Object
-     * @param { number } x - Represents the X-axis position on the canvas.
-     * @param { number } y - Represents the Y-axis position on the canvas.
+     * @param { double } x - Represents the X-axis position on the canvas.
+     * @param { double } y - Represents the Y-axis position on the canvas.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native paint(canvas: drawing.Canvas, x: number, y: number): void;
+    native paint(canvas: drawing.Canvas, x: double, y: double): void;
 
     /**
      * Draw the laid out text onto the supplied canvas along the path and offset.
      * @param { drawing.Canvas } canvas - Canvas used to carry the drawn content and drawing status.
      * @param { drawing.Path } path - Path used to determine the position of the text.
-     * @param { number } hOffset - Horizontal offset along the path.
-     * @param { number } vOffset - Vertical offset along the path.
+     * @param { double } hOffset - Horizontal offset along the path.
+     * @param { double } vOffset - Vertical offset along the path.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native paintOnPath(canvas: drawing.Canvas, path: drawing.Path, hOffset: number, vOffset: number): void;
+    native paintOnPath(canvas: drawing.Canvas, path: drawing.Path, hOffset: double, vOffset: double): void;
 
     /**
      * Get max width of horizontal space this paragraph occupied.
-     * @returns { number } Max width of horizontal space.
+     * @returns { double } Max width of horizontal space.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native getMaxWidth(): number;
+    native getMaxWidth(): double;
 
     /**
      * Get height of horizontal space this paragraph occupies.
-     * @returns { number } Height of horizontal space this paragraph occupies.
+     * @returns { double } Height of horizontal space this paragraph occupies.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native getHeight(): number;
+    native getHeight(): double;
 
     /**
      * Get the longest line of horizontal space this paragraph occupies.
-     * @returns { number } The longest line of horizontal space this paragraph occupies.
+     * @returns { double } The longest line of horizontal space this paragraph occupies.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native getLongestLine(): number;
+    native getLongestLine(): double;
 
     /**
      * Get the longest line of horizontal space this paragraph occupies, and this horizontal space contains the width
      * of indent.
-     * @returns { number } The longest line with indent of horizontal space this paragraph occupies.
+     * @returns { double } The longest line with indent of horizontal space this paragraph occupies.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 13
      */
-    native getLongestLineWithIndent(): number;
+    native getLongestLineWithIndent(): double;
 
     /**
      * Get the min intrinsic width of horizontal space this paragraph occupies.
-     * @returns { number } The min intrinsic width of horizontal space this paragraph occupies.
+     * @returns { double } The min intrinsic width of horizontal space this paragraph occupies.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native getMinIntrinsicWidth(): number;
+    native getMinIntrinsicWidth(): double;
 
     /**
      * Get the max intrinsic width.
-     * @returns { number } Intrinsic Width.
+     * @returns { double } Intrinsic Width.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native getMaxIntrinsicWidth(): number;
+    native getMaxIntrinsicWidth(): double;
 
     /**
      * Get the alphabetic baseline.
-     * @returns { number } Alphabetic Baseline.
+     * @returns { double } Alphabetic Baseline.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native getAlphabeticBaseline(): number;
+    native getAlphabeticBaseline(): double;
 
     /**
      * Get the ideographic baseline.
-     * @returns { number } Ideographic Baseline.
+     * @returns { double } Ideographic Baseline.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native getIdeographicBaseline(): number;
+    native getIdeographicBaseline(): double;
 
     /**
      * Get the rects for range.
@@ -357,48 +357,48 @@ namespace text {
 
     /**
      * Get the glyph position at coordinate.
-     * @param { number } x - the positionX of typography to set.
-     * @param { number } y - the positionY of typography to set.
+     * @param { double } x - the positionX of typography to set.
+     * @param { double } y - the positionY of typography to set.
      * @returns { PositionWithAffinity } TextBlob object.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native getGlyphPositionAtCoordinate(x: number, y: number): PositionWithAffinity;
+    native getGlyphPositionAtCoordinate(x: double, y: double): PositionWithAffinity;
 
     /**
      * Find the start and end position of the word containing the glyphs of the given offset.
-     * @param { number } offset - offset value
+     * @param { double } offset - offset value
      * @returns { Range } The range value returned to the caller.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native getWordBoundary(offset: number): Range;
+    native getWordBoundary(offset: double): Range;
 
     /**
      * Get line count.
-     * @returns { number } The line count value returned to the caller.
+     * @returns { int } The line count value returned to the caller.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native getLineCount(): number;
+    native getLineCount(): int;
 
     /**
      * Get the line height of the specified line.
-     * @param { number } line - line number
-     * @returns { number } The line height value returned to the caller.
+     * @param { int } line - line number
+     * @returns { double } The line height value returned to the caller.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native getLineHeight(line: number): number;
+    native getLineHeight(line: int): double;
 
     /**
      * Get the line width of the specified line.
-     * @param { number } line - line number
-     * @returns { number } The line width value returned to the caller.
+     * @param { int } line - line number
+     * @returns { double } The line width value returned to the caller.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native getLineWidth(line: number): number;
+    native getLineWidth(line: int): double;
 
     /**
      * Return whether it exceed the maximum lines of typography.
@@ -418,13 +418,13 @@ namespace text {
 
     /**
      * Returns the visible text on the line (excluding a possible ellipsis).
-     * @param { number } lineNumber - a line number
+     * @param { int } lineNumber - a line number
      * @param { boolean } includeSpaces - indicates if the whitespaces should be included
      * @returns { Range } The range of text.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native getActualTextRange(lineNumber: number, includeSpaces: boolean): Range;
+    native getActualTextRange(lineNumber: int, includeSpaces: boolean): Range;
 
     /**
      * Returns the array of line metrics for a line of text.
@@ -436,16 +436,16 @@ namespace text {
 
     /**
      * Returns line metrics info for the line.
-     * @param { number } lineNumber - a line number
+     * @param { int } lineNumber - a line number
      * @returns { LineMetrics | undefined } line metrics.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    getLineMetrics(lineNumber: number): LineMetrics | undefined {
+    getLineMetrics(lineNumber: int): LineMetrics | undefined {
         return this.nativeGetLineMetricsAt(lineNumber);
     };
 
-    private native nativeGetLineMetricsAt(lineNumber: number): LineMetrics | undefined;
+    private native nativeGetLineMetricsAt(lineNumber: int): LineMetrics | undefined;
   }
 
   /**
@@ -734,27 +734,27 @@ namespace text {
 
     /**
      * The size of the ascent plus descent in logical pixels.
-     * @type { ?number } it is double type data
+     * @type { ?double } it is double type data
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    fontSize?: number;
+    fontSize?: double;
 
     /**
      * The minimum height of the strut, as a multiple of fontSize.
-     * @type { ?number } it is double type data
+     * @type { ?double } it is double type data
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    height?: number;
+    height?: double;
 
     /**
      * The additional leading to apply to the strut as a multiple of Size.
-     * @type { ?number } it is double type data
+     * @type { ?double } it is double type data
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    leading?: number;
+    leading?: double;
 
     /**
      * Whether the strut height should be forced.
@@ -807,11 +807,11 @@ namespace text {
     
     /**
      * The position of the tab relative to the start of the line.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 18
      */
-    location: number;
+    location: double;
   }
 
   /**
@@ -855,11 +855,11 @@ namespace text {
 
     /**
      * Maximum number of lines.
-     * @type { ?number }
+     * @type { ?int }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    maxLines?: number;
+    maxLines?: int;
 
     /**
      * text segmentation strategy.
@@ -922,17 +922,17 @@ namespace text {
 
     /**
      * The value sets special effect radius of blurring text, it default is 0.
-     * @type { ?number } The value about radius of blur, it type is "double"
+     * @type { ?double } The value about radius of blur, it type is "double"
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    blurRadius?: number;
+    blurRadius?: double;
   }
 
   class TextShadowInternal implements TextShadow {
     color?: common2D.Color;
     point?: common2D.Point;
-    blurRadius?: number;
+    blurRadius?: double;
   }
 
   /**
@@ -992,35 +992,35 @@ namespace text {
 
     /**
      * Font size of text.
-     * @type { ?number } it is double type data
+     * @type { ?double } it is double type data
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    fontSize?: number;
+    fontSize?: double;
 
     /**
      * Letter spacing of text.
-     * @type { ?number } it is double type data
+     * @type { ?double } it is double type data
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    letterSpacing?: number;
+    letterSpacing?: double;
 
     /**
      * Word spacing of text.
-     * @type { ?number } it is double type data
+     * @type { ?double } it is double type data
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    wordSpacing?: number;
+    wordSpacing?: double;
 
     /**
      * Height scale of text.
-     * @type { ?number } it is double type data
+     * @type { ?double } it is double type data
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    heightScale?: number;
+    heightScale?: double;
 
     /**
      * Half leading of text.
@@ -1065,11 +1065,11 @@ namespace text {
 
     /**
      * The offset distance that the underline of text.
-     * @type { ?number } it is double type data.
+     * @type { ?double } it is double type data.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    baselineShift?: number;
+    baselineShift?: double;
 
     /**
      * Text Style available font features.
@@ -1111,16 +1111,16 @@ namespace text {
     fontStyle?: FontStyle;
     baseline?: TextBaseline;
     fontFamilies?: Array<string>;
-    fontSize?: number;
-    letterSpacing?: number;
-    wordSpacing?: number;
-    heightScale?: number;
+    fontSize?: double;
+    letterSpacing?: double;
+    wordSpacing?: double;
+    heightScale?: double;
     halfLeading?: boolean;
     heightOnly?: boolean;
     ellipsis?: string;
     ellipsisMode?: EllipsisMode;
     locale?: string;
-    baselineShift?: number;
+    baselineShift?: double;
     fontFeatures?: Array<FontFeature>;
     textShadows?: Array<TextShadow>;
     backgroundRect?: RectStyle;
@@ -1137,107 +1137,107 @@ namespace text {
   interface LineMetrics {
     /**
      * The indexes in the text buffer the line begins.
-     * @type { number }
+     * @type { int }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    startIndex: number;
+    startIndex: int;
 
     /**
      * The indexes in the text buffer the line ends.
-     * @type { number }
+     * @type { int }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    endIndex: number;
+    endIndex: int;
 
     /**
      * The height of the text rise, the distance from the baseline to the top of the character.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    ascent: number;
+    ascent: double;
 
     /**
      * The height of the text drop, the distance from the baseline to the bottom of the character.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    descent: number;
+    descent: double;
 
     /**
      * The height of the current line is `round(ascent + descent)`.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    height: number;
+    height: double;
 
     /**
      * Width of the line.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    width: number;
+    width: double;
 
     /**
      * The left edge of the line. The right edge can be obtained with `left + width`.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    left: number;
+    left: double;
 
     /**
      * The y position of the baseline for this line from the top of the paragraph.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    baseline: number;
+    baseline: double;
 
     /**
      * Zero indexed line number.
-     * @type { number }
+     * @type { int }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    lineNumber: number;
+    lineNumber: int;
 
     /**
      * Height from the top.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    topHeight: number;
+    topHeight: double;
 
     /**
      * Mapping between text index ranges and the FontMetrics associated with
      * them. The first run will be keyed under start_index. The metrics here.
      * are before layout and are the base values we calculate from.
-     * @type { Map<number, RunMetrics> }
+     * @type { Map<int, RunMetrics> }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    runMetrics: Map<number, RunMetrics>;
+    runMetrics: Map<int, RunMetrics>;
   }
 
   class LineMetricsInternal implements LineMetrics {
-    startIndex: number;
-    endIndex: number;
-    ascent: number;
-    descent: number;
-    height: number;
-    width: number;
-    left: number;
-    baseline: number;
-    lineNumber: number;
-    topHeight: number;
-    runMetrics: Map<number, RunMetrics>;
+    startIndex: int;
+    endIndex: int;
+    ascent: double;
+    descent: double;
+    height: double;
+    width: double;
+    left: double;
+    baseline: double;
+    lineNumber: int;
+    topHeight: double;
+    runMetrics: Map<int, RunMetrics>;
   }
 
   /**
@@ -1426,18 +1426,18 @@ namespace text {
 
     /**
      * The thickness scale of decoration line.
-     * @type { ?number }
+     * @type { ?double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    decorationThicknessScale?: number;
+    decorationThicknessScale?: double;
   }
 
   class DecorationInternal implements Decoration {
     textDecoration?: TextDecorationType;
     color?: common2D.Color;
     decorationStyle?: TextDecorationStyle;
-    decorationThicknessScale?: number;
+    decorationThicknessScale?: double;
   }
 
   /**
@@ -1457,16 +1457,16 @@ namespace text {
 
     /**
      * The value of font feature.
-     * @type { number } feature value
+     * @type { int } feature value
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    value: number;
+    value: int;
   }
   
   class FontFeatureInternal implements FontFeature {
     name: string;
-    value: number;
+    value: int;
   }
   
   /**
@@ -1594,43 +1594,43 @@ namespace text {
 
     /**
      * Radius in left top of rect style.
-     * @type { number } it is double type data
+     * @type { double } it is double type data
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    leftTopRadius: number;
+    leftTopRadius: double;
 
     /**
      * Radius in right top of rect style.
-     * @type { number } it is double type data
+     * @type { double } it is double type data
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    rightTopRadius: number;
+    rightTopRadius: double;
 
     /**
      * Radius in right bottom of rect style.
-     * @type { number } it is double type data
+     * @type { double } it is double type data
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    rightBottomRadius: number;
+    rightBottomRadius: double;
 
     /**
      * Radius in left bottom of rect style.
-     * @type { number } it is double type data
+     * @type { double } it is double type data
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    leftBottomRadius: number;
+    leftBottomRadius: double;
   }
 
   class RectStyleInternal implements RectStyle {
     color: common2D.Color;
-    leftTopRadius: number;
-    rightTopRadius: number;
-    rightBottomRadius: number;
-    leftBottomRadius: number;
+    leftTopRadius: double;
+    rightTopRadius: double;
+    rightBottomRadius: double;
+    leftBottomRadius: double;
   }
 
   /**
@@ -1650,16 +1650,16 @@ namespace text {
 
     /**
      * The value of font variation.
-     * @type { number } variation value
+     * @type { double } variation value
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    value: number;
+    value: double;
   }
 
   class FontVariationInternal implements FontVariation {
     axis: string;
-    value: number;
+    value: double;
   }
 
   /**
@@ -1692,10 +1692,10 @@ namespace text {
   }
 
   class RectInternal implements common2D.Rect {
-    left: number;
-    top: number;
-    right: number;
-    bottom: number;
+    left: double;
+    top: double;
+    right: double;
+    bottom: double;
   }
 
   class ColorInternal implements common2D.Color {
@@ -1714,24 +1714,24 @@ namespace text {
   export interface Range {
     /**
      * Left index.
-     * @type { number }
+     * @type { int }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    start: number;
+    start: int;
 
     /**
      * Right index.
-     * @type { number }
+     * @type { int }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    end: number;
+    end: int;
   }
 
   class RangeInternal implements Range {
-    start: number;
-    end: number;
+    start: int;
+    end: int;
   }
 
   /**
@@ -1816,11 +1816,11 @@ namespace text {
   export interface PositionWithAffinity {
     /**
      * Position of text.
-     * @type { number }
+     * @type { int }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    position: number;
+    position: int;
 
     /**
      * Affinity of text.
@@ -1832,7 +1832,7 @@ namespace text {
   }
 
   class PositionWithAffinityInternal implements PositionWithAffinity {
-    position: number;
+    position: int;
     affinity: Affinity;
   }
 
@@ -1864,8 +1864,8 @@ namespace text {
    * Offset callback function of caret.
    *
    * @typedef { function } CaretOffsetsCallback
-   * @param { number } offset - Character offset is traversed as an argument to the callback function.
-   * @param { number } index - Character index is traversed as an argument to the callback function.
+   * @param { int } offset - Character offset is traversed as an argument to the callback function.
+   * @param { int } index - Character index is traversed as an argument to the callback function.
    * @param { boolean } leadingEdge - Whether the current offset is at the character front, as an argument to the
    * callback function.
    * @returns { boolean } The return value of the user-defined callback function. If false is returned, the traversal
@@ -1873,7 +1873,7 @@ namespace text {
    * @syscap SystemCapability.Graphics.Drawing
    * @since 18
    */
-  type CaretOffsetsCallback = (offset: number, index: number, leadingEdge: boolean) => boolean;
+  type CaretOffsetsCallback = (offset: int, index: int, leadingEdge: boolean) => boolean;
 
   /**
    * The structure of text line that provides the basis of paragraph for graphics.
@@ -1896,11 +1896,11 @@ namespace text {
     }
     /**
      * Get the count of glyphs.
-     * @returns { number } The counts of glyphs.
+     * @returns { int } The counts of glyphs.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native getGlyphCount(): number;
+    native getGlyphCount(): int;
 
     /**
      * Get the range of text line.
@@ -1921,16 +1921,16 @@ namespace text {
     /**
      * Paint the range of text line.
      * @param { drawing.Canvas } canvas - Canvas.
-     * @param { number } x - Represents the X-axis position on the canvas.
-     * @param { number } y - Represents the Y-axis position on the canvas.
+     * @param { double } x - Represents the X-axis position on the canvas.
+     * @param { double } y - Represents the Y-axis position on the canvas.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native paint(canvas: drawing.Canvas, x: number, y: number): void;
+    native paint(canvas: drawing.Canvas, x: double, y: double): void;
 
     /**
      * Creates a truncated text line object.
-     * @param { number } width - The width of the truncated line.
+     * @param { double } width - The width of the truncated line.
      * @param { EllipsisMode } ellipsisMode - Text ellipsis mode, EllipsisMode:MIDDLE is not supported.
      * @param { string } ellipsis - Text ellipsis.
      * @returns { TextLine } Truncated text line object.
@@ -1939,7 +1939,7 @@ namespace text {
      * @syscap SystemCapability.Graphics.Drawing
      * @since 18
      */
-    native createTruncatedLine(width: number, ellipsisMode: EllipsisMode, ellipsis: string): TextLine;
+    native createTruncatedLine(width: double, ellipsisMode: EllipsisMode, ellipsis: string): TextLine;
 
     /**
      * Gets the text line typographic bounds.
@@ -1959,33 +1959,33 @@ namespace text {
 
     /**
      * Gets the tail space width.
-     * @returns { number } The tail space width.
+     * @returns { double } The tail space width.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 18
      */
-    native getTrailingSpaceWidth(): number;
+    native getTrailingSpaceWidth(): double;
 
     /**
      * Gets the string index of the given position.
      * @param { common2D.Point } point - The given position.
-     * @returns { number } The string index for a given position.
+     * @returns { int } The string index for a given position.
      * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
      * <br>2. Incorrect parameter types.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 18
      */
-    native getStringIndexForPosition(point: common2D.Point): number;
+    native getStringIndexForPosition(point: common2D.Point): int;
 
     /**
      * Gets the offset of the given string index.
-     * @param { number } index - The given string index.
-     * @returns { number } The offset for a given string index.
+     * @param { int } index - The given string index.
+     * @returns { double } The offset for a given string index.
      * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
      * <br>2. Incorrect parameter types.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 18
      */
-    native getOffsetForStringIndex(index: number): number;
+    native getOffsetForStringIndex(index: int): double;
 
     /**
      * Enumerate caret offset and index in text lines.
@@ -1999,18 +1999,18 @@ namespace text {
 
     /**
      * Gets the text offset based on the given alignment factor and alignment width.
-     * @param { number } alignmentFactor - The coefficients that text needs to be aligned.
+     * @param { double } alignmentFactor - The coefficients that text needs to be aligned.
      *                                     Less than or equal to 0 is left justified, 0.5 is center justified,
      *                                     and greater than or equal to 1 is right justified.
-     * @param { number } alignmentWidth - The width of the text to be aligned.
+     * @param { double } alignmentWidth - The width of the text to be aligned.
      *                                    Returns 0 if it is less than the actual width of the text.
-     * @returns { number } The offset of the aligned text.
+     * @returns { double } The offset of the aligned text.
      * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
      * <br>2. Incorrect parameter types.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 18
      */
-    native getAlignmentOffset(alignmentFactor: number, alignmentWidth: number): number;
+    native getAlignmentOffset(alignmentFactor: double, alignmentWidth: double): double;
   }
 
   /**
@@ -2034,34 +2034,34 @@ namespace text {
     }
     /**
      * Gets the number of glyph.
-     * @returns { number } The number of glyph.
+     * @returns { int } The number of glyph.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native getGlyphCount(): number;
+    native getGlyphCount(): int;
 
     /**
      * Gets the glyph identifier for each character.
-     * @returns { Array<number> } Glyph identifier.
+     * @returns { Array<int> } Glyph identifier.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native getGlyphs(): Array<number>;
+    native getGlyphs(): Array<int>;
 
     /**
      * Gets the range glyph identifier for each character.
      * @param { Range } range of run, range.start is the starting index of the run block, starting from 0.
      * range.end is run length, if range.start and range.end are set to 0, then get all of the current run.
-     * @returns { Array<number> } Glyph identifier or undefined.
+     * @returns { Array<int> } Glyph identifier or undefined.
      * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified.
      * <br>2. Incorrect parameter types.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 18
      */
-    getGlyphs(range: Range): Array<number> {
+    getGlyphs(range: Range): Array<int> {
       return this.nativeGetGlyphs(range);
     }
-    private native nativeGetGlyphs(range: Range): Array<number>;
+    private native nativeGetGlyphs(range: Range): Array<int>;
 
     /**
      * Gets the font position offset.
@@ -2105,24 +2105,24 @@ namespace text {
     /**
      * Paint the laid out text onto the supplied canvas at (x, y).
      * @param { drawing.Canvas } canvas - Object.
-     * @param { number } x - Represents the X-axis position on the canvas.
-     * @param { number } y - Represents the Y-axis position on the canvas.
+     * @param { double } x - Represents the X-axis position on the canvas.
+     * @param { double } y - Represents the Y-axis position on the canvas.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native paint(canvas: drawing.Canvas, x: number, y: number): void;
+    native paint(canvas: drawing.Canvas, x: double, y: double): void;
 
     /**
      * Gets the range of run glyph indices, the offset of the indices relative to the entire paragraph.
      * @param { Range } range of run, range.start is the starting index of the run block, starting from 0.
      * range.end is run length, if range.start range.and end are set to 0, then get all of the current run.
-     * @returns { Array<number> } The glyph indices or undefined.
+     * @returns { Array<int> } The glyph indices or undefined.
      * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified.
      * <br>2. Incorrect parameter types.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 18
      */
-    native getStringIndices(range?: Range): Array<number>;
+    native getStringIndices(range?: Range): Array<int>;
 
     /**
      * Gets the run glyph location and length.
@@ -2158,19 +2158,19 @@ namespace text {
   export interface PlaceholderSpan {
     /**
      * The width of the placeholder.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    width: number;
+    width: double;
 
     /**
      * The height of the placeholder.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    height: number;
+    height: double;
 
     /**
      * Alignment mode of placeholder.
@@ -2190,11 +2190,11 @@ namespace text {
 
     /**
      * Baseline offset of placeholder.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    baselineOffset: number;
+    baselineOffset: double;
   }
 
   /**
@@ -2271,27 +2271,27 @@ namespace text {
     }
     /**
      * Calculate the line breakpoint based on the width provided.
-     * @param { number } startIndex - The starting point for the line-break calculations.
-     * @param { number } width - The requested line-break width.
-     * @returns { number } A count of the characters from startIndex that would cause the line break.
+     * @param { int } startIndex - The starting point for the line-break calculations.
+     * @param { double } width - The requested line-break width.
+     * @returns { int } A count of the characters from startIndex that would cause the line break.
      * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
      * <br>2. Incorrect parameter types.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 14
      */
-    native getLineBreak(startIndex: number, width: number): number;
+    native getLineBreak(startIndex: int, width: double): int;
 
     /**
      * Creates a text line object based on the text range provided.
-     * @param { number } startIndex - The starting index of the text range.
-     * @param { number } count - The characters count of the text range.
+     * @param { int } startIndex - The starting index of the text range.
+     * @param { int } count - The characters count of the text range.
      * @returns { TextLine } Text line object.
      * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
      * <br>2. Incorrect parameter types.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 14
      */
-    native createLine(startIndex: number, count: number): TextLine;
+    native createLine(startIndex: int, count: int): TextLine;
   }
 
   /**
@@ -2303,47 +2303,47 @@ namespace text {
   export interface TypographicBounds {
     /**
      * Distance Retained Above Baseline.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 18
      */
-    ascent: number;
+    ascent: double;
 
     /**
      * The distance that remains below the baseline.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 18
      */
-    descent: number;
+    descent: double;
 
     /**
      * Line Spacing.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 18
      */
-    leading: number;
+    leading: double;
 
     /**
      * The total width of the typesetting border.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 18
      */
-    width: number;
+    width: double;
   }
 
   class TypographicBoundsInternal implements TypographicBounds {
-    ascent: number;
-    descent: number;
-    leading: number;
-    width: number;
+    ascent: double;
+    descent: double;
+    leading: double;
+    width: double;
   }
 
   class PointInternal implements common2D.Point {
-    x: number;
-    y: number;
+    x: double;
+    y: double;
   }
 
   /**
@@ -2525,19 +2525,19 @@ namespace text {
 
     /**
      * Font width
-     * @type { ?number }
+     * @type { ?int }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 14
      */
-    width?: number;
+    width?: int;
 
     /**
      * Font slant, non-0 means italic.
-     * @type { ?number }
+     * @type { ?int }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 14
      */
-    italic?: number;
+    italic?: int;
 
     /**
      * Whether the font is monospaced
@@ -2563,8 +2563,8 @@ namespace text {
     fontFamily?: string;
     fontSubfamily?: string;
     weight?: FontWeight;
-    width?: number;
-    italic?: number;
+    width?: int;
+    italic?: int;
     monoSpace?: boolean;
     symbolic?: boolean;
   }
