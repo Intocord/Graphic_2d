@@ -142,7 +142,7 @@ HWTEST_F(RSAttractionEffectFilterTest, GetAttractionDirtyRegion001, TestSize.Lev
     RectI dirtyRegion = firstEffectFilter.GetAttractionDirtyRegion();
     EXPECT_TRUE(dirtyRegion.left_ == 0);
 
-    float leftPoint = 10.f;
+    float leftPoint = 10.f; //10.f for test
     float topPonit = 10.f;
     firstEffectFilter.UpdateDirtyRegion(leftPoint, topPonit);
     dirtyRegion = firstEffectFilter.GetAttractionDirtyRegion();
