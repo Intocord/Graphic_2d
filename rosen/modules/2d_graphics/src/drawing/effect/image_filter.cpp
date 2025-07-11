@@ -19,6 +19,11 @@
 
 #include "impl_interface/image_filter_impl.h"
 
+#ifdef ROSEN_OHOS
+#include "utils/object_helper.h"
+#include "utils/log.h"
+#endif
+
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
@@ -194,6 +199,73 @@ ImageFilter::ImageFilter(FilterType t, std::shared_ptr<ShaderEffect> shader, con
     type_ = t;
     impl_->InitWithShader(shader, cropRect);
 }
+
+#ifdef ROSEN_OHOS
+bool ImageFilter::Marshalling(Parcel& parcel)
+{
+    // Write type first
+    if (!parcel.WriteInt32(static_cast<int32_t>(type_))) {
+        LOGE("ImageFilter::Marshalling, failed to write type");
+        return false;
+    }
+
+    // Use Serialize to convert to Data then serialize
+    auto data = Serialize();
+    if (!data) {
+        LOGE("ImageFilter::Marshalling, Serialize failed");
+        return false;
+    }
+
+    // Use registered callback for Data marshalling
+    auto callback = ObjectHelper::Instance().GetDataMarshallingCallback();
+    if (!callback) {
+        LOGE("ImageFilter::Marshalling, DataMarshallingCallback is not registered");
+        return false;
+    }
+    if (!callback(parcel, data)) {
+        LOGE("ImageFilter::Marshalling, DataMarshallingCallback failed");
+        return false;
+    }
+    return true;
+}
+
+std::shared_ptr<ImageFilter> ImageFilter::Unmarshalling(Parcel& parcel)
+{
+    // Read type first
+    int32_t typeValue;
+    if (!parcel.ReadInt32(typeValue)) {
+        LOGE("ImageFilter::Unmarshalling, failed to read type");
+        return nullptr;
+    }
+
+    // Validate type range (should be valid filter types, excluding NO_TYPE and LAZY_IMAGE_FILTER)
+    if (typeValue <= static_cast<int32_t>(FilterType::NO_TYPE) || 
+        typeValue >= static_cast<int32_t>(FilterType::LAZY_IMAGE_FILTER)) {
+        LOGE("ImageFilter::Unmarshalling, invalid type value: %{public}d", typeValue);
+        return nullptr;
+    }
+
+    // Use registered callback for Data unmarshalling
+    auto callback = ObjectHelper::Instance().GetDataUnmarshallingCallback();
+    if (!callback) {
+        LOGE("ImageFilter::Unmarshalling, DataUnmarshallingCallback is not registered");
+        return nullptr;
+    }
+    auto data = callback(parcel);
+    if (!data) {
+        LOGE("ImageFilter::Unmarshalling, DataUnmarshallingCallback failed");
+        return nullptr;
+    }
+
+    // Create ImageFilter with correct type
+    auto imageFilter = std::make_shared<ImageFilter>(static_cast<FilterType>(typeValue));
+    if (!imageFilter->Deserialize(data)) {
+        LOGE("ImageFilter::Unmarshalling, Deserialize failed");
+        return nullptr;
+    }
+    return imageFilter;
+}
+#endif
 
 } // namespace Drawing
 } // namespace Rosen

@@ -308,8 +308,8 @@ OH_Drawing_ShaderEffect* OH_Drawing_ShaderEffectCreateCompose(OH_Drawing_ShaderE
         g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
         return nullptr;
     }
-    return CastShaderEffect(ShaderEffect::CreateBlendShader(*dstHandle->value,
-        *srcHandle->value, static_cast<BlendMode>(mode)));
+    return CastShaderEffect(ShaderEffectLazy::CreateBlendShader(dstHandle->value,
+        srcHandle->value, static_cast<BlendMode>(mode)));
 }
 
 void OH_Drawing_ShaderEffectDestroy(OH_Drawing_ShaderEffect* cShaderEffect)

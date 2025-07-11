@@ -16,6 +16,12 @@
 #include "gtest/gtest.h"
 
 #include "draw/canvas.h"
+#include "draw/brush.h"
+#include "draw/pen.h"
+#include "draw/paint.h"
+#include "effect/shader_effect_lazy.h"
+#include "effect/image_filter_lazy.h"
+#include "recording/recording_canvas.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -1057,6 +1063,584 @@ HWTEST_F(CanvasTest, GetGPUContext001, TestSize.Level1)
     ASSERT_FALSE(overDrawCanvas->GetGPUContext() == gpuContext);
     overDrawCanvas->SetGrContext(gpuContext);
     ASSERT_TRUE(overDrawCanvas->GetGPUContext() == gpuContext);
+}
+
+/**
+ * @tc.name: AttachPenWithLazyShaderForNonRecording001
+ * @tc.desc: Test for AttachPen with lazy shader on non-RECORDING canvas
+ * @tc.type: FUNC
+ * @tc.require: AttachPen lazy shader materialization
+ */
+HWTEST_F(CanvasTest, AttachPenWithLazyShaderForNonRecording001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    ASSERT_TRUE(canvas != nullptr);
+    EXPECT_EQ(canvas->GetDrawingType(), DrawingType::COMMON);
+
+    Pen pen(Color::COLOR_RED);
+
+    auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
+    auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto lazyShader = ShaderEffectLazy::CreateBlendShader(dstShader, srcShader, BlendMode::SRC_OVER);
+    pen.SetShaderEffect(lazyShader);
+
+    // Verify lazy shader is set
+    EXPECT_TRUE(pen.GetShaderEffect() != nullptr);
+    EXPECT_TRUE(pen.GetShaderEffect()->IsLazy());
+
+    canvas->AttachPen(pen);
+
+    // Verify lazy shader was materialized in canvas's internal pen
+    auto& internalPen = canvas->GetMutablePen();
+    auto internalShader = internalPen.GetShaderEffect();
+    EXPECT_TRUE(internalShader != nullptr);
+    EXPECT_FALSE(internalShader->IsLazy());  // Should be materialized
+}
+
+/**
+ * @tc.name: AttachPenWithNormalShaderForNonRecording001
+ * @tc.desc: Test for AttachPen with normal shader on non-RECORDING canvas
+ * @tc.type: FUNC
+ * @tc.require: AttachPen normal shader handling
+ */
+HWTEST_F(CanvasTest, AttachPenWithNormalShaderForNonRecording001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    ASSERT_TRUE(canvas != nullptr);
+    EXPECT_EQ(canvas->GetDrawingType(), DrawingType::COMMON);
+
+    Pen pen(Color::COLOR_BLUE);
+    auto normalShader = ShaderEffect::CreateColorShader(0xFF00FF00);
+    pen.SetShaderEffect(normalShader);
+
+    // Verify normal shader is set and not lazy
+    EXPECT_TRUE(pen.GetShaderEffect() != nullptr);
+    EXPECT_FALSE(pen.GetShaderEffect()->IsLazy());
+
+    canvas->AttachPen(pen);
+
+    // Verify normal shader remains unchanged in canvas's internal pen
+    auto& internalPen = canvas->GetMutablePen();
+    auto internalShader = internalPen.GetShaderEffect();
+    EXPECT_TRUE(internalShader != nullptr);
+    EXPECT_FALSE(internalShader->IsLazy());  // Should remain non-lazy
+}
+
+/**
+ * @tc.name: AttachPenForRecordingCanvas001
+ * @tc.desc: Test for AttachPen on RECORDING canvas (should skip lazy materialization)
+ * @tc.type: FUNC
+ * @tc.require: AttachPen RECORDING canvas handling
+ */
+HWTEST_F(CanvasTest, AttachPenForRecordingCanvas001, TestSize.Level1)
+{
+    auto recordingCanvas = std::make_unique<RecordingCanvas>(800, 600);
+    ASSERT_TRUE(recordingCanvas != nullptr);
+    EXPECT_EQ(recordingCanvas->GetDrawingType(), DrawingType::RECORDING);
+
+    Pen pen(Color::COLOR_GREEN);
+
+    auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
+    auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto lazyShader = ShaderEffectLazy::CreateBlendShader(dstShader, srcShader, BlendMode::SRC_OVER);
+    pen.SetShaderEffect(lazyShader);
+
+    // Verify lazy shader is set
+    EXPECT_TRUE(pen.GetShaderEffect() != nullptr);
+    EXPECT_TRUE(pen.GetShaderEffect()->IsLazy());
+
+    recordingCanvas->AttachPen(pen);
+
+    // Verify lazy shader remains lazy in RECORDING canvas
+    auto& internalPen = recordingCanvas->GetMutablePen();
+    auto internalShader = internalPen.GetShaderEffect();
+    EXPECT_TRUE(internalShader != nullptr);
+    EXPECT_TRUE(internalShader->IsLazy());  // Should remain lazy
+}
+
+/**
+ * @tc.name: AttachBrushWithLazyShaderForNonRecording001
+ * @tc.desc: Test for AttachBrush with lazy shader on non-RECORDING canvas
+ * @tc.type: FUNC
+ * @tc.require: AttachBrush lazy shader materialization
+ */
+HWTEST_F(CanvasTest, AttachBrushWithLazyShaderForNonRecording001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    ASSERT_TRUE(canvas != nullptr);
+    EXPECT_EQ(canvas->GetDrawingType(), DrawingType::COMMON);
+
+    Brush brush(Color::COLOR_YELLOW);
+
+    auto srcShader = ShaderEffect::CreateColorShader(0xFFFF0000);
+    auto dstShader = ShaderEffect::CreateColorShader(0xFF00FF00);
+    auto lazyShader = ShaderEffectLazy::CreateBlendShader(dstShader, srcShader, BlendMode::SRC_OVER);
+    brush.SetShaderEffect(lazyShader);
+
+    // Verify lazy shader is set
+    EXPECT_TRUE(brush.GetShaderEffect() != nullptr);
+    EXPECT_TRUE(brush.GetShaderEffect()->IsLazy());
+
+    canvas->AttachBrush(brush);
+
+    // Verify lazy shader was materialized in canvas's internal brush
+    auto& internalBrush = canvas->GetMutableBrush();
+    auto internalShader = internalBrush.GetShaderEffect();
+    EXPECT_TRUE(internalShader != nullptr);
+    EXPECT_FALSE(internalShader->IsLazy());  // Should be materialized
+}
+
+/**
+ * @tc.name: AttachBrushWithNormalShaderForNonRecording001
+ * @tc.desc: Test for AttachBrush with normal shader on non-RECORDING canvas
+ * @tc.type: FUNC
+ * @tc.require: AttachBrush normal shader handling
+ */
+HWTEST_F(CanvasTest, AttachBrushWithNormalShaderForNonRecording001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    ASSERT_TRUE(canvas != nullptr);
+    EXPECT_EQ(canvas->GetDrawingType(), DrawingType::COMMON);
+
+    Brush brush(Color::COLOR_CYAN);
+    auto normalShader = ShaderEffect::CreateColorShader(0xFFFF00FF);
+    brush.SetShaderEffect(normalShader);
+
+    // Verify normal shader is set and not lazy
+    EXPECT_TRUE(brush.GetShaderEffect() != nullptr);
+    EXPECT_FALSE(brush.GetShaderEffect()->IsLazy());
+
+    canvas->AttachBrush(brush);
+
+    // Verify normal shader remains unchanged in canvas's internal brush
+    auto& internalBrush = canvas->GetMutableBrush();
+    auto internalShader = internalBrush.GetShaderEffect();
+    EXPECT_TRUE(internalShader != nullptr);
+    EXPECT_FALSE(internalShader->IsLazy());  // Should remain non-lazy
+}
+
+/**
+ * @tc.name: AttachBrushForRecordingCanvas001
+ * @tc.desc: Test for AttachBrush on RECORDING canvas (should skip lazy materialization)
+ * @tc.type: FUNC
+ * @tc.require: AttachBrush RECORDING canvas handling
+ */
+HWTEST_F(CanvasTest, AttachBrushForRecordingCanvas001, TestSize.Level1)
+{
+    auto recordingCanvas = std::make_unique<RecordingCanvas>(800, 600);
+    ASSERT_TRUE(recordingCanvas != nullptr);
+    EXPECT_EQ(recordingCanvas->GetDrawingType(), DrawingType::RECORDING);
+
+    Brush brush(Color::COLOR_MAGENTA);
+
+    auto srcShader = ShaderEffect::CreateColorShader(0xFFFF0000);
+    auto dstShader = ShaderEffect::CreateColorShader(0xFF00FF00);
+    auto lazyShader = ShaderEffectLazy::CreateBlendShader(dstShader, srcShader, BlendMode::SRC_OVER);
+    brush.SetShaderEffect(lazyShader);
+
+    // Verify lazy shader is set
+    EXPECT_TRUE(brush.GetShaderEffect() != nullptr);
+    EXPECT_TRUE(brush.GetShaderEffect()->IsLazy());
+
+    recordingCanvas->AttachBrush(brush);
+
+    // Verify lazy shader remains lazy in RECORDING canvas
+    auto& internalBrush = recordingCanvas->GetMutableBrush();
+    auto internalShader = internalBrush.GetShaderEffect();
+    EXPECT_TRUE(internalShader != nullptr);
+    EXPECT_TRUE(internalShader->IsLazy());  // Should remain lazy
+}
+
+/**
+ * @tc.name: AttachPenWithNullLazyShader001
+ * @tc.desc: Test for AttachPen with null lazy shader
+ * @tc.type: FUNC
+ * @tc.require: AttachPen null shader handling
+ */
+HWTEST_F(CanvasTest, AttachPenWithNullLazyShader001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    ASSERT_TRUE(canvas != nullptr);
+    EXPECT_EQ(canvas->GetDrawingType(), DrawingType::COMMON);
+
+    Pen pen(Color::COLOR_BLACK);
+    pen.SetShaderEffect(nullptr);
+
+    // Verify no shader is set
+    EXPECT_TRUE(pen.GetShaderEffect() == nullptr);
+
+    canvas->AttachPen(pen);
+
+    // Verify no shader in canvas's internal pen
+    auto& internalPen = canvas->GetMutablePen();
+    EXPECT_TRUE(internalPen.GetShaderEffect() == nullptr);
+}
+
+/**
+ * @tc.name: AttachBrushWithNullLazyShader001
+ * @tc.desc: Test for AttachBrush with null lazy shader
+ * @tc.type: FUNC
+ * @tc.require: AttachBrush null shader handling
+ */
+HWTEST_F(CanvasTest, AttachBrushWithNullLazyShader001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    ASSERT_TRUE(canvas != nullptr);
+    EXPECT_EQ(canvas->GetDrawingType(), DrawingType::COMMON);
+
+    Brush brush(Color::COLOR_WHITE);
+    brush.SetShaderEffect(nullptr);
+
+    // Verify no shader is set
+    EXPECT_TRUE(brush.GetShaderEffect() == nullptr);
+
+    canvas->AttachBrush(brush);
+
+    // Verify no shader in canvas's internal brush
+    auto& internalBrush = canvas->GetMutableBrush();
+    EXPECT_TRUE(internalBrush.GetShaderEffect() == nullptr);
+}
+
+/**
+ * @tc.name: AttachPenWithLazyImageFilterForNonRecording001
+ * @tc.desc: Test for AttachPen with lazy image filter on non-RECORDING canvas
+ * @tc.type: FUNC
+ * @tc.require: AttachPen lazy image filter materialization
+ */
+HWTEST_F(CanvasTest, AttachPenWithLazyImageFilterForNonRecording001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    ASSERT_TRUE(canvas != nullptr);
+    EXPECT_EQ(canvas->GetDrawingType(), DrawingType::COMMON);
+
+    Pen pen(Color::COLOR_RED);
+    auto lazyImageFilter = ImageFilterLazy::CreateBlur(5.0f, 5.0f);
+    Filter filter;
+    filter.SetImageFilter(lazyImageFilter);
+    pen.SetFilter(filter);
+
+    // Verify lazy image filter is set
+    EXPECT_TRUE(pen.HasFilter());
+    auto originalFilter = pen.GetFilter();
+    auto originalImageFilter = originalFilter.GetImageFilter();
+    EXPECT_TRUE(originalImageFilter != nullptr);
+    EXPECT_TRUE(originalImageFilter->IsLazy());
+
+    canvas->AttachPen(pen);
+
+    // Verify lazy image filter was materialized in canvas's internal pen
+    auto& internalPen = canvas->GetMutablePen();
+    EXPECT_TRUE(internalPen.HasFilter());
+    auto internalFilter = internalPen.GetFilter();
+    auto internalImageFilter = internalFilter.GetImageFilter();
+    EXPECT_TRUE(internalImageFilter != nullptr);
+    EXPECT_FALSE(internalImageFilter->IsLazy());  // Should be materialized
+}
+
+/**
+ * @tc.name: AttachBrushWithLazyImageFilterForNonRecording001
+ * @tc.desc: Test for AttachBrush with lazy image filter on non-RECORDING canvas
+ * @tc.type: FUNC
+ * @tc.require: AttachBrush lazy image filter materialization
+ */
+HWTEST_F(CanvasTest, AttachBrushWithLazyImageFilterForNonRecording001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    ASSERT_TRUE(canvas != nullptr);
+    EXPECT_EQ(canvas->GetDrawingType(), DrawingType::COMMON);
+
+    Brush brush(Color::COLOR_BLUE);
+    auto lazyImageFilter = ImageFilterLazy::CreateBlur(3.0f, 3.0f);
+    Filter filter;
+    filter.SetImageFilter(lazyImageFilter);
+    brush.SetFilter(filter);
+
+    // Verify lazy image filter is set
+    EXPECT_TRUE(brush.HasFilter());
+    auto originalFilter = brush.GetFilter();
+    auto originalImageFilter = originalFilter.GetImageFilter();
+    EXPECT_TRUE(originalImageFilter != nullptr);
+    EXPECT_TRUE(originalImageFilter->IsLazy());
+
+    canvas->AttachBrush(brush);
+
+    // Verify lazy image filter was materialized in canvas's internal brush
+    auto& internalBrush = canvas->GetMutableBrush();
+    EXPECT_TRUE(internalBrush.HasFilter());
+    auto internalFilter = internalBrush.GetFilter();
+    auto internalImageFilter = internalFilter.GetImageFilter();
+    EXPECT_TRUE(internalImageFilter != nullptr);
+    EXPECT_FALSE(internalImageFilter->IsLazy());  // Should be materialized
+}
+
+/**
+ * @tc.name: AttachPaintWithLazyShaderAndImageFilter001
+ * @tc.desc: Test for AttachPaint with lazy shader and image filter on non-RECORDING canvas
+ * @tc.type: FUNC
+ * @tc.require: AttachPaint lazy shader and image filter materialization
+ */
+HWTEST_F(CanvasTest, AttachPaintWithLazyShaderAndImageFilter001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    ASSERT_TRUE(canvas != nullptr);
+    EXPECT_EQ(canvas->GetDrawingType(), DrawingType::COMMON);
+
+    Paint paint;
+    paint.SetColor(Color::COLOR_GREEN);
+
+    auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
+    auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto lazyShader = ShaderEffectLazy::CreateBlendShader(dstShader, srcShader, BlendMode::SRC_OVER);
+    paint.SetShaderEffect(lazyShader);
+
+    auto lazyImageFilter = ImageFilterLazy::CreateBlur(2.0f, 2.0f);
+    Filter filter;
+    filter.SetImageFilter(lazyImageFilter);
+    paint.SetFilter(filter);
+
+    // Verify lazy objects are set
+    EXPECT_TRUE(paint.GetShaderEffect() != nullptr);
+    EXPECT_TRUE(paint.GetShaderEffect()->IsLazy());
+    EXPECT_TRUE(paint.HasFilter());
+    auto originalFilter = paint.GetFilter();
+    auto originalImageFilter = originalFilter.GetImageFilter();
+    EXPECT_TRUE(originalImageFilter != nullptr);
+    EXPECT_TRUE(originalImageFilter->IsLazy());
+
+    canvas->AttachPaint(paint);
+
+    // Verify both lazy objects were materialized in canvas's internal pen
+    auto& internalPen = canvas->GetMutablePen();
+    auto internalShader = internalPen.GetShaderEffect();
+    EXPECT_TRUE(internalShader != nullptr);
+    EXPECT_FALSE(internalShader->IsLazy());  // Should be materialized
+
+    EXPECT_TRUE(internalPen.HasFilter());
+    auto internalFilter = internalPen.GetFilter();
+    auto internalImageFilter = internalFilter.GetImageFilter();
+    EXPECT_TRUE(internalImageFilter != nullptr);
+    EXPECT_FALSE(internalImageFilter->IsLazy());  // Should be materialized
+}
+
+/**
+ * @tc.name: AttachPaintWithNormalShaderAndImageFilter001
+ * @tc.desc: Test for AttachPaint with normal shader and image filter on non-RECORDING canvas
+ * @tc.type: FUNC
+ * @tc.require: AttachPaint normal shader and image filter handling
+ */
+HWTEST_F(CanvasTest, AttachPaintWithNormalShaderAndImageFilter001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    ASSERT_TRUE(canvas != nullptr);
+    EXPECT_EQ(canvas->GetDrawingType(), DrawingType::COMMON);
+
+    Paint paint;
+    paint.SetColor(Color::COLOR_YELLOW);
+
+    auto normalShader = ShaderEffect::CreateColorShader(0xFFFF0000);
+    paint.SetShaderEffect(normalShader);
+
+    auto normalImageFilter = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr);
+    Filter filter;
+    filter.SetImageFilter(normalImageFilter);
+    paint.SetFilter(filter);
+
+    // Verify normal objects are set and not lazy
+    EXPECT_TRUE(paint.GetShaderEffect() != nullptr);
+    EXPECT_FALSE(paint.GetShaderEffect()->IsLazy());
+    EXPECT_TRUE(paint.HasFilter());
+    auto originalFilter = paint.GetFilter();
+    auto originalImageFilter = originalFilter.GetImageFilter();
+    EXPECT_TRUE(originalImageFilter != nullptr);
+    EXPECT_FALSE(originalImageFilter->IsLazy());
+
+    canvas->AttachPaint(paint);
+
+    // Verify normal objects remain unchanged in canvas's internal pen
+    auto& internalPen = canvas->GetMutablePen();
+    auto internalShader = internalPen.GetShaderEffect();
+    EXPECT_TRUE(internalShader != nullptr);
+    EXPECT_FALSE(internalShader->IsLazy());  // Should remain non-lazy
+
+    EXPECT_TRUE(internalPen.HasFilter());
+    auto internalFilter = internalPen.GetFilter();
+    auto internalImageFilter = internalFilter.GetImageFilter();
+    EXPECT_TRUE(internalImageFilter != nullptr);
+    EXPECT_FALSE(internalImageFilter->IsLazy());  // Should remain non-lazy
+}
+
+/**
+ * @tc.name: AttachPaintForRecordingCanvas001
+ * @tc.desc: Test for AttachPaint on RECORDING canvas (should skip lazy materialization)
+ * @tc.type: FUNC
+ * @tc.require: AttachPaint RECORDING canvas handling
+ */
+HWTEST_F(CanvasTest, AttachPaintForRecordingCanvas001, TestSize.Level1)
+{
+    auto recordingCanvas = std::make_unique<RecordingCanvas>(800, 600);
+    ASSERT_TRUE(recordingCanvas != nullptr);
+    EXPECT_EQ(recordingCanvas->GetDrawingType(), DrawingType::RECORDING);
+
+    Paint paint;
+    paint.SetColor(Color::COLOR_CYAN);
+
+    auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
+    auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto lazyShader = ShaderEffectLazy::CreateBlendShader(dstShader, srcShader, BlendMode::SRC_OVER);
+    paint.SetShaderEffect(lazyShader);
+
+    auto lazyImageFilter = ImageFilterLazy::CreateBlur(4.0f, 4.0f);
+    Filter filter;
+    filter.SetImageFilter(lazyImageFilter);
+    paint.SetFilter(filter);
+
+    // Verify lazy objects are set
+    EXPECT_TRUE(paint.GetShaderEffect() != nullptr);
+    EXPECT_TRUE(paint.GetShaderEffect()->IsLazy());
+    EXPECT_TRUE(paint.HasFilter());
+    auto originalFilter = paint.GetFilter();
+    auto originalImageFilter = originalFilter.GetImageFilter();
+    EXPECT_TRUE(originalImageFilter != nullptr);
+    EXPECT_TRUE(originalImageFilter->IsLazy());
+
+    recordingCanvas->AttachPaint(paint);
+
+    // Verify lazy objects remain lazy in RECORDING canvas
+    auto& internalPen = recordingCanvas->GetMutablePen();
+    auto internalShader = internalPen.GetShaderEffect();
+    EXPECT_TRUE(internalShader != nullptr);
+    EXPECT_TRUE(internalShader->IsLazy());  // Should remain lazy
+
+    EXPECT_TRUE(internalPen.HasFilter());
+    auto internalFilter = internalPen.GetFilter();
+    auto internalImageFilter = internalFilter.GetImageFilter();
+    EXPECT_TRUE(internalImageFilter != nullptr);
+    EXPECT_TRUE(internalImageFilter->IsLazy());  // Should remain lazy
+}
+
+/**
+ * @tc.name: AttachPenWithLazyImageFilterForRecording001
+ * @tc.desc: Test for AttachPen with lazy image filter on RECORDING canvas
+ * @tc.type: FUNC
+ * @tc.require: AttachPen RECORDING canvas image filter handling
+ */
+HWTEST_F(CanvasTest, AttachPenWithLazyImageFilterForRecording001, TestSize.Level1)
+{
+    auto recordingCanvas = std::make_unique<RecordingCanvas>(800, 600);
+    ASSERT_TRUE(recordingCanvas != nullptr);
+    EXPECT_EQ(recordingCanvas->GetDrawingType(), DrawingType::RECORDING);
+
+    Pen pen(Color::COLOR_MAGENTA);
+    auto lazyImageFilter = ImageFilterLazy::CreateBlur(6.0f, 6.0f);
+    Filter filter;
+    filter.SetImageFilter(lazyImageFilter);
+    pen.SetFilter(filter);
+
+    // Verify lazy image filter is set
+    EXPECT_TRUE(pen.HasFilter());
+    auto originalFilter = pen.GetFilter();
+    auto originalImageFilter = originalFilter.GetImageFilter();
+    EXPECT_TRUE(originalImageFilter != nullptr);
+    EXPECT_TRUE(originalImageFilter->IsLazy());
+
+    recordingCanvas->AttachPen(pen);
+
+    // Verify lazy image filter remains lazy in RECORDING canvas
+    auto& internalPen = recordingCanvas->GetMutablePen();
+    EXPECT_TRUE(internalPen.HasFilter());
+    auto internalFilter = internalPen.GetFilter();
+    auto internalImageFilter = internalFilter.GetImageFilter();
+    EXPECT_TRUE(internalImageFilter != nullptr);
+    EXPECT_TRUE(internalImageFilter->IsLazy());  // Should remain lazy
+}
+
+/**
+ * @tc.name: AttachBrushWithLazyImageFilterForRecording001
+ * @tc.desc: Test for AttachBrush with lazy image filter on RECORDING canvas
+ * @tc.type: FUNC
+ * @tc.require: AttachBrush RECORDING canvas image filter handling
+ */
+HWTEST_F(CanvasTest, AttachBrushWithLazyImageFilterForRecording001, TestSize.Level1)
+{
+    auto recordingCanvas = std::make_unique<RecordingCanvas>(800, 600);
+    ASSERT_TRUE(recordingCanvas != nullptr);
+    EXPECT_EQ(recordingCanvas->GetDrawingType(), DrawingType::RECORDING);
+
+    Brush brush(Color::COLOR_BLACK);
+    auto lazyImageFilter = ImageFilterLazy::CreateBlur(7.0f, 7.0f);
+    Filter filter;
+    filter.SetImageFilter(lazyImageFilter);
+    brush.SetFilter(filter);
+
+    // Verify lazy image filter is set
+    EXPECT_TRUE(brush.HasFilter());
+    auto originalFilter = brush.GetFilter();
+    auto originalImageFilter = originalFilter.GetImageFilter();
+    EXPECT_TRUE(originalImageFilter != nullptr);
+    EXPECT_TRUE(originalImageFilter->IsLazy());
+
+    recordingCanvas->AttachBrush(brush);
+
+    // Verify lazy image filter remains lazy in RECORDING canvas
+    auto& internalBrush = recordingCanvas->GetMutableBrush();
+    EXPECT_TRUE(internalBrush.HasFilter());
+    auto internalFilter = internalBrush.GetFilter();
+    auto internalImageFilter = internalFilter.GetImageFilter();
+    EXPECT_TRUE(internalImageFilter != nullptr);
+    EXPECT_TRUE(internalImageFilter->IsLazy());  // Should remain lazy
+}
+/**
+ * @tc.name: AttachPenWithNullLazyImageFilter001
+ * @tc.desc: Test for AttachPen with null lazy image filter
+ * @tc.type: FUNC
+ * @tc.require: AttachPen null image filter handling
+ */
+HWTEST_F(CanvasTest, AttachPenWithNullLazyImageFilter001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    ASSERT_TRUE(canvas != nullptr);
+    EXPECT_EQ(canvas->GetDrawingType(), DrawingType::COMMON);
+
+    Pen pen(Color::COLOR_GRAY);
+    Filter filter;
+    filter.SetImageFilter(nullptr);
+    pen.SetFilter(filter);
+
+    // Verify no filter is set
+    EXPECT_FALSE(pen.HasFilter() && pen.GetFilter().GetImageFilter() != nullptr);
+
+    canvas->AttachPen(pen);
+
+    // Verify no filter in canvas's internal pen
+    auto& internalPen = canvas->GetMutablePen();
+    EXPECT_FALSE(internalPen.HasFilter() && internalPen.GetFilter().GetImageFilter() != nullptr);
+}
+
+/**
+ * @tc.name: AttachBrushWithNullLazyImageFilter001
+ * @tc.desc: Test for AttachBrush with null lazy image filter
+ * @tc.type: FUNC
+ * @tc.require: AttachBrush null image filter handling
+ */
+HWTEST_F(CanvasTest, AttachBrushWithNullLazyImageFilter001, TestSize.Level1)
+{
+    auto canvas = std::make_unique<Canvas>();
+    ASSERT_TRUE(canvas != nullptr);
+    EXPECT_EQ(canvas->GetDrawingType(), DrawingType::COMMON);
+
+    Brush brush(Color::COLOR_TRANSPARENT);
+    Filter filter;
+    filter.SetImageFilter(nullptr);
+    brush.SetFilter(filter);
+
+    // Verify no filter is set
+    EXPECT_FALSE(brush.HasFilter() && brush.GetFilter().GetImageFilter() != nullptr);
+
+    canvas->AttachBrush(brush);
+
+    // Verify no filter in canvas's internal brush
+    auto& internalBrush = canvas->GetMutableBrush();
+    EXPECT_FALSE(internalBrush.HasFilter() && internalBrush.GetFilter().GetImageFilter() != nullptr);
 }
 } // namespace Drawing
 } // namespace Rosen

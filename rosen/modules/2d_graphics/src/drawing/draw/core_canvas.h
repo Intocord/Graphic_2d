@@ -789,6 +789,10 @@ private:
 #ifdef RS_ENABLE_GPU
     std::shared_ptr<GPUContext> gpuContext_;
 #endif
+
+    // Helper methods for lazy object materialization
+    void MaterializeLazyShaderEffect(Paint& paint);
+    void MaterializeLazyImageFilter(Paint& paint);
 };
 } // namespace Drawing
 } // namespace Rosen
