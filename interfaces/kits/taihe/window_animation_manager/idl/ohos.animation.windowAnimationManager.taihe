@@ -1,0 +1,81 @@
+/*
+ * Copyright (C) 2025 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+@!namespace("@ohos.animation.windowAnimationManager", "windowAnimationManager")
+
+@!sts_inject("""
+static { loadLibrary("window_animation_manager_taihe.z"); }
+""")
+
+interface RRect {
+    @get GetLeft(): f32;
+    @set SetLeft(left: f32);
+
+    @get GetTop(): f32;
+    @set SetTop(top: f32);
+
+    @get GetWidth(): f32;
+    @set SetWidth(width: f32);
+
+    @get GetHeight(): f32;
+    @set SetHeight(height: f32);
+
+    @get GetRadius(): f32;
+    @set SetRadius(radius: f32);
+}
+
+interface WindowAnimationTarget {
+    GetImplPtr(): i64;
+
+    @get GetBundleName(): String;
+
+    @get GetAbilityName(): String;
+
+    @get GetWindowBounds(): RRect;
+
+    @get GetMissionId(): i32;
+}
+
+interface WindowAnimationFinishedCallback {
+    OnAnimationFinish();
+}
+
+interface WindowAnimationController {
+    GetImplPtr(): i64;
+
+    OnStartAppFromLauncher(startingWindowTarget: WindowAnimationTarget,
+        finishCallback: WindowAnimationFinishedCallback);
+
+    OnStartAppFromRecent(startingWindowTarget: WindowAnimationTarget, finishCallback: WindowAnimationFinishedCallback);
+
+    OnStartAppFromOther(startingWindowTarget: WindowAnimationTarget, finishCallback: WindowAnimationFinishedCallback);
+
+    OnAppTransition(startingWindowTarget: WindowAnimationTarget, finishCallback: WindowAnimationFinishedCallback);
+
+    OnMinimizeWindow(startingWindowTarget: WindowAnimationTarget, finishCallback: WindowAnimationFinishedCallback);
+
+    OnCloseWindow(startingWindowTarget: WindowAnimationTarget, finishCallback: WindowAnimationFinishedCallback);
+
+    OnScreenUnlock(startingWindowTarget: WindowAnimationTarget, finishCallback: WindowAnimationFinishedCallback);
+
+    OnWindowAnimationTargetsUpdate(startingWindowTarget: WindowAnimationTarget,
+        finishCallback: WindowAnimationFinishedCallback);
+}
+
+function SetController(controller: WindowAnimationController): void;
+
+@gen_async("minimizeWindowWithAnimation")
+@gen_promise("minimizeWindowWithAnimation")
+function MinimizeWindowWithAnimationAsync(windowTarget: WindowAnimationTarget): WindowAnimationFinishedCallback;
