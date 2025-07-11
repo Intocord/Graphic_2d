@@ -83,4 +83,9 @@ ohos_shared_library("uieffect_napi") {
   part_name = "graphic_2d"
   subsystem_name = "graphic"
 }
+
+group("test") {
+  testonly = true
+  deps = [ "test:test" ]
+}
 ## Build uieffect_napi.so
