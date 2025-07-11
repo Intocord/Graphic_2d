@@ -30,7 +30,10 @@ group("unittest") {
 ohos_unittest("RenderContextTest") {
   module_out_path = module_output_path
   public_configs = [ ":render_context_public_config" ]
-  sources = [ "render_context_test.cpp" ]
+  sources = [
+    "render_context_test.cpp",
+    "render_context_gl_test.cpp"
+    ]
   deps = [
     ":render_context",
     "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
