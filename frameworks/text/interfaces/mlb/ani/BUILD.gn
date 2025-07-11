@@ -67,6 +67,7 @@ ohos_shared_library("text_engine_ani") {
   }
 
   deps = [
+    "$graphic_2d_root/interfaces/kits/ani/drawing:drawing_ani",
     "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
     "$graphic_2d_root/rosen/modules/texgine:libtexgine_source",
   ]
