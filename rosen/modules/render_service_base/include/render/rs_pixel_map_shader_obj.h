@@ -23,9 +23,7 @@
 
 namespace OHOS {
 namespace Rosen {
-/*
- * This is an abstract class. The class used by drawing, but must depend Class in rs, should extend this class.
- */
+// Only supports the Drawing NDK interface.
 class RSB_EXPORT RSPixelMapShaderObj final : public Drawing::ShaderEffectObj {
 public:
     static std::shared_ptr<Drawing::ShaderEffectLazy> CreatePixelMapShader(
@@ -35,13 +33,13 @@ public:
         const Drawing::SamplingOptions& sampling,
         const Drawing::Matrix& matrix);
     static std::shared_ptr<RSPixelMapShaderObj> CreateForUnmarshalling();
-    virtual ~RSPixelMapShaderObj() = default;
+    ~RSPixelMapShaderObj() override = default;
 
 #ifdef ROSEN_OHOS
-    virtual bool Marshalling(Parcel& parcel) override;
-    virtual bool Unmarshalling(Parcel& parcel, int32_t depth = 0) override;
+    bool Marshalling(Parcel& parcel) override;
+    bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override;
 #endif
-    virtual std::shared_ptr<void> GenerateBaseObject() override;
+    std::shared_ptr<void> GenerateBaseObject() override;
 
 private:
     RSPixelMapShaderObj();
@@ -51,7 +49,7 @@ private:
         Drawing::TileMode tileY,
         const Drawing::SamplingOptions& sampling,
         const Drawing::Matrix& matrix);
-    std::shared_ptr<Media::PixelMap> pixelMap_;
+    std::shared_ptr<Media::PixelMap> pixelMap_ = nullptr;
     Drawing::TileMode tileX_ = Drawing::TileMode::CLAMP;
     Drawing::TileMode tileY_ = Drawing::TileMode::CLAMP;
     Drawing::SamplingOptions sampling_;

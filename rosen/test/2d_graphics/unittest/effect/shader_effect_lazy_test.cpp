@@ -297,7 +297,7 @@ HWTEST_F(ShaderEffectLazyTest, MaterializeWithEmptyShader001, TestSize.Level1)
 
 #ifdef ROSEN_OHOS
         bool Marshalling(Parcel& parcel) override { return true; }
-        bool Unmarshalling(Parcel& parcel, int32_t depth) override { return true; }
+        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth) override { isValid = true; return true; }
 #endif
     };
 
@@ -364,7 +364,8 @@ HWTEST_F(ShaderEffectLazyTest, LazyShaderMarshallingWithEmptyData001, TestSize.L
             return false;
         }
 
-        bool Unmarshalling(Parcel& parcel, int32_t depth) override {
+        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth) override {
+            isValid = true;
             return true;
         }
     };
@@ -398,7 +399,8 @@ HWTEST_F(ShaderEffectLazyTest, UnmarshallingReadTypeFailure001, TestSize.Level1)
 #ifdef ROSEN_OHOS
     // Create an empty Parcel - ReadInt32 will fail due to no data
     Parcel emptyParcel;
-    auto result = ShaderEffectLazy::Unmarshalling(emptyParcel, 0);
+    bool isValid = true;
+    auto result = ShaderEffectLazy::Unmarshalling(emptyParcel, isValid, 0);
     EXPECT_EQ(result, nullptr);
 #endif
 }
@@ -416,7 +418,8 @@ HWTEST_F(ShaderEffectLazyTest, UnmarshallingReadSubTypeFailure001, TestSize.Leve
     Parcel parcel;
     parcel.WriteInt32(static_cast<int32_t>(Object::ObjectType::SHADER_EFFECT));
     // No second int32 written, so second ReadInt32 will fail
-    auto result = ShaderEffectLazy::Unmarshalling(parcel, 0);
+    bool isValid = true;
+    auto result = ShaderEffectLazy::Unmarshalling(parcel, isValid, 0);
     EXPECT_EQ(result, nullptr);
 #endif
 }

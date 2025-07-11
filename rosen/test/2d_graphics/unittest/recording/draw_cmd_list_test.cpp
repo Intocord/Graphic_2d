@@ -414,7 +414,7 @@ public:
         return parcel.WriteInt32(type_) && parcel.WriteInt32(subType_);
     }
 
-    virtual bool Unmarshalling(Parcel& parcel, int32_t depth = 0) override
+    virtual bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override
     {
         return parcel.ReadInt32(type_) && parcel.ReadInt32(subType_);
     }

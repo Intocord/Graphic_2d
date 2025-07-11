@@ -1025,7 +1025,9 @@ HWTEST_F(ShaderEffectTest, Unmarshalling001, TestSize.Level1)
     parcel.RewindRead(0);
 
     // Unmarshal the shader
-    auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel);
+    bool isValid = true;
+    auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel, isValid);
+    EXPECT_TRUE(isValid);
     EXPECT_NE(unmarshaledShader, nullptr);
 
     // Verify type is preserved
@@ -1048,7 +1050,8 @@ HWTEST_F(ShaderEffectTest, Unmarshalling002, TestSize.Level1)
         parcel.WriteInt32(static_cast<int32_t>(ShaderEffect::ShaderEffectType::NO_TYPE));
         parcel.RewindRead(0);
 
-        auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel);
+        bool isValid = true;
+        auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel, isValid);
         EXPECT_EQ(unmarshaledShader, nullptr);
     }
 
@@ -1058,7 +1061,8 @@ HWTEST_F(ShaderEffectTest, Unmarshalling002, TestSize.Level1)
         parcel.WriteInt32(static_cast<int32_t>(ShaderEffect::ShaderEffectType::LAZY_SHADER));
         parcel.RewindRead(0);
 
-        auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel);
+        bool isValid = true;
+        auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel, isValid);
         EXPECT_EQ(unmarshaledShader, nullptr);
     }
 
@@ -1068,7 +1072,8 @@ HWTEST_F(ShaderEffectTest, Unmarshalling002, TestSize.Level1)
         parcel.WriteInt32(999); // Invalid type value
         parcel.RewindRead(0);
 
-        auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel);
+        bool isValid = true;
+        auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel, isValid);
         EXPECT_EQ(unmarshaledShader, nullptr);
     }
 
@@ -1078,7 +1083,8 @@ HWTEST_F(ShaderEffectTest, Unmarshalling002, TestSize.Level1)
         parcel.WriteInt32(-1); // Invalid negative type
         parcel.RewindRead(0);
 
-        auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel);
+        bool isValid = true;
+        auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel, isValid);
         EXPECT_EQ(unmarshaledShader, nullptr);
     }
 }
@@ -1097,7 +1103,8 @@ HWTEST_F(ShaderEffectTest, Unmarshalling003, TestSize.Level1)
 
     parcel.RewindRead(0);
 
-    auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel);
+    bool isValid = true;
+    auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel, isValid);
     EXPECT_EQ(unmarshaledShader, nullptr); // Should fail to read type
 }
 
@@ -1126,7 +1133,9 @@ HWTEST_F(ShaderEffectTest, MarshallingUnmarshalling001, TestSize.Level1)
 
     // Unmarshal
     parcel.RewindRead(0);
-    auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel);
+    bool isValid = true;
+    auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel, isValid);
+    EXPECT_TRUE(isValid);
     EXPECT_NE(unmarshaledShader, nullptr);
 
     // Verify type preservation
@@ -1166,7 +1175,8 @@ HWTEST_F(ShaderEffectTest, TypeValidation001, TestSize.Level1)
         parcel.RewindRead(0);
 
         // Invalid types should return nullptr due to type validation
-        auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel);
+        bool isValid = true;
+        auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel, isValid);
         EXPECT_EQ(unmarshaledShader, nullptr);
     }
 }
@@ -1207,7 +1217,9 @@ HWTEST_F(ShaderEffectTest, TypePreservation001, TestSize.Level1)
         EXPECT_TRUE(originalShader->Marshalling(parcel));
 
         parcel.RewindRead(0);
-        auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel);
+        bool isValid = true;
+        auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel, isValid);
+        EXPECT_TRUE(isValid);
         EXPECT_NE(unmarshaledShader, nullptr);
         EXPECT_EQ(unmarshaledShader->GetType(), expectedType);
     }
@@ -1276,7 +1288,9 @@ HWTEST_F(ShaderEffectTest, UnmarshallingEmptyData001, TestSize.Level1)
     parcel.RewindRead(0);
 
     // Should successfully create empty shader
-    auto shader = ShaderEffect::Unmarshalling(parcel);
+    bool isValid = true;
+    auto shader = ShaderEffect::Unmarshalling(parcel, isValid);
+    EXPECT_TRUE(isValid);
     EXPECT_NE(shader, nullptr);
     EXPECT_EQ(shader->GetType(), ShaderEffect::ShaderEffectType::COLOR_SHADER);
 }
@@ -1308,7 +1322,9 @@ HWTEST_F(ShaderEffectTest, MarshallingUnmarshallingEmptyData001, TestSize.Level1
 
     // Unmarshal - should create empty shader with correct type
     parcel.RewindRead(0);
-    auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel);
+    bool isValid = true;
+    auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel, isValid);
+    EXPECT_TRUE(isValid);
     EXPECT_NE(unmarshaledShader, nullptr);
     EXPECT_EQ(unmarshaledShader->GetType(), ShaderEffect::ShaderEffectType::LINEAR_GRADIENT);
 }

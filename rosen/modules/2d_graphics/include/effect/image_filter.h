@@ -148,7 +148,7 @@ public:
 
     virtual ~ImageFilter() = default;
     FilterType GetType() const;
-    virtual bool IsLazy() const { return false; };
+    virtual bool IsLazy() const { return false; }
     virtual DrawingType GetDrawingType() const
     {
         return DrawingType::COMMON;
@@ -157,7 +157,7 @@ public:
     virtual bool Deserialize(std::shared_ptr<Data> data);
 #ifdef ROSEN_OHOS
     virtual bool Marshalling(Parcel& parcel);
-    static std::shared_ptr<ImageFilter> Unmarshalling(Parcel& parcel);
+    static std::shared_ptr<ImageFilter> Unmarshalling(Parcel& parcel, bool& isValid);
 #endif
     template<typename T>
     T* GetImpl() const

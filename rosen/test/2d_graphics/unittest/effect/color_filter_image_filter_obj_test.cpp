@@ -381,7 +381,8 @@ HWTEST_F(ColorFilterImageFilterObjTest, Unmarshalling001, TestSize.Level1)
     parcel.WriteBool(false); // isLazy = false
     auto obj = ColorFilterImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result);
 }
 
@@ -408,7 +409,8 @@ HWTEST_F(ColorFilterImageFilterObjTest, Unmarshalling002, TestSize.Level1)
     parcel.WriteInt32(static_cast<int32_t>(ImageFilter::FilterType::BLUR));
     auto obj = ColorFilterImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result);
 }
 
@@ -425,7 +427,8 @@ HWTEST_F(ColorFilterImageFilterObjTest, Unmarshalling003, TestSize.Level1)
     ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
     auto obj = ColorFilterImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result);
 }
 
@@ -441,7 +444,8 @@ HWTEST_F(ColorFilterImageFilterObjTest, Unmarshalling004, TestSize.Level1)
     auto obj = ColorFilterImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
     MessageParcel parcel;
-    bool result = obj->Unmarshalling(parcel, ObjectHelper::MAX_NESTING_DEPTH);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, ObjectHelper::MAX_NESTING_DEPTH);
     EXPECT_FALSE(result);
 }
 
@@ -465,8 +469,10 @@ HWTEST_F(ColorFilterImageFilterObjTest, Unmarshalling005, TestSize.Level1)
     parcel.WriteBool(false); // hasInput = false
     auto obj = ColorFilterImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_TRUE(result); // Should succeed with null colorFilter and null input
+    EXPECT_TRUE(isValid);
 }
 
 /*
@@ -490,7 +496,8 @@ HWTEST_F(ColorFilterImageFilterObjTest, Unmarshalling006, TestSize.Level1)
     parcel.WriteBool(false); // isLazy = false
     auto obj = ColorFilterImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result); // Should fail due to invalid input ImageFilter unmarshalling
 }
 
@@ -524,6 +531,11 @@ HWTEST_F(ColorFilterImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, Te
         });
     // Marshal original object
     MessageParcel parcel;
+    
+    // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
+    parcel.WriteInt32(originalObj->GetType());
+    parcel.WriteInt32(originalObj->GetSubType());
+    
     bool marshalResult = originalObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
 
@@ -540,8 +552,10 @@ HWTEST_F(ColorFilterImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, Te
     int32_t subType = parcel.ReadInt32();
     EXPECT_EQ(type, static_cast<int32_t>(Drawing::Object::ObjectType::IMAGE_FILTER));
     EXPECT_EQ(subType, static_cast<int32_t>(ImageFilter::FilterType::COLOR_FILTER));
-    bool unmarshalResult = newObj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool unmarshalResult = newObj->Unmarshalling(parcel, isValid);
     EXPECT_TRUE(unmarshalResult);
+    EXPECT_TRUE(isValid);
     EXPECT_EQ(originalObj->GetType(), newObj->GetType());
     EXPECT_EQ(originalObj->GetSubType(), newObj->GetSubType());
     auto originalBaseObject = originalObj->GenerateBaseObject();
@@ -551,6 +565,11 @@ HWTEST_F(ColorFilterImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, Te
 
     // Memory content comparison - marshal the unmarshalled object and compare
     MessageParcel parcel2;
+    
+    // Write type and subType externally for second marshalling
+    parcel2.WriteInt32(newObj->GetType());
+    parcel2.WriteInt32(newObj->GetSubType());
+    
     bool marshalResult2 = newObj->Marshalling(parcel2);
     EXPECT_TRUE(marshalResult2);
 
@@ -593,7 +612,8 @@ HWTEST_F(ColorFilterImageFilterObjTest, DepthProtectionTest001, TestSize.Level1)
     EXPECT_TRUE(obj != nullptr);
     MessageParcel parcel;
     int32_t maliciousDepth = ObjectHelper::MAX_NESTING_DEPTH - 1;
-    bool result = obj->Unmarshalling(parcel, maliciousDepth);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, maliciousDepth);
     EXPECT_FALSE(result);
 }
 
@@ -610,7 +630,8 @@ HWTEST_F(ColorFilterImageFilterObjTest, DepthProtectionTest002, TestSize.Level1)
     EXPECT_TRUE(obj != nullptr);
     MessageParcel parcel;
     int32_t exactLimitDepth = ObjectHelper::MAX_NESTING_DEPTH;
-    bool result = obj->Unmarshalling(parcel, exactLimitDepth);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, exactLimitDepth);
     EXPECT_FALSE(result);
 }
 
@@ -693,7 +714,8 @@ HWTEST_F(ColorFilterImageFilterObjTest, UnmarshallingTDD_ReadFailure001, TestSiz
 
     auto obj = ColorFilterImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result); // Should fail due to insufficient data to read cropRect
 }
 
@@ -721,7 +743,8 @@ HWTEST_F(ColorFilterImageFilterObjTest, UnmarshallingTDD_DataCallbackNotRegister
 
     auto obj = ColorFilterImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result); // Should fail because DataUnmarshallingCallback is not registered
 }
 
@@ -752,7 +775,8 @@ HWTEST_F(ColorFilterImageFilterObjTest, UnmarshallingTDD_DataCallbackFailure001,
 
     auto obj = ColorFilterImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result); // Should fail due to DataUnmarshallingCallback returning null
 
     ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
@@ -777,7 +801,8 @@ HWTEST_F(ColorFilterImageFilterObjTest, UnmarshallingTDD_ColorFilterTypeRead001,
 
     auto obj = ColorFilterImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result); // Should fail due to missing colorFilter type data
 }
 
@@ -801,7 +826,8 @@ HWTEST_F(ColorFilterImageFilterObjTest, UnmarshallingTDD_HasColorFilterDataRead0
 
     auto obj = ColorFilterImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result); // Should fail due to missing hasColorFilterData flag
 }
 
@@ -826,7 +852,8 @@ HWTEST_F(ColorFilterImageFilterObjTest, UnmarshallingTDD_HasInputRead001, TestSi
 
     auto obj = ColorFilterImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result); // Should fail due to missing hasInput flag
 }
 

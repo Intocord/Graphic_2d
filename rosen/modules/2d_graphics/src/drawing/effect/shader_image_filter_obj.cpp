@@ -27,9 +27,7 @@ namespace OHOS {
 namespace Rosen {
 namespace Drawing {
 ShaderImageFilterObj::ShaderImageFilterObj()
-    : ImageFilterObj(static_cast<int32_t>(ImageFilter::FilterType::SHADER)),
-      shader_(nullptr),
-      cropRect_(Rect())
+    : ImageFilterObj(static_cast<int32_t>(ImageFilter::FilterType::SHADER))
 {
 }
 
@@ -75,14 +73,11 @@ bool ShaderImageFilterObj::Marshalling(Parcel& parcel)
         return false;
     }
 
-    // Serialize type, subType and cropRect
-    bool ret = parcel.WriteInt32(type_);
-    ret &= parcel.WriteInt32(subType_);
-    ret &= parcel.WriteFloat(cropRect_.GetLeft());
+    // Serialize cropRect and ShaderEffect (type and subType handled externally)
+    bool ret = parcel.WriteFloat(cropRect_.GetLeft());
     ret &= parcel.WriteFloat(cropRect_.GetTop());
     ret &= parcel.WriteFloat(cropRect_.GetRight());
     ret &= parcel.WriteFloat(cropRect_.GetBottom());
-
     if (!ret) {
         LOGE("ShaderImageFilterObj::Marshalling, failed to write basic data");
         return false;
@@ -98,7 +93,7 @@ bool ShaderImageFilterObj::Marshalling(Parcel& parcel)
     return shader_->Marshalling(parcel);
 }
 
-bool ShaderImageFilterObj::Unmarshalling(Parcel& parcel, int32_t depth)
+bool ShaderImageFilterObj::Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth)
 {
     // Check maximum nesting depth to prevent stack overflow
     if (depth >= ObjectHelper::MAX_NESTING_DEPTH) {
@@ -112,23 +107,12 @@ bool ShaderImageFilterObj::Unmarshalling(Parcel& parcel, int32_t depth)
 
     // Deserialize cropRect
     float left;
-    if (!parcel.ReadFloat(left)) {
-        LOGE("ShaderImageFilterObj::Unmarshalling, failed to read cropRect left");
-        return false;
-    }
     float top;
-    if (!parcel.ReadFloat(top)) {
-        LOGE("ShaderImageFilterObj::Unmarshalling, failed to read cropRect top");
-        return false;
-    }
     float right;
-    if (!parcel.ReadFloat(right)) {
-        LOGE("ShaderImageFilterObj::Unmarshalling, failed to read cropRect right");
-        return false;
-    }
     float bottom;
-    if (!parcel.ReadFloat(bottom)) {
-        LOGE("ShaderImageFilterObj::Unmarshalling, failed to read cropRect bottom");
+    if (!parcel.ReadFloat(left) || !parcel.ReadFloat(top) ||
+        !parcel.ReadFloat(right) || !parcel.ReadFloat(bottom)) {
+        LOGE("ShaderImageFilterObj::Unmarshalling, failed to read cropRect");
         return false;
     }
     cropRect_ = Rect(left, top, right, bottom);
@@ -141,22 +125,14 @@ bool ShaderImageFilterObj::Unmarshalling(Parcel& parcel, int32_t depth)
     }
 
     if (!isLazy) {
-        // Non-Lazy object: use ShaderEffect::Unmarshalling
-        shader_ = ShaderEffect::Unmarshalling(parcel);
-        if (!shader_) {
-            LOGE("ShaderImageFilterObj::Unmarshalling, failed to unmarshal non-lazy shader");
-            return false;
-        }
-        return true;
+        shader_ = ShaderEffect::Unmarshalling(parcel, isValid);
+    } else {
+        shader_ = ShaderEffectLazy::Unmarshalling(parcel, isValid, depth);
     }
-
-    // Handle lazy case using ShaderEffectLazy::Unmarshalling
-    shader_ = ShaderEffectLazy::Unmarshalling(parcel, depth);
     if (!shader_) {
-        LOGE("ShaderImageFilterObj::Unmarshalling, failed to unmarshal lazy shader");
-        return false;
+        LOGE("ShaderImageFilterObj::Unmarshalling, failed to unmarshal shader, lazy[%{public}d]", isLazy);
     }
-    return true;
+    return shader_ != nullptr;
 }
 
 // Register ShaderImageFilterObj to ObjectHelper using macro

@@ -321,7 +321,8 @@ HWTEST_F(BlurImageFilterObjTest, Unmarshalling001, TestSize.Level1)
     // No ImageFilter data written, so ImageFilter::Unmarshalling will fail
     auto obj = BlurImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result);
 }
 
@@ -350,7 +351,8 @@ HWTEST_F(BlurImageFilterObjTest, Unmarshalling002, TestSize.Level1)
     // Missing subType data will cause ImageFilterLazy::Unmarshalling to fail
     auto obj = BlurImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result);
 }
 
@@ -372,7 +374,8 @@ HWTEST_F(BlurImageFilterObjTest, Unmarshalling003, TestSize.Level1)
     ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
     auto obj = BlurImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result);
 }
 
@@ -388,7 +391,8 @@ HWTEST_F(BlurImageFilterObjTest, Unmarshalling004, TestSize.Level1)
     auto obj = BlurImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
     MessageParcel parcel;
-    bool result = obj->Unmarshalling(parcel, ObjectHelper::MAX_NESTING_DEPTH);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, ObjectHelper::MAX_NESTING_DEPTH);
     EXPECT_FALSE(result);
 }
 
@@ -413,8 +417,10 @@ HWTEST_F(BlurImageFilterObjTest, Unmarshalling005, TestSize.Level1)
     parcel.WriteBool(false); // hasInput = false
     auto obj = BlurImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_TRUE(result);
+    EXPECT_TRUE(isValid);
 }
 
 /*
@@ -446,6 +452,11 @@ HWTEST_F(BlurImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, TestSize.
             return nullptr;
         });
     MessageParcel parcel;
+    
+    // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
+    parcel.WriteInt32(originalObj->GetType());
+    parcel.WriteInt32(originalObj->GetSubType());
+    
     bool marshalResult = originalObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
     auto newObj = BlurImageFilterObj::CreateForUnmarshalling();
@@ -454,8 +465,10 @@ HWTEST_F(BlurImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, TestSize.
     int32_t subType = parcel.ReadInt32();
     EXPECT_EQ(type, static_cast<int32_t>(Drawing::Object::ObjectType::IMAGE_FILTER));
     EXPECT_EQ(subType, static_cast<int32_t>(ImageFilter::FilterType::BLUR));
-    bool unmarshalResult = newObj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool unmarshalResult = newObj->Unmarshalling(parcel, isValid);
     EXPECT_TRUE(unmarshalResult);
+    EXPECT_TRUE(isValid);
     EXPECT_EQ(originalObj->GetType(), newObj->GetType());
     EXPECT_EQ(originalObj->GetSubType(), newObj->GetSubType());
     auto originalBaseObject = originalObj->GenerateBaseObject();
@@ -479,7 +492,8 @@ HWTEST_F(BlurImageFilterObjTest, DepthProtectionTest001, TestSize.Level1)
     EXPECT_TRUE(obj != nullptr);
     MessageParcel parcel;
     int32_t maliciousDepth = ObjectHelper::MAX_NESTING_DEPTH - 1;
-    bool result = obj->Unmarshalling(parcel, maliciousDepth);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, maliciousDepth);
     EXPECT_FALSE(result);
 }
 
@@ -496,7 +510,8 @@ HWTEST_F(BlurImageFilterObjTest, DepthProtectionTest002, TestSize.Level1)
     EXPECT_TRUE(obj != nullptr);
     MessageParcel parcel;
     int32_t exactLimitDepth = ObjectHelper::MAX_NESTING_DEPTH;
-    bool result = obj->Unmarshalling(parcel, exactLimitDepth);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, exactLimitDepth);
     EXPECT_FALSE(result);
 }
 
@@ -553,7 +568,8 @@ HWTEST_F(BlurImageFilterObjTest, UnmarshallingReadSigmaXFailure001, TestSize.Lev
 
     // Create an empty Parcel - ReadFloat will fail due to no data
     MessageParcel emptyParcel;
-    bool result = obj->Unmarshalling(emptyParcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(emptyParcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 
@@ -572,7 +588,8 @@ HWTEST_F(BlurImageFilterObjTest, UnmarshallingReadSigmaYFailure001, TestSize.Lev
     MessageParcel parcel;
     parcel.WriteFloat(5.0f); // sigmaX
     // No sigmaY written, so ReadFloat(sigmaY_) will fail
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 
@@ -592,7 +609,8 @@ HWTEST_F(BlurImageFilterObjTest, UnmarshallingReadTileModeFailure001, TestSize.L
     parcel.WriteFloat(5.0f); // sigmaX
     parcel.WriteFloat(6.0f); // sigmaY
     // No tileMode written, so ReadInt32(tileModeValue) will fail
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 
@@ -613,7 +631,8 @@ HWTEST_F(BlurImageFilterObjTest, UnmarshallingReadBlurTypeFailure001, TestSize.L
     parcel.WriteFloat(6.0f); // sigmaY
     parcel.WriteInt32(static_cast<int32_t>(TileMode::CLAMP)); // tileMode
     // No blurType written, so ReadInt32(blurTypeValue) will fail
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 
@@ -637,7 +656,8 @@ HWTEST_F(BlurImageFilterObjTest, UnmarshallingReadCropRectFailure001, TestSize.L
     parcel.WriteFloat(0.0f); // left
     parcel.WriteFloat(0.0f); // top
     // Missing right and bottom, so cropRect read will fail
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 
@@ -663,7 +683,8 @@ HWTEST_F(BlurImageFilterObjTest, UnmarshallingReadHasInputFailure001, TestSize.L
     parcel.WriteFloat(100.0f); // right
     parcel.WriteFloat(100.0f); // bottom
     // No hasInput written, so ReadBool(hasInput) will fail
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 
@@ -690,7 +711,8 @@ HWTEST_F(BlurImageFilterObjTest, UnmarshallingReadIsLazyFailure001, TestSize.Lev
     parcel.WriteFloat(100.0f); // bottom
     parcel.WriteBool(true); // hasInput = true
     // No isLazy written, so ReadBool(isLazy) will fail
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 #endif

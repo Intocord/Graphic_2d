@@ -413,8 +413,10 @@ HWTEST_F(ImageFilterTest, Unmarshalling001, TestSize.Level1)
     parcel.RewindRead(0);
 
     // Unmarshal the filter
-    auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel);
+    bool isValid = true;
+    auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel, isValid);
     EXPECT_NE(unmarshaledFilter, nullptr);
+    EXPECT_TRUE(isValid);
 
     // Verify type is preserved
     EXPECT_EQ(unmarshaledFilter->GetType(), ImageFilter::FilterType::OFFSET);
@@ -436,7 +438,8 @@ HWTEST_F(ImageFilterTest, Unmarshalling002, TestSize.Level1)
         parcel.WriteInt32(static_cast<int32_t>(ImageFilter::FilterType::NO_TYPE));
         parcel.RewindRead(0);
 
-        auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel);
+        bool isValid = true;
+        auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel, isValid);
         EXPECT_EQ(unmarshaledFilter, nullptr);
     }
 
@@ -446,7 +449,8 @@ HWTEST_F(ImageFilterTest, Unmarshalling002, TestSize.Level1)
         parcel.WriteInt32(999); // Invalid type value
         parcel.RewindRead(0);
 
-        auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel);
+        bool isValid = true;
+        auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel, isValid);
         EXPECT_EQ(unmarshaledFilter, nullptr);
     }
 
@@ -456,7 +460,8 @@ HWTEST_F(ImageFilterTest, Unmarshalling002, TestSize.Level1)
         parcel.WriteInt32(-1); // Invalid negative type
         parcel.RewindRead(0);
 
-        auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel);
+        bool isValid = true;
+        auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel, isValid);
         EXPECT_EQ(unmarshaledFilter, nullptr);
     }
 }
@@ -475,7 +480,8 @@ HWTEST_F(ImageFilterTest, Unmarshalling003, TestSize.Level1)
 
     parcel.RewindRead(0);
 
-    auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel);
+    bool isValid = true;
+    auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel, isValid);
     EXPECT_EQ(unmarshaledFilter, nullptr); // Should fail to read type
 }
 
@@ -511,7 +517,8 @@ HWTEST_F(ImageFilterTest, TypeValidation001, TestSize.Level1)
         parcel.RewindRead(0);
 
         // Invalid types should return nullptr due to type validation
-        auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel);
+        bool isValid = true;
+        auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel, isValid);
         EXPECT_EQ(unmarshaledFilter, nullptr);
     }
 }
@@ -550,8 +557,10 @@ HWTEST_F(ImageFilterTest, TypePreservation001, TestSize.Level1)
         EXPECT_TRUE(originalFilter->Marshalling(parcel));
 
         parcel.RewindRead(0);
-        auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel);
+        bool isValid = true;
+        auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel, isValid);
         EXPECT_NE(unmarshaledFilter, nullptr);
+        EXPECT_TRUE(isValid);
         EXPECT_EQ(unmarshaledFilter->GetType(), expectedType);
 
         // Data serialization verification
@@ -683,7 +692,8 @@ HWTEST_F(ImageFilterTest, UnmarshallingLazyTypeReject001, TestSize.Level1)
     parcel.WriteInt32(static_cast<int32_t>(ImageFilter::FilterType::LAZY_IMAGE_FILTER));
     parcel.RewindRead(0);
 
-    auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel);
+    bool isValid = true;
+    auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel, isValid);
     EXPECT_EQ(unmarshaledFilter, nullptr); // Should be rejected
 }
 
@@ -730,8 +740,10 @@ HWTEST_F(ImageFilterTest, UnmarshallingCompleteRoundTrip001, TestSize.Level1)
 
         // Unmarshal
         parcel.RewindRead(0);
-        auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel);
+        bool isValid = true;
+        auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel, isValid);
         EXPECT_NE(unmarshaledFilter, nullptr);
+        EXPECT_TRUE(isValid);
 
         // Verify type preservation
         EXPECT_EQ(unmarshaledFilter->GetType(), originalType);
@@ -779,7 +791,8 @@ HWTEST_F(ImageFilterTest, UnmarshallingErrorHandling001, TestSize.Level1)
     // Test 1: Empty parcel
     {
         Parcel emptyParcel;
-        auto result = ImageFilter::Unmarshalling(emptyParcel);
+        bool isValid = true;
+        auto result = ImageFilter::Unmarshalling(emptyParcel, isValid);
         EXPECT_EQ(result, nullptr);
     }
 
@@ -790,7 +803,8 @@ HWTEST_F(ImageFilterTest, UnmarshallingErrorHandling001, TestSize.Level1)
         parcel.RewindRead(0);
 
         // This may fail due to missing data callback or invalid data
-        auto result = ImageFilter::Unmarshalling(parcel);
+        bool isValid = true;
+        auto result = ImageFilter::Unmarshalling(parcel, isValid);
         // We mainly test that it doesn't crash and handles errors gracefully
         // Result can be nullptr due to callback issues, which is expected
     }
@@ -801,7 +815,8 @@ HWTEST_F(ImageFilterTest, UnmarshallingErrorHandling001, TestSize.Level1)
         parcel.WriteInt32(static_cast<int32_t>(ImageFilter::FilterType::IMAGE)); // Last valid type
         parcel.RewindRead(0);
 
-        auto result = ImageFilter::Unmarshalling(parcel);
+        bool isValid = true;
+        auto result = ImageFilter::Unmarshalling(parcel, isValid);
         // May fail due to missing proper data, but type validation should pass
     }
 }
@@ -869,8 +884,10 @@ HWTEST_F(ImageFilterTest, UnmarshallingEmptyData001, TestSize.Level1)
     parcel.RewindRead(0);
 
     // Should successfully create empty filter
-    auto filter = ImageFilter::Unmarshalling(parcel);
+    bool isValid = true;
+    auto filter = ImageFilter::Unmarshalling(parcel, isValid);
     EXPECT_NE(filter, nullptr);
+    EXPECT_TRUE(isValid);
     EXPECT_EQ(filter->GetType(), ImageFilter::FilterType::BLUR);
 }
 
@@ -901,8 +918,10 @@ HWTEST_F(ImageFilterTest, MarshallingUnmarshallingEmptyData001, TestSize.Level1)
 
     // Unmarshal - should create empty filter with correct type
     parcel.RewindRead(0);
-    auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel);
+    bool isValid = true;
+    auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel, isValid);
     EXPECT_NE(unmarshaledFilter, nullptr);
+    EXPECT_TRUE(isValid);
     EXPECT_EQ(unmarshaledFilter->GetType(), ImageFilter::FilterType::COLOR_FILTER);
 }
 

@@ -16,38 +16,35 @@
 #ifndef BLEND_SHADER_OBJ_H
 #define BLEND_SHADER_OBJ_H
 
-#include "utils/drawing_macros.h"
-#include "effect/shader_effect_obj.h"
-#include "effect/shader_effect.h"
 #include "draw/blend_mode.h"
+#include "effect/shader_effect.h"
+#include "effect/shader_effect_obj.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
-/*
- * This is an abstract class. The class used by drawing, but must depend Class in rs, should extend this class.
- */
+
 class BlendShaderObj final : public ShaderEffectObj {
 public:
     static std::shared_ptr<BlendShaderObj> CreateForUnmarshalling();
     static std::shared_ptr<BlendShaderObj> Create(const std::shared_ptr<ShaderEffect>& dst,
                                                   const std::shared_ptr<ShaderEffect>& src,
                                                   BlendMode mode);
-    virtual ~BlendShaderObj() = default;
+    ~BlendShaderObj() override = default;
 
 #ifdef ROSEN_OHOS
-    virtual bool Marshalling(Parcel& parcel) override;
-    virtual bool Unmarshalling(Parcel& parcel, int32_t depth = 0) override;
+    bool Marshalling(Parcel& parcel) override;
+    bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override;
 #endif
-    virtual std::shared_ptr<void> GenerateBaseObject() final override;
+    std::shared_ptr<void> GenerateBaseObject() override;
 
 private:
     BlendShaderObj();
     BlendShaderObj(const std::shared_ptr<ShaderEffect>& dst,
                    const std::shared_ptr<ShaderEffect>& src,
                    BlendMode mode);
-    std::shared_ptr<ShaderEffect> dstShader_;
-    std::shared_ptr<ShaderEffect> srcShader_;
+    std::shared_ptr<ShaderEffect> dstShader_ = nullptr;
+    std::shared_ptr<ShaderEffect> srcShader_ = nullptr;
     BlendMode blendMode_ = BlendMode::SRC_OVER;
 };
 } // namespace Drawing

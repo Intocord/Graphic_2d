@@ -257,7 +257,8 @@ HWTEST_F(BlendShaderObjTest, Unmarshalling001, TestSize.Level1)
     parcel.WriteBool(false); // isSrcLazy = false
     auto shaderObj = BlendShaderObj::CreateForUnmarshalling();
     EXPECT_TRUE(shaderObj != nullptr);
-    bool result = shaderObj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = shaderObj->Unmarshalling(parcel, isValid);
     // May fail due to missing DataUnmarshallingCallback, but test the code path
     EXPECT_FALSE(result); // Expected to fail without proper callback registration
 }
@@ -282,7 +283,8 @@ HWTEST_F(BlendShaderObjTest, Unmarshalling002, TestSize.Level1)
     parcel.WriteInt32(static_cast<int32_t>(ShaderEffect::ShaderEffectType::LIGHT_UP));
     auto shaderObj = BlendShaderObj::CreateForUnmarshalling();
     EXPECT_TRUE(shaderObj != nullptr);
-    bool result = shaderObj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = shaderObj->Unmarshalling(parcel, isValid);
     // May fail due to missing nested object creation, but test the code path
     EXPECT_FALSE(result); // Expected to fail without proper object creation
 }
@@ -368,7 +370,8 @@ HWTEST_F(BlendShaderObjTest, Unmarshalling003, TestSize.Level1)
     auto shaderObj = BlendShaderObj::CreateForUnmarshalling();
     EXPECT_TRUE(shaderObj != nullptr);
 
-    bool result = shaderObj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = shaderObj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result); // Should fail without DataUnmarshallingCallback
 }
 
@@ -391,7 +394,8 @@ HWTEST_F(BlendShaderObjTest, Unmarshalling004, TestSize.Level1)
     auto shaderObj = BlendShaderObj::CreateForUnmarshalling();
     EXPECT_TRUE(shaderObj != nullptr);
 
-    bool result = shaderObj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = shaderObj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result); // Should fail with invalid nested object type
 }
 
@@ -427,6 +431,11 @@ HWTEST_F(BlendShaderObjTest, MarshallingUnmarshallingRoundTrip001, TestSize.Leve
         });
     // Marshal
     MessageParcel parcel;
+    
+    // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
+    parcel.WriteInt32(originalShaderObj->GetType());
+    parcel.WriteInt32(originalShaderObj->GetSubType());
+    
     bool marshalResult = originalShaderObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
 
@@ -434,13 +443,15 @@ HWTEST_F(BlendShaderObjTest, MarshallingUnmarshallingRoundTrip001, TestSize.Leve
     auto newShaderObj = BlendShaderObj::CreateForUnmarshalling();
     EXPECT_TRUE(newShaderObj != nullptr);
 
-    // Read type and subType that were written by Marshalling
+    // Read type and subType that were written externally
     int32_t type = parcel.ReadInt32();
     int32_t subType = parcel.ReadInt32();
     EXPECT_EQ(type, static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
     EXPECT_EQ(subType, static_cast<int32_t>(ShaderEffect::ShaderEffectType::BLEND));
-    bool unmarshalResult = newShaderObj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool unmarshalResult = newShaderObj->Unmarshalling(parcel, isValid);
     EXPECT_TRUE(unmarshalResult);
+    EXPECT_TRUE(isValid);
 
     // Verify consistency
     EXPECT_EQ(originalShaderObj->GetType(), newShaderObj->GetType());
@@ -501,6 +512,11 @@ HWTEST_F(BlendShaderObjTest, UnmarshallingWithLazyShader001, TestSize.Level1)
 
     // Marshal
     MessageParcel parcel;
+    
+    // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
+    parcel.WriteInt32(originalShaderObj->GetType());
+    parcel.WriteInt32(originalShaderObj->GetSubType());
+    
     bool marshalResult = originalShaderObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
 
@@ -508,14 +524,16 @@ HWTEST_F(BlendShaderObjTest, UnmarshallingWithLazyShader001, TestSize.Level1)
     auto newShaderObj = BlendShaderObj::CreateForUnmarshalling();
     EXPECT_TRUE(newShaderObj != nullptr);
 
-    // Read type and subType that were written by Marshalling
+    // Read type and subType that were written externally
     int32_t type = parcel.ReadInt32();
     int32_t subType = parcel.ReadInt32();
     EXPECT_EQ(type, static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
     EXPECT_EQ(subType, static_cast<int32_t>(ShaderEffect::ShaderEffectType::BLEND));
 
-    bool unmarshalResult = newShaderObj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool unmarshalResult = newShaderObj->Unmarshalling(parcel, isValid);
     EXPECT_TRUE(unmarshalResult);
+    EXPECT_TRUE(isValid);
     // Verify consistency
     EXPECT_EQ(originalShaderObj->GetType(), newShaderObj->GetType());
     EXPECT_EQ(originalShaderObj->GetSubType(), newShaderObj->GetSubType());
@@ -600,17 +618,24 @@ HWTEST_F(BlendShaderObjTest, MixedLazyNonLazyShader001, TestSize.Level1)
 
     // Test marshalling/unmarshalling with mixed types
     MessageParcel parcel;
+    
+    // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
+    parcel.WriteInt32(shaderObj->GetType());
+    parcel.WriteInt32(shaderObj->GetSubType());
+    
     bool marshalResult = shaderObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
     auto newShaderObj = BlendShaderObj::CreateForUnmarshalling();
-    // Read type and subType that were written by Marshalling
+    // Read type and subType that were written externally
     int32_t type = parcel.ReadInt32();
     int32_t subType = parcel.ReadInt32();
     EXPECT_EQ(type, static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
     EXPECT_EQ(subType, static_cast<int32_t>(ShaderEffect::ShaderEffectType::BLEND));
 
-    bool unmarshalResult = newShaderObj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool unmarshalResult = newShaderObj->Unmarshalling(parcel, isValid);
     EXPECT_TRUE(unmarshalResult);
+    EXPECT_TRUE(isValid);
     // Verify consistency
     EXPECT_EQ(shaderObj->GetType(), newShaderObj->GetType());
     EXPECT_EQ(shaderObj->GetSubType(), newShaderObj->GetSubType());
@@ -667,17 +692,24 @@ HWTEST_F(BlendShaderObjTest, MixedLazyNonLazyShader002, TestSize.Level1)
 
     // Test marshalling/unmarshalling with mixed types
     MessageParcel parcel;
+    
+    // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
+    parcel.WriteInt32(shaderObj->GetType());
+    parcel.WriteInt32(shaderObj->GetSubType());
+    
     bool marshalResult = shaderObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
     auto newShaderObj = BlendShaderObj::CreateForUnmarshalling();
-    // Read type and subType that were written by Marshalling
+    // Read type and subType that were written externally
     int32_t type = parcel.ReadInt32();
     int32_t subType = parcel.ReadInt32();
     EXPECT_EQ(type, static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
     EXPECT_EQ(subType, static_cast<int32_t>(ShaderEffect::ShaderEffectType::BLEND));
 
-    bool unmarshalResult = newShaderObj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool unmarshalResult = newShaderObj->Unmarshalling(parcel, isValid);
     EXPECT_TRUE(unmarshalResult);
+    EXPECT_TRUE(isValid);
 
     // Verify consistency
     EXPECT_EQ(shaderObj->GetType(), newShaderObj->GetType());
@@ -711,7 +743,8 @@ HWTEST_F(BlendShaderObjTest, DepthProtectionTest001, TestSize.Level1)
     // This should trigger depth protection when depth >= MAX_NESTING_DEPTH
     int32_t maliciousDepth = ObjectHelper::MAX_NESTING_DEPTH - 1; // Very close to limit
     // Test with depth at limit boundary
-    bool result = shaderObj->Unmarshalling(parcel, maliciousDepth);
+    bool isValid = true;
+    bool result = shaderObj->Unmarshalling(parcel, isValid, maliciousDepth);
     EXPECT_FALSE(result); // Should fail due to depth protection
 }
 
@@ -730,7 +763,8 @@ HWTEST_F(BlendShaderObjTest, DepthProtectionTest002, TestSize.Level1)
     MessageParcel parcel;
     // Test with depth exactly at MAX_NESTING_DEPTH
     int32_t exactLimitDepth = ObjectHelper::MAX_NESTING_DEPTH;
-    bool result = shaderObj->Unmarshalling(parcel, exactLimitDepth);
+    bool isValid = true;
+    bool result = shaderObj->Unmarshalling(parcel, isValid, exactLimitDepth);
     EXPECT_FALSE(result); // Should fail due to depth >= MAX_NESTING_DEPTH
 }
 
@@ -764,7 +798,8 @@ HWTEST_F(BlendShaderObjTest, DepthProtectionTest003, TestSize.Level1)
     parcel.WriteBool(false); // isSrcLazy = false
     // Test with safe depth (well below limit)
     int32_t safeDepth = ObjectHelper::MAX_NESTING_DEPTH / 10; // Much less than MAX_NESTING_DEPTH
-    bool result = shaderObj->Unmarshalling(parcel, safeDepth);
+    bool isValid = true;
+    bool result = shaderObj->Unmarshalling(parcel, isValid, safeDepth);
     // Should fail due to DataUnmarshallingCallback returning nullptr, not due to depth protection
     EXPECT_FALSE(result); // Expected to fail due to DataUnmarshallingCallback failure
     // Clean up callbacks
@@ -786,7 +821,8 @@ HWTEST_F(BlendShaderObjTest, DepthProtectionTest004, TestSize.Level1)
     MessageParcel parcel;
     // Test with extremely large depth value (simulating attack)
     int32_t attackDepth = ObjectHelper::MAX_NESTING_DEPTH * 2; // Much larger than MAX_NESTING_DEPTH
-    bool result = shaderObj->Unmarshalling(parcel, attackDepth);
+    bool isValid = true;
+    bool result = shaderObj->Unmarshalling(parcel, isValid, attackDepth);
     EXPECT_FALSE(result); // Should fail immediately due to depth protection
 }
 
@@ -802,7 +838,8 @@ HWTEST_F(BlendShaderObjTest, UnmarshallingReadBlendModeFailure001, TestSize.Leve
     EXPECT_TRUE(obj != nullptr);
     // Create an empty Parcel - ReadInt32 will fail due to no data
     MessageParcel emptyParcel;
-    bool result = obj->Unmarshalling(emptyParcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(emptyParcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 
@@ -820,7 +857,8 @@ HWTEST_F(BlendShaderObjTest, UnmarshallingReadIsDstLazyFailure001, TestSize.Leve
     MessageParcel parcel;
     parcel.WriteInt32(static_cast<int32_t>(BlendMode::SRC_OVER)); // blendMode
     // No isDstLazy written, so ReadBool(isDstLazy) will fail
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 
@@ -841,7 +879,8 @@ HWTEST_F(BlendShaderObjTest, UnmarshallingDstLazyShaderFailure001, TestSize.Leve
     // Write incomplete data for ShaderEffectLazy to cause failure
     parcel.WriteInt32(static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
     // Missing subType data will cause ShaderEffectLazy::Unmarshalling to fail
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 
@@ -860,7 +899,8 @@ HWTEST_F(BlendShaderObjTest, UnmarshallingDstNonLazyShaderFailure001, TestSize.L
     parcel.WriteInt32(static_cast<int32_t>(BlendMode::OVERLAY)); // blendMode
     parcel.WriteBool(false); // isDstLazy = false
     // No shader data written, so ShaderEffect::Unmarshalling will fail
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 
@@ -890,7 +930,8 @@ HWTEST_F(BlendShaderObjTest, UnmarshallingReadIsSrcLazyFailure001, TestSize.Leve
     parcel.WriteInt32(static_cast<int32_t>(ShaderEffect::ShaderEffectType::COLOR_SHADER));
     parcel.WriteInt32(0xFF0000FF); // color
     // No isSrcLazy written, so ReadBool(isSrcLazy) will fail
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
     ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
 }
@@ -924,7 +965,8 @@ HWTEST_F(BlendShaderObjTest, UnmarshallingSrcLazyShaderFailure001, TestSize.Leve
     // Write incomplete data for ShaderEffectLazy to cause failure
     parcel.WriteInt32(static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
     // Missing subType data will cause ShaderEffectLazy::Unmarshalling to fail
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
     ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
 }
@@ -956,7 +998,8 @@ HWTEST_F(BlendShaderObjTest, UnmarshallingSrcNonLazyShaderFailure001, TestSize.L
     parcel.WriteInt32(0xFF0000FF); // color
     parcel.WriteBool(false); // isSrcLazy = false
     // No src shader data written, so ShaderEffect::Unmarshalling will fail
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
     ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
 }
@@ -981,7 +1024,7 @@ public:
         return parcel.WriteInt32(type_) && parcel.WriteInt32(subType_);
     }
 
-    virtual bool Unmarshalling(Parcel& parcel, int32_t depth = 0) override
+    virtual bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override
     {
         // Minimal implementation
         return true;

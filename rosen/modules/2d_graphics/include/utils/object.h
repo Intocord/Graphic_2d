@@ -16,22 +16,17 @@
 #ifndef DRAWING_OBJECT_H
 #define DRAWING_OBJECT_H
 
+#include <functional>
+#include <memory>
 #ifdef ROSEN_OHOS
 #include <parcel.h>
 #endif
-
 #include "utils/drawing_macros.h"
-#include <functional>
-#include <memory>
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
 class Data;
-/*
- * This is an abstract base class for drawing objects that need cross-process transmission.
- * Provides common interface for serialization and object management.
- */
 class DRAWING_API Object {
 public:
     enum class ObjectType : int32_t {
@@ -45,16 +40,40 @@ public:
     virtual ~Object() = default;
 #ifdef ROSEN_OHOS
     virtual bool Marshalling(Parcel&) = 0;
-    virtual bool Unmarshalling(Parcel&, int32_t depth = 0) = 0;
+    virtual bool Unmarshalling(Parcel&, bool& isValid, int32_t depth = 0) = 0;
 #endif
     virtual std::shared_ptr<void> GenerateBaseObject() = 0;
-    int32_t GetType() const {
-        return type_;
-    }
-    int32_t GetSubType() const { return subType_; };
+    int32_t GetType() const { return type_; }
+    int32_t GetSubType() const { return subType_; }
 protected:
-    int32_t type_;
-    int32_t subType_;
+    int32_t type_ = 0;
+    int32_t subType_ = 0;
+};
+
+/**
+ * @brief InvalidObj class for handling failed deserialization
+ * Used as placeholder when object deserialization fails but data structure integrity needs to be maintained
+ */
+class DRAWING_API InvalidObj final : public Object {
+public:
+    InvalidObj() : Object(ObjectType::NO_TYPE) {}
+
+#ifdef ROSEN_OHOS
+    bool Marshalling(Parcel& parcel) override {
+        // Invalid object should not be marshalled
+        return false;
+    }
+
+    bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override {
+        // Invalid object should not be unmarshalled
+        return false;
+    }
+#endif
+
+    std::shared_ptr<void> GenerateBaseObject() override {
+        // Invalid object generates nullptr to prevent usage of invalid data
+        return nullptr;
+    }
 };
 } // namespace Drawing
 } // namespace Rosen

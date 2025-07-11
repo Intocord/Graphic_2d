@@ -41,7 +41,8 @@ public:
         return true; // Mock implementation
     }
     
-    bool Unmarshalling(Parcel& parcel, int32_t depth = 0) override {
+    bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override {
+        isValid = true;
         return true; // Mock implementation
     }
 #endif
@@ -77,8 +78,9 @@ HWTEST_F(ObjectHelperTest, RegisterAndGetFunc001, TestSize.Level1)
     int32_t testSubType = 200;
 
     // Create a mock unmarshalling function with identifiable behavior
-    ObjectHelper::UnmarshallingFunc mockFunc = [](Parcel& parcel, int32_t depth) -> std::shared_ptr<Object> {
+    ObjectHelper::UnmarshallingFunc mockFunc = [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<Object> {
         // Return a mock object with specific type to verify function identity
+        isValid = true;
         return std::make_shared<MockObject>(Object::ObjectType::SHADER_EFFECT, 12345);
     };
 
@@ -93,8 +95,10 @@ HWTEST_F(ObjectHelperTest, RegisterAndGetFunc001, TestSize.Level1)
     // Verify the retrieved function is the same as the registered one by testing behavior
 #ifdef ROSEN_OHOS
     MessageParcel testParcel;
-    auto result = retrievedFunc(testParcel, 0);
+    bool isValid = true;
+    auto result = retrievedFunc(testParcel, isValid, 0);
     EXPECT_TRUE(result != nullptr);
+    EXPECT_TRUE(isValid);
     if (result) {
         EXPECT_EQ(result->GetType(), static_cast<int32_t>(Object::ObjectType::SHADER_EFFECT));
         EXPECT_EQ(result->GetSubType(), 12345);
@@ -131,8 +135,9 @@ HWTEST_F(ObjectHelperTest, RegisterAndGetFunc002, TestSize.Level1)
     // Register all test functions
     for (const auto& testCase : testCases) {
         ObjectHelper::UnmarshallingFunc func = [expectedValue = testCase.expectedValue]
-            (Parcel& parcel, int32_t depth) -> std::shared_ptr<Object> {
+            (Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<Object> {
             // Mock function that can be identified by expectedValue as subType
+            isValid = true;
             return std::make_shared<MockObject>(Object::ObjectType::SHADER_EFFECT, expectedValue);
         };
 
@@ -148,8 +153,10 @@ HWTEST_F(ObjectHelperTest, RegisterAndGetFunc002, TestSize.Level1)
 #ifdef ROSEN_OHOS
         // Test the function behavior to verify it's the correct one
         MessageParcel testParcel;
-        auto result = retrievedFunc(testParcel, 0);
+        bool isValid = true;
+        auto result = retrievedFunc(testParcel, isValid, 0);
         EXPECT_TRUE(result != nullptr);
+        EXPECT_TRUE(isValid);
         if (result) {
             EXPECT_EQ(result->GetType(), static_cast<int32_t>(Object::ObjectType::SHADER_EFFECT));
             EXPECT_EQ(result->GetSubType(), testCase.expectedValue);
@@ -171,7 +178,8 @@ HWTEST_F(ObjectHelperTest, RegisterOverwrite001, TestSize.Level1)
     int32_t testSubType = 204;
 
     // Register first function with identifiable behavior
-    ObjectHelper::UnmarshallingFunc func1 = [](Parcel& parcel, int32_t depth) -> std::shared_ptr<Object> {
+    ObjectHelper::UnmarshallingFunc func1 = [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<Object> {
+        isValid = true;
         return std::make_shared<MockObject>(Object::ObjectType::IMAGE_FILTER, 111);
     };
     bool result1 = ObjectHelper::Instance().Register(testType, testSubType, func1);
@@ -181,7 +189,8 @@ HWTEST_F(ObjectHelperTest, RegisterOverwrite001, TestSize.Level1)
     EXPECT_TRUE(retrievedFunc1 != nullptr);
 
     // Register second function with same type/subType (should overwrite)
-    ObjectHelper::UnmarshallingFunc func2 = [](Parcel& parcel, int32_t depth) -> std::shared_ptr<Object> {
+    ObjectHelper::UnmarshallingFunc func2 = [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<Object> {
+        isValid = true;
         return std::make_shared<MockObject>(Object::ObjectType::IMAGE_FILTER, 222);
     };
     bool result2 = ObjectHelper::Instance().Register(testType, testSubType, func2);
@@ -193,8 +202,10 @@ HWTEST_F(ObjectHelperTest, RegisterOverwrite001, TestSize.Level1)
     // Verify the retrieved function is the second one (overwritten) by testing behavior
 #ifdef ROSEN_OHOS
     MessageParcel testParcel;
-    auto result = retrievedFunc2(testParcel, 0);
+    bool isValid = true;
+    auto result = retrievedFunc2(testParcel, isValid, 0);
     EXPECT_TRUE(result != nullptr);
+    EXPECT_TRUE(isValid);
     if (result) {
         EXPECT_EQ(result->GetType(), static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER));
         EXPECT_EQ(result->GetSubType(), 222); // Should be the second function's behavior
@@ -269,7 +280,8 @@ HWTEST_F(ObjectHelperTest, ThreadSafety001, TestSize.Level1)
                 int32_t type = baseType + i;
                 int32_t subType = baseSubType + j;
 
-                ObjectHelper::UnmarshallingFunc func = [](Parcel& parcel, int32_t depth) -> std::shared_ptr<Object> {
+                ObjectHelper::UnmarshallingFunc func = [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<Object> {
+                    isValid = false;
                     return nullptr;
                 };
 

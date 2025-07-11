@@ -311,15 +311,16 @@ bool ShaderEffect::Marshalling(Parcel& parcel)
     auto data = Serialize();
 
     // Write flag indicating whether data is valid
-    if (!parcel.WriteBool(data != nullptr)) {
+    bool hasValidData = (data != nullptr && data->GetSize() > 0);
+    if (!parcel.WriteBool(hasValidData)) {
         LOGE("ShaderEffect::Marshalling, failed to write hasData flag");
         return false;
     }
 
-    // If data is null (empty shader), just write the flag and return success
+    // If data is null or empty (empty shader), just write the flag and return success
     // This prevents parcel failure when underlying shader creation failed
-    if (!data) {
-        LOGD("ShaderEffect::Marshalling, Serialize returned null data (empty shader), continuing with empty marker");
+    if (!hasValidData) {
+        LOGD("ShaderEffect::Marshalling, Serialize returned null or empty data (empty shader), continuing with empty marker");
         return true;
     }
 
@@ -336,7 +337,7 @@ bool ShaderEffect::Marshalling(Parcel& parcel)
     return true;
 }
 
-std::shared_ptr<ShaderEffect> ShaderEffect::Unmarshalling(Parcel& parcel)
+std::shared_ptr<ShaderEffect> ShaderEffect::Unmarshalling(Parcel& parcel, bool& isValid)
 {
     // Read type first
     int32_t typeValue;
@@ -346,7 +347,7 @@ std::shared_ptr<ShaderEffect> ShaderEffect::Unmarshalling(Parcel& parcel)
     }
 
     // Validate type range (should be valid shader types, excluding NO_TYPE and LAZY_SHADER)
-    if (typeValue <= static_cast<int32_t>(ShaderEffectType::NO_TYPE) || 
+    if (typeValue < static_cast<int32_t>(ShaderEffectType::NO_TYPE) || 
         typeValue >= static_cast<int32_t>(ShaderEffectType::LAZY_SHADER)) {
         LOGE("ShaderEffect::Unmarshalling, invalid type value: %{public}d", typeValue);
         return nullptr;
@@ -382,7 +383,9 @@ std::shared_ptr<ShaderEffect> ShaderEffect::Unmarshalling(Parcel& parcel)
     auto shader = std::make_shared<ShaderEffect>(static_cast<ShaderEffectType>(typeValue));
     if (!shader->Deserialize(data)) {
         LOGE("ShaderEffect::Unmarshalling, Deserialize failed");
-        return nullptr;
+        // For compatibility: mark as invalid but return object instead of nullptr
+        isValid = false;
+        return shader;
     }
     return shader;
 }

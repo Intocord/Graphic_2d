@@ -1090,11 +1090,15 @@ HWTEST_F(CanvasTest, AttachPenWithLazyShaderForNonRecording001, TestSize.Level1)
 
     canvas->AttachPen(pen);
 
-    // Verify lazy shader was materialized in canvas's internal pen
+    // Trigger materialization by performing actual drawing operation
+    Rect rect(10, 10, 100, 100);
+    canvas->DrawRect(rect);
+
+    // With lazy architecture, shader remains as lazy object, materialization happens at Skia level
     auto& internalPen = canvas->GetMutablePen();
     auto internalShader = internalPen.GetShaderEffect();
     EXPECT_TRUE(internalShader != nullptr);
-    EXPECT_FALSE(internalShader->IsLazy());  // Should be materialized
+    EXPECT_TRUE(internalShader->IsLazy());  // Should remain lazy in upper layer
 }
 
 /**
@@ -1183,11 +1187,15 @@ HWTEST_F(CanvasTest, AttachBrushWithLazyShaderForNonRecording001, TestSize.Level
 
     canvas->AttachBrush(brush);
 
-    // Verify lazy shader was materialized in canvas's internal brush
+    // Trigger materialization by performing actual drawing operation
+    Rect rect(10, 10, 100, 100);
+    canvas->DrawRect(rect);
+
+    // With lazy architecture, shader remains as lazy object, materialization happens at Skia level
     auto& internalBrush = canvas->GetMutableBrush();
     auto internalShader = internalBrush.GetShaderEffect();
     EXPECT_TRUE(internalShader != nullptr);
-    EXPECT_FALSE(internalShader->IsLazy());  // Should be materialized
+    EXPECT_TRUE(internalShader->IsLazy());  // Should remain lazy in upper layer
 }
 
 /**
@@ -1328,13 +1336,17 @@ HWTEST_F(CanvasTest, AttachPenWithLazyImageFilterForNonRecording001, TestSize.Le
 
     canvas->AttachPen(pen);
 
-    // Verify lazy image filter was materialized in canvas's internal pen
+    // Trigger materialization by performing actual drawing operation
+    Rect rect(10, 10, 100, 100);
+    canvas->DrawRect(rect);
+
+    // With lazy architecture, image filter remains as lazy object, materialization happens at Skia level
     auto& internalPen = canvas->GetMutablePen();
     EXPECT_TRUE(internalPen.HasFilter());
     auto internalFilter = internalPen.GetFilter();
     auto internalImageFilter = internalFilter.GetImageFilter();
     EXPECT_TRUE(internalImageFilter != nullptr);
-    EXPECT_FALSE(internalImageFilter->IsLazy());  // Should be materialized
+    EXPECT_TRUE(internalImageFilter->IsLazy());  // Should remain lazy in upper layer
 }
 
 /**
@@ -1364,13 +1376,17 @@ HWTEST_F(CanvasTest, AttachBrushWithLazyImageFilterForNonRecording001, TestSize.
 
     canvas->AttachBrush(brush);
 
-    // Verify lazy image filter was materialized in canvas's internal brush
+    // Trigger materialization by performing actual drawing operation
+    Rect rect(10, 10, 100, 100);
+    canvas->DrawRect(rect);
+
+    // With lazy architecture, image filter remains as lazy object, materialization happens at Skia level
     auto& internalBrush = canvas->GetMutableBrush();
     EXPECT_TRUE(internalBrush.HasFilter());
     auto internalFilter = internalBrush.GetFilter();
     auto internalImageFilter = internalFilter.GetImageFilter();
     EXPECT_TRUE(internalImageFilter != nullptr);
-    EXPECT_FALSE(internalImageFilter->IsLazy());  // Should be materialized
+    EXPECT_TRUE(internalImageFilter->IsLazy());  // Should remain lazy in upper layer
 }
 
 /**
@@ -1409,17 +1425,21 @@ HWTEST_F(CanvasTest, AttachPaintWithLazyShaderAndImageFilter001, TestSize.Level1
 
     canvas->AttachPaint(paint);
 
-    // Verify both lazy objects were materialized in canvas's internal pen
+    // Trigger materialization by performing actual drawing operation
+    Rect rect(10, 10, 100, 100);
+    canvas->DrawRect(rect);
+
+    // With lazy architecture, both objects remain as lazy, materialization happens at Skia level
     auto& internalPen = canvas->GetMutablePen();
     auto internalShader = internalPen.GetShaderEffect();
     EXPECT_TRUE(internalShader != nullptr);
-    EXPECT_FALSE(internalShader->IsLazy());  // Should be materialized
+    EXPECT_TRUE(internalShader->IsLazy());  // Should remain lazy in upper layer
 
     EXPECT_TRUE(internalPen.HasFilter());
     auto internalFilter = internalPen.GetFilter();
     auto internalImageFilter = internalFilter.GetImageFilter();
     EXPECT_TRUE(internalImageFilter != nullptr);
-    EXPECT_FALSE(internalImageFilter->IsLazy());  // Should be materialized
+    EXPECT_TRUE(internalImageFilter->IsLazy());  // Should remain lazy in upper layer
 }
 
 /**
@@ -1669,10 +1689,16 @@ HWTEST_F(CanvasTest, AttachPenWithFailedLazyShaderMaterialization001, TestSize.L
 
     canvas->AttachPen(pen);
 
-    // Verify that materialization failed and shader was set to nullptr
+    // Trigger materialization by performing actual drawing operation
+    Rect rect(10, 10, 100, 100);
+    canvas->DrawRect(rect);
+
+    // With lazy architecture, shader remains as lazy object even if materialization fails
+    // The actual failure is handled at Skia adapter level during drawing
     auto& internalPen = canvas->GetMutablePen();
     auto internalShader = internalPen.GetShaderEffect();
-    EXPECT_TRUE(internalShader == nullptr);  // Should be null due to materialization failure
+    EXPECT_TRUE(internalShader != nullptr);  // Lazy shader object is preserved
+    EXPECT_TRUE(internalShader->IsLazy());   // Should still be lazy
 }
 
 /**
@@ -1699,10 +1725,16 @@ HWTEST_F(CanvasTest, AttachBrushWithFailedLazyShaderMaterialization001, TestSize
 
     canvas->AttachBrush(brush);
 
-    // Verify that materialization failed and shader was set to nullptr
+    // Trigger materialization by performing actual drawing operation
+    Rect rect(10, 10, 100, 100);
+    canvas->DrawRect(rect);
+
+    // With lazy architecture, shader remains as lazy object even if materialization fails
+    // The actual failure is handled at Skia adapter level during drawing
     auto& internalBrush = canvas->GetMutableBrush();
     auto internalShader = internalBrush.GetShaderEffect();
-    EXPECT_TRUE(internalShader == nullptr);  // Should be null due to materialization failure
+    EXPECT_TRUE(internalShader != nullptr);  // Lazy shader object is preserved
+    EXPECT_TRUE(internalShader->IsLazy());   // Should still be lazy
 }
 
 /**
@@ -1729,11 +1761,16 @@ HWTEST_F(CanvasTest, AttachPaintWithFailedLazyShaderMaterialization001, TestSize
     EXPECT_TRUE(paint.GetShaderEffect()->IsLazy());
 
     canvas->AttachPaint(paint);
+    
+    // Trigger lazy materialization at Skia adapter level
+    Rect rect(10, 10, 100, 100);
+    canvas->DrawRect(rect);
 
-    // Verify that shader materialization failed and was set to nullptr
+    // Verify that lazy shader remains lazy in upper layers (materialization happens at Skia adapter level)
     auto& internalPen = canvas->GetMutablePen();
     auto internalShader = internalPen.GetShaderEffect();
-    EXPECT_TRUE(internalShader == nullptr);  // Should be null due to materialization failure
+    EXPECT_TRUE(internalShader != nullptr);
+    EXPECT_TRUE(internalShader->IsLazy());  // Should remain lazy in upper layers
 }
 } // namespace Drawing
 } // namespace Rosen

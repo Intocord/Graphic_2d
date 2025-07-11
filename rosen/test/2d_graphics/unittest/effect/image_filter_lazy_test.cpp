@@ -63,9 +63,9 @@ void ImageFilterLazyTest::SetUpTestCase() {
     ObjectHelper::Instance().Register(
         static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER),
         static_cast<int32_t>(ImageFilter::FilterType::BLUR),
-        [](Parcel& parcel, int32_t depth) -> std::shared_ptr<Object> {
+        [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<Object> {
             auto obj = BlurImageFilterObj::CreateForUnmarshalling();
-            if (obj && obj->Unmarshalling(parcel, depth)) {
+            if (obj && obj->Unmarshalling(parcel, isValid, depth)) {
                 return std::static_pointer_cast<Object>(obj);
             }
             return nullptr;
@@ -266,13 +266,13 @@ HWTEST_F(ImageFilterLazyTest, GetImageFilterObj001, TestSize.Level1)
 }
 
 /*
- * @tc.name: ClearCache001
- * @tc.desc: Test ClearCache functionality
+ * @tc.name: MaterializeCaching001
+ * @tc.desc: Test materialization caching functionality
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
-HWTEST_F(ImageFilterLazyTest, ClearCache001, TestSize.Level1)
+HWTEST_F(ImageFilterLazyTest, MaterializeCaching001, TestSize.Level1)
 {
     auto lazyBlur = ImageFilterLazy::CreateBlur(2.0f, 2.0f);
     ASSERT_NE(lazyBlur, nullptr);
@@ -285,13 +285,13 @@ HWTEST_F(ImageFilterLazyTest, ClearCache001, TestSize.Level1)
     auto filter2 = lazyBlur->Materialize();
     EXPECT_EQ(filter1, filter2);
 
-    // Clear cache
-    lazyBlur->ClearCache();
+    // Note: ClearCache() method has been removed
+    // Cache behavior is now managed internally
 
-    // Third materialization should create new object
+    // Third materialization should return same cached object
     auto filter3 = lazyBlur->Materialize();
     EXPECT_NE(filter3, nullptr);
-    // Note: Can't reliably test pointer inequality due to memory reuse
+    EXPECT_EQ(filter1, filter3);
 }
 
 
@@ -350,8 +350,10 @@ HWTEST_F(ImageFilterLazyTest, Unmarshalling001, TestSize.Level1)
     parcel.WriteFloat(100.0f); // cropRect bottom
     parcel.WriteBool(false); // hasInput = false
 
-    auto lazyFilter = ImageFilterLazy::Unmarshalling(parcel);
+    bool isValid = true;
+    auto lazyFilter = ImageFilterLazy::Unmarshalling(parcel, isValid);
     EXPECT_NE(lazyFilter, nullptr); // Should succeed with ObjectHelper setup
+    EXPECT_TRUE(isValid);
 
     if (lazyFilter) {
         EXPECT_TRUE(lazyFilter->IsLazy());
@@ -378,7 +380,8 @@ HWTEST_F(ImageFilterLazyTest, Unmarshalling002, TestSize.Level1)
     parcel.WriteInt32(999); // Invalid type
     parcel.WriteInt32(888); // Invalid subType
 
-    auto lazyFilter = ImageFilterLazy::Unmarshalling(parcel);
+    bool isValid = true;
+    auto lazyFilter = ImageFilterLazy::Unmarshalling(parcel, isValid);
     EXPECT_EQ(lazyFilter, nullptr);
 }
 #endif
@@ -403,10 +406,10 @@ HWTEST_F(ImageFilterLazyTest, MaterializeCache001, TestSize.Level1)
     auto filter2 = lazyBlur->Materialize();
     EXPECT_EQ(filter1, filter2);
 
-    // After clearing cache, third call should still work
-    lazyBlur->ClearCache();
+    // Third call should return same cached instance
     auto filter3 = lazyBlur->Materialize();
     EXPECT_NE(filter3, nullptr);
+    EXPECT_EQ(filter1, filter3);
 }
 
 /*
@@ -418,11 +421,10 @@ HWTEST_F(ImageFilterLazyTest, MaterializeCache001, TestSize.Level1)
  */
 HWTEST_F(ImageFilterLazyTest, MaterializeNullObj001, TestSize.Level1)
 {
-    // This is a test for defensive programming
-    // In practice, imageFilterObj_ should never be null for valid ImageFilterLazy instances
-    auto lazyFilter = std::make_shared<ImageFilterLazy>();
-    auto result = lazyFilter->Materialize();
-    EXPECT_EQ(result, nullptr);
+    // Test defensive programming for null imageFilterObj_
+    // Create ImageFilterLazy with null object using CreateFromImageFilterObj
+    auto lazyFilter = ImageFilterLazy::CreateFromImageFilterObj(nullptr);
+    EXPECT_EQ(lazyFilter, nullptr);
 }
 
 /*
@@ -566,10 +568,7 @@ HWTEST_F(ImageFilterLazyTest, MultipleInstancesIndependence001, TestSize.Level1)
     auto filter1 = lazyBlur1->Materialize();
     EXPECT_NE(filter1, nullptr);
 
-    // Clear cache of first filter
-    lazyBlur1->ClearCache();
-
-    // Second filter should still be able to materialize independently
+    // Second filter should be able to materialize independently
     auto filter2 = lazyBlur2->Materialize();
     EXPECT_NE(filter2, nullptr);
 
@@ -593,21 +592,18 @@ HWTEST_F(ImageFilterLazyTest, MemoryEfficiency001, TestSize.Level1)
     auto filter1 = lazyBlur->Materialize();
     EXPECT_NE(filter1, nullptr);
 
-    // Clear cache to free memory
-    lazyBlur->ClearCache();
+    // Note: ClearCache() method has been removed
+    // Cache is now managed internally
 
-    // Re-materialize should work without issues
+    // Re-materialize should return same cached instance
     auto filter2 = lazyBlur->Materialize();
     EXPECT_NE(filter2, nullptr);
+    EXPECT_EQ(filter1, filter2);
 
-    // Multiple cache clears should be safe
-    lazyBlur->ClearCache();
-    lazyBlur->ClearCache();
-    lazyBlur->ClearCache();
-
-    // Should still be able to materialize
+    // Multiple materializations should return same instance
     auto filter3 = lazyBlur->Materialize();
     EXPECT_NE(filter3, nullptr);
+    EXPECT_EQ(filter1, filter3);
 }
 
 /*
@@ -699,7 +695,8 @@ HWTEST_F(ImageFilterLazyTest, UnmarshallingReadTypeFailure001, TestSize.Level1)
 {
     // Create an empty Parcel - ReadInt32 will fail due to no data
     Parcel emptyParcel;
-    auto result = ImageFilterLazy::Unmarshalling(emptyParcel, 0);
+    bool isValid = true;
+    auto result = ImageFilterLazy::Unmarshalling(emptyParcel, isValid, 0);
     EXPECT_EQ(result, nullptr);
 }
 
@@ -716,7 +713,8 @@ HWTEST_F(ImageFilterLazyTest, UnmarshallingReadSubTypeFailure001, TestSize.Level
     parcel.WriteInt32(static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER));
     // No second int32 written, so second ReadInt32 will fail
 
-    auto result = ImageFilterLazy::Unmarshalling(parcel, 0);
+    bool isValid = true;
+    auto result = ImageFilterLazy::Unmarshalling(parcel, isValid, 0);
     EXPECT_EQ(result, nullptr);
 }
 

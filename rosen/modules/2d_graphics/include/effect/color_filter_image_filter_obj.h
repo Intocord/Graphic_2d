@@ -29,20 +29,20 @@ public:
     static std::shared_ptr<ColorFilterImageFilterObj> CreateForUnmarshalling();
     static std::shared_ptr<ColorFilterImageFilterObj> Create(const std::shared_ptr<ColorFilter>& colorFilter,
         const std::shared_ptr<ImageFilter>& input, const Rect& cropRect = noCropRect);
-    virtual ~ColorFilterImageFilterObj() = default;
+    ~ColorFilterImageFilterObj() override = default;
 
 #ifdef ROSEN_OHOS
-    virtual bool Marshalling(Parcel& parcel) override;
-    virtual bool Unmarshalling(Parcel& parcel, int32_t depth = 0) override;
+    bool Marshalling(Parcel& parcel) override;
+    bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override;
 #endif
-    virtual std::shared_ptr<void> GenerateBaseObject() final override;
+    std::shared_ptr<void> GenerateBaseObject() override;
 
 private:
     ColorFilterImageFilterObj();
     ColorFilterImageFilterObj(const std::shared_ptr<ColorFilter>& colorFilter,
         const std::shared_ptr<ImageFilter>& input, const Rect& cropRect = noCropRect);
-    std::shared_ptr<ColorFilter> colorFilter_;
-    std::shared_ptr<ImageFilter> input_;
+    std::shared_ptr<ColorFilter> colorFilter_ = nullptr;
+    std::shared_ptr<ImageFilter> input_ = nullptr;
     Rect cropRect_;
 };
 } // namespace Drawing
