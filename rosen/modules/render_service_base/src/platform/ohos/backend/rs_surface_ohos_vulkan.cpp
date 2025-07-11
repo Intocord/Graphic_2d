@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2023-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -183,7 +183,7 @@ std::unique_ptr<RSSurfaceFrame> RSSurfaceOhosVulkan::RequestFrame(
         ROSEN_LOGD("RSSurfaceOhosVulkan: create native window");
     }
 
-    if (!mSkContext) {
+    if (!context_->GetDrGPUContext()) {
         ROSEN_LOGE("RSSurfaceOhosVulkan: skia context is nullptr");
         return nullptr;
     }
@@ -217,7 +217,7 @@ std::unique_ptr<RSSurfaceFrame> RSSurfaceOhosVulkan::RequestFrame(
         nativeSurface.window = mNativeWindow;
         nativeSurface.graphicColorGamut = colorSpace_;
         if (!NativeBufferUtils::MakeFromNativeWindowBuffer(
-            mSkContext, nativeWindowBuffer, nativeSurface, width, height, isProtected)
+            context_->GetSharedDrGPUContext(), nativeWindowBuffer, nativeSurface, width, height, isProtected)
             || !nativeSurface.drawingSurface) {
             ROSEN_LOGE("RSSurfaceOhosVulkan: skSurface is null, return");
             mSurfaceList.pop_back();
@@ -256,7 +256,7 @@ std::unique_ptr<RSSurfaceFrame> RSSurfaceOhosVulkan::RequestFrame(
     std::unique_ptr<RSSurfaceFrameOhosVulkan> frame =
         std::make_unique<RSSurfaceFrameOhosVulkan>(nativeSurface.drawingSurface, width, height, bufferAge);
     std::unique_ptr<RSSurfaceFrame> ret(std::move(frame));
-    mSkContext->BeginFrame();
+    context_->GetDrGPUContext()->BeginFrame();
     return ret;
 }
 
@@ -460,7 +460,7 @@ bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uin
         return false;
     }
 #ifdef RS_ENABLE_PREFETCH
-    __builtin_prefetch(&mSkContext, 0, 1);
+    __builtin_prefetch(context_->GetSharedDrGPUContext(), 0, 1);
 #endif
     auto& vkContext = RsVulkanContext::GetSingleton().GetRsVulkanInterface();
 
@@ -479,7 +479,9 @@ bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uin
     }
 
     auto& surface = mSurfaceMap[mSurfaceList.front()];
-    RSTagTracker tagTracker(mSkContext, RSTagTracker::TAGTYPE::TAG_ACQUIRE_SURFACE);
+
+    RSTagTracker tagTracker(context_->GetSharedDrGPUContext(), RSTagTracker::TAGTYPE::TAG_ACQUIRE_SURFACE);
+
     auto* callbackInfo = new RsVulkanInterface::CallbackSemaphoreInfo(vkContext, semaphore, -1);
     std::vector<GrBackendSemaphore> semphoreVec = {backendSemaphore};
     std::vector<uint64_t> frameIdVec = RSHDRPatternManager::Instance().MHCGetFrameIdForGpuTask();
@@ -516,8 +518,8 @@ bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uin
     {
         RS_TRACE_NAME("Submit");
         RSTimer timer("Submit", 50); // 50ms
-        mSkContext->Submit();
-        mSkContext->EndFrame();
+        context_->GetDrGPUContext()->Submit();
+        context_->GetDrGPUContext()->EndFrame();
     }
     
     for (auto frameId : frameIdVec) {

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021-2022 Huawei Device Co., Ltd.
+ * Copyright (c) 2021-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -50,7 +50,7 @@ RSSurfaceOhosGl::~RSSurfaceOhosGl()
 std::unique_ptr<RSSurfaceFrame> RSSurfaceOhosGl::RequestFrame(int32_t width, int32_t height,
     uint64_t uiTimestamp, bool useAFBC, bool isProtected)
 {
-    RenderContext* context = GetRenderContext();
+    auto context = GetRenderContext();
     if (context == nullptr) {
         ROSEN_LOGE("RSSurfaceOhosGl::RequestFrame, GetRenderContext failed!");
         return nullptr;
@@ -110,7 +110,7 @@ void RSSurfaceOhosGl::SetUiTimeStamp(const std::unique_ptr<RSSurfaceFrame>& fram
 
 bool RSSurfaceOhosGl::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uint64_t uiTimestamp)
 {
-    RenderContext* context = GetRenderContext();
+    auto context = GetRenderContext();
     if (context == nullptr) {
         ROSEN_LOGE("RSSurfaceOhosGl::FlushFrame, GetRenderContext failed!");
         return false;

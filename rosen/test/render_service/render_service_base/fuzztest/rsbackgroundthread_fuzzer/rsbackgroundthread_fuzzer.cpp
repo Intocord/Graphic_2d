@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2024-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -92,7 +92,7 @@ bool DoCreateShareEglContext(const uint8_t* data, size_t size)
     RSBackgroundThread::Instance().CreateShareEglContext();
 #if defined(ACE_ENABLE_GL) || defined(RS_ENABLE_GL)
     RSBackgroundThread::Instance().CreateShareEglContext();
-    RSBackgroundThread::Instance().renderContext_ = new RenderContext();
+    RSBackgroundThread::Instance().renderContext_ = RenderContext::Create();
     delete RSBackgroundThread::Instance().renderContext_;
     RSBackgroundThread::Instance().renderContext_ = nullptr;
 #endif
@@ -109,7 +109,7 @@ bool DoInitRenderContext(const uint8_t* data, size_t size)
     g_data = data;
     g_size = size;
     g_pos = 0;
-    RenderContext* context = new RenderContext();
+    auto context = RenderContext::Create();
     RSBackgroundThread::Instance().InitRenderContext(context);
     return true;
 }
