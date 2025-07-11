@@ -26,7 +26,7 @@
 #include "ani_text_line.h"
 #include "ani_text_rect_converter.h"
 #include "ani_text_utils.h"
-#include "draw/canvas.h"
+#include "canvas_ani/ani_canvas.h"
 #include "font_collection.h"
 #include "text/font_metrics.h"
 #include "typography.h"
@@ -73,7 +73,7 @@ ani_status AniParagraph::AniInit(ani_vm* vm, uint32_t* result)
     std::string getGlyphPositionAtCoordinateSignature = "DD:" + std::string(ANI_INTERFACE_POSITION_WITH_AFFINITY);
     std::string getWordBoundarySignature = "D:" + std::string(ANI_INTERFACE_RANGE);
     std::string getTextLinesSignature = ":" + std::string(ANI_ARRAY);
-    std::string getActualTextRangeSignature = "DZ:" + std::string(ANI_INTERFACE_RANGE);
+    std::string getActualTextRangeSignature = "IZ:" + std::string(ANI_INTERFACE_RANGE);
     std::array methods = {
         ani_native_function{"layoutSync", "D:V", reinterpret_cast<void*>(LayoutSync)},
         ani_native_function{"paint", paintSignature.c_str(), reinterpret_cast<void*>(Paint)},
@@ -94,15 +94,15 @@ ani_status AniParagraph::AniInit(ani_vm* vm, uint32_t* result)
             reinterpret_cast<void*>(GetGlyphPositionAtCoordinate)},
         ani_native_function{
             "getWordBoundary", getWordBoundarySignature.c_str(), reinterpret_cast<void*>(GetWordBoundary)},
-        ani_native_function{"getLineCount", ":D", reinterpret_cast<void*>(GetLineCount)},
-        ani_native_function{"getLineHeight", "D:D", reinterpret_cast<void*>(GetLineHeight)},
-        ani_native_function{"getLineWidth", "D:D", reinterpret_cast<void*>(GetLineWidth)},
+        ani_native_function{"getLineCount", ":I", reinterpret_cast<void*>(GetLineCount)},
+        ani_native_function{"getLineHeight", "I:D", reinterpret_cast<void*>(GetLineHeight)},
+        ani_native_function{"getLineWidth", "I:D", reinterpret_cast<void*>(GetLineWidth)},
         ani_native_function{"didExceedMaxLines", ":Z", reinterpret_cast<void*>(DidExceedMaxLines)},
         ani_native_function{
             "getActualTextRange", getActualTextRangeSignature.c_str(), reinterpret_cast<void*>(GetActualTextRange)},
         ani_native_function{"getTextLines", getTextLinesSignature.c_str(), reinterpret_cast<void*>(GetTextLines)},
         ani_native_function{"getLineMetrics", ":Lescompat/Array;", reinterpret_cast<void*>(GetLineMetrics)},
-        ani_native_function{"nativeGetLineMetricsAt", "D:L@ohos/graphics/text/text/LineMetrics;",
+        ani_native_function{"nativeGetLineMetricsAt", "I:L@ohos/graphics/text/text/LineMetrics;",
             reinterpret_cast<void*>(GetLineMetricsAt)},
     };
 
@@ -133,13 +133,13 @@ void AniParagraph::Paint(ani_env* env, ani_object object, ani_object canvas, ani
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
-    Drawing::Canvas* canvasInternal = AniTextUtils::GetNativeFromObj<Drawing::Canvas>(env, canvas);
-    if (canvasInternal == nullptr) {
+    Drawing::AniCanvas* aniCanvas =  AniTextUtils::GetNativeFromObj<Drawing::AniCanvas>(env, canvas);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
         TEXT_LOGE("Canvas is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "canvas unavailable.");
         return;
     }
-    typography->Paint(canvasInternal, x, y);
+    typography->Paint(aniCanvas->GetCanvas(), x, y);
 }
 
 void AniParagraph::PaintOnPath(
@@ -151,8 +151,8 @@ void AniParagraph::PaintOnPath(
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
-    Drawing::Canvas* canvasInternal = AniTextUtils::GetNativeFromObj<Drawing::Canvas>(env, canvas);
-    if (canvasInternal == nullptr) {
+    Drawing::AniCanvas* aniCanvas =  AniTextUtils::GetNativeFromObj<Drawing::AniCanvas>(env, canvas);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
         TEXT_LOGE("Canvas is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Canvas unavailable.");
         return;
@@ -163,7 +163,7 @@ void AniParagraph::PaintOnPath(
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Path unavailable.");
         return;
     }
-    typography->Paint(canvasInternal, pathInternal, hOffset, vOffset);
+    typography->Paint(aniCanvas->GetCanvas(), pathInternal, hOffset, vOffset);
 }
 
 ani_double AniParagraph::GetMaxWidth(ani_env* env, ani_object object)
@@ -378,7 +378,7 @@ ani_object AniParagraph::GetWordBoundary(ani_env* env, ani_object object, ani_do
     return boundaryObj;
 }
 
-ani_double AniParagraph::GetLineCount(ani_env* env, ani_object object)
+ani_int AniParagraph::GetLineCount(ani_env* env, ani_object object)
 {
     Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
     if (typography == nullptr) {
@@ -389,7 +389,7 @@ ani_double AniParagraph::GetLineCount(ani_env* env, ani_object object)
     return typography->GetLineCount();
 }
 
-ani_double AniParagraph::GetLineHeight(ani_env* env, ani_object object, ani_double line)
+ani_double AniParagraph::GetLineHeight(ani_env* env, ani_object object, ani_int line)
 {
     Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
     if (typography == nullptr) {
@@ -400,7 +400,7 @@ ani_double AniParagraph::GetLineHeight(ani_env* env, ani_object object, ani_doub
     return typography->GetLineHeight(static_cast<int>(line));
 }
 
-ani_double AniParagraph::GetLineWidth(ani_env* env, ani_object object, ani_double line)
+ani_double AniParagraph::GetLineWidth(ani_env* env, ani_object object, ani_int line)
 {
     Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
     if (typography == nullptr) {
@@ -425,7 +425,7 @@ ani_boolean AniParagraph::DidExceedMaxLines(ani_env* env, ani_object object)
 }
 
 ani_object AniParagraph::GetActualTextRange(
-    ani_env* env, ani_object object, ani_double lineNumber, ani_boolean includeSpaces)
+    ani_env* env, ani_object object, ani_int lineNumber, ani_boolean includeSpaces)
 {
     Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
     if (typography == nullptr) {
@@ -513,7 +513,7 @@ ani_ref AniParagraph::GetLineMetrics(ani_env* env, ani_object object)
     return arrayObj;
 }
 
-ani_object AniParagraph::GetLineMetricsAt(ani_env* env, ani_object object, ani_double lineNumber)
+ani_object AniParagraph::GetLineMetricsAt(ani_env* env, ani_object object, ani_int lineNumber)
 {
     Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
     if (typography == nullptr) {
