@@ -415,7 +415,8 @@ HWTEST_F(ShaderImageFilterObjTest, Unmarshalling001, TestSize.Level1)
     parcel.WriteBool(false); // isLazy = false
     auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     // Will fail due to missing DataUnmarshallingCallback, but test the code path
     EXPECT_FALSE(result); // Expected to fail without proper callback registration
 }
@@ -440,7 +441,8 @@ HWTEST_F(ShaderImageFilterObjTest, Unmarshalling002, TestSize.Level1)
     parcel.WriteInt32(static_cast<int32_t>(ShaderEffect::ShaderEffectType::BLEND));
     auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     // May fail due to missing nested object creation, but test the code path
     EXPECT_FALSE(result); // Expected to fail without proper object creation
 }
@@ -465,7 +467,8 @@ HWTEST_F(ShaderImageFilterObjTest, Unmarshalling003, TestSize.Level1)
     ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
     auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result); // Should fail without DataUnmarshallingCallback
 }
 
@@ -481,7 +484,8 @@ HWTEST_F(ShaderImageFilterObjTest, Unmarshalling004, TestSize.Level1)
     auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
     MessageParcel parcel;
-    bool result = obj->Unmarshalling(parcel, ObjectHelper::MAX_NESTING_DEPTH);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, ObjectHelper::MAX_NESTING_DEPTH);
     EXPECT_FALSE(result); // Should fail due to depth limit
 }
 
@@ -505,7 +509,8 @@ HWTEST_F(ShaderImageFilterObjTest, Unmarshalling005, TestSize.Level1)
     parcel.WriteInt32(888); // Invalid subType
     auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result); // Should fail with invalid nested object type
 }
 
@@ -533,7 +538,8 @@ HWTEST_F(ShaderImageFilterObjTest, Unmarshalling006, TestSize.Level1)
     // Missing shader data will cause failure
     auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result); // Should fail when nested object unmarshalling fails due to incomplete data
 }
 
@@ -561,7 +567,8 @@ HWTEST_F(ShaderImageFilterObjTest, Unmarshalling007, TestSize.Level1)
         });
     auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result); // Should fail when DataUnmarshallingCallback returns nullptr
     // Clean up
     ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
@@ -597,6 +604,11 @@ HWTEST_F(ShaderImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, TestSiz
         });
     // Marshal
     MessageParcel parcel;
+    
+    // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
+    parcel.WriteInt32(originalObj->GetType());
+    parcel.WriteInt32(originalObj->GetSubType());
+    
     bool marshalResult = originalObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
     // Unmarshal
@@ -607,8 +619,10 @@ HWTEST_F(ShaderImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, TestSiz
     int32_t subType = parcel.ReadInt32();
     EXPECT_EQ(type, static_cast<int32_t>(Drawing::Object::ObjectType::IMAGE_FILTER));
     EXPECT_EQ(subType, static_cast<int32_t>(ImageFilter::FilterType::SHADER));
-    bool unmarshalResult = newObj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool unmarshalResult = newObj->Unmarshalling(parcel, isValid);
     EXPECT_TRUE(unmarshalResult);
+    EXPECT_TRUE(isValid);
     // Verify consistency
     EXPECT_EQ(originalObj->GetType(), newObj->GetType());
     EXPECT_EQ(originalObj->GetSubType(), newObj->GetSubType());
@@ -679,6 +693,11 @@ HWTEST_F(ShaderImageFilterObjTest, MarshallingUnmarshallingRoundTrip002, TestSiz
         });
     // Marshal
     MessageParcel parcel;
+    
+    // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
+    parcel.WriteInt32(originalObj->GetType());
+    parcel.WriteInt32(originalObj->GetSubType());
+    
     bool marshalResult = originalObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
     // Unmarshal
@@ -689,8 +708,10 @@ HWTEST_F(ShaderImageFilterObjTest, MarshallingUnmarshallingRoundTrip002, TestSiz
     int32_t subType = parcel.ReadInt32();
     EXPECT_EQ(type, static_cast<int32_t>(Drawing::Object::ObjectType::IMAGE_FILTER));
     EXPECT_EQ(subType, static_cast<int32_t>(ImageFilter::FilterType::SHADER));
-    bool unmarshalResult = newObj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool unmarshalResult = newObj->Unmarshalling(parcel, isValid);
     EXPECT_TRUE(unmarshalResult);
+    EXPECT_TRUE(isValid);
     // Enhanced verification: compare Materialize results
     auto originalBaseObject = originalObj->GenerateBaseObject();
     auto newBaseObject = newObj->GenerateBaseObject();
@@ -764,6 +785,11 @@ HWTEST_F(ShaderImageFilterObjTest, MarshallingUnmarshallingRoundTrip003, TestSiz
         });
     // Marshal
     MessageParcel parcel;
+    
+    // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
+    parcel.WriteInt32(originalObj->GetType());
+    parcel.WriteInt32(originalObj->GetSubType());
+    
     bool marshalResult = originalObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
     // Unmarshal
@@ -774,8 +800,10 @@ HWTEST_F(ShaderImageFilterObjTest, MarshallingUnmarshallingRoundTrip003, TestSiz
     int32_t subType = parcel.ReadInt32();
     EXPECT_EQ(type, static_cast<int32_t>(Drawing::Object::ObjectType::IMAGE_FILTER));
     EXPECT_EQ(subType, static_cast<int32_t>(ImageFilter::FilterType::SHADER));
-    bool unmarshalResult = newObj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool unmarshalResult = newObj->Unmarshalling(parcel, isValid);
     EXPECT_TRUE(unmarshalResult);
+    EXPECT_TRUE(isValid);
     // Enhanced verification: Test GenerateBaseObject for deep nesting
     auto originalBaseObject = originalObj->GenerateBaseObject();
     auto newBaseObject = newObj->GenerateBaseObject();
@@ -851,6 +879,11 @@ HWTEST_F(ShaderImageFilterObjTest, MarshallingUnmarshallingRoundTrip004, TestSiz
         });
     // Marshal
     MessageParcel parcel;
+    
+    // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
+    parcel.WriteInt32(originalObj->GetType());
+    parcel.WriteInt32(originalObj->GetSubType());
+    
     bool marshalResult = originalObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
     // Unmarshal
@@ -861,8 +894,10 @@ HWTEST_F(ShaderImageFilterObjTest, MarshallingUnmarshallingRoundTrip004, TestSiz
     int32_t subType = parcel.ReadInt32();
     EXPECT_EQ(type, static_cast<int32_t>(Drawing::Object::ObjectType::IMAGE_FILTER));
     EXPECT_EQ(subType, static_cast<int32_t>(ImageFilter::FilterType::SHADER));
-    bool unmarshalResult = newObj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool unmarshalResult = newObj->Unmarshalling(parcel, isValid);
     EXPECT_TRUE(unmarshalResult);
+    EXPECT_TRUE(isValid);
     // Enhanced verification: Memory comparison through Serialize
     auto originalBaseObject = originalObj->GenerateBaseObject();
     auto newBaseObject = newObj->GenerateBaseObject();
@@ -922,7 +957,8 @@ HWTEST_F(ShaderImageFilterObjTest, ComplexNesting001, TestSize.Level1)
     parcel.WriteFloat(102.0f); // bottom
     parcel.WriteBool(false);   // isLazy = false
     auto testObj = ShaderImageFilterObj::CreateForUnmarshalling();
-    bool result = testObj->Unmarshalling(parcel, testDepth);
+    bool isValid = true;
+    bool result = testObj->Unmarshalling(parcel, isValid, testDepth);
     // Will fail due to missing shader callback/data, but depth check should pass
     EXPECT_FALSE(result);
 }
@@ -975,7 +1011,8 @@ HWTEST_F(ShaderImageFilterObjTest, UnmarshallingReadLeftFailure001, TestSize.Lev
     EXPECT_TRUE(obj != nullptr);
     // Create an empty Parcel - ReadFloat will fail due to no data
     MessageParcel emptyParcel;
-    bool result = obj->Unmarshalling(emptyParcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(emptyParcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 
@@ -993,7 +1030,8 @@ HWTEST_F(ShaderImageFilterObjTest, UnmarshallingReadTopFailure001, TestSize.Leve
     MessageParcel parcel;
     parcel.WriteFloat(10.0f); // left
     // No top written, so ReadFloat(top) will fail
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 
@@ -1012,7 +1050,8 @@ HWTEST_F(ShaderImageFilterObjTest, UnmarshallingReadRightFailure001, TestSize.Le
     parcel.WriteFloat(10.0f); // left
     parcel.WriteFloat(20.0f); // top
     // No right written, so ReadFloat(right) will fail
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 
@@ -1032,7 +1071,8 @@ HWTEST_F(ShaderImageFilterObjTest, UnmarshallingReadBottomFailure001, TestSize.L
     parcel.WriteFloat(20.0f); // top
     parcel.WriteFloat(110.0f); // right
     // No bottom written, so ReadFloat(bottom) will fail
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 
@@ -1053,7 +1093,8 @@ HWTEST_F(ShaderImageFilterObjTest, UnmarshallingReadIsLazyFailure001, TestSize.L
     parcel.WriteFloat(110.0f); // right
     parcel.WriteFloat(120.0f); // bottom
     // No isLazy written, so ReadBool(isLazy) will fail
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 
@@ -1075,7 +1116,8 @@ HWTEST_F(ShaderImageFilterObjTest, UnmarshallingNonLazyShaderFailure001, TestSiz
     parcel.WriteFloat(120.0f); // bottom
     parcel.WriteBool(false); // isLazy = false
     // No shader data written, so ShaderEffect::Unmarshalling will fail
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 
@@ -1099,7 +1141,8 @@ HWTEST_F(ShaderImageFilterObjTest, UnmarshallingLazyShaderFailure001, TestSize.L
     // Write incomplete data for ShaderEffectLazy to cause failure
     parcel.WriteInt32(static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
     // Missing subType data will cause ShaderEffectLazy::Unmarshalling to fail
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 #endif

@@ -22,13 +22,11 @@
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
-/*
- * This is an abstract class. The class used by drawing, but must depend Class in rs, should extend this class.
- */
+
 class DRAWING_API ShaderEffectObj : public Object {
 public:
-    ShaderEffectObj(int32_t subType): Object(ObjectType::SHADER_EFFECT, subType) {}
-    virtual ~ShaderEffectObj() = default;
+    ShaderEffectObj(int32_t subType) : Object(ObjectType::SHADER_EFFECT, subType) {}
+    ~ShaderEffectObj() override = default;
 };
 } // namespace Drawing
 } // namespace Rosen

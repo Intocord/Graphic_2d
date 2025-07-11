@@ -14,6 +14,7 @@
  */
 
 #include "effect/image_filter_lazy.h"
+
 #include "effect/blur_image_filter_obj.h"
 #include "effect/color_filter_image_filter_obj.h"
 #include "effect/offset_image_filter_obj.h"
@@ -39,7 +40,7 @@ std::shared_ptr<ImageFilterLazy> ImageFilterLazy::CreateBlur(scalar sigmaX, scal
 {
     auto blurImageFilterObj = BlurImageFilterObj::Create(sigmaX, sigmaY, tileMode, input, blurType, cropRect);
     if (!blurImageFilterObj) {
-        LOGE("ImageFilterLazy::CreateBlur, failed to create BlurImageFilterObj");
+        LOGD("ImageFilterLazy::CreateBlur, failed to create BlurImageFilterObj");
         return nullptr;
     }
     return CreateFromImageFilterObj(blurImageFilterObj);
@@ -49,13 +50,13 @@ std::shared_ptr<ImageFilterLazy> ImageFilterLazy::CreateColorFilter(const std::s
     const std::shared_ptr<ImageFilter>& input, const Rect& cropRect)
 {
     if (!colorFilter) {
-        LOGE("ImageFilterLazy::CreateColorFilter, colorFilter is null");
+        LOGD("ImageFilterLazy::CreateColorFilter, colorFilter is null");
         return nullptr;
     }
 
     auto colorFilterImageFilterObj = ColorFilterImageFilterObj::Create(colorFilter, input, cropRect);
     if (!colorFilterImageFilterObj) {
-        LOGE("ImageFilterLazy::CreateColorFilter, failed to create ColorFilterImageFilterObj");
+        LOGD("ImageFilterLazy::CreateColorFilter, failed to create ColorFilterImageFilterObj");
         return nullptr;
     }
     return CreateFromImageFilterObj(colorFilterImageFilterObj);
@@ -66,7 +67,7 @@ std::shared_ptr<ImageFilterLazy> ImageFilterLazy::CreateOffset(scalar dx, scalar
 {
     auto offsetImageFilterObj = OffsetImageFilterObj::Create(dx, dy, input, cropRect);
     if (!offsetImageFilterObj) {
-        LOGE("ImageFilterLazy::CreateOffset, failed to create OffsetImageFilterObj");
+        LOGD("ImageFilterLazy::CreateOffset, failed to create OffsetImageFilterObj");
         return nullptr;
     }
     return CreateFromImageFilterObj(offsetImageFilterObj);
@@ -76,13 +77,13 @@ std::shared_ptr<ImageFilterLazy> ImageFilterLazy::CreateShader(const std::shared
     const Rect& cropRect)
 {
     if (!shader) {
-        LOGE("ImageFilterLazy::CreateShader, shader is null");
+        LOGD("ImageFilterLazy::CreateShader, shader is null");
         return nullptr;
     }
 
     auto shaderImageFilterObj = ShaderImageFilterObj::Create(shader, cropRect);
     if (!shaderImageFilterObj) {
-        LOGE("ImageFilterLazy::CreateShader, failed to create ShaderImageFilterObj");
+        LOGD("ImageFilterLazy::CreateShader, failed to create ShaderImageFilterObj");
         return nullptr;
     }
     return CreateFromImageFilterObj(shaderImageFilterObj);
@@ -91,9 +92,17 @@ std::shared_ptr<ImageFilterLazy> ImageFilterLazy::CreateShader(const std::shared
 std::shared_ptr<ImageFilterLazy> ImageFilterLazy::CreateFromImageFilterObj(std::shared_ptr<ImageFilterObj> object)
 {
     if (!object) {
-        LOGE("ImageFilterLazy::CreateFromImageFilterObj, object is null");
+        LOGD("ImageFilterLazy::CreateFromImageFilterObj, object is null");
         return nullptr;
     }
+
+    // Validate object type
+    if (object->GetType() != static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER)) {
+        LOGE("ImageFilterLazy::CreateFromImageFilterObj, invalid object type: %{public}d, expected: %{public}d",
+            object->GetType(), static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER));
+        return nullptr;
+    }
+
     return std::shared_ptr<ImageFilterLazy>(new ImageFilterLazy(object));
 }
 
@@ -118,13 +127,17 @@ std::shared_ptr<ImageFilter> ImageFilterLazy::Materialize()
 
 std::shared_ptr<Data> ImageFilterLazy::Serialize() const
 {
-    LOGE("ImageFilterLazy::Serialize should not be called! Use Marshalling() instead.");
+    LOGE("ImageFilterLazy::Serialize, should use Marshalling() instead. Check IsLazy() first.");
+    LOGD("ImageFilterObj type: %{public}d, subType: %{public}d",
+         imageFilterObj_ ? imageFilterObj_->GetType() : -1,
+         imageFilterObj_ ? imageFilterObj_->GetSubType() : -1);
     return nullptr;
 }
 
 bool ImageFilterLazy::Deserialize(std::shared_ptr<Data> data)
 {
-    LOGE("ImageFilterLazy::Deserialize should not be called! Use Unmarshalling() instead.");
+    LOGE("ImageFilterLazy::Deserialize, should use Unmarshalling() instead. Check IsLazy() first.");
+    LOGD("Attempted to deserialize %zu bytes into Lazy object", data ? data->GetSize() : 0);
     return false;
 }
 
@@ -134,10 +147,19 @@ bool ImageFilterLazy::Marshalling(Parcel& parcel)
     if (!imageFilterObj_) {
         return false;
     }
+
+    // Write type and subType from internal object
+    if (!parcel.WriteInt32(imageFilterObj_->GetType()) ||
+        !parcel.WriteInt32(imageFilterObj_->GetSubType())) {
+        LOGE("ImageFilterLazy::Marshalling, failed to write type and subType");
+        return false;
+    }
+
+    // Use ImageFilterObj's Marshalling for internal data
     return imageFilterObj_->Marshalling(parcel);
 }
 
-std::shared_ptr<ImageFilterLazy> ImageFilterLazy::Unmarshalling(Parcel& parcel, int32_t depth)
+std::shared_ptr<ImageFilterLazy> ImageFilterLazy::Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth)
 {
     // Read type and subType with safety checks
     int32_t type;
@@ -153,7 +175,7 @@ std::shared_ptr<ImageFilterLazy> ImageFilterLazy::Unmarshalling(Parcel& parcel, 
 
     // Create corresponding ImageFilterObj (depth check is done inside func)
     auto func = ObjectHelper::Instance().GetFunc(type, subType);
-    auto obj = func ? func(parcel, depth + 1) : nullptr;
+    auto obj = func ? func(parcel, isValid, depth + 1) : nullptr;
     if (!obj) {
         LOGE("ImageFilterLazy::Unmarshalling, failed to create ImageFilterObj for type=%{public}d, subType=%{public}d",
              type, subType);

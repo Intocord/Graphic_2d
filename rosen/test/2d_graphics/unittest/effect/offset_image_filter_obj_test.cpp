@@ -343,7 +343,8 @@ HWTEST_F(OffsetImageFilterObjTest, Unmarshalling001, TestSize.Level1)
     parcel.WriteBool(false); // isLazy = false
     auto obj = OffsetImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result);
 }
 
@@ -369,7 +370,8 @@ HWTEST_F(OffsetImageFilterObjTest, Unmarshalling002, TestSize.Level1)
     parcel.WriteInt32(static_cast<int32_t>(ImageFilter::FilterType::BLUR));
     auto obj = OffsetImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result);
 }
 
@@ -394,7 +396,8 @@ HWTEST_F(OffsetImageFilterObjTest, Unmarshalling003, TestSize.Level1)
     ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
     auto obj = OffsetImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result);
 }
 
@@ -410,7 +413,8 @@ HWTEST_F(OffsetImageFilterObjTest, Unmarshalling004, TestSize.Level1)
     auto obj = OffsetImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
     MessageParcel parcel;
-    bool result = obj->Unmarshalling(parcel, ObjectHelper::MAX_NESTING_DEPTH);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, ObjectHelper::MAX_NESTING_DEPTH);
     EXPECT_FALSE(result);
 }
 
@@ -436,7 +440,8 @@ HWTEST_F(OffsetImageFilterObjTest, Unmarshalling005, TestSize.Level1)
     parcel.WriteInt32(888); // Invalid subType
     auto obj = OffsetImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result);
 }
 
@@ -459,8 +464,10 @@ HWTEST_F(OffsetImageFilterObjTest, Unmarshalling006, TestSize.Level1)
     parcel.WriteBool(false); // hasInput = false
     auto obj = OffsetImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_TRUE(result);
+    EXPECT_TRUE(isValid);
 }
 
 /*
@@ -487,7 +494,8 @@ HWTEST_F(OffsetImageFilterObjTest, Unmarshalling007, TestSize.Level1)
         });
     auto obj = OffsetImageFilterObj::CreateForUnmarshalling();
     EXPECT_TRUE(obj != nullptr);
-    bool result = obj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid);
     EXPECT_FALSE(result);
     ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
 }
@@ -522,6 +530,11 @@ HWTEST_F(OffsetImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, TestSiz
         });
     // Marshal original object
     MessageParcel parcel;
+    
+    // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
+    parcel.WriteInt32(originalObj->GetType());
+    parcel.WriteInt32(originalObj->GetSubType());
+    
     bool marshalResult = originalObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
 
@@ -538,8 +551,10 @@ HWTEST_F(OffsetImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, TestSiz
     int32_t subType = parcel.ReadInt32();
     EXPECT_EQ(type, static_cast<int32_t>(Drawing::Object::ObjectType::IMAGE_FILTER));
     EXPECT_EQ(subType, static_cast<int32_t>(ImageFilter::FilterType::OFFSET));
-    bool unmarshalResult = newObj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool unmarshalResult = newObj->Unmarshalling(parcel, isValid);
     EXPECT_TRUE(unmarshalResult);
+    EXPECT_TRUE(isValid);
     EXPECT_EQ(originalObj->GetType(), newObj->GetType());
     EXPECT_EQ(originalObj->GetSubType(), newObj->GetSubType());
     auto originalBaseObject = originalObj->GenerateBaseObject();
@@ -549,6 +564,11 @@ HWTEST_F(OffsetImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, TestSiz
 
     // Memory content comparison - marshal the unmarshalled object and compare
     MessageParcel parcel2;
+    
+    // Write type and subType externally for second marshalling
+    parcel2.WriteInt32(newObj->GetType());
+    parcel2.WriteInt32(newObj->GetSubType());
+    
     bool marshalResult2 = newObj->Marshalling(parcel2);
     EXPECT_TRUE(marshalResult2);
 
@@ -609,6 +629,11 @@ HWTEST_F(OffsetImageFilterObjTest, MarshallingUnmarshallingRoundTrip002, TestSiz
         });
     // Marshal original object
     MessageParcel parcel;
+    
+    // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
+    parcel.WriteInt32(originalObj->GetType());
+    parcel.WriteInt32(originalObj->GetSubType());
+    
     bool marshalResult = originalObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
 
@@ -625,8 +650,10 @@ HWTEST_F(OffsetImageFilterObjTest, MarshallingUnmarshallingRoundTrip002, TestSiz
     int32_t subType = parcel.ReadInt32();
     EXPECT_EQ(type, static_cast<int32_t>(Drawing::Object::ObjectType::IMAGE_FILTER));
     EXPECT_EQ(subType, static_cast<int32_t>(ImageFilter::FilterType::OFFSET));
-    bool unmarshalResult = newObj->Unmarshalling(parcel);
+    bool isValid = true;
+    bool unmarshalResult = newObj->Unmarshalling(parcel, isValid);
     EXPECT_TRUE(unmarshalResult);
+    EXPECT_TRUE(isValid);
     EXPECT_EQ(originalObj->GetType(), newObj->GetType());
     EXPECT_EQ(originalObj->GetSubType(), newObj->GetSubType());
     auto originalBaseObject = originalObj->GenerateBaseObject();
@@ -636,6 +663,11 @@ HWTEST_F(OffsetImageFilterObjTest, MarshallingUnmarshallingRoundTrip002, TestSiz
 
     // Memory content comparison - marshal the unmarshalled object and compare
     MessageParcel parcel2;
+    
+    // Write type and subType externally for second marshalling
+    parcel2.WriteInt32(newObj->GetType());
+    parcel2.WriteInt32(newObj->GetSubType());
+    
     bool marshalResult2 = newObj->Marshalling(parcel2);
     EXPECT_TRUE(marshalResult2);
 
@@ -678,7 +710,8 @@ HWTEST_F(OffsetImageFilterObjTest, DepthProtectionTest001, TestSize.Level1)
     EXPECT_TRUE(obj != nullptr);
     MessageParcel parcel;
     int32_t maliciousDepth = ObjectHelper::MAX_NESTING_DEPTH - 1;
-    bool result = obj->Unmarshalling(parcel, maliciousDepth);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, maliciousDepth);
     EXPECT_FALSE(result);
 }
 
@@ -695,7 +728,8 @@ HWTEST_F(OffsetImageFilterObjTest, DepthProtectionTest002, TestSize.Level1)
     EXPECT_TRUE(obj != nullptr);
     MessageParcel parcel;
     int32_t exactLimitDepth = ObjectHelper::MAX_NESTING_DEPTH;
-    bool result = obj->Unmarshalling(parcel, exactLimitDepth);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, exactLimitDepth);
     EXPECT_FALSE(result);
 }
 
@@ -728,7 +762,8 @@ HWTEST_F(OffsetImageFilterObjTest, DepthProtectionTest003, TestSize.Level1)
     parcel.WriteBool(true); // hasInput = true
     parcel.WriteBool(false); // isLazy = false
     int32_t safeDepth = ObjectHelper::MAX_NESTING_DEPTH / 10;
-    bool result = obj->Unmarshalling(parcel, safeDepth);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, safeDepth);
     EXPECT_FALSE(result);
     ObjectHelper::Instance().SetDataMarshallingCallback(nullptr);
     ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
@@ -787,7 +822,8 @@ HWTEST_F(OffsetImageFilterObjTest, UnmarshallingReadDxFailure001, TestSize.Level
 
     // Create an empty Parcel - ReadFloat will fail due to no data
     MessageParcel emptyParcel;
-    bool result = obj->Unmarshalling(emptyParcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(emptyParcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 
@@ -807,7 +843,8 @@ HWTEST_F(OffsetImageFilterObjTest, UnmarshallingReadDyFailure001, TestSize.Level
     parcel.WriteFloat(10.0f); // dx
     // No dy written, so ReadFloat(dy_) will fail
 
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 
@@ -828,7 +865,8 @@ HWTEST_F(OffsetImageFilterObjTest, UnmarshallingReadLeftFailure001, TestSize.Lev
     parcel.WriteFloat(20.0f); // dy
     // No left written, so ReadFloat(left) will fail
 
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 
@@ -850,7 +888,8 @@ HWTEST_F(OffsetImageFilterObjTest, UnmarshallingReadTopFailure001, TestSize.Leve
     parcel.WriteFloat(0.0f);  // left
     // No top written, so ReadFloat(top) will fail
 
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 
@@ -873,7 +912,8 @@ HWTEST_F(OffsetImageFilterObjTest, UnmarshallingReadRightFailure001, TestSize.Le
     parcel.WriteFloat(0.0f);  // top
     // No right written, so ReadFloat(right) will fail
 
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 
@@ -897,7 +937,8 @@ HWTEST_F(OffsetImageFilterObjTest, UnmarshallingReadBottomFailure001, TestSize.L
     parcel.WriteFloat(100.0f); // right
     // No bottom written, so ReadFloat(bottom) will fail
 
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 
@@ -922,7 +963,8 @@ HWTEST_F(OffsetImageFilterObjTest, UnmarshallingReadHasInputFailure001, TestSize
     parcel.WriteFloat(100.0f); // bottom
     // No hasInput written, so ReadBool(hasInput) will fail
 
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 
@@ -948,7 +990,8 @@ HWTEST_F(OffsetImageFilterObjTest, UnmarshallingReadIsLazyFailure001, TestSize.L
     parcel.WriteBool(true);   // hasInput = true
     // No isLazy written, so ReadBool(isLazy) will fail
 
-    bool result = obj->Unmarshalling(parcel, 0);
+    bool isValid = true;
+    bool result = obj->Unmarshalling(parcel, isValid, 0);
     EXPECT_FALSE(result);
 }
 #endif

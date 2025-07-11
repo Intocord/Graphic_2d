@@ -360,6 +360,11 @@ HWTEST_F(RSPixelMapShaderObjTest, Unmarshalling001, TestSize.Level1)
         originalPixelMap, originalTileX, originalTileY, originalSampling, originalMatrix));
 
     MessageParcel parcel;
+    
+    // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
+    parcel.WriteInt32(originalShaderObj->GetType());
+    parcel.WriteInt32(originalShaderObj->GetSubType());
+    
     bool marshalResult = originalShaderObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
 
@@ -367,7 +372,8 @@ HWTEST_F(RSPixelMapShaderObjTest, Unmarshalling001, TestSize.Level1)
     int32_t type = parcel.ReadInt32();
     int32_t subType = parcel.ReadInt32();
     auto func = Drawing::ObjectHelper::Instance().GetFunc(type, subType);
-    auto obj = func ? func(parcel, 0) : nullptr;
+    bool isValid = true;
+    auto obj = func ? func(parcel, isValid, 0) : nullptr;
     EXPECT_TRUE(obj != nullptr);
 
     // Verify obj is RSPixelMapShaderObj
@@ -400,7 +406,8 @@ HWTEST_F(RSPixelMapShaderObjTest, Unmarshalling002, TestSize.Level1)
     auto shaderObj = RSPixelMapShaderObj::CreateForUnmarshalling();
 
     MessageParcel emptyParcel;
-    bool result = shaderObj->Unmarshalling(emptyParcel);
+    bool isValid = true;
+    bool result = shaderObj->Unmarshalling(emptyParcel, isValid);
     EXPECT_FALSE(result);
 }
 
@@ -427,6 +434,11 @@ HWTEST_F(RSPixelMapShaderObjTest, MarshallingUnmarshallingRoundTrip001, TestSize
 
     // Marshal
     MessageParcel parcel;
+    
+    // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
+    parcel.WriteInt32(originalShaderObj->GetType());
+    parcel.WriteInt32(originalShaderObj->GetSubType());
+    
     bool marshalResult = originalShaderObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
 
@@ -434,12 +446,13 @@ HWTEST_F(RSPixelMapShaderObjTest, MarshallingUnmarshallingRoundTrip001, TestSize
     int32_t type = parcel.ReadInt32();
     int32_t subType = parcel.ReadInt32();
     OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(
-        type, subType, [](Parcel& parcel, int32_t depth) -> std::shared_ptr<OHOS::Rosen::Drawing::Object> {
+        type, subType, [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<OHOS::Rosen::Drawing::Object> {
             auto obj = RSPixelMapShaderObj::CreateForUnmarshalling();
-            return obj->Unmarshalling(parcel, depth) ? obj : nullptr;
+            return obj->Unmarshalling(parcel, isValid, depth) ? obj : nullptr;
         });
     auto func = Drawing::ObjectHelper::Instance().GetFunc(type, subType);
-    auto obj = func ? func(parcel, 0) : nullptr;
+    bool isValid = true;
+    auto obj = func ? func(parcel, isValid, 0) : nullptr;
     EXPECT_TRUE(obj != nullptr);
     // Clean up temporary registration
     OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(type, subType, nullptr);
@@ -499,6 +512,11 @@ HWTEST_F(RSPixelMapShaderObjTest, MarshallingUnmarshallingRoundTrip002, TestSize
 
         // Marshal
         MessageParcel parcel;
+        
+        // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
+        parcel.WriteInt32(originalShaderObj->GetType());
+        parcel.WriteInt32(originalShaderObj->GetSubType());
+        
         bool marshalResult = originalShaderObj->Marshalling(parcel);
         EXPECT_TRUE(marshalResult);
 
@@ -506,12 +524,13 @@ HWTEST_F(RSPixelMapShaderObjTest, MarshallingUnmarshallingRoundTrip002, TestSize
         int32_t type = parcel.ReadInt32();
         int32_t subType = parcel.ReadInt32();
         OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(
-            type, subType, [](Parcel& parcel, int32_t depth) -> std::shared_ptr<OHOS::Rosen::Drawing::Object> {
+            type, subType, [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<OHOS::Rosen::Drawing::Object> {
                 auto obj = RSPixelMapShaderObj::CreateForUnmarshalling();
-                return obj->Unmarshalling(parcel, depth) ? obj : nullptr;
+                return obj->Unmarshalling(parcel, isValid, depth) ? obj : nullptr;
             });
         auto func = Drawing::ObjectHelper::Instance().GetFunc(type, subType);
-    auto obj = func ? func(parcel, 0) : nullptr;
+        bool isValid = true;
+        auto obj = func ? func(parcel, isValid, 0) : nullptr;
         EXPECT_TRUE(obj != nullptr);
         // Clean up temporary registration
     OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(type, subType, nullptr);

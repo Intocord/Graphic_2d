@@ -99,11 +99,8 @@ bool BlendShaderObj::Marshalling(Parcel& parcel)
         return false;
     }
 
-    // Serialize type, subType and BlendMode
-    bool ret = parcel.WriteInt32(type_);
-    ret &= parcel.WriteInt32(subType_);
-    ret &= parcel.WriteInt32(static_cast<int32_t>(blendMode_));
-
+    // Serialize BlendMode (type and subType handled externally)
+    bool ret = parcel.WriteInt32(static_cast<int32_t>(blendMode_));
     if (!ret) {
         LOGE("BlendShaderObj::Marshalling, failed to write basic data");
         return false;
@@ -131,7 +128,7 @@ bool BlendShaderObj::Marshalling(Parcel& parcel)
     return srcShader_->Marshalling(parcel);
 }
 
-bool BlendShaderObj::Unmarshalling(Parcel& parcel, int32_t depth)
+bool BlendShaderObj::Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth)
 {
     // Check maximum nesting depth to prevent stack overflow
     if (depth >= ObjectHelper::MAX_NESTING_DEPTH) {
@@ -155,20 +152,14 @@ bool BlendShaderObj::Unmarshalling(Parcel& parcel, int32_t depth)
         return false;
     }
 
-    if (isDstLazy) {
-        // Handle lazy case using ShaderEffectLazy::Unmarshalling
-        dstShader_ = ShaderEffectLazy::Unmarshalling(parcel, depth);
-        if (!dstShader_) {
-            LOGE("BlendShaderObj::Unmarshalling, failed to unmarshal dst lazy shader");
-            return false;
-        }
+    if (!isDstLazy) {
+        dstShader_ = ShaderEffect::Unmarshalling(parcel, isValid);
     } else {
-        // Non-Lazy object: use ShaderEffect::Unmarshalling
-        dstShader_ = ShaderEffect::Unmarshalling(parcel);
-        if (!dstShader_) {
-            LOGE("BlendShaderObj::Unmarshalling, failed to unmarshal dst non-lazy shader");
-            return false;
-        }
+        dstShader_ = ShaderEffectLazy::Unmarshalling(parcel, isValid, depth);
+    }
+    if (!dstShader_) {
+        LOGE("BlendShaderObj::Unmarshalling, failed to unmarshal dst shader, lazy[%{public}d]", isDstLazy);
+        return false;
     }
 
     // Deserialize src shader
@@ -178,24 +169,17 @@ bool BlendShaderObj::Unmarshalling(Parcel& parcel, int32_t depth)
         return false;
     }
 
-    if (isSrcLazy) {
-        // Handle lazy case using ShaderEffectLazy::Unmarshalling
-        srcShader_ = ShaderEffectLazy::Unmarshalling(parcel, depth);
-        if (!srcShader_) {
-            LOGE("BlendShaderObj::Unmarshalling, failed to unmarshal src lazy shader");
-            return false;
-        }
+    if (!isSrcLazy) {
+        srcShader_ = ShaderEffect::Unmarshalling(parcel, isValid);
     } else {
-        // Non-Lazy object: use ShaderEffect::Unmarshalling
-        srcShader_ = ShaderEffect::Unmarshalling(parcel);
-        if (!srcShader_) {
-            LOGE("BlendShaderObj::Unmarshalling, failed to unmarshal src non-lazy shader");
-            return false;
-        }
+        srcShader_ = ShaderEffectLazy::Unmarshalling(parcel, isValid, depth);
+    }
+    if (!srcShader_) {
+        LOGE("BlendShaderObj::Unmarshalling, failed to unmarshal src shader, lazy[%{public}d]", isSrcLazy);
+        return false;
     }
 
-    // Ensure both shaders are not null
-    return dstShader_ != nullptr && srcShader_ != nullptr;
+    return true;
 }
 
 // Register BlendShaderObj to ObjectHelper using macro

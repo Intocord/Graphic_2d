@@ -29,25 +29,25 @@ class BlurImageFilterObj final : public ImageFilterObj {
 public:
     static std::shared_ptr<BlurImageFilterObj> CreateForUnmarshalling();
     static std::shared_ptr<BlurImageFilterObj> Create(scalar sigmaX, scalar sigmaY,
-        TileMode tileMode, const std::shared_ptr<ImageFilter>& input, 
+        TileMode tileMode, const std::shared_ptr<ImageFilter>& input,
         ImageBlurType blurType = ImageBlurType::GAUSS, const Rect& cropRect = noCropRect);
-    virtual ~BlurImageFilterObj() = default;
+    ~BlurImageFilterObj() override = default;
 
 #ifdef ROSEN_OHOS
-    virtual bool Marshalling(Parcel& parcel) override;
-    virtual bool Unmarshalling(Parcel& parcel, int32_t depth = 0) override;
+    bool Marshalling(Parcel& parcel) override;
+    bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override;
 #endif
-    virtual std::shared_ptr<void> GenerateBaseObject() final override;
+    std::shared_ptr<void> GenerateBaseObject() override;
 
 private:
     BlurImageFilterObj();
     BlurImageFilterObj(scalar sigmaX, scalar sigmaY, TileMode tileMode, const std::shared_ptr<ImageFilter>& input,
         ImageBlurType blurType = ImageBlurType::GAUSS, const Rect& cropRect = noCropRect);
-    scalar sigmaX_;
-    scalar sigmaY_;
-    TileMode tileMode_;
-    std::shared_ptr<ImageFilter> input_;
-    ImageBlurType blurType_;
+    scalar sigmaX_ = 0;
+    scalar sigmaY_ = 0;
+    TileMode tileMode_ = TileMode::CLAMP;
+    std::shared_ptr<ImageFilter> input_ = nullptr;
+    ImageBlurType blurType_ = ImageBlurType::GAUSS;
     Rect cropRect_;
 };
 } // namespace Drawing

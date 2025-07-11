@@ -14,25 +14,21 @@
  */
 
 #include "render/rs_pixel_map_shader_obj.h"
+
 #include "effect/shader_effect_lazy.h"
 #include "render/rs_pixel_map_util.h"
 #include "utils/log.h"
 
 #ifdef ROSEN_OHOS
-#include "utils/object_helper.h"
 #include "transaction/rs_marshalling_helper.h"
+#include "utils/object_helper.h"
 #endif
 
 namespace OHOS {
 namespace Rosen {
 
 RSPixelMapShaderObj::RSPixelMapShaderObj()
-    : Drawing::ShaderEffectObj(static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::IMAGE)),
-      pixelMap_(nullptr),
-      tileX_(Drawing::TileMode::CLAMP),
-      tileY_(Drawing::TileMode::CLAMP),
-      sampling_(),
-      matrix_()
+    : Drawing::ShaderEffectObj(static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::IMAGE))
 {
 }
 
@@ -102,9 +98,7 @@ bool RSPixelMapShaderObj::Marshalling(Parcel& parcel)
         return false;
     }
 
-    // Serialize type and subType
-    parcel.WriteInt32(type_);
-    parcel.WriteInt32(subType_);
+    // Serialize PixelMap parameters (type and subType handled externally)
 
     // Use RSMarshallingHelper for consistent parameter serialization
     return RSMarshallingHelper::Marshalling(parcel, pixelMap_) &&
@@ -114,7 +108,7 @@ bool RSPixelMapShaderObj::Marshalling(Parcel& parcel)
            RSMarshallingHelper::Marshalling(parcel, matrix_);
 }
 
-bool RSPixelMapShaderObj::Unmarshalling(Parcel& parcel, int32_t depth)
+bool RSPixelMapShaderObj::Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth)
 {
     // Use RSMarshallingHelper for consistent parameter deserialization
     return RSMarshallingHelper::Unmarshalling(parcel, pixelMap_) &&

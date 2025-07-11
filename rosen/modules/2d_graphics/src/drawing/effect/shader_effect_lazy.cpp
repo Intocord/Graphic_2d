@@ -12,11 +12,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 #include "effect/shader_effect_lazy.h"
+
 #include "effect/blend_shader_obj.h"
-#include "utils/log.h"
 #include "utils/data.h"
+#include "utils/log.h"
 
 #ifdef ROSEN_OHOS
 #include <parcel.h>
@@ -32,21 +32,33 @@ std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::CreateBlendShader(const std:
                                                                       BlendMode mode)
 {
     if (!dst || !src) {
-        LOGE("ShaderEffectLazy::CreateBlendShader, dst or src shader is null");
+        LOGD("ShaderEffectLazy::CreateBlendShader, dst or src shader is null");
         return nullptr;
     }
-    
+
     auto blendShaderObj = BlendShaderObj::Create(dst, src, mode);
+    if (!blendShaderObj) {
+        LOGD("ShaderEffectLazy::CreateBlendShader, failed to create BlendShaderObj");
+        return nullptr;
+    }
     return std::shared_ptr<ShaderEffectLazy>(new ShaderEffectLazy(blendShaderObj));
 }
-
 
 std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::CreateFromShaderEffectObj(
     std::shared_ptr<ShaderEffectObj> object)
 {
     if (!object) {
+        LOGD("ShaderEffectLazy::CreateFromShaderEffectObj, object is null");
         return nullptr;
     }
+
+    // Validate object type
+    if (object->GetType() != static_cast<int32_t>(Object::ObjectType::SHADER_EFFECT)) {
+        LOGE("ShaderEffectLazy::CreateFromShaderEffectObj, invalid object type: %{public}d, expected: %{public}d",
+             object->GetType(), static_cast<int32_t>(Object::ObjectType::SHADER_EFFECT));
+        return nullptr;
+    }
+
     return std::shared_ptr<ShaderEffectLazy>(new ShaderEffectLazy(object));
 }
 
@@ -56,9 +68,8 @@ std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::CreateForUnmarshalling()
 }
 
 ShaderEffectLazy::ShaderEffectLazy(std::shared_ptr<ShaderEffectObj> shaderEffectObj) noexcept
-    : ShaderEffect(ShaderEffectType::LAZY_SHADER)
+    : ShaderEffect(ShaderEffectType::LAZY_SHADER), shaderEffectObj_(shaderEffectObj)
 {
-    shaderEffectObj_ = shaderEffectObj;
 }
 
 std::shared_ptr<ShaderEffect> ShaderEffectLazy::Materialize()
@@ -94,12 +105,19 @@ bool ShaderEffectLazy::Marshalling(Parcel& parcel)
     if (!shaderEffectObj_) {
         return false;
     }
-    
-    // Use ShaderEffectObj's custom Marshalling (it will write type and subType)
+
+    // Write type and subType from internal object
+    if (!parcel.WriteInt32(shaderEffectObj_->GetType()) ||
+        !parcel.WriteInt32(shaderEffectObj_->GetSubType())) {
+        LOGE("ShaderEffectLazy::Marshalling, failed to write type and subType");
+        return false;
+    }
+
+    // Use ShaderEffectObj's Marshalling for internal data
     return shaderEffectObj_->Marshalling(parcel);
 }
 
-std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::Unmarshalling(Parcel& parcel, int32_t depth)
+std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth)
 {
     // Read type and subType with safety checks
     int32_t type;
@@ -115,7 +133,7 @@ std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::Unmarshalling(Parcel& parcel
 
     // Create corresponding ShaderEffectObj (depth check is done inside func)
     auto func = ObjectHelper::Instance().GetFunc(type, subType);
-    auto obj = func ? func(parcel, depth + 1) : nullptr;
+    auto obj = func ? func(parcel, isValid, depth + 1) : nullptr;
     if (!obj) {
         LOGE("ShaderEffectLazy::Unmarshalling, failed to create ShaderEffectObj for "
             "type=%{public}d, subType=%{public}d", type, subType);

@@ -119,7 +119,7 @@ public:
 
 #ifdef ROSEN_OHOS
     virtual bool Marshalling(Parcel& parcel);
-    static std::shared_ptr<ShaderEffect> Unmarshalling(Parcel& parcel);
+    static std::shared_ptr<ShaderEffect> Unmarshalling(Parcel& parcel, bool& isValid);
 #endif
 
     virtual DrawingType GetDrawingType() const

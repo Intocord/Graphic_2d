@@ -288,6 +288,12 @@ static bool MarshallingDrawingObjectFromDrawCmdList(Parcel& parcel, const std::s
         return false;
     }
     for (const auto& object : objectVec) {
+        // Write type and subType from object for consistency
+        if (!parcel.WriteInt32(object->GetType()) || 
+            !parcel.WriteInt32(object->GetSubType())) {
+            return false;
+        }
+        // Object internal marshalling handles only specific data
         if (!object->Marshalling(parcel)) {
             return false;
         }
@@ -319,10 +325,18 @@ static bool UnmarshallingDrawingObjectToDrawCmdList(Parcel& parcel, std::shared_
                 "type=%{public}d subType=%{public}d", type, subType);
             return false;
         }
-        auto obj = func(parcel, drawingObjDepth);
+        bool isValid = true;
+        auto obj = func(parcel, isValid, drawingObjDepth);
         if (!obj) {
             ROSEN_LOGE("unirender: Failed to create DrawingObject type=%{public}d subType=%{public}d", type, subType);
             return false;
+        }
+        
+        // Handle invalid objects by replacing with InvalidObj placeholder
+        if (!isValid) {
+            ROSEN_LOGD("unirender: DrawingObject type=%{public}d subType=%{public}d is invalid, replacing with InvalidObj",
+                type, subType);
+            obj = std::make_shared<Drawing::InvalidObj>();
         }
         objectVec.emplace_back(obj);
     }

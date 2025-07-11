@@ -30,21 +30,21 @@ public:
     static std::shared_ptr<OffsetImageFilterObj> CreateForUnmarshalling();
     static std::shared_ptr<OffsetImageFilterObj> Create(scalar dx, scalar dy,
         const std::shared_ptr<ImageFilter>& input, const Rect& cropRect);
-    virtual ~OffsetImageFilterObj() = default;
+    ~OffsetImageFilterObj() override = default;
 
 #ifdef ROSEN_OHOS
-    virtual bool Marshalling(Parcel& parcel) override;
-    virtual bool Unmarshalling(Parcel& parcel, int32_t depth = 0) override;
+    bool Marshalling(Parcel& parcel) override;
+    bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override;
 #endif
-    virtual std::shared_ptr<void> GenerateBaseObject() final override;
+    std::shared_ptr<void> GenerateBaseObject() override;
 
 private:
     OffsetImageFilterObj();
     OffsetImageFilterObj(scalar dx, scalar dy, const std::shared_ptr<ImageFilter>& input, const Rect& cropRect);
-    scalar dx_;
-    scalar dy_;
-    std::shared_ptr<ImageFilter> input_;
-    Rect cropRect_;
+    scalar dx_ = 0;
+    scalar dy_ = 0;
+    std::shared_ptr<ImageFilter> input_ = nullptr;
+    Rect cropRect_ = {};
 };
 } // namespace Drawing
 } // namespace Rosen

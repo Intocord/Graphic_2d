@@ -16,19 +16,16 @@
 #ifndef IMAGE_FILTER_OBJ_H
 #define IMAGE_FILTER_OBJ_H
 
-#include "utils/drawing_macros.h"
 #include "utils/object.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
-/*
- * This is an abstract class. The class used by drawing, but must depend Class in rs, should extend this class.
- */
-class DRAWING_API ImageFilterObj : public Object {
+
+class ImageFilterObj : public Object {
 public:
-    ImageFilterObj(int32_t subType): Object(ObjectType::IMAGE_FILTER, subType) {}
-    virtual ~ImageFilterObj() = default;
+    ImageFilterObj(int32_t subType) : Object(ObjectType::IMAGE_FILTER, subType) {}
+    ~ImageFilterObj() override = default;
 };
 } // namespace Drawing
 } // namespace Rosen

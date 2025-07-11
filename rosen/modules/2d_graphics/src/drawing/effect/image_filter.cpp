@@ -213,15 +213,16 @@ bool ImageFilter::Marshalling(Parcel& parcel)
     auto data = Serialize();
 
     // Write flag indicating whether data is valid
-    if (!parcel.WriteBool(data != nullptr)) {
+    bool hasValidData = (data != nullptr && data->GetSize() > 0);
+    if (!parcel.WriteBool(hasValidData)) {
         LOGE("ImageFilter::Marshalling, failed to write hasData flag");
         return false;
     }
 
-    // If data is null (empty filter), just write the flag and return success
+    // If data is null or empty (empty filter), just write the flag and return success
     // This prevents parcel failure when underlying filter creation failed
-    if (!data) {
-        LOGD("ImageFilter::Marshalling, Serialize returned null data (empty filter), continuing with empty marker");
+    if (!hasValidData) {
+        LOGD("ImageFilter::Marshalling, Serialize returned null or empty data (empty filter), continuing with empty marker");
         return true;
     }
 
@@ -238,7 +239,7 @@ bool ImageFilter::Marshalling(Parcel& parcel)
     return true;
 }
 
-std::shared_ptr<ImageFilter> ImageFilter::Unmarshalling(Parcel& parcel)
+std::shared_ptr<ImageFilter> ImageFilter::Unmarshalling(Parcel& parcel, bool& isValid)
 {
     // Read type first
     int32_t typeValue;
@@ -248,7 +249,7 @@ std::shared_ptr<ImageFilter> ImageFilter::Unmarshalling(Parcel& parcel)
     }
 
     // Validate type range (should be valid filter types, excluding NO_TYPE and LAZY_IMAGE_FILTER)
-    if (typeValue <= static_cast<int32_t>(FilterType::NO_TYPE) || 
+    if (typeValue < static_cast<int32_t>(FilterType::NO_TYPE) || 
         typeValue >= static_cast<int32_t>(FilterType::LAZY_IMAGE_FILTER)) {
         LOGE("ImageFilter::Unmarshalling, invalid type value: %{public}d", typeValue);
         return nullptr;
@@ -284,7 +285,9 @@ std::shared_ptr<ImageFilter> ImageFilter::Unmarshalling(Parcel& parcel)
     auto imageFilter = std::make_shared<ImageFilter>(static_cast<FilterType>(typeValue));
     if (!imageFilter->Deserialize(data)) {
         LOGE("ImageFilter::Unmarshalling, Deserialize failed");
-        return nullptr;
+        // For compatibility: mark as invalid but return object instead of nullptr
+        isValid = false;
+        return imageFilter;
     }
     return imageFilter;
 }

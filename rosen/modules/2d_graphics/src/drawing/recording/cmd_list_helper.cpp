@@ -672,7 +672,7 @@ std::shared_ptr<ShaderEffect> CmdListHelper::GetShaderEffectFromCmdList(const Cm
     if (type == ShaderEffect::ShaderEffectType::LAZY_SHADER) {
         // Lazy type: rebuild from DrawingObject and immediately instantiate
         auto drawingObj = GetDrawingObjectFromCmdList(cmdList, shaderEffectHandle.offset);
-        if (!drawingObj) {
+        if (!drawingObj || drawingObj->GetType() != static_cast<int32_t>(Object::ObjectType::SHADER_EFFECT)) {
             return nullptr;
         }
         auto shaderEffectObj = std::static_pointer_cast<ShaderEffectObj>(drawingObj);
@@ -911,9 +911,10 @@ std::shared_ptr<ImageFilter> CmdListHelper::GetImageFilterFromCmdList(const CmdL
     if (type == ImageFilter::FilterType::LAZY_IMAGE_FILTER) {
         // Lazy type: rebuild from DrawingObject and immediately instantiate
         auto drawingObj = GetDrawingObjectFromCmdList(cmdList, imageFilterHandle.offset);
-        if (!drawingObj) {
+        if (!drawingObj || drawingObj->GetType() != static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER)) {
             return nullptr;
         }
+        
         auto imageFilterObj = std::static_pointer_cast<ImageFilterObj>(drawingObj);
         auto lazyFilter = ImageFilterLazy::CreateFromImageFilterObj(imageFilterObj);
         if (!lazyFilter) {

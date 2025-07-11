@@ -19,11 +19,10 @@
 #include <functional>
 #include <map>
 #include <shared_mutex>
-#include "utils/object.h"
-
 #ifdef ROSEN_OHOS
 #include <parcel.h>
 #endif
+#include "utils/object.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -33,9 +32,9 @@ class Data;
 class DRAWING_API ObjectHelper {
 public:
 #ifdef ROSEN_OHOS
-    using UnmarshallingFunc = std::function<std::shared_ptr<Object>(Parcel&, int32_t)>;
+    using UnmarshallingFunc = std::function<std::shared_ptr<Object>(Parcel&, bool&, int32_t)>;
 #endif
-    
+
     static constexpr int32_t MAX_NESTING_DEPTH = 800;
 
     static ObjectHelper& Instance();
@@ -89,6 +88,12 @@ public:
 #endif
 
 private:
+    ObjectHelper() = default;
+    ~ObjectHelper() = default;
+    ObjectHelper(const ObjectHelper& other) = delete;
+    ObjectHelper(ObjectHelper&& other) = delete;
+    ObjectHelper& operator=(const ObjectHelper& other) = delete;
+    ObjectHelper& operator=(ObjectHelper&& other) = delete;
 #ifdef ROSEN_OHOS
     mutable std::shared_mutex mapMutex_;
     std::map<uint64_t, UnmarshallingFunc> funcMap_;
@@ -101,10 +106,10 @@ private:
 #define OBJECT_UNMARSHALLING_REGISTER(className, type, subType) \
     static bool isRegistered##className = \
         OHOS::Rosen::Drawing::ObjectHelper::Instance().Register( \
-            type, subType, [](Parcel& parcel, int32_t depth) \
+            type, subType, [](Parcel& parcel, bool& isValid, int32_t depth) \
                 -> std::shared_ptr<OHOS::Rosen::Drawing::Object> { \
                 auto obj = className::CreateForUnmarshalling(); \
-                return obj->Unmarshalling(parcel, depth) ? obj : nullptr; \
+                return obj->Unmarshalling(parcel, isValid, depth) ? obj : nullptr; \
             })
 
 #ifdef ROSEN_OHOS

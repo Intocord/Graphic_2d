@@ -18,8 +18,6 @@
 #include "config/DrawingConfig.h"
 #include "impl_factory.h"
 #include "utils/log.h"
-#include "effect/shader_effect_lazy.h"
-#include "effect/image_filter_lazy.h"
 
 #ifdef USE_M133_SKIA
 #include "src/base/SkUTF.h"
@@ -740,29 +738,13 @@ void CoreCanvas::Discard()
 
 CoreCanvas& CoreCanvas::AttachPen(const Pen& pen)
 {
-    // First AttachPen to get basic properties
     paintPen_.AttachPen(pen);
-
-    // Only non-RECORDING type Canvas needs Lazy to non-Lazy conversion
-    if (GetDrawingType() != DrawingType::RECORDING) {
-        MaterializeLazyShaderEffect(paintPen_);
-        MaterializeLazyImageFilter(paintPen_);
-    }
-
     return *this;
 }
 
 CoreCanvas& CoreCanvas::AttachBrush(const Brush& brush)
 {
-    // First AttachBrush to get basic properties
     paintBrush_.AttachBrush(brush);
-
-    // Only non-RECORDING type Canvas needs Lazy to non-Lazy conversion
-    if (GetDrawingType() != DrawingType::RECORDING) {
-        MaterializeLazyShaderEffect(paintBrush_);
-        MaterializeLazyImageFilter(paintBrush_);
-    }
-
     return *this;
 }
 
@@ -773,13 +755,6 @@ CoreCanvas& CoreCanvas::AttachPaint(const Paint& paint)
 #ifdef RS_ENABLE_GPU
     paintPen_.SetGPUContext(GetGPUContext());
 #endif
-
-    // Only non-RECORDING type Canvas needs Lazy to non-Lazy conversion
-    if (GetDrawingType() != DrawingType::RECORDING) {
-        MaterializeLazyShaderEffect(paintPen_);
-        MaterializeLazyImageFilter(paintPen_);
-    }
-
     return *this;
 }
 
@@ -893,40 +868,6 @@ std::array<int, 2> CoreCanvas::CalcHpsBluredImageDimension(const Drawing::HpsBlu
     return impl_->CalcHpsBluredImageDimension(blurParams);
 }
 
-void CoreCanvas::MaterializeLazyShaderEffect(Paint& paint)
-{
-    auto shaderEffect = paint.GetShaderEffect();
-    if (shaderEffect && shaderEffect->IsLazy()) {
-        auto lazyShader = std::static_pointer_cast<ShaderEffectLazy>(shaderEffect);
-        auto materializedShader = lazyShader->Materialize();
-        if (materializedShader) {
-            paint.SetShaderEffect(materializedShader);
-        } else {
-            LOGE("CoreCanvas::MaterializeLazyShaderEffect failed to materialize lazy shader effect");
-            paint.SetShaderEffect(nullptr);
-        }
-    }
-}
-
-void CoreCanvas::MaterializeLazyImageFilter(Paint& paint)
-{
-    if (paint.HasFilter()) {
-        Filter filter = paint.GetFilter();
-        auto imageFilter = filter.GetImageFilter();
-        if (imageFilter && imageFilter->IsLazy()) {
-            auto lazyImageFilter = std::static_pointer_cast<ImageFilterLazy>(imageFilter);
-            auto materializedImageFilter = lazyImageFilter->Materialize();
-            if (materializedImageFilter) {
-                filter.SetImageFilter(materializedImageFilter);
-                paint.SetFilter(filter);
-            } else {
-                LOGE("CoreCanvas::MaterializeLazyImageFilter failed to materialize lazy image filter");
-                filter.SetImageFilter(nullptr);
-                paint.SetFilter(filter);
-            }
-        }
-    }
-}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

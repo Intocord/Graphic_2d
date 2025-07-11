@@ -16,26 +16,26 @@
 #ifndef SHADER_EFFECT_LAZY_H
 #define SHADER_EFFECT_LAZY_H
 
-#include "effect/shader_effect.h"
-#include "utils/drawing_macros.h"
-#include "effect/shader_effect_obj.h"
 #include "draw/blend_mode.h"
+#include "effect/shader_effect.h"
+#include "effect/shader_effect_obj.h"
+#include "utils/drawing_macros.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
 
-// Only supports the Drawing NDK interface.
+// 仅支持 Drawing NDK 接口
 class DRAWING_API ShaderEffectLazy : public ShaderEffect {
 public:
-    static std::shared_ptr<ShaderEffectLazy> CreateBlendShader(const std::shared_ptr<ShaderEffect>& dst, 
+    static std::shared_ptr<ShaderEffectLazy> CreateBlendShader(const std::shared_ptr<ShaderEffect>& dst,
         const std::shared_ptr<ShaderEffect>& src, BlendMode mode);
     static std::shared_ptr<ShaderEffectLazy> CreateFromShaderEffectObj(std::shared_ptr<ShaderEffectObj> object);
     static std::shared_ptr<ShaderEffectLazy> CreateForUnmarshalling();
 
-    virtual ~ShaderEffectLazy() = default;
+    ~ShaderEffectLazy() override = default;
 
-    virtual bool IsLazy() const override { return true; };
+    bool IsLazy() const override { return true; }
 
     std::shared_ptr<ShaderEffectObj> GetShaderEffectObj() const { return shaderEffectObj_; }
     std::shared_ptr<ShaderEffect> Materialize();
@@ -47,11 +47,11 @@ public:
     bool Deserialize(std::shared_ptr<Data> data) override;
 
 #ifdef ROSEN_OHOS
-    virtual bool Marshalling(Parcel& parcel) override;
-    static std::shared_ptr<ShaderEffectLazy> Unmarshalling(Parcel& parcel, int32_t depth = 0);
+    bool Marshalling(Parcel& parcel) override;
+    static std::shared_ptr<ShaderEffectLazy> Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0);
 #endif
 private:
-    ShaderEffectLazy() noexcept : ShaderEffect(ShaderEffectType::LAZY_SHADER) {};
+    ShaderEffectLazy() noexcept : ShaderEffect(ShaderEffectType::LAZY_SHADER) {}
     ShaderEffectLazy(std::shared_ptr<ShaderEffectObj> shaderEffectObj) noexcept;
 
     std::shared_ptr<ShaderEffectObj> shaderEffectObj_ = nullptr;

@@ -27,7 +27,7 @@ namespace OHOS {
 namespace Rosen {
 namespace Drawing {
 
-// Only supports the Drawing NDK interface.
+// 仅支持 Drawing NDK 接口
 class DRAWING_API ImageFilterLazy : public ImageFilter {
 public:
     static std::shared_ptr<ImageFilterLazy> CreateBlur(scalar sigmaX, scalar sigmaY,
@@ -41,18 +41,13 @@ public:
         const Rect& cropRect = noCropRect);
     static std::shared_ptr<ImageFilterLazy> CreateFromImageFilterObj(std::shared_ptr<ImageFilterObj> object);
 
-    virtual ~ImageFilterLazy() = default;
+    ~ImageFilterLazy() override = default;
 
-    virtual bool IsLazy() const override { return true; }
-
-    ImageFilterLazy() noexcept : ImageFilter(FilterType::LAZY_IMAGE_FILTER) {}
+    bool IsLazy() const override { return true; }
 
     std::shared_ptr<ImageFilterObj> GetImageFilterObj() { return imageFilterObj_; }
     std::shared_ptr<ImageFilterObj> GetImageFilterObj() const { return imageFilterObj_; }
     std::shared_ptr<ImageFilter> Materialize();
-
-    // Clear cached materialized filter to save memory
-    void ClearCache() { imageFilterCache_.reset(); }
 
     // WARNING: Do not call Serialize()/Deserialize() on Lazy objects!
     // Use Object Marshalling()/Unmarshalling() instead.
@@ -61,11 +56,12 @@ public:
     bool Deserialize(std::shared_ptr<Data> data) override;
 
 #ifdef ROSEN_OHOS
-    virtual bool Marshalling(Parcel& parcel) override;
-    static std::shared_ptr<ImageFilterLazy> Unmarshalling(Parcel& parcel, int32_t depth = 0);
+    bool Marshalling(Parcel& parcel) override;
+    static std::shared_ptr<ImageFilterLazy> Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0);
 #endif
 
 private:
+    ImageFilterLazy() noexcept : ImageFilter(FilterType::LAZY_IMAGE_FILTER) {}
     ImageFilterLazy(std::shared_ptr<ImageFilterObj> imageFilterObj) noexcept;
 
     std::shared_ptr<ImageFilterObj> imageFilterObj_ = nullptr;
