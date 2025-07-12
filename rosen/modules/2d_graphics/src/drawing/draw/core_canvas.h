@@ -789,6 +789,7 @@ private:
 #ifdef RS_ENABLE_GPU
     std::shared_ptr<GPUContext> gpuContext_;
 #endif
+
 };
 } // namespace Drawing
 } // namespace Rosen
