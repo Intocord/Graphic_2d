@@ -35,8 +35,8 @@ namespace OHOS {
 namespace Rosen {
 namespace Drawing {
 
-// Helper function to set shader on SkPaint with lazy handling
-static void SetShaderToSkPaint(SkPaint& skPaint, const ShaderEffect* shaderEffect)
+// Helper function to apply shader effect on SkPaint with lazy handling
+static void ApplyShaderEffect(SkPaint& skPaint, const ShaderEffect* shaderEffect)
 {
     if (!shaderEffect) {
         return;
@@ -56,8 +56,8 @@ static void SetShaderToSkPaint(SkPaint& skPaint, const ShaderEffect* shaderEffec
     }
 }
 
-// Helper function to set ImageFilter on SkPaint with lazy handling
-static void SetImageFilterToSkPaint(SkPaint& skPaint, const ImageFilter* imageFilter)
+// Helper function to apply image filter on SkPaint with lazy handling
+static void ApplyImageFilter(SkPaint& skPaint, const ImageFilter* imageFilter)
 {
     if (!imageFilter) {
         return;
@@ -92,7 +92,7 @@ void SkiaPaint::BrushToSkPaint(const Brush& brush, SkPaint& paint)
     }
     paint.setAntiAlias(brush.IsAntiAlias());
 
-    SetShaderToSkPaint(paint, brush.GetShaderEffectPtr());
+    ApplyShaderEffect(paint, brush.GetShaderEffectPtr());
 
     if (const Blender* b = brush.GetBlenderPtr()) {
         if (SkiaBlender* skBlenderImpl = b->GetImpl<SkiaBlender>()) {
@@ -131,7 +131,7 @@ void SkiaPaint::PenToSkPaint(const Pen& pen, SkPaint& paint)
         }
     }
 
-    SetShaderToSkPaint(paint, pen.GetShaderEffectPtr());
+    ApplyShaderEffect(paint, pen.GetShaderEffectPtr());
 
     if (const Blender* blender = pen.GetBlenderPtr()) {
         if (SkiaBlender* skBlenderImpl = blender->GetImpl<SkiaBlender>()) {
@@ -161,7 +161,7 @@ void SkiaPaint::PaintToSkPaint(const Paint& paint, SkPaint& skPaint)
 
     skPaint.setAntiAlias(paint.IsAntiAlias());
 
-    SetShaderToSkPaint(skPaint, paint.GetShaderEffectPtr());
+    ApplyShaderEffect(skPaint, paint.GetShaderEffectPtr());
 
     if (paint.HasFilter()) {
         ApplyFilter(skPaint, paint.GetFilter());
@@ -211,7 +211,7 @@ void SkiaPaint::ApplyFilter(SkPaint& paint, const Filter& filter)
         }
     }
 
-    SetImageFilterToSkPaint(paint, filter.GetImageFilterPtr());
+    ApplyImageFilter(paint, filter.GetImageFilterPtr());
 
     if (const MaskFilter* mf = filter.GetMaskFilterPtr()) {
         if (SkiaMaskFilter* skMaskFilterImpl = mf->GetImpl<SkiaMaskFilter>()) {
