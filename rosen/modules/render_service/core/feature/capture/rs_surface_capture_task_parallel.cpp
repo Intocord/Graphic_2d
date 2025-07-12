@@ -213,7 +213,10 @@ bool RSSurfaceCaptureTaskParallel::CreateResources()
             DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(curNode));
         bool isHDRCapture = captureConfig_.isHdrCapture && surfaceNode->GetHDRPresent();
         pixelMap_ = CreatePixelMapBySurfaceNode(curNode, isHDRCapture);
-        screenId_ = surfaceNode->GetScreenId();
+        auto screenNode = std::static_pointer_cast<RSScreenRenderNode>(surfaceNode->GetAncestorScreenNode().lock());
+        if (screenNode) {
+            screenId_ = screenNode->GetScreenId();
+        }
     } else if (auto displayNode = node->ReinterpretCastTo<RSLogicalDisplayRenderNode>()) {
         displayNodeDrawable_ = std::static_pointer_cast<DrawableV2::RSRenderNodeDrawable>(
             DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(displayNode));
@@ -268,6 +271,8 @@ bool RSSurfaceCaptureTaskParallel::Run(
         RSPaintFilterCanvas::ScreenshotType type = isHDRCapture ? RSPaintFilterCanvas::ScreenshotType::HDR_WINDOWSHOT :
             RSPaintFilterCanvas::ScreenshotType::SDR_WINDOWSHOT;
         canvas.SetScreenshotType(type);
+        canvas.SetHdrOn(isHDRCapture);
+        canvas.SetScreenId(screenId_);
         canvas.SetIsWindowFreezeCapture(captureParam.isFreeze);
         canvas.Clear(captureParam.config.backGroundColor);
         surfaceNodeDrawable_->OnCapture(canvas);
@@ -350,6 +355,7 @@ bool RSSurfaceCaptureTaskParallel::DrawHDRSurfaceContent(std::shared_ptr<Drawing
         canvas.ClipRect({0, 0, rect.GetWidth(), rect.GetHeight()});
         canvas.Translate(0 - rect.GetLeft(), 0 - rect.GetTop());
     }
+    canvas.SetHdrOn(isOnHDR);
     canvas.SetDisableFilterCache(true);
     RSSurfaceRenderParams* curNodeParams = nullptr;
     if (displayNodeDrawable_) {
@@ -428,7 +434,7 @@ bool RSSurfaceCaptureTaskParallel::RunHDR(
     // execute "param set rosen.dumpsurfacetype.enabled 3 && setenforce 0"
     RSBaseRenderUtil::WritePixelMapToPng(*pixelMap_);
     RSBaseRenderUtil::WritePixelMapToPng(*pixelMapHDR_);
-    RS_LOGD("RSSurfaceCaptureTaskParallel::Run CaptureTask make pixleMaps with colorSpaceName:"
+    RS_LOGD("RSSurfaceCaptureTaskParallel::RunHDR CaptureTask make pixleMaps with colorSpaceName:"
         " %{public}d and %{public}d", pixelMap_->InnerGetGrColorSpace().GetColorSpaceName(),
         pixelMapHDR_->InnerGetGrColorSpace().GetColorSpaceName());
     callback->OnSurfaceCapture(nodeId_, captureConfig_, pixelMap_.get(), pixelMapHDR_.get());
