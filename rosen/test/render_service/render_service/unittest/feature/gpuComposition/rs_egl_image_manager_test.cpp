@@ -21,6 +21,7 @@
 #include "pipeline/rs_logical_display_render_node.h"
 #include "pipeline/rs_screen_render_node.h"
 #include "pipeline/main_thread/rs_main_thread.h"
+#include "render_context/new_render_context/render_context_gl.h"
 #include "render_context/render_context.h"
 #include "foundation/graphic/graphic_2d/rosen/test/render_service/render_service/unittest/pipeline/rs_test_util.h"
 
@@ -35,7 +36,7 @@ public:
     void SetUp() override;
     void TearDown() override;
 
-    static std::shared_ptr<RenderContext> renderContext_;
+    static std::shared_ptr<RenderContextGL> renderContext_;
     static std::shared_ptr<RSEglImageManager> eglImageManager_;
 };
 std::shared_ptr<RenderContextGL> RSEglImageManagerTest::renderContext_ = std::make_shared<RenderContextGL>();
@@ -247,7 +248,8 @@ HWTEST_F(RSEglImageManagerTest, CreateTest, TestSize.Level1)
     imageManager = RSImageManager::Create(renderContext);
     ASSERT_NE(imageManager, nullptr);
     std::shared_ptr<RenderContext> renderContextNull = nullptr;
-    auto imageManagerNull = std::make_shared<RSEglImageManager>(renderContext->GetEGLDisplay());
+    auto imageManagerNull = std::make_shared<RSEglImageManager>(
+        std::static_pointer_cast<RenderContextGL>renderContext->GetEGLDisplay());
     EXPECT_EQ(imageManagerNull, nullptr);
 #endif // RS_ENABLE_GL
 }
@@ -268,7 +270,7 @@ HWTEST_F(RSEglImageManagerTest, CreateImageFromBufferTest, TestSize.Level1)
     sptr<SyncFence> acquireFence = nullptr;
     uint32_t threadIndex = 0;
     std::shared_ptr<Drawing::ColorSpace> drawingColorSpace = nullptr;
-    std::shared_ptr<RenderContext> renderContext = RenderContext::Create();
+    auto renderContext = std::static_pointer_cast<RenderContextGL>(RenderContext::Create());
     renderContext->Init();
     renderContext->SetUpGpuContext();
     std::shared_ptr<RSImageManager> imageManager = std::make_shared<RSEglImageManager>(renderContext->GetEGLDisplay());
@@ -288,7 +290,7 @@ HWTEST_F(RSEglImageManagerTest, CreateImageFromBufferTest, TestSize.Level1)
  */
 HWTEST_F(RSEglImageManagerTest, GetIntersectImageTest, TestSize.Level1)
 {
-    std::shared_ptr<RenderContext> renderContext = RenderContext::Create();
+    auto renderContext = std::static_pointer_cast<RenderContextGL>(RenderContext::Create());
     renderContext->Init();
     renderContext->SetUpGpuContext();
     std::shared_ptr<RSImageManager> imageManager = std::make_shared<RSEglImageManager>(renderContext->GetEGLDisplay());

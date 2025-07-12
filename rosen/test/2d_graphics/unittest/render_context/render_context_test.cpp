@@ -339,9 +339,9 @@ HWTEST_F(RenderContextTest, QueryEglBufferAgeTest003, Level1)
 {
     auto renderContext = RenderContext::Create();
     renderContext->Init();
-    std::shared_ptr<RenderContextGL> renderContext = std::make_shared<RenderContextGL>();
-    EXPECT_NE(nullptr, renderContext->GetEglDisplay());
-    renderContext->QueryEglBufferAge();
+    std::shared_ptr<RenderContextGL> renderContextGL = std::make_shared<RenderContextGL>();
+    EXPECT_EQ(EGL_NO_DISPLAY, renderContextGL->GetEGLDisplay());
+    renderContextGL->QueryEglBufferAge();
 }
 
 /**
@@ -351,10 +351,9 @@ HWTEST_F(RenderContextTest, QueryEglBufferAgeTest003, Level1)
  */
 HWTEST_F(RenderContextTest, DamageFrameTest002, Level1)
 {
-    auto renderContext = RenderContext::Create();
     std::shared_ptr<RenderContextGL> renderContext = std::make_shared<RenderContextGL>();
     renderContext->Init();
-    EXPECT_NE(nullptr, renderContext->GetEglDisplay());
+    EXPECT_NE(nullptr, renderContext->GetEGLDisplay());
     renderContext->DamageFrame({});
     RectI rect{0, 0, 1, 1};
     auto rects = {rect};
