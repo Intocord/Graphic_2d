@@ -38,7 +38,7 @@ public:
     static std::shared_ptr<RenderContext> renderContext_;
     static std::shared_ptr<RSEglImageManager> eglImageManager_;
 };
-std::shared_ptr<RenderContext> RSEglImageManagerTest::renderContext_ = RenderContext::Create();
+std::shared_ptr<RenderContextGL> RSEglImageManagerTest::renderContext_ = std::make_shared<RenderContextGL>();
 std::shared_ptr<RSEglImageManager> RSEglImageManagerTest::eglImageManager_ = nullptr;
 
 void RSEglImageManagerTest::SetUpTestCase()

@@ -28,13 +28,13 @@
 namespace OHOS {
 namespace Rosen {
 using GetPlatformDisplayExt = PFNEGLGETPLATFORMDISPLAYEXTPROC;
-constexpr char* EGL_EXT_PLATFORM_WAYLAND = "EGL_EXT_platform_wayland";
-constexpr char* EGL_KHR_PLATFORM_WAYLAND = "EGL_KHR_platform_wayland";
+constexpr const char* EGL_EXT_PLATFORM_WAYLAND = "EGL_EXT_platform_wayland";
+constexpr const char* EGL_KHR_PLATFORM_WAYLAND = "EGL_KHR_platform_wayland";
 constexpr int32_t EGL_CONTEXT_CLIENT_VERSION_NUM = 2;
 constexpr char CHARACTER_WHITESPACE = ' ';
-constexpr char* CHARACTER_STRING_WHITESPACE = " ";
-constexpr char* EGL_GET_PLATFORM_DISPLAY_EXT = "eglGetPlatformDisplayEXT";
-constexpr char* EGL_KHR_SURFACELESS_CONTEXT = "EGL_KHR_surfaceless_context";
+constexpr const char* CHARACTER_STRING_WHITESPACE = " ";
+constexpr const char* EGL_GET_PLATFORM_DISPLAY_EXT = "eglGetPlatformDisplayEXT";
+constexpr const char* EGL_KHR_SURFACELESS_CONTEXT = "EGL_KHR_surfaceless_context";
 
 // use functor to call gel*KHR API
 static PFNEGLSETDAMAGEREGIONKHRPROC GetEGLSetDamageRegionKHRFunc()

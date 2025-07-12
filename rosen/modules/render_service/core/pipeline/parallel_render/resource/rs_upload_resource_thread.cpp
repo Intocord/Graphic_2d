@@ -131,12 +131,13 @@ void RSUploadResourceThread::CreateShareEglContext()
             RS_LOGE("renderContext_ is nullptr.");
             return;
         }
-        eglShareContext_ = renderContext_->CreateShareContext();
+        eglShareContext_ = std::static_pointer_cast<RenderContextGL>(renderContext_)->CreateShareContext();
         if (eglShareContext_ == EGL_NO_CONTEXT) {
             RS_LOGE("eglShareContext_ is EGL_NO_CONTEXT");
             return;
         }
-        if (!eglMakeCurrent(renderContext_->GetEGLDisplay(), EGL_NO_SURFACE, EGL_NO_SURFACE, eglShareContext_)) {
+        auto eglDisplay = std::static_pointer_cast<RenderContextGL>(renderContext_)->GetEGLDisplay();
+        if (!eglMakeCurrent(eglDisplay, EGL_NO_SURFACE, EGL_NO_SURFACE, eglShareContext_)) {
             RS_LOGE("eglMakeCurrent failed.");
             return;
         }

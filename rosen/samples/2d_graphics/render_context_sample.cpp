@@ -90,7 +90,7 @@ void RenderContextSample::OnPrepareCompleted(
 
 void RenderContextSample::InitEGL()
 {
-    renderContext = RenderContext::Create();
+    renderContext = std::static_pointer_cast<RenderContextGL>(RenderContext::Create());
     renderContext->Init();
 }
 

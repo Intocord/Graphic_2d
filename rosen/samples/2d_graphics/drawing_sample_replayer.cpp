@@ -215,14 +215,15 @@ bool DrawingSampleReplayer::PrepareNativeEGLSetup()
         return false;
     }
 
-    eglSurface_ = renderContext_->CreateEGLSurface((EGLNativeWindowType)nativeWindow_);
+    eglSurface_ = std::static_pointer_cast<RenderContextGL>(renderContext_)->CreateEGLSurface(
+        (EGLNativeWindowType)nativeWindow_);
     if (eglSurface_ == EGL_NO_SURFACE) {
         std::cout << "Invalid eglSurface, return" << std::endl;
         DestoryNativeWindow(nativeWindow_);
         return false;
     }
 
-    renderContext_->MakeCurrent(eglSurface_);
+    std::static_pointer_cast<RenderContextGL>(renderContext_)->MakeCurrent(eglSurface_);
     EGLint initRes = eglGetError();
     if (initRes != EGL_SUCCESS) {
         std::cout << "Fail to init egl" << std::endl;

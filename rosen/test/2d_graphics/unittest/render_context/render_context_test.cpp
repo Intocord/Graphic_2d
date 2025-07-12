@@ -52,9 +52,8 @@ HWTEST_F(RenderContextTest, CreateEGLSurfaceTest001, Function | SmallTest | Leve
         return;
     }
     // start CreateEGLSurfaceTest001 test
-    auto renderContext = RenderContext::Create();
-    EGLSurface eglSurface =
-        std::static_pointer_cast<RenderContextGL>(renderContext)->CreateEGLSurface(nullptr);
+    std::shared_ptr<RenderContextGL> renderContext = std::make_shared<RenderContextGL>();
+    EGLSurface eglSurface = renderContext->CreateEGLSurface(nullptr);
     EXPECT_EQ(eglSurface, EGL_NO_SURFACE);
 #endif
 }
@@ -72,10 +71,9 @@ HWTEST_F(RenderContextTest, CreateEGLSurfaceTest002, Function | SmallTest | Leve
         return;
     }
     // start CreateEGLSurfaceTest002 test
-    auto renderContext = RenderContext::Create();
+    std::shared_ptr<RenderContextGL> renderContext = std::make_shared<RenderContextGL>();
     renderContext->Init();
-    EGLSurface eglSurface =
-        std::static_pointer_cast<RenderContextGL>(renderContext)->CreateEGLSurface(nullptr);
+    EGLSurface eglSurface = renderContext->CreateEGLSurface(nullptr);
     EXPECT_EQ(eglSurface, EGL_NO_SURFACE);
 #endif
 }
@@ -93,7 +91,7 @@ HWTEST_F(RenderContextTest, SetUpGrContextTest, Function | SmallTest | Level2)
         return;
     }
     // start SetUpGrContextTest test
-    auto renderContext = RenderContext::Create();
+    std::shared_ptr<RenderContextGL> renderContext = std::make_shared<RenderContextGL>();
     bool grContext = renderContext->SetUpGpuContext();
     EXPECT_EQ(grContext, false);
 #endif
@@ -112,7 +110,7 @@ HWTEST_F(RenderContextTest, AcquireSurfaceTest, Function | SmallTest | Level2)
         return;
     }
     // start AcquireSurfaceTest test
-    auto renderContext = RenderContext::Create();
+    std::shared_ptr<RenderContextGL> renderContext = std::make_shared<RenderContextGL>();
     auto renderContextGL = std::static_pointer_cast<RenderContextGL>(renderContext);
     auto surface = renderContextGL->AcquireSurface(0, 0);
     EXPECT_TRUE(surface == nullptr);
@@ -132,7 +130,7 @@ HWTEST_F(RenderContextTest, QueryEglBufferAgeTest001, Function | SmallTest | Lev
         return;
     }
     // start QueryEglBufferAgeTest001 test
-    auto renderContextGL = std::static_pointer_cast<RenderContextGL>(RenderContext::Create());
+    std::shared_ptr<RenderContextGL> renderContextGL = std::make_shared<RenderContextGL>();
     EGLint bufferAge = renderContextGL->QueryEglBufferAge();
     EXPECT_EQ(bufferAge, EGL_UNKNOWN);
 #endif
@@ -151,7 +149,7 @@ HWTEST_F(RenderContextTest, QueryEglBufferAgeTest002, Function | SmallTest | Lev
         return;
     }
     // start QueryEglBufferAgeTest002 test
-    auto renderContextGL = std::static_pointer_cast<RenderContextGL>(RenderContext::Create());
+    std::shared_ptr<RenderContextGL> renderContextGL = std::make_shared<RenderContextGL>();
     EGLint bufferAge = renderContextGL->QueryEglBufferAge();
     EXPECT_EQ(bufferAge, EGL_UNKNOWN);
 #endif
@@ -170,7 +168,7 @@ HWTEST_F(RenderContextTest, ClearRedundantResourcesTest001, Level1)
         return;
     }
     // start ClearRedundantResourcesTest001 test
-    auto renderContext = RenderContext::Create();
+    std::shared_ptr<RenderContextGL> renderContext = std::make_shared<RenderContextGL>();
     renderContext->Init();
     EXPECT_NE(renderContext->GetDrGPUContext(), nullptr);
     renderContext->ClearRedundantResources();
@@ -190,7 +188,7 @@ HWTEST_F(RenderContextTest, ColorSpaceTest001, Level1)
         return;
     }
     // start ColorSpaceTest001 test
-    auto renderContext = RenderContext::Create();
+    std::shared_ptr<RenderContextGL> renderContext = std::make_shared<RenderContextGL>();
     std::static_pointer_cast<RenderContextGL>(renderContext)->SetColorSpace(GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
     ASSERT_EQ(std::static_pointer_cast<RenderContextGL>(renderContext)->GetColorSpace(),
                                        GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
@@ -210,10 +208,9 @@ HWTEST_F(RenderContextTest, PixelFormatTest001, Level1)
         return;
     }
     // start PixelFormatTest001 test
-    auto renderContext = RenderContext::Create();
-    std::static_pointer_cast<RenderContextGL>(renderContext)->SetPixelFormat(GRAPHIC_PIXEL_FMT_RGBA_1010102);
-    ASSERT_EQ(std::static_pointer_cast<RenderContextGL>(renderContext)->GetPixelFormat(),
-              GRAPHIC_PIXEL_FMT_RGBA_1010102);
+    std::shared_ptr<RenderContextGL> renderContext = std::make_shared<RenderContextGL>();
+    renderContext->SetPixelFormat(GRAPHIC_PIXEL_FMT_RGBA_1010102);
+    ASSERT_EQ(renderContext->GetPixelFormat(), GRAPHIC_PIXEL_FMT_RGBA_1010102);
 #endif
 }
 
@@ -264,14 +261,13 @@ HWTEST_F(RenderContextTest, DamageFrameTest003, Level1)
  */
 HWTEST_F(RenderContextTest, RenderFrameTest, Level1)
 {
-    auto renderContext = RenderContext::Create();
+    std::shared_ptr<RenderContextGL> renderContext = std::make_shared<RenderContextGL>();
     EXPECT_NE(renderContext, nullptr);
-    auto renderContextGL = std::static_pointer_cast<RenderContextGL>(renderContext);
-    renderContextGL->surface_ = nullptr;
-    renderContextGL->RenderFrame();
-    renderContextGL->surface_ = std::make_shared<Drawing::Surface>();
-    EXPECT_NE(renderContextGL->surface_, nullptr);
-    renderContextGL->RenderFrame();
+    renderContext->surface_ = nullptr;
+    renderContext->RenderFrame();
+    renderContext->surface_ = std::make_shared<Drawing::Surface>();
+    EXPECT_NE(renderContext->surface_, nullptr);
+    renderContext->RenderFrame();
 }
 
 /**
@@ -282,7 +278,7 @@ HWTEST_F(RenderContextTest, RenderFrameTest, Level1)
 HWTEST_F(RenderContextTest, QueryEglBufferAgeTest, Level1)
 {
     if (!RSSystemProperties::IsUseVulkan()) {
-        auto renderContext = std::static_pointer_cast<RenderContextGL>(RenderContext::Create());
+        std::shared_ptr<RenderContextGL> renderContext = std::make_shared<RenderContextGL>();
         renderContext->eglDisplay_ = nullptr;
         EXPECT_EQ(EGL_UNKNOWN, renderContext->QueryEglBufferAge());
     }
@@ -343,9 +339,9 @@ HWTEST_F(RenderContextTest, QueryEglBufferAgeTest003, Level1)
 {
     auto renderContext = RenderContext::Create();
     renderContext->Init();
-    auto renderContextGL = std::static_pointer_cast<RenderContextGL>(renderContext);
-    EXPECT_NE(nullptr, renderContextGL->eglDisplay_);
-    renderContextGL->QueryEglBufferAge();
+    std::shared_ptr<RenderContextGL> renderContext = std::make_shared<RenderContextGL>();
+    EXPECT_NE(nullptr, renderContext->GetEglDisplay());
+    renderContext->QueryEglBufferAge();
 }
 
 /**
@@ -356,12 +352,12 @@ HWTEST_F(RenderContextTest, QueryEglBufferAgeTest003, Level1)
 HWTEST_F(RenderContextTest, DamageFrameTest002, Level1)
 {
     auto renderContext = RenderContext::Create();
-    auto renderContextGL = std::static_pointer_cast<RenderContextGL>(renderContext);
-    renderContextGL->Init();
-    EXPECT_NE(nullptr, renderContextGL->eglDisplay_);
-    renderContextGL->DamageFrame({});
+    std::shared_ptr<RenderContextGL> renderContext = std::make_shared<RenderContextGL>();
+    renderContext->Init();
+    EXPECT_NE(nullptr, renderContext->GetEglDisplay());
+    renderContext->DamageFrame({});
     RectI rect{0, 0, 1, 1};
     auto rects = {rect};
-    renderContextGL->DamageFrame(rects);
+    renderContext->DamageFrame(rects);
 }
 } // namespace OHOS::Rosen

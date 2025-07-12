@@ -38,28 +38,28 @@ public:
     std::string CleanAllShaderCache() const override;
     bool SetUpGpuContext(std::shared_ptr<Drawing::GPUContext> context = nullptr) override;
 
-    EGLContext CreateShareContext() override;
-    void DestroyEGLSurface(EGLSurface surface) override;
+    EGLContext CreateShareContext();
+    void DestroyEGLSurface(EGLSurface surface);
+    EGLSurface CreateEGLSurface(EGLNativeWindowType eglNativeWindow);
+    void MakeCurrent(EGLSurface surface, EGLContext context = EGL_NO_CONTEXT);
+    void SwapBuffers(EGLSurface surface) const;
+    EGLint QueryEglBufferAge();
 
     std::shared_ptr<Drawing::Surface> AcquireSurface(int width, int height) override;
-    EGLSurface CreateEGLSurface(EGLNativeWindowType eglNativeWindow) override;
-    void MakeCurrent(EGLSurface surface, EGLContext context = EGL_NO_CONTEXT) override;
-    void SwapBuffers(EGLSurface surface) const override;
     void RenderFrame() override;
-    EGLint QueryEglBufferAge() override;
     void DamageFrame(const std::vector<RectI> &rects) override;
     void ClearRedundantResources() override;
-    EGLSurface GetEGLSurface() const override
+    EGLSurface GetEGLSurface() const
     {
         return eglSurface_;
     }
 
-    EGLContext GetEGLContext() const override
+    EGLContext GetEGLContext() const
     {
         return eglContext_;
     }
 
-    EGLDisplay GetEGLDisplay() const override
+    EGLDisplay GetEGLDisplay() const
     {
         return eglDisplay_;
     }

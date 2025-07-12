@@ -34,6 +34,7 @@
 #include "pipeline/main_thread/rs_main_thread.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "pipeline/main_thread/rs_uni_render_visitor.h"
+#include "render_context/new_render_context/render_context_gl.h"
 #include "rs_trace.h"
 
 #ifdef RES_SCHED_ENABLE
@@ -134,12 +135,13 @@ void RSSubThread::CreateShareEglContext()
     if (RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
         return;
     }
-    eglShareContext_ = renderContext_->CreateShareContext();
+    eglShareContext_ = std::static_pointer_cast<RenderContextGL>(renderContext_)->CreateShareContext();
     if (eglShareContext_ == EGL_NO_CONTEXT) {
         RS_LOGE("eglShareContext_ is EGL_NO_CONTEXT");
         return;
     }
-    if (!eglMakeCurrent(renderContext_->GetEGLDisplay(), EGL_NO_SURFACE, EGL_NO_SURFACE, eglShareContext_)) {
+    auto eglDisplay = std::static_pointer_cast<RenderContextGL>(renderContext_)->GetEGLDisplay();
+    if (!eglMakeCurrent(eglDisplay, EGL_NO_SURFACE, EGL_NO_SURFACE, eglShareContext_)) {
         RS_LOGE("eglMakeCurrent failed");
         return;
     }
@@ -153,9 +155,11 @@ void RSSubThread::DestroyShareEglContext()
         return;
     }
     if (renderContext_ != nullptr) {
-        eglDestroyContext(renderContext_->GetEGLDisplay(), eglShareContext_);
+        eglDestroyContext(
+            std::static_pointer_cast<RenderContextGL>(renderContext_)->GetEGLDisplay(), eglShareContext_);
         eglShareContext_ = EGL_NO_CONTEXT;
-        eglMakeCurrent(renderContext_->GetEGLDisplay(), EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+        eglMakeCurrent(std::static_pointer_cast<RenderContextGL>(renderContext_)->GetEGLDisplay(),
+            EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
     }
 #endif
 }

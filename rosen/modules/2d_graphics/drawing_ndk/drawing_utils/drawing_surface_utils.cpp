@@ -23,6 +23,7 @@
 #endif
 #endif
 
+#include "render_context/new_render_context/render_context_gl.h"
 #include "utils/log.h"
 #include "utils/system_properties.h"
 
@@ -224,7 +225,8 @@ std::shared_ptr<Drawing::Surface> DrawingSurfaceUtils::CreateFromWindow(Drawing:
             return nullptr;
         }
 
-        std::shared_ptr<RenderContext> renderContext = DrawingGpuContextManager::GetInstance().GetRenderContext();
+        std::shared_ptr<RenderContextGL> renderContext = std::static_pointer_cast<RenderContextGL>(
+            DrawingGpuContextManager::GetInstance().GetRenderContext());
         if (renderContext == nullptr) {
             LOGE("CreateFromWindow: get renderContext failed.");
             return nullptr;
@@ -273,7 +275,8 @@ bool DrawingSurfaceUtils::FlushSurface(Drawing::Surface* surface)
             surface->GetCanvas()->Flush();
         }
 
-        std::shared_ptr<RenderContext> renderContext = DrawingGpuContextManager::GetInstance().GetRenderContext();
+        auto renderContext = std::static_pointer_cast<RenderContextGL>(
+            DrawingGpuContextManager::GetInstance().GetRenderContext());
         if (renderContext == nullptr) {
             LOGE("FlushSurface: get renderContext failed.");
             return false;

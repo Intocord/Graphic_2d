@@ -46,6 +46,8 @@ public:
     virtual std::string CleanAllShaderCache() const = 0;
     virtual bool SetUpGpuContext(std::shared_ptr<Drawing::GPUContext> drawingContext = nullptr) = 0;
 
+    static std::shared_ptr<Drawing::ColorSpace> ConvertColorGamutToColorSpace(GraphicColorGamut colorGamut);
+
     void SetUniRenderMode(bool isUni)
     {
         isUniRender_ = isUni;
@@ -97,21 +99,10 @@ public:
         return pixelFormat_;
     }
 #endif
-    static std::shared_ptr<Drawing::ColorSpace> ConvertColorGamutToColorSpace(GraphicColorGamut colorGamut);
 
     // EGL special function
-    virtual EGLSurface GetEGLSurface() const { return EGL_NO_SURFACE; }
-    virtual EGLContext GetEGLContext() const { return EGL_NO_CONTEXT; }
-    virtual EGLDisplay GetEGLDisplay() const { return EGL_NO_DISPLAY; }
-
-    virtual EGLContext CreateShareContext() { return EGL_NO_CONTEXT; }
-    virtual EGLSurface CreateEGLSurface(EGLNativeWindowType eglNativeWindow) { return EGL_NO_SURFACE; }
-    virtual void DestroyEGLSurface(EGLSurface surface) { return; }
     virtual std::shared_ptr<Drawing::Surface> AcquireSurface(int width, int height) { return nullptr; }
-    virtual void MakeCurrent(EGLSurface surface, EGLContext context = EGL_NO_CONTEXT) { return; }
-    virtual void SwapBuffers(EGLSurface surface) const { return; }
     virtual void RenderFrame() { return; }
-    virtual EGLint QueryEglBufferAge() { return 0; }
     virtual void DamageFrame(const std::vector<RectI> &rects) { return; }
     virtual void ClearRedundantResources() { return; }
 
