@@ -18,6 +18,7 @@
 #include "platform/common/rs_system_properties.h"
 #if defined(RS_ENABLE_UNI_RENDER)
 #ifdef RS_ENABLE_GL
+#include "render_context/new_render_context/render_context_gl.h"
 #include "render_context/render_context.h"
 #endif
 #ifdef RS_ENABLE_VK
