@@ -75,7 +75,10 @@ public:
 };
 
 void RSCanvasNodeTest::SetUpTestCase() {}
-void RSCanvasNodeTest::TearDownTestCase() {}
+void RSCanvasNodeTest::TearDownTestCase()
+{
+    RSModifiersDrawThread::Destroy();
+}
 void RSCanvasNodeTest::SetUp() {}
 void RSCanvasNodeTest::TearDown() {}
 
