@@ -602,44 +602,64 @@ int32_t HdiOutput::UpdateInfosAfterCommit(sptr<SyncFence> fbFence)
     if (thirdFrameAheadPresentFence_ == nullptr) {
         return GRAPHIC_DISPLAY_NULL_PTR;
     }
-    UpdatePrevLayerInfoLocked();
+    {
+        ScopedBytrace updateLayer("UpdatePrevLayerInfoLocked");
+        UpdatePrevLayerInfoLocked();
+    }
 
     if (sampler_ == nullptr) {
+        RS_TRACE_NAME("UpdateInfosAfterCommit: Create VSyncSampler");
         sampler_ = CreateVSyncSampler();
     }
-    int64_t timestamp = thirdFrameAheadPresentFence_->SyncFileReadTimestamp();
-    bool startSample = false;
-    if (timestamp != SyncFence::FENCE_PENDING_TIMESTAMP) {
-        startSample = sampler_->GetVsyncSamplerEnabled() && sampler_->AddPresentFenceTime(screenId_, timestamp);
-        RecordCompositionTime(timestamp);
-        bool presentTimeUpdated = false;
-        LayerPtr uniRenderLayer = nullptr;
-        for (auto iter = layerIdMap_.begin(); iter != layerIdMap_.end(); ++iter) {
-            const LayerPtr &layer = iter->second;
-            if (layer->RecordPresentTime(timestamp)) {
-                presentTimeUpdated = true;
+    {
+        ScopedBytrace readTimestamp("SyncFileReadTimestamp");
+        int64_t timestamp = thirdFrameAheadPresentFence_->SyncFileReadTimestamp();
+        bool startSample = false;
+        if (timestamp != SyncFence::FENCE_PENDING_TIMESTAMP) {
+            {
+                ScopedBytrace addPresentFence("AddPresentFenceTime");
+                startSample = sampler_->GetVsyncSamplerEnabled() && sampler_->AddPresentFenceTime(screenId_, timestamp);
             }
-            if (layer->GetLayerInfo() && layer->GetLayerInfo()->GetUniRenderFlag()) {
-                uniRenderLayer = layer;
+            {
+                ScopedBytrace recordTime("RecordCompositionTime");
+                RecordCompositionTime(timestamp);
+            }
+            bool presentTimeUpdated = false;
+            LayerPtr uniRenderLayer = nullptr;
+            {
+                ScopedBytrace updateLayerTime("UpdateLayerPresentTime");
+                for (auto iter = layerIdMap_.begin(); iter != layerIdMap_.end(); ++iter) {
+                    const LayerPtr &layer = iter->second;
+                    if (layer->RecordPresentTime(timestamp)) {
+                        presentTimeUpdated = true;
+                    }
+                    if (layer->GetLayerInfo() && layer->GetLayerInfo()->GetUniRenderFlag()) {
+                        uniRenderLayer = layer;
+                    }
+                }
+                if (presentTimeUpdated && uniRenderLayer) {
+                    uniRenderLayer->RecordMergedPresentTime(timestamp);
+                }
             }
         }
-        if (presentTimeUpdated && uniRenderLayer) {
-            uniRenderLayer->RecordMergedPresentTime(timestamp);
-        }
-    }
 
-    int32_t ret = GRAPHIC_DISPLAY_SUCCESS;
-    if (startSample) {
-        ret = StartVSyncSampler();
+        int32_t ret = GRAPHIC_DISPLAY_SUCCESS;
+        if (startSample) {
+            RS_TRACE_NAME("UpdateInfosAfterCommit: StartVSyncSampler");
+            ret = StartVSyncSampler();
+        }
+        {
+            ScopedBytrace updateFences("UpdateHistoricalFences");
+            if (historicalPresentfences_.size() == NUMBER_OF_HISTORICAL_FRAMES) {
+                thirdFrameAheadPresentFence_ = historicalPresentfences_[presentFenceIndex_];
+                historicalPresentfences_[presentFenceIndex_] = fbFence;
+                presentFenceIndex_ = (presentFenceIndex_ + 1) % NUMBER_OF_HISTORICAL_FRAMES;
+            } else {
+                historicalPresentfences_.push_back(fbFence);
+            }
+        }
+        return ret;
     }
-    if (historicalPresentfences_.size() == NUMBER_OF_HISTORICAL_FRAMES) {
-        thirdFrameAheadPresentFence_ = historicalPresentfences_[presentFenceIndex_];
-        historicalPresentfences_[presentFenceIndex_] = fbFence;
-        presentFenceIndex_ = (presentFenceIndex_ + 1) % NUMBER_OF_HISTORICAL_FRAMES;
-    } else {
-        historicalPresentfences_.push_back(fbFence);
-    }
-    return ret;
 }
 
 void HdiOutput::SetVsyncSamplerEnabled(bool enabled)
