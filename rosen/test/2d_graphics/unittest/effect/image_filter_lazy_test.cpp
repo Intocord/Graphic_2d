@@ -285,15 +285,11 @@ HWTEST_F(ImageFilterLazyTest, MaterializeCaching001, TestSize.Level1)
     auto filter2 = lazyBlur->Materialize();
     EXPECT_EQ(filter1, filter2);
 
-    // Note: ClearCache() method has been removed
-    // Cache behavior is now managed internally
-
     // Third materialization should return same cached object
     auto filter3 = lazyBlur->Materialize();
     EXPECT_NE(filter3, nullptr);
     EXPECT_EQ(filter1, filter3);
 }
-
 
 #ifdef ROSEN_OHOS
 /*
@@ -578,7 +574,7 @@ HWTEST_F(ImageFilterLazyTest, MultipleInstancesIndependence001, TestSize.Level1)
 
 /*
  * @tc.name: MemoryEfficiency001
- * @tc.desc: Test memory efficiency with cache clearing
+ * @tc.desc: Test memory efficiency with caching
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
@@ -592,9 +588,6 @@ HWTEST_F(ImageFilterLazyTest, MemoryEfficiency001, TestSize.Level1)
     auto filter1 = lazyBlur->Materialize();
     EXPECT_NE(filter1, nullptr);
 
-    // Note: ClearCache() method has been removed
-    // Cache is now managed internally
-
     // Re-materialize should return same cached instance
     auto filter2 = lazyBlur->Materialize();
     EXPECT_NE(filter2, nullptr);
@@ -604,84 +597,6 @@ HWTEST_F(ImageFilterLazyTest, MemoryEfficiency001, TestSize.Level1)
     auto filter3 = lazyBlur->Materialize();
     EXPECT_NE(filter3, nullptr);
     EXPECT_EQ(filter1, filter3);
-}
-
-/*
- * @tc.name: TDD_GetFilterInfo001 
- * @tc.desc: TDD test for GetFilterInfo method (not yet implemented)
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ImageFilterLazyTest, TDD_GetFilterInfo001, TestSize.Level1)
-{
-    // TDD: Test for a hypothetical GetFilterInfo method that returns filter metadata
-    auto lazyBlur = ImageFilterLazy::CreateBlur(3.0f, 4.0f, TileMode::CLAMP);
-    ASSERT_NE(lazyBlur, nullptr);
-
-    // Test GetFilterInfo method - this should return metadata about the filter
-    // without materializing it (keeping it lazy)
-    // Uncomment when GetFilterInfo is implemented:
-    // auto info = lazyBlur->GetFilterInfo();
-    // EXPECT_EQ(info.filterType, "BLUR");
-    // EXPECT_FLOAT_EQ(info.sigmaX, 3.0f);
-    // EXPECT_FLOAT_EQ(info.sigmaY, 4.0f);
-    // EXPECT_EQ(info.tileMode, TileMode::CLAMP);
-    // EXPECT_TRUE(lazyBlur->IsLazy()); // Should still be lazy after getting info
-}
-
-/*
- * @tc.name: TDD_Clone001
- * @tc.desc: TDD test for Clone method (not yet implemented)
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ImageFilterLazyTest, TDD_Clone001, TestSize.Level1)
-{
-    // TDD: Test for a hypothetical Clone method that creates a deep copy
-    auto originalLazy = ImageFilterLazy::CreateOffset(10.0f, 20.0f);
-    ASSERT_NE(originalLazy, nullptr);
-
-    // Test Clone method - should create independent copy
-    // Uncomment when Clone is implemented:
-    // auto clonedLazy = originalLazy->Clone();
-    // EXPECT_NE(clonedLazy, nullptr);
-    // EXPECT_NE(originalLazy, clonedLazy); // Different instances
-    // EXPECT_TRUE(clonedLazy->IsLazy());
-
-    // Both should be able to materialize independently
-    // auto original = originalLazy->Materialize();
-    // auto cloned = clonedLazy->Materialize();
-    // EXPECT_NE(original, nullptr);
-    // EXPECT_NE(cloned, nullptr);
-    // EXPECT_NE(original, cloned); // Different materialized instances
-}
-
-/*
- * @tc.name: TDD_EstimateMemoryUsage001
- * @tc.desc: TDD test for EstimateMemoryUsage method (not yet implemented)
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ImageFilterLazyTest, TDD_EstimateMemoryUsage001, TestSize.Level1)
-{
-    // TDD: Test for a hypothetical EstimateMemoryUsage method for memory optimization
-    auto lazyBlur = ImageFilterLazy::CreateBlur(10.0f, 10.0f);
-    ASSERT_NE(lazyBlur, nullptr);
-
-    // Test EstimateMemoryUsage - should return estimated memory before materialization
-    // Uncomment when EstimateMemoryUsage is implemented:
-    // size_t estimatedSize = lazyBlur->EstimateMemoryUsage();
-    // EXPECT_GT(estimatedSize, 0); // Should return positive size estimate
-    // EXPECT_TRUE(lazyBlur->IsLazy()); // Should still be lazy
-
-    // After materialization, actual memory usage should be trackable
-    // auto materialized = lazyBlur->Materialize();
-    // size_t actualSize = lazyBlur->GetActualMemoryUsage();
-    // EXPECT_GT(actualSize, 0);
-    // EXPECT_GE(actualSize, estimatedSize * 0.5); // Actual should be reasonably close to estimate
 }
 
 #ifdef ROSEN_OHOS

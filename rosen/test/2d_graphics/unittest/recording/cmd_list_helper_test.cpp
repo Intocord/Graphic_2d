@@ -1601,6 +1601,106 @@ HWTEST_F(CmdListHelperTest, ImageFilterLazyVsNormalMarshalling001, TestSize.Leve
     int lazyMemcmpResult = memcmp(originalLazyBytes, retrievedLazyBytes, originalLazyData->GetSize());
     EXPECT_EQ(lazyMemcmpResult, 0);
 }
+
+/*
+ * @tc.name: GetShaderEffectFromCmdListWrongObjectType001
+ * @tc.desc: Test GetShaderEffectFromCmdList with wrong object type to cover type mismatch branch
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(CmdListHelperTest, GetShaderEffectFromCmdListWrongObjectType001, TestSize.Level1)
+{
+    // Create a DrawCmdList for testing
+    auto cmdList = std::make_shared<DrawCmdList>(800, 600, DrawCmdList::UnmarshalMode::IMMEDIATE);
+    ASSERT_NE(cmdList, nullptr);
+
+    // Create a DrawingObject with IMAGE_FILTER type instead of SHADER_EFFECT type
+    class MockImageFilterObj : public Object {
+    public:
+        MockImageFilterObj() : Object(Object::ObjectType::IMAGE_FILTER, 0) {}
+        
+        bool Marshalling(Parcel& parcel) override {
+            return parcel.WriteInt32(42);
+        }
+        
+        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override {
+            parcel.ReadInt32();
+            return true;
+        }
+        
+        std::shared_ptr<void> GenerateBaseObject() override {
+            return nullptr;
+        }
+    };
+
+    // Add the wrong-type object to DrawCmdList as DrawingObject
+    auto wrongTypeObj = std::make_shared<MockImageFilterObj>();
+    uint32_t objIndex = CmdListHelper::AddDrawingObjectToCmdList(*cmdList, wrongTypeObj);
+
+    // Create a FlattenableHandle with LAZY_SHADER type that points to the wrong-type object
+    FlattenableHandle handle;
+    handle.offset = objIndex;
+    handle.size = 1;
+    handle.type = static_cast<uint32_t>(ShaderEffect::ShaderEffectType::LAZY_SHADER);
+
+    // This should trigger the type mismatch branch: 
+    // drawingObj->GetType() != static_cast<int32_t>(Object::ObjectType::SHADER_EFFECT)
+    auto retrievedShader = CmdListHelper::GetShaderEffectFromCmdList(*cmdList, handle);
+
+    // Verify the expected return value when object type doesn't match
+    EXPECT_EQ(retrievedShader, nullptr);
+}
+
+/*
+ * @tc.name: GetImageFilterFromCmdListWrongObjectType001
+ * @tc.desc: Test GetImageFilterFromCmdList with wrong object type to cover type mismatch branch
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(CmdListHelperTest, GetImageFilterFromCmdListWrongObjectType001, TestSize.Level1)
+{
+    // Create a DrawCmdList for testing
+    auto cmdList = std::make_shared<DrawCmdList>(800, 600, DrawCmdList::UnmarshalMode::IMMEDIATE);
+    ASSERT_NE(cmdList, nullptr);
+
+    // Create a DrawingObject with SHADER_EFFECT type instead of IMAGE_FILTER type
+    class MockShaderEffectObj : public Object {
+    public:
+        MockShaderEffectObj() : Object(Object::ObjectType::SHADER_EFFECT, 0) {}
+        
+        bool Marshalling(Parcel& parcel) override {
+            return parcel.WriteInt32(42);
+        }
+        
+        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override {
+            parcel.ReadInt32();
+            return true;
+        }
+        
+        std::shared_ptr<void> GenerateBaseObject() override {
+            return nullptr;
+        }
+    };
+
+    // Add the wrong-type object to DrawCmdList as DrawingObject
+    auto wrongTypeObj = std::make_shared<MockShaderEffectObj>();
+    uint32_t objIndex = CmdListHelper::AddDrawingObjectToCmdList(*cmdList, wrongTypeObj);
+
+    // Create a FlattenableHandle with LAZY_IMAGE_FILTER type that points to the wrong-type object
+    FlattenableHandle handle;
+    handle.offset = objIndex;
+    handle.size = 1;
+    handle.type = static_cast<uint32_t>(ImageFilter::FilterType::LAZY_IMAGE_FILTER);
+
+    // This should trigger the type mismatch branch: 
+    // drawingObj->GetType() != static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER)
+    auto retrievedFilter = CmdListHelper::GetImageFilterFromCmdList(*cmdList, handle);
+
+    // Verify the expected return value when object type doesn't match
+    EXPECT_EQ(retrievedFilter, nullptr);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

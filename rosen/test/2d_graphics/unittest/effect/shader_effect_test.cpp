@@ -1328,6 +1328,173 @@ HWTEST_F(ShaderEffectTest, MarshallingUnmarshallingEmptyData001, TestSize.Level1
     EXPECT_NE(unmarshaledShader, nullptr);
     EXPECT_EQ(unmarshaledShader->GetType(), ShaderEffect::ShaderEffectType::LINEAR_GRADIENT);
 }
+
+/*
+ * @tc.name: CompleteRoundTripTest001
+ * @tc.desc: Test complete Marshalling -> Unmarshalling round trip with memory content comparison
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ShaderEffectTest, CompleteRoundTripTest001, TestSize.Level1)
+{
+    // Test multiple shader types
+    std::vector<std::shared_ptr<ShaderEffect>> testShaders;
+    // ColorShader
+    testShaders.push_back(ShaderEffect::CreateColorShader(Color::COLOR_BLUE));
+
+    // LinearGradient
+    Point startPt(0, 0);
+    Point endPt(100, 100);
+    std::vector<ColorQuad> colors = {Color::COLOR_RED, Color::COLOR_GREEN, Color::COLOR_BLUE};
+    std::vector<scalar> pos = {0.0f, 0.5f, 1.0f};
+    testShaders.push_back(ShaderEffect::CreateLinearGradient(startPt, endPt, colors, pos, TileMode::CLAMP));
+
+    // RadialGradient
+    Point center(50, 50);
+    scalar radius = 25.0f;
+    std::vector<ColorQuad> radialColors = {Color::COLOR_BLACK, Color::COLOR_WHITE};
+    std::vector<scalar> radialPos = {0.0f, 1.0f};
+    testShaders.push_back(ShaderEffect::CreateRadialGradient(center, radius, radialColors, radialPos, TileMode::REPEAT));
+
+    for (auto& originalShader : testShaders) {
+        ASSERT_NE(originalShader, nullptr);
+
+        // Store original type
+        auto originalType = originalShader->GetType();
+
+        // Marshal original shader
+        Parcel parcel;
+        bool marshalResult = originalShader->Marshalling(parcel);
+        EXPECT_TRUE(marshalResult);
+
+        // Get original marshalled data for comparison
+        size_t originalDataSize = parcel.GetDataSize();
+        EXPECT_GT(originalDataSize, 0);
+
+        // Unmarshal
+        parcel.RewindRead(0);
+        bool isValid = true;
+        auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel, isValid);
+        EXPECT_NE(unmarshaledShader, nullptr);
+        EXPECT_TRUE(isValid);
+        // Verify type preservation
+        EXPECT_EQ(unmarshaledShader->GetType(), originalType);
+
+        // Memory content comparison - marshal the unmarshalled shader and compare
+        Parcel parcel2;
+        bool marshalResult2 = unmarshaledShader->Marshalling(parcel2);
+        EXPECT_TRUE(marshalResult2);
+
+        // Verify marshalled data sizes match
+        size_t unmarshalledDataSize = parcel2.GetDataSize();
+        EXPECT_EQ(originalDataSize, unmarshalledDataSize);
+        EXPECT_GT(originalDataSize, 0);
+        EXPECT_GT(unmarshalledDataSize, 0);
+
+        // Compare marshalled data content byte by byte
+        const uint8_t* originalData = reinterpret_cast<const uint8_t*>(parcel.GetData());
+        const uint8_t* unmarshalledData = reinterpret_cast<const uint8_t*>(parcel2.GetData());
+        ASSERT_NE(originalData, nullptr);
+        ASSERT_NE(unmarshalledData, nullptr);
+
+        // Compare data content
+        bool contentMatches = true;
+        for (size_t i = 0; i < originalDataSize; i++) {
+            if (originalData[i] != unmarshalledData[i]) {
+                contentMatches = false;
+                break;
+            }
+        }
+        EXPECT_TRUE(contentMatches);
+
+        // Data serialization verification using Serialize()
+        auto originalSerializedData = originalShader->Serialize();
+        auto unmarshaledSerializedData = unmarshaledShader->Serialize();
+        // Verify data objects are not null
+        EXPECT_NE(originalSerializedData, nullptr);
+        EXPECT_NE(unmarshaledSerializedData, nullptr);
+
+        // Compare serialized data sizes and content
+        ASSERT_NE(originalSerializedData, nullptr);
+        ASSERT_NE(unmarshaledSerializedData, nullptr);
+        EXPECT_GT(originalSerializedData->GetSize(), 0);
+        EXPECT_GT(unmarshaledSerializedData->GetSize(), 0);
+        EXPECT_EQ(originalSerializedData->GetSize(), unmarshaledSerializedData->GetSize());
+
+        // Compare memory content byte by byte
+        const uint8_t* originalBytes = static_cast<const uint8_t*>(originalSerializedData->GetData());
+        const uint8_t* unmarshaledBytes = static_cast<const uint8_t*>(unmarshaledSerializedData->GetData());
+
+        ASSERT_NE(originalBytes, nullptr);
+        ASSERT_NE(unmarshaledBytes, nullptr);
+
+        // Compare data content
+        int memcmpResult = memcmp(originalBytes, unmarshaledBytes, originalSerializedData->GetSize());
+        EXPECT_EQ(memcmpResult, 0);
+    }
+}
+
+/*
+ * @tc.name: MarshallingCallbackFailure001
+ * @tc.desc: Test ShaderEffect::Marshalling with callback failure to cover (!callback(parcel, data)) branch
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ShaderEffectTest, MarshallingCallbackFailure001, TestSize.Level1)
+{
+    // Create a valid shader with non-null Serialize data
+    ColorQuad color = 0xFF0000FF;
+    auto shader = ShaderEffect::CreateColorShader(color);
+    ASSERT_NE(shader, nullptr);
+
+    // Backup original callback
+    auto originalCallback = ObjectHelper::Instance().GetDataMarshallingCallback();
+
+    // Set a failing callback to trigger the (!callback(parcel, data)) branch
+    ObjectHelper::Instance().SetDataMarshallingCallback(
+        [](Parcel& parcel, std::shared_ptr<Drawing::Data> data) -> bool {
+            return false; // Always fail
+        }
+    );
+
+    Parcel parcel;
+    bool result = shader->Marshalling(parcel);
+    // Should fail due to callback failure
+    EXPECT_FALSE(result);
+
+    // Restore original callback
+    ObjectHelper::Instance().SetDataMarshallingCallback(originalCallback);
+}
+
+/*
+ * @tc.name: UnmarshallingCallbackNull001
+ * @tc.desc: Test ShaderEffect::Unmarshalling with null callback to cover (if (!callback)) branch
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ShaderEffectTest, UnmarshallingCallbackNull001, TestSize.Level1)
+{
+    // Backup original callback
+    auto originalCallback = ObjectHelper::Instance().GetDataUnmarshallingCallback();
+
+    // Set null callback to trigger the (if (!callback)) branch
+    ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
+
+    Parcel parcel;
+    // Write valid type
+    EXPECT_TRUE(parcel.WriteInt32(static_cast<int32_t>(ShaderEffect::ShaderEffectType::COLOR_SHADER)));
+    // Write hasData as true to reach the callback check
+    EXPECT_TRUE(parcel.WriteBool(true));
+
+    parcel.RewindRead(0);
+    bool isValid = true;
+    auto result = ShaderEffect::Unmarshalling(parcel, isValid);
+    // Should fail due to null callback
+    EXPECT_EQ(result, nullptr);
+
+    // Restore original callback
+    ObjectHelper::Instance().SetDataUnmarshallingCallback(originalCallback);
+}
 #endif
 
 } // namespace Drawing

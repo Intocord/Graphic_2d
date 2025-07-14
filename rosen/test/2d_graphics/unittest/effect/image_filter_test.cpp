@@ -16,6 +16,7 @@
 #include "gtest/gtest.h"
 
 #include "effect/image_filter.h"
+#include "effect/image_filter_lazy.h"
 #include "image/image.h"
 #include "utils/object_helper.h"
 #ifdef ROSEN_OHOS
@@ -925,6 +926,230 @@ HWTEST_F(ImageFilterTest, MarshallingUnmarshallingEmptyData001, TestSize.Level1)
     EXPECT_EQ(unmarshaledFilter->GetType(), ImageFilter::FilterType::COLOR_FILTER);
 }
 
+/*
+ * @tc.name: MarshallingCallbackFailure001
+ * @tc.desc: Test ImageFilter::Marshalling with callback failure to cover (!callback(parcel, data)) branch
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ImageFilterTest, MarshallingCallbackFailure001, TestSize.Level1)
+{
+    // Create a valid filter with non-null Serialize data
+    Rect cropRect(0.0f, 0.0f, 100.0f, 100.0f);
+    auto filter = ImageFilter::CreateBlurImageFilter(5.0f, 5.0f, TileMode::CLAMP, nullptr, 
+        ImageBlurType::GAUSS, cropRect);
+    ASSERT_NE(filter, nullptr);
+
+    // Backup original callback
+    auto originalCallback = ObjectHelper::Instance().GetDataMarshallingCallback();
+
+    // Set a failing callback to trigger the (!callback(parcel, data)) branch
+    ObjectHelper::Instance().SetDataMarshallingCallback(
+        [](Parcel& parcel, std::shared_ptr<Drawing::Data> data) -> bool {
+            return false; // Always fail
+        }
+    );
+
+    Parcel parcel;
+    bool result = filter->Marshalling(parcel);
+    // Should fail due to callback failure
+    EXPECT_FALSE(result);
+
+    // Restore original callback
+    ObjectHelper::Instance().SetDataMarshallingCallback(originalCallback);
+}
+
+/*
+ * @tc.name: UnmarshallingCallbackNull001
+ * @tc.desc: Test ImageFilter::Unmarshalling with null callback to cover (if (!callback)) branch
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ImageFilterTest, UnmarshallingCallbackNull001, TestSize.Level1)
+{
+    // Backup original callback
+    auto originalCallback = ObjectHelper::Instance().GetDataUnmarshallingCallback();
+
+    // Set null callback to trigger the (if (!callback)) branch
+    ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
+
+    Parcel parcel;
+    // Write valid type
+    EXPECT_TRUE(parcel.WriteInt32(static_cast<int32_t>(ImageFilter::FilterType::BLUR)));
+    // Write hasData as true to reach the callback check
+    EXPECT_TRUE(parcel.WriteBool(true));
+
+    parcel.RewindRead(0);
+    bool isValid = true;
+    auto result = ImageFilter::Unmarshalling(parcel, isValid);
+    // Should fail due to null callback
+    EXPECT_EQ(result, nullptr);
+
+    // Restore original callback
+    ObjectHelper::Instance().SetDataUnmarshallingCallback(originalCallback);
+}
+
+/*
+ * @tc.name: CreateBlurImageFilterLazyInput001
+ * @tc.desc: Test ImageFilter::CreateBlurImageFilter with lazy input
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ImageFilterTest, CreateBlurImageFilterLazyInput001, TestSize.Level1)
+{
+    // Create a lazy filter as input
+    auto lazyFilter = ImageFilterLazy::CreateBlur(2.0f, 3.0f);
+    ASSERT_NE(lazyFilter, nullptr);
+    EXPECT_TRUE(lazyFilter->IsLazy());
+
+    // CreateBlurImageFilter should return nullptr with lazy input
+    auto result = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, lazyFilter);
+    EXPECT_EQ(result, nullptr);
+}
+
+/*
+ * @tc.name: CreateColorFilterImageFilterLazyInput001
+ * @tc.desc: Test ImageFilter::CreateColorFilterImageFilter with lazy input
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ImageFilterTest, CreateColorFilterImageFilterLazyInput001, TestSize.Level1)
+{
+    // Create a lazy filter as input
+    auto lazyFilter = ImageFilterLazy::CreateOffset(5.0f, 5.0f);
+    ASSERT_NE(lazyFilter, nullptr);
+    EXPECT_TRUE(lazyFilter->IsLazy());
+
+    // Create a color filter
+    auto colorFilter = ColorFilter::CreateLinearToSrgbGamma();
+    ASSERT_NE(colorFilter, nullptr);
+
+    // CreateColorFilterImageFilter should return nullptr with lazy input
+    auto result = ImageFilter::CreateColorFilterImageFilter(*colorFilter, lazyFilter);
+    EXPECT_EQ(result, nullptr);
+}
+
+/*
+ * @tc.name: CreateOffsetImageFilterLazyInput001
+ * @tc.desc: Test ImageFilter::CreateOffsetImageFilter with lazy input
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ImageFilterTest, CreateOffsetImageFilterLazyInput001, TestSize.Level1)
+{
+    // Create a lazy filter as input
+    auto lazyFilter = ImageFilterLazy::CreateBlur(3.0f, 3.0f);
+    ASSERT_NE(lazyFilter, nullptr);
+    EXPECT_TRUE(lazyFilter->IsLazy());
+
+    // CreateOffsetImageFilter should return nullptr with lazy input
+    auto result = ImageFilter::CreateOffsetImageFilter(10.0f, 10.0f, lazyFilter);
+    EXPECT_EQ(result, nullptr);
+}
+
+/*
+ * @tc.name: CreateGradientBlurImageFilterLazyInput001
+ * @tc.desc: Test ImageFilter::CreateGradientBlurImageFilter with lazy input
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ImageFilterTest, CreateGradientBlurImageFilterLazyInput001, TestSize.Level1)
+{
+    // Create a lazy filter as input
+    auto lazyFilter = ImageFilterLazy::CreateOffset(2.0f, 2.0f);
+    ASSERT_NE(lazyFilter, nullptr);
+    EXPECT_TRUE(lazyFilter->IsLazy());
+
+    // CreateGradientBlurImageFilter should return nullptr with lazy input
+    std::vector<std::pair<float, float>> fractionStops = {{0.0f, 0.5f}, {1.0f, 1.0f}};
+    auto result = ImageFilter::CreateGradientBlurImageFilter(5.0f, fractionStops, 
+        GradientDir::LEFT, GradientBlurType::ALPHA_BLEND, lazyFilter);
+    EXPECT_EQ(result, nullptr);
+}
+
+/*
+ * @tc.name: CreateArithmeticImageFilterLazyInput001
+ * @tc.desc: Test ImageFilter::CreateArithmeticImageFilter with lazy inputs
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ImageFilterTest, CreateArithmeticImageFilterLazyInput001, TestSize.Level1)
+{
+    // Create lazy filters as inputs
+    auto lazyBackground = ImageFilterLazy::CreateBlur(1.0f, 1.0f);
+    auto lazyForeground = ImageFilterLazy::CreateOffset(2.0f, 2.0f);
+    ASSERT_NE(lazyBackground, nullptr);
+    ASSERT_NE(lazyForeground, nullptr);
+    EXPECT_TRUE(lazyBackground->IsLazy());
+    EXPECT_TRUE(lazyForeground->IsLazy());
+
+    // CreateArithmeticImageFilter should return nullptr with lazy background
+    std::vector<scalar> coefficients = {1.0f, 0.0f, 0.0f, 0.0f};
+    auto result1 = ImageFilter::CreateArithmeticImageFilter(coefficients, true, lazyBackground, nullptr);
+    EXPECT_EQ(result1, nullptr);
+
+    // CreateArithmeticImageFilter should return nullptr with lazy foreground
+    auto result2 = ImageFilter::CreateArithmeticImageFilter(coefficients, true, nullptr, lazyForeground);
+    EXPECT_EQ(result2, nullptr);
+}
+
+/*
+ * @tc.name: CreateComposeImageFilterLazyInput001
+ * @tc.desc: Test ImageFilter::CreateComposeImageFilter with lazy inputs
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ImageFilterTest, CreateComposeImageFilterLazyInput001, TestSize.Level1)
+{
+    // Create lazy filters as inputs
+    auto lazyFilter1 = ImageFilterLazy::CreateBlur(2.0f, 2.0f);
+    auto lazyFilter2 = ImageFilterLazy::CreateOffset(3.0f, 3.0f);
+    ASSERT_NE(lazyFilter1, nullptr);
+    ASSERT_NE(lazyFilter2, nullptr);
+    EXPECT_TRUE(lazyFilter1->IsLazy());
+    EXPECT_TRUE(lazyFilter2->IsLazy());
+
+    // CreateComposeImageFilter should return nullptr with lazy f1
+    auto result1 = ImageFilter::CreateComposeImageFilter(lazyFilter1, nullptr);
+    EXPECT_EQ(result1, nullptr);
+
+    // CreateComposeImageFilter should return nullptr with lazy f2
+    auto result2 = ImageFilter::CreateComposeImageFilter(nullptr, lazyFilter2);
+    EXPECT_EQ(result2, nullptr);
+
+    // CreateComposeImageFilter should return nullptr with both lazy filters
+    auto result3 = ImageFilter::CreateComposeImageFilter(lazyFilter1, lazyFilter2);
+    EXPECT_EQ(result3, nullptr);
+}
+
+/*
+ * @tc.name: CreateBlendImageFilterLazyInput001
+ * @tc.desc: Test ImageFilter::CreateBlendImageFilter with lazy inputs
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ImageFilterTest, CreateBlendImageFilterLazyInput001, TestSize.Level1)
+{
+    // Create lazy filters as inputs
+    auto lazyBackground = ImageFilterLazy::CreateOffset(1.0f, 2.0f);
+    auto lazyForeground = ImageFilterLazy::CreateBlur(3.0f, 4.0f);
+    ASSERT_NE(lazyBackground, nullptr);
+    ASSERT_NE(lazyForeground, nullptr);
+    EXPECT_TRUE(lazyBackground->IsLazy());
+    EXPECT_TRUE(lazyForeground->IsLazy());
+
+    // CreateBlendImageFilter should return nullptr with lazy background
+    auto result1 = ImageFilter::CreateBlendImageFilter(BlendMode::SRC_OVER, lazyBackground, nullptr);
+    EXPECT_EQ(result1, nullptr);
+
+    // CreateBlendImageFilter should return nullptr with lazy foreground
+    auto result2 = ImageFilter::CreateBlendImageFilter(BlendMode::SRC_OVER, nullptr, lazyForeground);
+    EXPECT_EQ(result2, nullptr);
+
+    // CreateBlendImageFilter should return nullptr with both lazy filters
+    auto result3 = ImageFilter::CreateBlendImageFilter(BlendMode::SRC_OVER, lazyBackground, lazyForeground);
+    EXPECT_EQ(result3, nullptr);
+}
 #endif
 
 } // namespace Drawing
