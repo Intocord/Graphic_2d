@@ -199,6 +199,7 @@ public:
     std::string defaultRefreshRateMode_ = "-1";
     // <"120", "1">
     std::vector<std::pair<int32_t, int32_t>> refreshRateForSettings_;
+    std::unordered_map<std::string, std::vector<std::pair<int32_t, int32_t>>> refreshRateForSettingsMap_;
     std::vector<std::string> appBufferList_;
     bool xmlCompatibleMode_ = false;
     bool safeVoteEnabled = true;
@@ -259,6 +260,14 @@ public:
         }
         return 0;
     }
+
+    void UpdateRefreshRateForSettings(const std::string mode)
+    {
+        auto it = refreshRateForSettingsMap_.find(mode);
+        if (it != refreshRateForSettingsMap_.end()) {
+            refreshRateForSettings_ = it->second;
+        }
+    }
 };
 
 class PolicyConfigVisitor : public HgmUpdateCallback {
@@ -318,7 +327,7 @@ protected:
     int32_t GetRefreshRateModeName(int32_t refreshRateModeId) const;
     std::string GetAppStrategyConfigName(const std::string& pkgName, int32_t appType) const;
 
-    const PolicyConfigData configData_;
+    const PolicyConfigData& configData_;
     int32_t settingModeId_{ 0 };
     std::string xmlModeId_{ "-1" }; // auto mode
     std::string screenConfigType_{ "LTPO-DEFAULT" };

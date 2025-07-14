@@ -38,7 +38,7 @@ void PolicyConfigVisitorImpl::SetSettingModeId(int32_t settingModeId)
         settingModeId = 0; // index of auto mode is 0
     }
     if (settingModeId_ == settingModeId) {
-        return;
+        HGM_LOGI("Mode may changed");
     }
     auto xmlModeId = SettingModeId2XmlModeId(settingModeId);
     if (!xmlModeId.has_value()) {
