@@ -124,7 +124,8 @@
           "rust_cxx",
           "media_foundation",
           "selinux_adapter",
-          "runtime_core"
+          "runtime_core",
+          "graphic_2d_ext"
         ],
         "third_party": [
           "skia"

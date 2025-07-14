@@ -371,12 +371,6 @@ ohos_shared_library("librender_service") {
     "$graphic_2d_root/utils/color_manager:color_manager",
   ]
 
-  if (graphic_2d_feature_enable_chipset_vsync) {
-    defines += [ "RS_ENABLE_CHIPSET_VSYNC" ]
-    deps += [ "$graphic_2d_ext_root/chipset_vsync:libchipset_vsync" ]
-    include_dirs += [ "$graphic_2d_ext_root/chipset_vsync/include" ]
-  }
-
   if (graphic_2d_feature_overlay_display_enable) {
     sources += [ "core/feature/overlay_display/rs_overlay_display_manager.cpp" ]
   }
@@ -485,6 +479,11 @@ ohos_shared_library("librender_service") {
   if (tp_feature_enable) {
     external_deps += [ "drivers_interface_tp_extra:libtp_proxy_1.1"]
   }
+  if (graphic_2d_feature_enable_chipset_vsync) {
+    defines += [ "RS_ENABLE_CHIPSET_VSYNC" ]
+    external_deps += [ "graphic_2d_ext:libchipset_vsync" ]
+  }
+
 
   if (defined(ddgr_ext_configs)) {
     libs = ddgr_ext_configs.ddgr_libs
