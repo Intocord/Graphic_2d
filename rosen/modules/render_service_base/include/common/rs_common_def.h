@@ -27,6 +27,7 @@
 #include <utils/rect.h>
 
 #include "common/rs_macros.h"
+#include "draw/color.h"
 
 namespace OHOS {
 class Surface;
@@ -225,6 +226,7 @@ struct RSSurfaceCaptureConfig {
     SurfaceCaptureType captureType = SurfaceCaptureType::DEFAULT_CAPTURE;
     bool isSync = false;
     Drawing::Rect mainScreenRect = {};
+    uint32_t backGroundColor = Drawing::Color::COLOR_TRANSPARENT;
     bool operator==(const RSSurfaceCaptureConfig& config) const
     {
         return mainScreenRect == config.mainScreenRect;
