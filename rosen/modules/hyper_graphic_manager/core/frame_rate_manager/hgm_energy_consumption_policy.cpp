@@ -108,6 +108,7 @@ void HgmEnergyConsumptionPolicy::SetUiEnergyConsumptionConfig(
     std::unordered_map<std::string, std::string> uiPowerConfig)
 {
     uiEnergyAssuranceMap_.clear();
+    uiEnergyAssuranceRateTypes_ = 0;
     for (auto config : uiPowerConfig) {
         std::string rateTypeName = config.first;
         auto it = UI_RATE_TYPE_NAME_MAP.find(rateTypeName);
@@ -119,6 +120,7 @@ void HgmEnergyConsumptionPolicy::SetUiEnergyConsumptionConfig(
         ConverStrToInt(idleFps, config.second, DEFAULT_ENERGY_ASSURANCE_IDLE_FPS);
         for (const auto& type : it->second) {
             uiEnergyAssuranceMap_[type] = std::make_pair(true, idleFps);
+            uiEnergyAssuranceRateTypes_ |= it->second;
         }
     }
 }
@@ -214,14 +216,23 @@ bool HgmEnergyConsumptionPolicy::GetUiIdleFps(FrameRateRange& rsRange)
     if (type == DRAG_SCENE_FRAME_RATE_TYPE && !aceComponentEnable_.load()) {
         return false;
     }
-    auto it = uiEnergyAssuranceMap_.find(type);
-    if (it == uiEnergyAssuranceMap_.end()) {
+
+    if ((rsRange.type_ & uiEnergyAssuranceRateTypes_) == 0) {
         HGM_LOGD("HgmEnergyConsumptionPolicy::GetUiIdleFps the rateType = %{public}d is invalid", rsRange.type_);
         return false;
     }
-    bool isEnergyAssuranceEnable = it->second.first;
-    int idleFps = it->second.second;
-    if (isEnergyAssuranceEnable) {
+    int32_t idleFps = 0;
+    for (const auto& [rateType, isEnableIdleFps] : uiEnergyAssuranceMap_) {
+        if ((rsRange.type_ & rateType) == 0) {
+            continue;
+        }
+        auto &[isEnable, fps] = isEnableIdleFps;
+        if (!isEnable) {
+            continue;
+        }
+        idleFps = std::max(idleFps, fps);
+    }
+    if (idleFps > 0) {
         SetEnergyConsumptionRateRange(rsRange, idleFps);
     }
     return true;
