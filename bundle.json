@@ -126,9 +126,7 @@
           "selinux_adapter",
           "runtime_core"
         ],
-        "third_party": [
-          "skia"
-        ]
+        "third_party": ["skia"]
       },
       "build": {
         "group_type": {
