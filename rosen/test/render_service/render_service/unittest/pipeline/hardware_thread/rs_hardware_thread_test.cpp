@@ -738,9 +738,18 @@ HWTEST_F(RSHardwareThreadTest, HgmHardwareUtils, TestSize.Level1)
 {
     auto &hardwareThread = RSHardwareThread::Instance();
     auto& hgmCore = OHOS::Rosen::HgmCore::Instance();
+    auto hgmFrameRateMgr = hgmCore.GetFrameRateMgr();
+    hgmCore.hgmFrameRateMgr_ = nullptr;
     hardwareThread.hgmHardwareUtils_.RegisterChangeDssRefreshRateCb();
-    sleep(1);
+    sleep(2);
+    hgmCore.hgmFrameRateMgr_ = hgmFrameRateMgr;
+    ASSERT_NE(hgmCore.hgmFrameRateMgr_, nullptr);
+
+    hardwareThread.hgmHardwareUtils_.RegisterChangeDssRefreshRateCb();
+    sleep(2);
     ASSERT_NE(hgmCore.hgmFrameRateMgr_->changeDssRefreshRateCb_, nullptr);
+    hgmCore.hgmFrameRateMgr_->changeDssRefreshRateCb_(hgmCore.hgmFrameRateMgr_->curScreenId_.load(), 0, true);
+
     hgmCore.SetDirectCompositionFlag(false);
     hardwareThread.hgmHardwareUtils_.UpdateRefreshRateParam();
     hgmCore.SetDirectCompositionFlag(true);

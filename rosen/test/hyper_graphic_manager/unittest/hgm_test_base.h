@@ -105,7 +105,7 @@ const std::string TEST_XML_CONTENT = (R"(<?xml version="1.0" encoding="UTF-8" st
             <SpeedThresholds name="1" min="0" max="-1" preferred_fps="120"/>
             </DynamicSettings>
         </Category>
-        <Category name="small_size_property_animation_dynamic_settings" area="100" length="100">
+        <Category name="small_size_property_animation_dynamic_settings" area="1000" length="1000">
             <DynamicSettings name="aaa">
             <SpeedThresholds name="1" min="0" max="-1" preferred_fps="60"/>
             </DynamicSettings>
@@ -130,7 +130,7 @@ const std::string TEST_XML_CONTENT = (R"(<?xml version="1.0" encoding="UTF-8" st
         </Category>
         <Category name="app_page_url_config">
             <Package name="com.company.pkg0">
-                <Strategy name="pageName" strategy="5">
+                <Strategy name="pageName" strategy="5"/>
             </Package>
         </Category>
         <Category name="performance_config">
