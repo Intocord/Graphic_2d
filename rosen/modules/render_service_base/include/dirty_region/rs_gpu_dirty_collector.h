@@ -40,7 +40,7 @@ struct BlobDataType {
 };
 
 struct BufferSelfDrawingData {
-    bool gpuDirtyEnable;        // the result of APS
+    bool gpuDirtyEnable = false;        // the result of APS
     bool curFrameDirtyEnable;   // current frame dirty region
     unsigned int left;
     unsigned int top;

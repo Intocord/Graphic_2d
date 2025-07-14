@@ -63,6 +63,44 @@ bool RSGpuDirtyCollector::DirtyRegionCompute(const sptr<SurfaceBuffer> &buffer, 
     rect = { src->left, src->top, src->right - src->left, src->bottom - src->top };
     return true;
 }
+
+bool RSGpuDirtyCollector::DirtyRegionCompute(const sptr<SurfaceBuffer> &buffer, Rect &rect)
+{
+    if (buffer == nullptr) {
+        return false;
+    }
+    auto src = RSGpuDirtyCollector::GpuDirtyRegionCompute(buffer);
+    bool isSelfDrawingDirtyRegionEnable = src != nullptr && src->curFrameDirtyEnable && src->gpuDirtyEnable;
+    if (isSelfDrawingDirtyRegionEnable) {
+        return false;
+    }
+    // when layer don't have dirty region, the right and bottom of Gpu Dirty Region are initialized to minimum values
+    // the left and top are initialized to maximum values, Gpu Dirty Region can't set to (0, 0, 0, 0)
+    bool isNotDirty = src->left == buffer->GetWidth() &&
+        src->top == buffer->GetHeight() && src->right == 0 && src->bottom == 0;
+    if (isNotDirty) {
+        rect = { 0, 0, 0, 0 };
+        return true;
+    }
+    bool isDirtyRegionInvalid = src->left < 0 || src->left > buffer->GetWidth() || src->right < 0 ||
+        src->right > buffer->GetWidth() || src->top < 0 || src->top > buffer->GetHeight() ||
+        src->bottom < 0 || src->bottom > buffer->GetHeight() || src->left >= src->right ||
+        src->top >= src->bottom;
+    if (isDirtyRegionInvalid) {
+        return false;
+    }
+    rect = { src->left, src->top, src->right - src->left, src->bottom - src->top };
+    return true;
+}
+
+void RSGpuDirtyCollector::SetGpuDirtyEnable(const sptr<SurfaceBuffer> &buffer)
+{
+    auto src = RSGpuDirtyCollector::GpuDirtyRegionCompute(buffer);
+    if (src == nullptr) {
+        return;
+    }
+    src->gpuDirtyEnable = true;
+}
 #endif
 } // namespace Rosen
 } // namespace OHOS
