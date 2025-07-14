@@ -234,6 +234,28 @@ bool RSInterfaceCodeAccessVerifierBase::IsStylusServiceCalling(const std::string
     return false;
 }
 
+bool RSInterfaceCodeAccessVerifierBase::IsResourceScheduleServiceCalling(const std::string& callingCode) const
+{
+    // Stylus service calls only
+    static constexpr uint32_t RESSCHED_UID = 1096;
+    static const std::string RESSCHED_PROCESS_NAME = "resource_schedule_service";
+    Security::AccessToken::NativeTokenInfo tokenInfo;
+    int32_t ret = Security::AccessToken::AccessTokenKit::GetNativeTokenInfo(GetTokenID(), tokenInfo);
+    if (ret == ERR_OK) {
+        bool isResourceScheduleServiceProcessName = (tokenInfo.processName == RESSCHED_PROCESS_NAME);
+        bool isNativeCalling = (GetTokenType() == Security::AccessToken::ATokenTypeEnum::TOKEN_NATIVE);
+        bool isResourceScheduleServiceUid = (OHOS::IPCSkeleton::GetCallingUid() == RESSCHED_UID);
+        bool isResourceScheduleServiceCalling = isNativeCalling &&
+            isResourceScheduleServiceUid && isResourceScheduleServiceProcessName;
+        if (!isResourceScheduleServiceCalling) {
+            RS_LOGE("%{public}s ipc interface code access denied: not ressched service calling", callingCode.c_str());
+        }
+        return isResourceScheduleServiceCalling;
+    }
+    RS_LOGE("%{public}s ipc interface code access denied: GetNativeTokenInfo error", callingCode.c_str());
+    return false;
+}
+
 bool RSInterfaceCodeAccessVerifierBase::IsTaskManagerCalling(const std::string& callingCode) const
 {
     static constexpr uint32_t TASK_MANAGER_SERVICE_UID = 7005;
