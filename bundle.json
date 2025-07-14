@@ -99,6 +99,7 @@
           "soc_perf",
           "accessibility",
           "frame_aware_sched",
+          "form_fwk",
           "memmgr",
           "sensor",
           "qos_manager",
