@@ -211,7 +211,7 @@ int32_t XMLParser::ParseRefreshRate4Settings(xmlNode& node)
     int32_t setResult = EXEC_SUCCESS;
     std::string deviceMode = ExtractPropertyValue("deviceMode", node);
     std::unordered_map<std::string, std::string> refreshRateForSettingsTemp;
-    std::vector<std::pair<std::string, std::string>> refreshRateForSettings;
+    std::vector<std::pair<int32_t, int32_t>> refreshRateForSettings;
     setResult = ParseSimplex(node, refreshRateForSettings);
     if (setResult != EXEC_SUCCESS) {
         mParsedData_->xmlCompatibleMode_ = true;
