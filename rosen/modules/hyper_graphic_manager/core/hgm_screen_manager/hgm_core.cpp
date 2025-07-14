@@ -30,6 +30,7 @@
 #include "frame_rate_report.h"
 #include "sandbox_utils.h"
 #include "hgm_screen_info.h"
+#include "syspara/parameter.h"
 
 namespace OHOS::Rosen {
 namespace {
@@ -51,6 +52,26 @@ std::map<uint32_t, int64_t> IDEAL_PERIOD = {
     { 10, 100000000 },
 };
 } // namespace
+
+void HgmCore::SysModeChangeProcess(const char* key, const char* value, void* context)
+{
+    auto policyConfigData = reinterpret_cast<PolicyConfigData*>(context);
+    if (!policyConfigData) {
+        HGM_LOGE("policyConfigData nullptr");
+        return;
+    }
+    std::string mode(value);
+    HGM_LOGI("System mode change, mode is %{public}s", value);
+    HgmTaskHandleThread::Instance().PostTask([policyConfigData, mode] () {
+        auto curMode = HgmCore::Instance().GetCurrentRefreshRateMode();
+        policyConfigData->UpdateRefreshRateForSettings(mode);
+        auto setResult = HgmCore::Instance().SetRefreshRateMode(curMode);
+        RSSystemProperties::SetHgmRefreshRateModesEnabled(std::to_string(curMode));
+        if (setResult != 0) {
+            HGM_LOGE("SetRefreshRateMode mode %{public}d is not supported", curMode);
+        }
+    }, 0);
+}
 
 HgmCore& HgmCore::Instance()
 {
@@ -96,10 +117,19 @@ void HgmCore::Init()
         if (mPolicyConfigVisitor_ != nullptr) {
             mPolicyConfigVisitor_->SetXmlModeId(std::to_string(customFrameRateMode_));
         }
-
+        (void)AddParamWatcher();
         SetLtpoConfig();
         HGM_LOGI("HgmCore initialization success!!!");
     });
+}
+
+int HgmCore::AddParamWatcher() const
+{
+    int ret = WatchParameter("persist.sys.mode", HgmCore::SysModeChangeProcess, mPolicyConfigData_.get());
+    if (ret != SUCCESS) {
+        HGM_LOGE("WatchParameter fail: %{public}d", ret);
+    }
+    return ret;
 }
 
 void HgmCore::CheckCustomFrameRateModeValid()
