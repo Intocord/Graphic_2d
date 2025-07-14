@@ -1465,9 +1465,18 @@ int32_t RSScreenManager::SetVirtualScreenSurface(ScreenId id, sptr<Surface> surf
     RS_LOGI("%{public}s: set virtual screen surface success!", __func__);
     RS_TRACE_NAME("RSScreenManager::SetVirtualScreenSurface, ForceRefreshOneFrame.");
     ForceRefreshOneFrame();
+    screenPSurfaceChanged_.emplace(id);
     return SUCCESS;
 }
 
+bool RSScreenManager::GetPSurfaceChanged(ScreenId id)
+{
+    if (screenPSurfaceChanged_.find(id) != screenPSurfaceChanged_.end()) {
+        screenPSurfaceChanged_.erase(id);
+        return true;
+    }
+    return false;
+}
 bool RSScreenManager::GetAndResetVirtualSurfaceUpdateFlag(ScreenId id) const
 {
     auto virtualScreen = GetScreen(id);
