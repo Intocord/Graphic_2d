@@ -212,14 +212,14 @@ int32_t XMLParser::ParseRefreshRate4Settings(xmlNode& node)
     std::string deviceMode = ExtractPropertyValue("deviceMode", node);
     std::unordered_map<std::string, std::string> refreshRateForSettingsTemp;
     std::vector<std::pair<int32_t, int32_t>> refreshRateForSettings;
-    setResult = ParseSimplex(node, refreshRateForSettings);
+    setResult = ParseSimplex(node, refreshRateForSettingsTemp);
     if (setResult != EXEC_SUCCESS) {
         mParsedData_->xmlCompatibleMode_ = true;
-        setResult = ParseSimplex(node, refreshRateForSettings, "id");
+        setResult = ParseSimplex(node, refreshRateForSettingsTemp, "id");
     }
     for (const auto& [name, id]: refreshRateForSettingsTemp) {
         if (IsNumber(name) && IsNumber(id)) {
-            mParsedData_->refreshRateForSettings_.emplace_back(
+            refreshRateForSettings.emplace_back(
                 std::pair<int32_t, int32_t>(std::stoi(name), std::stoi(id)));
         }
     }
@@ -230,6 +230,7 @@ int32_t XMLParser::ParseRefreshRate4Settings(xmlNode& node)
     if (deviceMode == "") {
         mParsedData_->refreshRateForSettings_ = std::move(refreshRateForSettings);
     }
+    return setResult;
 }
 
 int32_t XMLParser::ParseVideoFrameVoteConfig(xmlNode& node)
