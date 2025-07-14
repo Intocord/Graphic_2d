@@ -18,10 +18,10 @@
 #include "impl_factory.h"
 
 #include "impl_interface/image_filter_impl.h"
+#include "utils/log.h"
 
 #ifdef ROSEN_OHOS
 #include "utils/object_helper.h"
-#include "utils/log.h"
 #endif
 
 namespace OHOS {
@@ -117,6 +117,12 @@ std::shared_ptr<ImageFilter> ImageFilter::CreateImageImageFilter(
 std::shared_ptr<ImageFilter> ImageFilter::CreateBlurImageFilter(scalar sigmaX, scalar sigmaY, TileMode mode,
     std::shared_ptr<ImageFilter> input, ImageBlurType blurType, const Rect& cropRect)
 {
+    // Check if input filter is Lazy type, not supported for direct CreateBlurImageFilter
+    if (input && input->IsLazy()) {
+        LOGE("ImageFilter::CreateBlurImageFilter, input filter is Lazy type, not supported.");
+        return nullptr;
+    }
+
     return std::make_shared<ImageFilter>(ImageFilter::FilterType::BLUR, sigmaX, sigmaY,
         mode, input, blurType, cropRect);
 }
@@ -124,6 +130,12 @@ std::shared_ptr<ImageFilter> ImageFilter::CreateBlurImageFilter(scalar sigmaX, s
 std::shared_ptr<ImageFilter> ImageFilter::CreateColorFilterImageFilter(
     const ColorFilter& cf, std::shared_ptr<ImageFilter> input, const Rect& cropRect)
 {
+    // Check if input filter is Lazy type, not supported for direct CreateColorFilterImageFilter
+    if (input && input->IsLazy()) {
+        LOGE("ImageFilter::CreateColorFilterImageFilter, input filter is Lazy type, not supported.");
+        return nullptr;
+    }
+
     return std::make_shared<ImageFilter>(ImageFilter::FilterType::COLOR_FILTER, cf, input, cropRect);
 }
 
@@ -137,6 +149,12 @@ std::shared_ptr<ImageFilter> ImageFilter::CreateColorBlurImageFilter(const Color
 std::shared_ptr<ImageFilter> ImageFilter::CreateOffsetImageFilter(
     scalar dx, scalar dy, std::shared_ptr<ImageFilter> input, const Rect& cropRect)
 {
+    // Check if input filter is Lazy type, not supported for direct CreateOffsetImageFilter
+    if (input && input->IsLazy()) {
+        LOGE("ImageFilter::CreateOffsetImageFilter, input filter is Lazy type, not supported.");
+        return nullptr;
+    }
+
     return std::make_shared<ImageFilter>(ImageFilter::FilterType::OFFSET,
         dx, dy, input, cropRect);
 }
@@ -145,6 +163,12 @@ std::shared_ptr<ImageFilter> ImageFilter::CreateGradientBlurImageFilter(float ra
     const std::vector<std::pair<float, float>>& fractionStops, GradientDir direction,
     GradientBlurType blurType, std::shared_ptr<ImageFilter> input)
 {
+    // Check if input filter is Lazy type, not supported for direct CreateGradientBlurImageFilter
+    if (input && input->IsLazy()) {
+        LOGE("ImageFilter::CreateGradientBlurImageFilter, input filter is Lazy type, not supported.");
+        return nullptr;
+    }
+
     return std::make_shared<ImageFilter>(
         ImageFilter::FilterType::GRADIENT_BLUR, radius, fractionStops, direction, blurType, input);
 }
@@ -153,6 +177,18 @@ std::shared_ptr<ImageFilter> ImageFilter::CreateArithmeticImageFilter(const std:
     bool enforcePMColor, std::shared_ptr<ImageFilter> background,
     std::shared_ptr<ImageFilter> foreground, const Rect& cropRect)
 {
+    // Check if background filter is Lazy type, not supported for direct CreateArithmeticImageFilter
+    if (background && background->IsLazy()) {
+        LOGE("ImageFilter::CreateArithmeticImageFilter, background filter is Lazy type, not supported.");
+        return nullptr;
+    }
+
+    // Check if foreground filter is Lazy type, not supported for direct CreateArithmeticImageFilter
+    if (foreground && foreground->IsLazy()) {
+        LOGE("ImageFilter::CreateArithmeticImageFilter, foreground filter is Lazy type, not supported.");
+        return nullptr;
+    }
+
     return std::make_shared<ImageFilter>(
         ImageFilter::FilterType::ARITHMETIC, coefficients, enforcePMColor, background, foreground, cropRect);
 }
@@ -160,6 +196,18 @@ std::shared_ptr<ImageFilter> ImageFilter::CreateArithmeticImageFilter(const std:
 std::shared_ptr<ImageFilter> ImageFilter::CreateComposeImageFilter(
     std::shared_ptr<ImageFilter> f1, std::shared_ptr<ImageFilter> f2)
 {
+    // Check if f1 filter is Lazy type, not supported for direct CreateComposeImageFilter
+    if (f1 && f1->IsLazy()) {
+        LOGE("ImageFilter::CreateComposeImageFilter, f1 filter is Lazy type, not supported.");
+        return nullptr;
+    }
+
+    // Check if f2 filter is Lazy type, not supported for direct CreateComposeImageFilter
+    if (f2 && f2->IsLazy()) {
+        LOGE("ImageFilter::CreateComposeImageFilter, f2 filter is Lazy type, not supported.");
+        return nullptr;
+    }
+
     return std::make_shared<ImageFilter>(ImageFilter::FilterType::COMPOSE, f1, f2);
 }
 
@@ -176,6 +224,18 @@ bool ImageFilter::Deserialize(std::shared_ptr<Data> data)
 std::shared_ptr<ImageFilter> ImageFilter::CreateBlendImageFilter(BlendMode mode,
     std::shared_ptr<ImageFilter> background, std::shared_ptr<ImageFilter> foreground, const Rect& cropRect)
 {
+    // Check if background filter is Lazy type, not supported for direct CreateBlendImageFilter
+    if (background && background->IsLazy()) {
+        LOGE("ImageFilter::CreateBlendImageFilter, background filter is Lazy type, not supported.");
+        return nullptr;
+    }
+
+    // Check if foreground filter is Lazy type, not supported for direct CreateBlendImageFilter
+    if (foreground && foreground->IsLazy()) {
+        LOGE("ImageFilter::CreateBlendImageFilter, foreground filter is Lazy type, not supported.");
+        return nullptr;
+    }
+
     return std::make_shared<ImageFilter>(ImageFilter::FilterType::BLEND, mode, background, foreground, cropRect);
 }
 
@@ -222,7 +282,8 @@ bool ImageFilter::Marshalling(Parcel& parcel)
     // If data is null or empty (empty filter), just write the flag and return success
     // This prevents parcel failure when underlying filter creation failed
     if (!hasValidData) {
-        LOGD("ImageFilter::Marshalling, Serialize returned null or empty data (empty filter), continuing with empty marker");
+        LOGD("ImageFilter::Marshalling, Serialize returned null or empty data (empty filter), "
+             "continuing with empty marker");
         return true;
     }
 
@@ -249,7 +310,7 @@ std::shared_ptr<ImageFilter> ImageFilter::Unmarshalling(Parcel& parcel, bool& is
     }
 
     // Validate type range (should be valid filter types, excluding NO_TYPE and LAZY_IMAGE_FILTER)
-    if (typeValue < static_cast<int32_t>(FilterType::NO_TYPE) || 
+    if (typeValue < static_cast<int32_t>(FilterType::NO_TYPE) ||
         typeValue >= static_cast<int32_t>(FilterType::LAZY_IMAGE_FILTER)) {
         LOGE("ImageFilter::Unmarshalling, invalid type value: %{public}d", typeValue);
         return nullptr;

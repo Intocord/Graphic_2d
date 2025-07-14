@@ -173,18 +173,18 @@ std::shared_ptr<ShaderEffect> ShaderEffect::CreateColorSpaceShader(const Color4f
 
 std::shared_ptr<ShaderEffect> ShaderEffect::CreateBlendShader(ShaderEffect& dst, ShaderEffect& src, BlendMode mode)
 {
-    // Check if dst shader is Lazy type - not supported for direct CreateBlendShader
+    // Check if dst shader is Lazy type, not supported for direct CreateBlendShader
     if (dst.IsLazy()) {
-        LOGE("ShaderEffect::CreateBlendShader - dst shader is Lazy type, not supported.");
+        LOGE("ShaderEffect::CreateBlendShader, dst shader is Lazy type, not supported.");
         return nullptr;
     }
-    
-    // Check if src shader is Lazy type - not supported for direct CreateBlendShader
+
+    // Check if src shader is Lazy type, not supported for direct CreateBlendShader
     if (src.IsLazy()) {
-        LOGE("ShaderEffect::CreateBlendShader - src shader is Lazy type, not supported.");
+        LOGE("ShaderEffect::CreateBlendShader, src shader is Lazy type, not supported.");
         return nullptr;
     }
-    
+
     return std::make_shared<ShaderEffect>(ShaderEffect::ShaderEffectType::BLEND, dst, src, mode);
 }
 
@@ -320,7 +320,8 @@ bool ShaderEffect::Marshalling(Parcel& parcel)
     // If data is null or empty (empty shader), just write the flag and return success
     // This prevents parcel failure when underlying shader creation failed
     if (!hasValidData) {
-        LOGD("ShaderEffect::Marshalling, Serialize returned null or empty data (empty shader), continuing with empty marker");
+        LOGD("ShaderEffect::Marshalling, Serialize returned null or empty data (empty shader), "
+             "continuing with empty marker");
         return true;
     }
 
@@ -347,7 +348,7 @@ std::shared_ptr<ShaderEffect> ShaderEffect::Unmarshalling(Parcel& parcel, bool& 
     }
 
     // Validate type range (should be valid shader types, excluding NO_TYPE and LAZY_SHADER)
-    if (typeValue < static_cast<int32_t>(ShaderEffectType::NO_TYPE) || 
+    if (typeValue < static_cast<int32_t>(ShaderEffectType::NO_TYPE) ||
         typeValue >= static_cast<int32_t>(ShaderEffectType::LAZY_SHADER)) {
         LOGE("ShaderEffect::Unmarshalling, invalid type value: %{public}d", typeValue);
         return nullptr;

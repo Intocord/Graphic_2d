@@ -20,8 +20,8 @@
 #include "impl_interface/color_filter_impl.h"
 
 #ifdef ROSEN_OHOS
-#include "utils/object_helper.h"
 #include "utils/log.h"
+#include "utils/object_helper.h"
 #endif
 
 namespace OHOS {
@@ -240,12 +240,10 @@ std::shared_ptr<ColorFilter> ColorFilter::Unmarshalling(Parcel& parcel, bool& is
         return nullptr;
     }
 
-    // Create ColorFilter with correct type
-    auto colorFilter = std::make_shared<ColorFilter>(static_cast<FilterType>(typeValue));
-
-    // If no data, return ColorFilter with type only
+    // If no data, create an empty ColorFilter and return
     if (!hasData) {
         LOGD("ColorFilter::Unmarshalling, empty data marker detected, creating ColorFilter with type only");
+        auto colorFilter = std::make_shared<ColorFilter>(static_cast<FilterType>(typeValue));
         return colorFilter;
     }
 
@@ -261,7 +259,8 @@ std::shared_ptr<ColorFilter> ColorFilter::Unmarshalling(Parcel& parcel, bool& is
         return nullptr;
     }
 
-    // Deserialize into the already created ColorFilter
+    // Create ColorFilter with correct type
+    auto colorFilter = std::make_shared<ColorFilter>(static_cast<FilterType>(typeValue));
     if (!colorFilter->Deserialize(data)) {
         LOGE("ColorFilter::Unmarshalling, Deserialize failed");
         // For compatibility: mark as invalid but return object instead of nullptr

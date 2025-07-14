@@ -15,6 +15,8 @@
 
 #include "skia_paint.h"
 
+#include "effect/image_filter_lazy.h"
+#include "effect/shader_effect_lazy.h"
 #include "skia_blender.h"
 #include "skia_color_filter.h"
 #include "skia_color_space.h"
@@ -25,8 +27,6 @@
 #include "skia_path.h"
 #include "skia_path_effect.h"
 #include "skia_shader_effect.h"
-#include "effect/shader_effect_lazy.h"
-#include "effect/image_filter_lazy.h"
 #ifdef USE_M133_SKIA
 #include "include/core/SkPathUtils.h"
 #endif
@@ -50,9 +50,11 @@ static void ApplyShaderEffect(SkPaint& skPaint, const ShaderEffect* shaderEffect
         actualShader = lazyShader->Materialize().get();
     }
 
-    if (actualShader && actualShader->GetImpl<SkiaShaderEffect>()) {
+    if (actualShader) {
         auto skShaderImpl = actualShader->GetImpl<SkiaShaderEffect>();
-        skPaint.setShader(skShaderImpl->GetShader());
+        if (skShaderImpl) {
+            skPaint.setShader(skShaderImpl->GetShader());
+        }
     }
 }
 
@@ -71,9 +73,11 @@ static void ApplyImageFilter(SkPaint& skPaint, const ImageFilter* imageFilter)
         actualImageFilter = lazyImageFilter->Materialize().get();
     }
 
-    if (actualImageFilter && actualImageFilter->GetImpl<SkiaImageFilter>()) {
+    if (actualImageFilter) {
         auto skImageFilterImpl = actualImageFilter->GetImpl<SkiaImageFilter>();
-        skPaint.setImageFilter(skImageFilterImpl->GetImageFilter());
+        if (skImageFilterImpl) {
+            skPaint.setImageFilter(skImageFilterImpl->GetImageFilter());
+        }
     }
 }
 
