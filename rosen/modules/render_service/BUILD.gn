@@ -484,7 +484,6 @@ ohos_shared_library("librender_service") {
     external_deps += [ "graphic_2d_ext:libchipset_vsync" ]
   }
 
-
   if (defined(ddgr_ext_configs)) {
     libs = ddgr_ext_configs.ddgr_libs
     defines += ddgr_ext_configs.ddgr_defines
