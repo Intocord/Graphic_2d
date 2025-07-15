@@ -298,16 +298,16 @@ LayerInfoPtr RSUniRenderProcessor::GetLayerInfo(RSSurfaceRenderParams& params, s
     std::vector<GraphicIRect> dirtyRegions;
     if (RSSystemProperties::GetHwcDirtyRegionEnabled()) {
         const auto& bufferDamage = params.GetBufferDamage();
-        GraphicIRect dirtyRect = params.GetIsBufferFlushed() ? GraphicIRect { bufferDamage.x, bufferDamage.y,
-            bufferDamage.w, bufferDamage.h } : GraphicIRect { 0, 0, 0, 0 };
-        Rect selfDrawingDirtyRect;
-        bool isDirtyRectValid = RSGpuDirtyCollector::DirtyRegionCompute(buffer, selfDrawingDirtyRect);
-        if (isDirtyRectValid) {
-            dirtyRect = { selfDrawingDirtyRect.x, selfDrawingDirtyRect.y,
-                selfDrawingDirtyRect.w, selfDrawingDirtyRect.h };
+        Rect selfDrawingDirtyRect = bufferDamage;
+        bool isUseSelfDrawingDirtyRegion = buffer->GetSurfaceBufferWidth() == bufferDamage.w &&
+            buffer->GetSurfaceBufferHeight() == bufferDamage.h && bufferDamage.x == 0 && bufferDamage.y == 0;
+        if (isUseSelfDrawingDirtyRegion) {
+            RSGpuDirtyCollector::DirtyRegionCompute(buffer, selfDrawingDirtyRect);
             RS_OPTIONAL_TRACE_NAME_FMT("selfDrawingDirtyRect:[%d, %d, %d, %d]",
-                dirtyRect.x, dirtyRect.y, dirtyRect.w, dirtyRect.h);
+                selfDrawingDirtyRect.x, selfDrawingDirtyRect.y, selfDrawingDirtyRect.w, selfDrawingDirtyRect.h);
         }
+        GraphicIRect dirtyRect = params.GetIsBufferFlushed() ? GraphicIRect { selfDrawingDirtyRect.x,
+            selfDrawingDirtyRect.y, selfDrawingDirtyRect.w, selfDrawingDirtyRect.h } : GraphicIRect { 0, 0, 0, 0 };
         auto intersectRect = RSUniDirtyComputeUtil::IntersectRect(layerInfo.srcRect, dirtyRect);
         RS_OPTIONAL_TRACE_NAME_FMT("intersectRect:[%d, %d, %d, %d]",
             intersectRect.x, intersectRect.y, intersectRect.w, intersectRect.h);
