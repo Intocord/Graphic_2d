@@ -70,8 +70,8 @@ void AniRegion::ConstructorWithRegion(ani_env* env, ani_object obj, ani_object a
     }
 }
 
-void AniRegion::ConstructorWithRect(ani_env* env, ani_object obj, ani_double left, ani_double top, ani_double right,
-    ani_double bottom)
+void AniRegion::ConstructorWithRect(ani_env* env, ani_object obj, ani_int left, ani_int top, ani_int right,
+    ani_int bottom)
 {
     AniRegion* aniRegion = new AniRegion();
     RectI rect = Drawing::RectI(left, top, right, bottom);
