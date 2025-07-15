@@ -189,10 +189,12 @@ uint32_t RSHardwareThread::GetunExecuteTaskNum()
 
 void RSHardwareThread::ClearRedrawGPUCompositionCache(const std::set<uint32_t>& bufferIds)
 {
+    RS_OPTIONAL_TRACE_NAME_FMT("yql  ----  RSHardwareThread::ClearRedrawGPUCompositionCache");
     std::weak_ptr<RSBaseRenderEngine> uniRenderEngine = uniRenderEngine_;
     PostDelayTask(
         [uniRenderEngine, bufferIds]() {
             if (auto engine = uniRenderEngine.lock()) {
+                RS_OPTIONAL_TRACE_NAME_FMT("yql  ----111  RSHardwareThread::ClearRedrawGPUCompositionCache");
                 engine->ClearCacheSet(bufferIds);
             }
         },

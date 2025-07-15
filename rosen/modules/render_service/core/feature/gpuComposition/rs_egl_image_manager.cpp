@@ -250,6 +250,7 @@ void RSEglImageManager::WaitAcquireFence(const sptr<SyncFence>& acquireFence)
 GLuint RSEglImageManager::CreateImageCacheFromBuffer(const sptr<OHOS::SurfaceBuffer>& buffer,
     const pid_t threadIndex)
 {
+    RS_OPTIONAL_TRACE_NAME_FMT("yql --- CreateImageCacheFromBuffer");
     auto bufferId = buffer->GetSeqNum();
     auto imageCache = ImageCacheSeq::Create(eglDisplay_, EGL_NO_CONTEXT, buffer);
     if (imageCache == nullptr) {
@@ -263,6 +264,8 @@ GLuint RSEglImageManager::CreateImageCacheFromBuffer(const sptr<OHOS::SurfaceBuf
         std::lock_guard<std::mutex> lock(opMutex_);
         imageCacheSeqs_[bufferId] = std::move(imageCache);
     }
+    RS_OPTIONAL_TRACE_NAME_FMT("yql --- CreateImageCacheFromBuffer imageCache push buffid: %d", bufferId);
+    RS_LOGE("yql --- CreateImageCacheFromBuffer imageCache push buffid: %{public}d", bufferId);
     cacheQueue_.push(bufferId);
     return textureId;
 }
@@ -287,7 +290,7 @@ GLuint RSEglImageManager::MapEglImageFromSurfaceBuffer(const sptr<OHOS::SurfaceB
     WaitAcquireFence(acquireFence);
     auto bufferId = buffer->GetSeqNum();
     RS_OPTIONAL_TRACE_NAME_FMT("MapEglImage seqNum: %d", bufferId);
-    RS_LOGD("RSEglImageManager::MapEglImageFromSurfaceBuffer: %{public}d", bufferId);
+    RS_LOGE("yqlll -- RSEglImageManager::MapEglImageFromSurfaceBuffer: %{public}d", bufferId);
     {
         bool isImageCacheNotFound = false;
         std::lock_guard<std::mutex> lock(opMutex_);
@@ -303,6 +306,9 @@ GLuint RSEglImageManager::MapEglImageFromSurfaceBuffer(const sptr<OHOS::SurfaceB
 
 void RSEglImageManager::ShrinkCachesIfNeeded(bool isForUniRedraw)
 {
+    RS_OPTIONAL_TRACE_NAME_FMT("ShrinkCachesIfNeeded cacheQueue_.size() = %d, MAX_CACHE_SIZE = %d", cacheQueue_.size(), MAX_CACHE_SIZE);
+    RS_LOGE("yql ShrinkCachesIfNeeded isForUniRedraw:%{public}d cacheQueue_.size() = %{public}d, MAX_CACHE_SIZE = %{public}d imageCacheSeqs_.size:%{public}s",
+        isForUniRedraw, cacheQueue_.size(), MAX_CACHE_SIZE, std::to_string(imageCacheSeqs_.size()).c_str());
     while (cacheQueue_.size() > MAX_CACHE_SIZE) {
         const int32_t id = cacheQueue_.front();
         if (isForUniRedraw) {
@@ -319,7 +325,10 @@ void RSEglImageManager::UnMapEglImageFromSurfaceBuffer(int32_t seqNum)
     pid_t threadIndex = 0;
     {
         std::lock_guard<std::mutex> lock(opMutex_);
+        RS_LOGE("yqlll -- UnMapEglImageFromSurfaceBuffer seqNum: %{public}d, imageCacheSeqs_.count(seqNum) = %{public}d", seqNum, imageCacheSeqs_.count(seqNum));
+        RS_OPTIONAL_TRACE_NAME_FMT("yqlll -- UnMapEglImageFromSurfaceBuffer seqNum: %d, imageCacheSeqs_.count(seqNum) = %d", seqNum, imageCacheSeqs_.count(seqNum));
         if (imageCacheSeqs_.count(seqNum) == 0) {
+            RS_OPTIONAL_TRACE_NAME_FMT("yqlll --111 UnMapEglImageFromSurfaceBuffer imageCacheSeqs_.count(seqNum): %d", imageCacheSeqs_.count(seqNum));
             return;
         }
         if (imageCacheSeqs_[seqNum]) {
@@ -331,27 +340,47 @@ void RSEglImageManager::UnMapEglImageFromSurfaceBuffer(int32_t seqNum)
         {
             std::lock_guard<std::mutex> lock(opMutex_);
             if (imageCacheSeqs_.count(seqNum) == 0) {
+                RS_OPTIONAL_TRACE_NAME_FMT("yqlll --222 UnMapEglImageFromSurfaceBuffer imageCacheSeqs_.count(seqNum): %d", imageCacheSeqs_.count(seqNum));
                 return;
             }
             imageCacheSeq = std::move(imageCacheSeqs_[seqNum]);
         }
         imageCacheSeq.reset();
-        RS_OPTIONAL_TRACE_NAME_FMT("UnmapEglImage seqNum: %d", seqNum);
-        RS_LOGD("RSEglImageManager::UnMapEglImageFromSurfaceBuffer: %{public}d", seqNum);
+        RS_OPTIONAL_TRACE_NAME_FMT("yqlll --333 UnmapEglImage seqNum: %d", seqNum);
+        RS_LOGE("RSEglImageManager::UnMapEglImageFromSurfaceBuffer: %{public}d", seqNum);
     };
+    RS_LOGE("yql -- UnMapEglImageFromSurfaceBuffer PostTask threadIndex:%{public}d", threadIndex);
     RSTaskDispatcher::GetInstance().PostTask(threadIndex, func);
 }
 
 void RSEglImageManager::UnMapEglImageFromSurfaceBufferForUniRedraw(int32_t seqNum)
 {
+    RS_OPTIONAL_TRACE_NAME_FMT("UnMapEglImageFromSurfaceBufferForUniRedraw seqNum: %d", seqNum);
     RSHardwareThread::Instance().PostTask([this, seqNum]() {
         std::lock_guard<std::mutex> lock(opMutex_);
         if (imageCacheSeqs_.count(seqNum) == 0) {
             return;
         }
         (void)imageCacheSeqs_.erase(seqNum);
-        RS_LOGD("RSEglImageManager::UnMapEglImageFromSurfaceBufferForRedraw");
+        RS_LOGE("yqlll -- RSEglImageManager::UnMapEglImageFromSurfaceBufferForRedraw %{public}d", seqNum);
     });
+}
+
+void RSEglImageManager::DumpEglImageInfo(std::string &dumpString)
+{
+    std::lock_guard<std::mutex> lock(opMutex_);
+    dumpString.append("\n---------RSEglImageManager-DumpEglImageInfo-Begin----------\n");
+    dumpString.append("imageCacheSeqs size: " + std::to_string(imageCacheSeqs_.size()) + "\n");
+    for (auto iter = imageCacheSeqs_.begin(); iter != imageCacheSeqs_.end(); ++iter) {
+        dumpString.append("EglImageinfo: bufferId=" + std::to_string(iter->first) +
+            ", threadIndex=" + std::to_string(iter->second->GetThreadIndex()) + "\n");
+    }
+    dumpString.append("\n---------RSEglImageManager-DumpEglImageInfo-End----------\n");
+}
+
+void RSEglImageManager::PrintLog()
+{
+    RS_LOGI("RSEglImageManager::PrintLog imageCacheSeqs size: %{public}s", std::to_string(imageCacheSeqs_.size()).c_str());
 }
 } // namespace Rosen
 } // namespace OHOS
