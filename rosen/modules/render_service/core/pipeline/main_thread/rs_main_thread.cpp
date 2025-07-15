@@ -2311,6 +2311,7 @@ void RSMainThread::EndGPUDraw()
 
 void RSMainThread::ClearUnmappedCache()
 {
+    RS_OPTIONAL_TRACE_NAME_FMT("yql  ----  RSMainThread::ClearUnmappedCache");
     std::set<uint32_t> bufferIds;
     std::set<uint32_t> bufferMirrorIds;
     {
@@ -2321,6 +2322,7 @@ void RSMainThread::ClearUnmappedCache()
     if (!bufferIds.empty()) {
         auto engine = GetRenderEngine();
         if (engine) {
+            RS_OPTIONAL_TRACE_NAME_FMT("yql  ----111  RSMainThread::ClearUnmappedCache");
             engine->ClearCacheSet(bufferIds);
         }
         RSHardwareThread::Instance().ClearRedrawGPUCompositionCache(bufferIds);
@@ -2328,6 +2330,7 @@ void RSMainThread::ClearUnmappedCache()
     if (!bufferMirrorIds.empty()) {
         auto engine = GetRenderEngine();
         if (engine) {
+            RS_OPTIONAL_TRACE_NAME_FMT("yql  ----222  RSMainThread::ClearUnmappedCache");
             engine->ClearCacheSet(bufferIds, true);
         }
     }
@@ -2675,10 +2678,12 @@ void RSMainThread::Render()
             doParallelComposition = DoParallelComposition(rootNode);
         }
         if (doParallelComposition) {
+            RS_LOGE("yql Render doParallelComposition ShrinkCachesIfNeeded");
             renderEngine_->ShrinkCachesIfNeeded();
             return;
         }
         rootNode->Process(rsVisitor);
+        RS_LOGE("yql Render ShrinkCachesIfNeeded");
         renderEngine_->ShrinkCachesIfNeeded();
     }
     if (!isUniRender_) {
