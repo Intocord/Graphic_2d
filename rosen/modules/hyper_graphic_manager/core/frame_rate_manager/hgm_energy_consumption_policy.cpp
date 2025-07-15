@@ -29,11 +29,11 @@ namespace OHOS::Rosen {
 namespace {
 const std::string RS_ENERGY_ASSURANCE_TASK_ID = "RS_ENERGY_ASSURANCE_TASK_ID";
 const std::string DESCISION_VIDEO_CALL_TASK_ID = "DESCISION_VIDEO_CALL_TASK_ID";
-const std::unordered_map<std::string, uint32_t> UI_RATE_TYPE_NAME_MAP = {
-    { "ui_animation", UI_ANIMATION_FRAME_RATE_TYPE | DRAG_SCENE_FRAME_RATE_TYPE },
-    { "display_sync", DISPLAY_SYNC_FRAME_RATE_TYPE },
-    { "ace_component", ACE_COMPONENT_FRAME_RATE_TYPE },
-    { "display_soloist", DISPLAY_SOLOIST_FRAME_RATE_TYPE },
+const std::unordered_map<std::string, std::vector<uint32_t>> UI_RATE_TYPE_NAME_MAP = {
+    { "ui_animation", { UI_ANIMATION_FRAME_RATE_TYPE } },
+    { "display_sync", { DISPLAY_SYNC_FRAME_RATE_TYPE } },
+    { "ace_component", { ACE_COMPONENT_FRAME_RATE_TYPE } },
+    { "display_soloist", { DISPLAY_SOLOIST_FRAME_RATE_TYPE } },
 };
 constexpr int DEFAULT_ENERGY_ASSURANCE_IDLE_FPS = 60;
 constexpr int DEFAULT_ANIMATION_IDLE_DURATION = 2000;
@@ -120,7 +120,6 @@ void HgmEnergyConsumptionPolicy::SetUiEnergyConsumptionConfig(
         ConverStrToInt(idleFps, config.second, DEFAULT_ENERGY_ASSURANCE_IDLE_FPS);
         for (const auto& type : it->second) {
             uiEnergyAssuranceMap_[type] = std::make_pair(true, idleFps);
-            uiEnergyAssuranceRateTypes_ |= it->second;
         }
     }
 }
@@ -216,23 +215,14 @@ bool HgmEnergyConsumptionPolicy::GetUiIdleFps(FrameRateRange& rsRange)
     if (type == DRAG_SCENE_FRAME_RATE_TYPE && !aceComponentEnable_.load()) {
         return false;
     }
-
-    if ((rsRange.type_ & uiEnergyAssuranceRateTypes_) == 0) {
+    auto it = uiEnergyAssuranceMap_.find(type);
+    if (it == uiEnergyAssuranceMap_.end()) {
         HGM_LOGD("HgmEnergyConsumptionPolicy::GetUiIdleFps the rateType = %{public}d is invalid", rsRange.type_);
         return false;
     }
-    int32_t idleFps = 0;
-    for (const auto& [rateType, isEnableIdleFps] : uiEnergyAssuranceMap_) {
-        if ((rsRange.type_ & rateType) == 0) {
-            continue;
-        }
-        auto &[isEnable, fps] = isEnableIdleFps;
-        if (!isEnable) {
-            continue;
-        }
-        idleFps = std::max(idleFps, fps);
-    }
-    if (idleFps > 0) {
+    bool isEnergyAssuranceEnable = it->second.first;
+    int idleFps = it->second.second;
+    if (isEnergyAssuranceEnable) {
         SetEnergyConsumptionRateRange(rsRange, idleFps);
     }
     return true;
