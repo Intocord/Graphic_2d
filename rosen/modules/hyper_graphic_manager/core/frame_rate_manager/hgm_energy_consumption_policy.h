@@ -58,7 +58,6 @@ public:
 private:
     // <rateType, <isEnable, idleFps>>
     std::unordered_map<uint32_t, std::pair<bool, int>> uiEnergyAssuranceMap_;
-    uint32_t uiEnergyAssuranceRateTypes_ = 0;
     std::atomic<bool> isAnimationEnergyAssuranceEnable_ = false;
     std::atomic<bool> isAnimationEnergyConsumptionAssuranceMode_ = false;
     bool isTouchIdle_ = false;

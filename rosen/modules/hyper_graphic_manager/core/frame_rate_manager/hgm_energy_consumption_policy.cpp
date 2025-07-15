@@ -108,7 +108,6 @@ void HgmEnergyConsumptionPolicy::SetUiEnergyConsumptionConfig(
     std::unordered_map<std::string, std::string> uiPowerConfig)
 {
     uiEnergyAssuranceMap_.clear();
-    uiEnergyAssuranceRateTypes_ = 0;
     for (auto config : uiPowerConfig) {
         std::string rateTypeName = config.first;
         auto it = UI_RATE_TYPE_NAME_MAP.find(rateTypeName);
