@@ -38,17 +38,19 @@ public:
     std::string CleanAllShaderCache() const override;
     bool SetUpGpuContext(std::shared_ptr<Drawing::GPUContext> context = nullptr) override;
 
-    EGLContext CreateShareContext();
+    std::shared_ptr<Drawing::Surface> AcquireSurface(int width, int height) override;
+    void RenderFrame() override;
+    void DamageFrame(const std::vector<RectI> &rects) override;
+    void ClearRedundantResources() override;
+    void CreateShareContext() override;
+    void DestroyShareContext() override;
+
+    EGLContext CreateEGLShareContext();
     void DestroyEGLSurface(EGLSurface surface);
     EGLSurface CreateEGLSurface(EGLNativeWindowType eglNativeWindow);
     void MakeCurrent(EGLSurface surface, EGLContext context = EGL_NO_CONTEXT);
     void SwapBuffers(EGLSurface surface) const;
     EGLint QueryEglBufferAge();
-
-    std::shared_ptr<Drawing::Surface> AcquireSurface(int width, int height) override;
-    void RenderFrame() override;
-    void DamageFrame(const std::vector<RectI> &rects) override;
-    void ClearRedundantResources() override;
     EGLSurface GetEGLSurface() const
     {
         return eglSurface_;
@@ -79,6 +81,7 @@ private:
     EGLContext eglContext_ = EGL_NO_CONTEXT;
     EGLSurface eglSurface_ = EGL_NO_SURFACE;
     EGLSurface pbufferSurface_ = EGL_NO_SURFACE;
+    EGLContext eglShareContext_ = EGL_NO_CONTEXT;
 
     const std::string UNIRENDER_CACHE_DIR = "/data/service/el0/render_service";
 };

@@ -123,28 +123,6 @@ void RSUploadResourceThread::InitRenderContext(std::shared_ptr<RenderContext> co
     });
 }
 
-#ifdef RS_ENABLE_GL
-void RSUploadResourceThread::CreateShareEglContext()
-{
-    if (Rosen::RSSystemProperties::GetGpuApiType() == Rosen::GpuApiType::OPENGL) {
-        if (renderContext_ == nullptr) {
-            RS_LOGE("renderContext_ is nullptr.");
-            return;
-        }
-        eglShareContext_ = std::static_pointer_cast<RenderContextGL>(renderContext_)->CreateShareContext();
-        if (eglShareContext_ == EGL_NO_CONTEXT) {
-            RS_LOGE("eglShareContext_ is EGL_NO_CONTEXT");
-            return;
-        }
-        auto eglDisplay = std::static_pointer_cast<RenderContextGL>(renderContext_)->GetEGLDisplay();
-        if (!eglMakeCurrent(eglDisplay, EGL_NO_SURFACE, EGL_NO_SURFACE, eglShareContext_)) {
-            RS_LOGE("eglMakeCurrent failed.");
-            return;
-        }
-    }
-}
-#endif
-
 std::shared_ptr<Drawing::GPUContext> RSUploadResourceThread::GetShareGrContext() const
 {
     return grContext_;
@@ -155,7 +133,7 @@ std::shared_ptr<Drawing::GPUContext> RSUploadResourceThread::CreateShareGrContex
     std::shared_ptr<Drawing::GPUContext> gpuContext = nullptr;
 #ifdef RS_ENABLE_GL
     if (Rosen::RSSystemProperties::GetGpuApiType() == Rosen::GpuApiType::OPENGL) {
-        CreateShareEglContext();
+        renderContext_->CreateShareContext();
         gpuContext = std::make_shared<Drawing::GPUContext>();
         Drawing::GPUContextOptions options;
         auto handler = std::make_shared<MemoryHandler>();

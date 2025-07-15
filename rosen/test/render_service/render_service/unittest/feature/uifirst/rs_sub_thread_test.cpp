@@ -59,38 +59,6 @@ HWTEST_F(RsSubThreadTest, PostTaskTest, TestSize.Level1)
 }
 
 /**
- * @tc.name: CreateShareEglContextTest
- * @tc.desc: Test RsSubThreadTest.CreateShareEglContextTest
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(RsSubThreadTest, CreateShareEglContextTest, TestSize.Level1)
-{
-    auto curThread1 = std::make_shared<RSSubThread>(nullptr, 0);
-    curThread1->CreateShareEglContext();
-    auto renderContext = RenderContext::Create();
-    ASSERT_TRUE(renderContext != nullptr);
-    auto curThread2 = std::make_shared<RSSubThread>(renderContext, 0);
-    curThread2->CreateShareEglContext();
-}
-
-/**
- * @tc.name: DestroyShareEglContextgTest
- * @tc.desc: Test RsSubThreadTest.DestroyShareEglContextgTest
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(RsSubThreadTest, DestroyShareEglContextTest, TestSize.Level1)
-{
-    auto curThread1 = std::make_shared<RSSubThread>(nullptr, 0);
-    curThread1->DestroyShareEglContext();
-    auto renderContext = RenderContext::Create();
-    ASSERT_TRUE(renderContext != nullptr);
-    auto curThread2 = std::make_shared<RSSubThread>(renderContext, 0);
-    curThread2->DestroyShareEglContext();
-}
-
-/**
  * @tc.name: ResetGrContext
  * @tc.desc: Test RsSubThreadTest.ResetGrContext
  * @tc.type: FUNC
@@ -232,28 +200,6 @@ HWTEST_F(RsSubThreadTest, CountSubMemTest001, TestSize.Level1)
     EXPECT_TRUE(curThread->grContext_);
 }
 
-/**
- * @tc.name: CreateShareEglContext001
- * @tc.desc: Verify function CreateShareEglContext
- * @tc.type: FUNC
- * @tc.require: issueIAE59W
- */
-HWTEST_F(RsSubThreadTest, CreateShareEglContext001, TestSize.Level1)
-{
-    std::shared_ptr<RenderContext> renderContext = RenderContext::Create();
-    auto curThread = std::make_shared<RSSubThread>(renderContext, 0);
-    curThread->CreateShareEglContext();
-    EXPECT_TRUE(curThread->renderContext_);
-
-#ifdef RS_ENABLE_GL
-    curThread->CreateShareEglContext();
-    EXPECT_TRUE(curThread->renderContext_);
-#endif
-
-    curThread->renderContext_ = nullptr;
-    curThread->CreateShareEglContext();
-    EXPECT_FALSE(curThread->renderContext_);
-}
 
 /**
  * @tc.name: DrawableCache001

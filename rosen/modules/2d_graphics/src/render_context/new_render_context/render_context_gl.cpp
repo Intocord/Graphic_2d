@@ -243,7 +243,7 @@ void RenderContextGL::MakeCurrent(EGLSurface surface, EGLContext context)
     eglSurface_ = surface;
 }
 
-EGLContext RenderContextGL::CreateShareContext()
+EGLContext RenderContextGL::CreateEGLShareContext()
 {
     std::unique_lock<std::mutex> lock(shareContextMutex_);
     static const EGLint context_attribs[] = {EGL_CONTEXT_CLIENT_VERSION, EGL_CONTEXT_CLIENT_VERSION_NUM, EGL_NONE};
@@ -436,5 +436,25 @@ std::string RenderContextGL::CleanAllShaderCache() const
     return "";
 }
 
+void RenderContextGL::CreateShareContext()
+{
+    eglShareContext_ = CreateEGLShareContext();
+    if (eglShareContext_ == EGL_NO_CONTEXT) {
+        LOGE("eglShareContext_ is EGL_NO_CONTEXT");
+        return;
+    }
+    auto eglDisplay = GetEGLDisplay();
+    if (!eglMakeCurrent(eglDisplay, EGL_NO_SURFACE, EGL_NO_SURFACE, eglShareContext_)) {
+        LOGE("eglMakeCurrent failed");
+        return;
+    }
+}
+
+void RenderContextGL::DestroyShareContext()
+{
+    eglDestroyContext(GetEGLDisplay(), eglShareContext_);
+    eglShareContext_ = EGL_NO_CONTEXT;
+    eglMakeCurrent(GetEGLDisplay(), EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+}
 } // namespace Rosen
 } // namespace OHOS

@@ -48,6 +48,14 @@ public:
 
     static std::shared_ptr<Drawing::ColorSpace> ConvertColorGamutToColorSpace(GraphicColorGamut colorGamut);
 
+    // EGL special function
+    virtual std::shared_ptr<Drawing::Surface> AcquireSurface(int width, int height) { return nullptr; }
+    virtual void RenderFrame() { return; }
+    virtual void DamageFrame(const std::vector<RectI> &rects) { return; }
+    virtual void ClearRedundantResources() { return; }
+    virtual void CreateShareContext() { return; }
+    virtual void DestroyShareContext() { return; }
+
     void SetUniRenderMode(bool isUni)
     {
         isUniRender_ = isUni;
@@ -99,12 +107,6 @@ public:
         return pixelFormat_;
     }
 #endif
-
-    // EGL special function
-    virtual std::shared_ptr<Drawing::Surface> AcquireSurface(int width, int height) { return nullptr; }
-    virtual void RenderFrame() { return; }
-    virtual void DamageFrame(const std::vector<RectI> &rects) { return; }
-    virtual void ClearRedundantResources() { return; }
 
 protected:
     RenderContext() = default;

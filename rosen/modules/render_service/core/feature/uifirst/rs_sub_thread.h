@@ -82,8 +82,6 @@ public:
     }
 
 private:
-    void CreateShareEglContext();
-    void DestroyShareEglContext();
     std::shared_ptr<Drawing::GPUContext> CreateShareGrContext();
     void SetHighContrastIfEnabled(RSPaintFilterCanvas& canvas);
 
@@ -91,9 +89,6 @@ private:
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
     uint32_t threadIndex_ = UNI_RENDER_THREAD_INDEX;
     std::shared_ptr<RenderContext> renderContext_ = nullptr;
-#ifdef RS_ENABLE_GL
-    EGLContext eglShareContext_ = EGL_NO_CONTEXT;
-#endif
     std::shared_ptr<Drawing::GPUContext> grContext_ = nullptr;
     std::mutex mutex_;
     std::queue<std::shared_ptr<Drawing::Surface>> tmpSurfaces_;

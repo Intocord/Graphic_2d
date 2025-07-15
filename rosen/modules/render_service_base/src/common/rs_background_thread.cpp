@@ -65,28 +65,6 @@ void RSBackgroundThread::PostSyncTask(const std::function<void()>& task)
 }
 
 #if defined(RS_ENABLE_UNI_RENDER) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
-#ifdef RS_ENABLE_GL
-void RSBackgroundThread::CreateShareEglContext()
-{
-    if (RSSystemProperties::IsUseVulkan()) {
-        return;
-    }
-    if (renderContext_ == nullptr) {
-        RS_LOGE("renderContext_ is nullptr.");
-        return;
-    }
-    eglShareContext_ = std::static_pointer_cast<RenderContextGL>(renderContext_)->CreateShareContext();
-    if (eglShareContext_ == EGL_NO_CONTEXT) {
-        RS_LOGE("eglShareContext_ is EGL_NO_CONTEXT");
-        return;
-    }
-    auto eglDisplay = std::static_pointer_cast<RenderContextGL>(renderContext_)->GetEGLDisplay();
-    if (!eglMakeCurrent(eglDisplay, EGL_NO_SURFACE, EGL_NO_SURFACE, eglShareContext_)) {
-        RS_LOGE("eglMakeCurrent failed.");
-        return;
-    }
-}
-#endif
 void RSBackgroundThread::InitRenderContext(std::shared_ptr<RenderContext> context)
 {
     renderContext_ = context;
@@ -116,7 +94,7 @@ std::shared_ptr<Drawing::GPUContext> RSBackgroundThread::CreateShareGPUContext()
             RS_LOGE("BuildFromVK fail");
             return nullptr;
         }
-        CreateShareEglContext();
+        renderContext_->CreateShareContext();
 
         Drawing::GPUContextOptions options = {};
         auto handler = std::make_shared<MemoryHandler>();

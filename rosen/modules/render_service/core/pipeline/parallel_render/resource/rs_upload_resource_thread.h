@@ -99,7 +99,6 @@ private:
     RSUploadResourceThread& operator=(const RSUploadResourceThread&&) = delete;
 
     void WaitUntilRenderEnd();
-    void CreateShareEglContext();
 
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
@@ -114,9 +113,6 @@ private:
     static constexpr int IMG_WIDTH_MAX = 300;
     static constexpr int IMG_HEIGHT_MAX = 300;
     std::shared_ptr<RenderContext> renderContext_ = nullptr;
-#ifdef RS_ENABLE_GL
-    EGLContext eglShareContext_ = EGL_NO_CONTEXT;
-#endif
     std::mutex proxyViewMutex_;
     std::shared_ptr<Drawing::GPUContext> CreateShareGrContext();
     std::shared_ptr<Drawing::GPUContext> grContext_ = nullptr;
