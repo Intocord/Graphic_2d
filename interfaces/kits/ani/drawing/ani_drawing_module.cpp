@@ -119,7 +119,7 @@ ANI_EXPORT ani_status ANI_Constructor(ani_vm* vm, uint32_t* result)
     if (AniCleanerInit(env) != ANI_OK ||
         OHOS::Rosen::Drawing::AniBrush::AniInit(env) != ANI_OK ||
         OHOS::Rosen::Drawing::AniCanvas::AniInit(env) != ANI_OK ||
-        OHOS::Rosen::Drawing::AniColorFilter::AniInit(env) != ANI_OK ||
+        // OHOS::Rosen::Drawing::AniColorFilter::AniInit(env) != ANI_OK ||
         OHOS::Rosen::Drawing::AniFont::AniInit(env) != ANI_OK ||
         OHOS::Rosen::Drawing::AniPen::AniInit(env) != ANI_OK ||
         OHOS::Rosen::Drawing::AniSamplingOptions::AniInit(env) != ANI_OK ||
