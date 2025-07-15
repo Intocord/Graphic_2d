@@ -105,11 +105,6 @@ RSRenderThread& RSRenderThread::Instance()
 
 RSRenderThread::RSRenderThread()
 {
-    static std::function<std::shared_ptr<Drawing::Typeface> (uint64_t)> customTypefaceQueryfunc =
-    [] (uint64_t globalUniqueId) -> std::shared_ptr<Drawing::Typeface> {
-        return RSTypefaceCache::Instance().GetDrawingTypefaceCache(globalUniqueId);
-    };
-    Drawing::DrawOpItem::SetTypefaceQueryCallBack(customTypefaceQueryfunc);
     mainFunc_ = [&]() {
         uint64_t renderStartTimeStamp = jankDetector_->GetSysTimeNs();
         RS_TRACE_BEGIN("RSRenderThread DrawFrame: " + std::to_string(timestamp_));

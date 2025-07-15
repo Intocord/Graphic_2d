@@ -454,7 +454,7 @@ OpDataHandle CmdListHelper::AddTextBlobToCmdList(CmdList& cmdList, const TextBlo
 }
 
 std::shared_ptr<TextBlob> CmdListHelper::GetTextBlobFromCmdList(const CmdList& cmdList,
-    const OpDataHandle& textBlobHandle, uint64_t globalUniqueId)
+    const OpDataHandle& textBlobHandle, const std::weak_ptr<Typeface>& tf, uint64_t globalUniqueId)
 {
     if (textBlobHandle.size == 0) {
         return nullptr;
@@ -463,6 +463,8 @@ std::shared_ptr<TextBlob> CmdListHelper::GetTextBlobFromCmdList(const CmdList& c
     std::shared_ptr<Drawing::Typeface> typeface = nullptr;
     if (DrawOpItem::customTypefaceQueryfunc_) {
         typeface = DrawOpItem::customTypefaceQueryfunc_(globalUniqueId);
+    } else {
+        typeface = tf.lock();
     }
     TextBlob::Context customCtx {typeface, false};
 

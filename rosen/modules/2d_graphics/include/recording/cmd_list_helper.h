@@ -201,7 +201,7 @@ public:
 
     static OpDataHandle AddTextBlobToCmdList(CmdList& cmdList, const TextBlob* textBlob, void* ctx = nullptr);
     static std::shared_ptr<TextBlob> GetTextBlobFromCmdList(const CmdList& cmdList,
-        const OpDataHandle& textBlobHandle, uint64_t globalUniqueId = 0);
+        const OpDataHandle& textBlobHandle, const std::weak_ptr<Typeface>& tf, uint64_t globalUniqueId = 0);
 
     static OpDataHandle AddDataToCmdList(CmdList& cmdList, const Data* data);
     static std::shared_ptr<Data> GetDataFromCmdList(const CmdList& cmdList, const OpDataHandle& imageHandle);

@@ -1621,7 +1621,7 @@ DrawTextBlobOpItem::DrawTextBlobOpItem(const DrawCmdList& cmdList, DrawTextBlobO
 {
     globalUniqueId_ = handle->globalUniqueId;
     textContrast_ = handle->textContrast;
-    textBlob_ = CmdListHelper::GetTextBlobFromCmdList(cmdList, handle->textBlob, handle->globalUniqueId);
+    textBlob_ = CmdListHelper::GetTextBlobFromCmdList(cmdList, handle->textBlob, handle->tf, handle->globalUniqueId);
     if (textBlob_) {
         textBlob_->SetTextContrast(textContrast_);
     }
@@ -1646,7 +1646,7 @@ void DrawTextBlobOpItem::Marshalling(DrawCmdList& cmdList)
     }
 
     if (textBlob_) {
-        cmdList.AddOp<ConstructorHandle>(textBlobHandle,
+        cmdList.AddOp<ConstructorHandle>(textBlobHandle, nullptr,
             globalUniqueId, textBlob_->GetTextContrast(), x_, y_, paintHandle);
     }
 }
@@ -1837,7 +1837,7 @@ bool DrawTextBlobOpItem::ConstructorHandle::GenerateCachedOpItem(
 
 bool DrawTextBlobOpItem::ConstructorHandle::GenerateCachedOpItem(DrawCmdList& cmdList, Canvas* canvas)
 {
-    std::shared_ptr<TextBlob> textBlob_ = CmdListHelper::GetTextBlobFromCmdList(cmdList, textBlob, globalUniqueId);
+    std::shared_ptr<TextBlob> textBlob_ = CmdListHelper::GetTextBlobFromCmdList(cmdList, textBlob, tf, globalUniqueId);
     if (!textBlob_) {
         LOGD("textBlob nullptr, %{public}s, %{public}d", __FUNCTION__, __LINE__);
         return false;
