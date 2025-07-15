@@ -29,11 +29,11 @@ namespace OHOS::Rosen {
 namespace {
 const std::string RS_ENERGY_ASSURANCE_TASK_ID = "RS_ENERGY_ASSURANCE_TASK_ID";
 const std::string DESCISION_VIDEO_CALL_TASK_ID = "DESCISION_VIDEO_CALL_TASK_ID";
-const std::unordered_map<std::string, std::vector<uint32_t>> UI_RATE_TYPE_NAME_MAP = {
-    { "ui_animation", { UI_ANIMATION_FRAME_RATE_TYPE, DRAG_SCENE_FRAME_RATE_TYPE } },
-    { "display_sync", { DISPLAY_SYNC_FRAME_RATE_TYPE } },
-    { "ace_component", { ACE_COMPONENT_FRAME_RATE_TYPE } },
-    { "display_soloist", { DISPLAY_SOLOIST_FRAME_RATE_TYPE } },
+const std::unordered_map<std::string, uint32_t> UI_RATE_TYPE_NAME_MAP = {
+    { "ui_animation", UI_ANIMATION_FRAME_RATE_TYPE | DRAG_SCENE_FRAME_RATE_TYPE },
+    { "display_sync", DISPLAY_SYNC_FRAME_RATE_TYPE },
+    { "ace_component", ACE_COMPONENT_FRAME_RATE_TYPE },
+    { "display_soloist", DISPLAY_SOLOIST_FRAME_RATE_TYPE },
 };
 constexpr int DEFAULT_ENERGY_ASSURANCE_IDLE_FPS = 60;
 constexpr int DEFAULT_ANIMATION_IDLE_DURATION = 2000;
