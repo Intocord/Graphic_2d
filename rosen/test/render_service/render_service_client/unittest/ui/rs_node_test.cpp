@@ -16,6 +16,7 @@
 #include <memory>
 
 #include "gtest/gtest.h"
+#include "modifier_render_thread/rs_modifiers_draw_thread.h"
 #include "ui_effect/effect/include/brightness_blender.h"
 #include "ui_effect/property/include/rs_ui_bezier_warp_filter.h"
 #include "ui_effect/property/include/rs_ui_blur_filter.h"
@@ -114,7 +115,10 @@ public:
 };
 
 void RSNodeTest::SetUpTestCase() {}
-void RSNodeTest::TearDownTestCase() {}
+void RSNodeTest::TearDownTestCase()
+{
+    RSModifiersDrawThread::Destroy();
+}
 void RSNodeTest::SetUp() {}
 void RSNodeTest::TearDown() {}
 
