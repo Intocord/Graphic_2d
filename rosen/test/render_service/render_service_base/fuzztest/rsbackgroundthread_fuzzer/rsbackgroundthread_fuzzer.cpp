@@ -78,27 +78,6 @@ bool DoPostSyncTask(const uint8_t* data, size_t size)
     return true;
 }
 #if defined(RS_ENABLE_UNI_RENDER) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
-#ifdef RS_ENABLE_GL
-bool DoCreateShareEglContext(const uint8_t* data, size_t size)
-{
-    if (data == nullptr) {
-        return false;
-    }
-
-    // initialize
-    g_data = data;
-    g_size = size;
-    g_pos = 0;
-    RSBackgroundThread::Instance().CreateShareEglContext();
-#if defined(ACE_ENABLE_GL) || defined(RS_ENABLE_GL)
-    RSBackgroundThread::Instance().CreateShareEglContext();
-    RSBackgroundThread::Instance().renderContext_ = RenderContext::Create();
-    delete RSBackgroundThread::Instance().renderContext_;
-    RSBackgroundThread::Instance().renderContext_ = nullptr;
-#endif
-    return true;
-}
-#endif
 bool DoInitRenderContext(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
@@ -169,9 +148,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::DoPostTask(data, size);     // PostTask
     OHOS::Rosen::DoPostSyncTask(data, size); // PostSyncTask
 #if defined(RS_ENABLE_UNI_RENDER) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
-#ifdef RS_ENABLE_GL
-    OHOS::Rosen::DoCreateShareEglContext(data, size); // CreateShareEglContext
-#endif
     OHOS::Rosen::DoInitRenderContext(data, size);     // InitRenderContext
     OHOS::Rosen::DoGetShareGPUContext(data, size);    // GetShareGPUContext
     OHOS::Rosen::DoCreateShareGPUContext(data, size); // CreateShareGPUContext

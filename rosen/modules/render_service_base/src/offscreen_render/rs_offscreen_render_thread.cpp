@@ -42,10 +42,8 @@ RSOffscreenRenderThread::RSOffscreenRenderThread()
 #if (defined(ROSEN_OHOS) && defined(RS_ENABLE_GPU))
     PostTask([this]() {
         renderContext_ = RenderContext::Create();
-#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
         renderContext_->Init();
         renderContext_->SetUpGpuContext();
-#endif
     });
 #endif
 

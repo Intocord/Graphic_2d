@@ -183,7 +183,7 @@ std::unique_ptr<RSSurfaceFrame> RSSurfaceOhosVulkan::RequestFrame(
         ROSEN_LOGD("RSSurfaceOhosVulkan: create native window");
     }
 
-    if (!context_->GetDrGPUContext()) {
+    if (context_ == nullptr || context_->GetDrGPUContext() == nullptr) {
         ROSEN_LOGE("RSSurfaceOhosVulkan: skia context is nullptr");
         return nullptr;
     }
@@ -456,6 +456,10 @@ void RSSurfaceOhosVulkan::PrepareHdrSemaphoreVector(
 
 bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uint64_t uiTimestamp)
 {
+    if (context_ == nullptr) {
+        ROSEN_LOGE("RSSurfaceOhosVulkan context_ is nullptr!");
+        return false;
+    }
     if (mSurfaceList.empty()) {
         return false;
     }

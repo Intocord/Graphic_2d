@@ -427,12 +427,12 @@ HWTEST_F(RSRenderThreadTest, GetIsRunning001, TestSize.Level1)
 }
 
 /**
- * @tc.name: StartTest
+ * @tc.name: StartTest002
  * @tc.desc: test GetIsRunning while start thread
  * @tc.type: FUNC
  * @tc.require: issueICB7BS
  */
-HWTEST_F(RSRenderThreadTest, StartTest, TestSize.Level1)
+HWTEST_F(RSRenderThreadTest, StartTest002, TestSize.Level1)
 {
     RSRenderThread::Instance().Start();
     ASSERT_TRUE(RSRenderThread::Instance().GetIsRunning());

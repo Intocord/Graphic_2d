@@ -230,17 +230,17 @@ HWTEST_F(RenderContextTest, PixelFormatTest001, Level1)
     #endif
 }
 
-// /**
-//  * @tc.name: CreatePbufferSurfaceTest001
-//  * @tc.desc: Verify the SetPixelFormatTest and GetPixelFormat of RenderContextTest
-//  * @tc.type: FUNC
-//  */
-// HWTEST_F(RenderContextTest, CreatePbufferSurfaceTest001, Level1)
-// {
-//     RenderContext* renderContext = RenderContext::Create();
-//     EXPECT_NE(renderContext, nullptr);
-//     renderContext->CreatePbufferSurface();
-// }
+/**
+ * @tc.name: CreatePbufferSurfaceTest001
+ * @tc.desc: Verify the SetPixelFormatTest and GetPixelFormat of RenderContextTest
+ * @tc.type: FUNC
+ */
+HWTEST_F(RenderContextTest, CreatePbufferSurfaceTest001, Level1)
+{
+    RenderContext* renderContext = RenderContext::Create();
+    EXPECT_NE(renderContext, nullptr);
+    renderContext->CreatePbufferSurface();
+}
 
 /**
  * @tc.name: ClearRedundantTest

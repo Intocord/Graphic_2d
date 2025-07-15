@@ -252,14 +252,14 @@ HWTEST_F(RenderContextGLTest, SwapBuffersTest, Function | SmallTest | Level2)
  * @tc.desc: Verify the CreateShareContext of RenderContextGLTest
  * @tc.type: FUNC
  */
-HWTEST_F(RenderContextGLTest, CreateShareContextTest, Function | SmallTest | Level2)
+HWTEST_F(RenderContextGLTest, CreateEGLShareContextTest, Function | SmallTest | Level2)
 {
     if (RSSystemProperties::IsUseVulkan()) {
         GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
         return;
     }
     auto renderContext = std::make_shared<RenderContextGL>();
-    renderContext->CreateShareContext();
+    renderContext->CreateEGLShareContext();
     EXPECT_EQ(renderContext->GetEGLSurface(), EGL_NO_SURFACE);
 }
  
@@ -347,5 +347,37 @@ HWTEST_F(RenderContextGLTest, AbandonContextTest, Level1)
     auto renderContext = std::make_shared<RenderContextGL>();
     auto res = renderContext->AbandonContext();
     EXPECT_EQ(res, true);
+}
+
+/**
+ * @tc.name: CreateShareContextTest001
+ * @tc.desc: Verify CreateShareContext
+ * @tc.type: FUNC
+ */
+HWTEST_F(RenderContextGLTest, CreateShareContextTest, Level1)
+{
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
+    auto renderContext = std::make_shared<RenderContextGL>();
+    renderContext->CreateShareContext();
+    EXPECT_NE(renderContext, nullptr);
+}
+
+/**
+ * @tc.name: DestroyShareContextTest001
+ * @tc.desc: Verify DestroyShareContext
+ * @tc.type: FUNC
+ */
+HWTEST_F(RenderContextGLTest, DestroyShareContextTest, Level1)
+{
+    if (RSSystemProperties::IsUseVulkan()) {
+        GTEST_LOG_(INFO) << "vulkan enable! skip opengl test case";
+        return;
+    }
+    auto renderContext = std::make_shared<RenderContextGL>();
+    renderContext->DestroyShareContext();
+    EXPECT_NE(renderContext, nullptr);
 }
 } // namespace OHOS::Rosen
