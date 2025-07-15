@@ -3184,8 +3184,7 @@ ErrCode RSRenderServiceConnection::SetForceRefresh(const std::string &nodeIdStr,
         auto& context = connection->mainThread_->GetContext();
         context.GetNodeMap().TraverseSurfaceNodes(
             [&nodeIdStr, &isForceRefresh](const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) mutable {
-            if ((surfaceNode != nullptr) && (surfaceNode->GetName() == nodeIdStr) &&
-                (surfaceNode->GetSurfaceNodeType() == RSSurfaceNodeType::SELF_DRAWING_NODE)) {
+            if ((surfaceNode != nullptr) && (surfaceNode->GetName() == nodeIdStr)) {
                 surfaceNode->SetForceRefresh(isForceRefresh);
                 return;
             }
