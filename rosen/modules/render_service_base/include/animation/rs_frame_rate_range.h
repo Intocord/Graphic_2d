@@ -29,8 +29,8 @@ constexpr uint32_t SCROLLBAR_DRAG_FRAME_RATE_TYPE  = (1 << 3);
 constexpr uint32_t SPLIT_DRAG_FRAME_RATE_TYPE      = (1 << 4);
 constexpr uint32_t PICKER_DRAG_FRAME_RATE_TYPE     = (1 << 5);
 constexpr uint32_t SCROLLABLE_MULTI_TASK_FRAME_RATE_TYPE = (1 << 6);
-constexpr uint32_t DRAG_SCENE_FRAME_RATE_TYPE       = (1 << 7);
-constexpr uint32_t ACE_COMPONENT_FRAME_RATE_TYPE   = 0b01111111;
+constexpr uint32_t DRAG_SCENE_FRAME_RATE_TYPE      = (1 << 7);
+constexpr uint32_t ACE_COMPONENT_FRAME_RATE_TYPE   = 0b11111111;
 // animator
 constexpr uint32_t ANIMATION_STATE_FIRST_FRAME  = (1 << 12);
 constexpr uint32_t RS_ANIMATION_FRAME_RATE_TYPE = (1 << 13);
@@ -38,10 +38,11 @@ constexpr uint32_t UI_ANIMATION_FRAME_RATE_TYPE = (1 << 14);
 constexpr uint32_t ANIMATION_FRAME_RATE_TYPE    = (0b111 << 12);
 // developer's voter
 constexpr uint32_t DISPLAY_SOLOIST_FRAME_RATE_TYPE       = (1 << 20);
-constexpr uint32_t XCOMPONENT_FRAME_RATE_TYPE            = (1 << 21);
-constexpr uint32_t ANIMATOR_DISPLAY_SYNC_FRAME_RATE_TYPE = (1 << 22);
-constexpr uint32_t OTHER_DISPLAY_SYNC_FRAME_RATE_TYPE    = (1 << 23);
-constexpr uint32_t DISPLAY_SYNC_FRAME_RATE_TYPE          = (0b111 << 21);
+constexpr uint32_t NATIVE_SYNC_FRAME_RATE_TYPE           = (1 << 21);
+constexpr uint32_t XCOMPONENT_FRAME_RATE_TYPE            = (1 << 22);
+constexpr uint32_t ANIMATOR_DISPLAY_SYNC_FRAME_RATE_TYPE = (1 << 23);
+constexpr uint32_t OTHER_DISPLAY_SYNC_FRAME_RATE_TYPE    = (1 << 24);
+constexpr uint32_t DISPLAY_SYNC_FRAME_RATE_TYPE          = (0b111 << 22);
 
 enum ComponentScene : int32_t {
     UNKNOWN_SCENE = 0,
