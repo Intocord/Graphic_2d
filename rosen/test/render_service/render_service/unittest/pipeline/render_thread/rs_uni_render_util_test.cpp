@@ -21,11 +21,13 @@
 #include "drawable/dfx/rs_dirty_rects_dfx.h"
 #include "drawable/rs_screen_render_node_drawable.h"
 #include "drawable/rs_surface_render_node_drawable.h"
+#include "params/rs_screen_render_params.h"
 #include "feature/capture/rs_surface_capture_task_parallel.h"
 #include "foundation/graphic/graphic_2d/rosen/test/render_service/render_service/unittest/pipeline/mock/mock_meta_data_helper.h"
 #include "params/rs_surface_render_params.h"
 #include "pipeline/render_thread/rs_uni_render_util.h"
 #include "pipeline/main_thread/rs_main_thread.h"
+#include "pipeline/render_thread/rs_render_engine_.h"
 #include "pixel_map.h"
 #include "property/rs_properties_def.h"
 #include "render/rs_material_filter.h"
@@ -889,9 +891,9 @@ HWTEST_F(RSUniRenderUtilTest, CreateBufferDrawParam010, TestSize.Level2)
     auto rsDisplayRenderNode = std::make_shared<RSScreenRenderNode>(id++, 0, rsContext->weak_from_this());
     ASSERT_NE(rsDisplayRenderNode, nullptr);
     auto node = std::make_shared<RSRenderNode>(id++);
-    auto rsDisplayRenderNodeDrawable = std::make_shared<DrawableV2::RSScreenRenderNodeDrawable>(node);
-    rsDisplayRenderNodeDrawable->surfaceHandler_ = std::make_shared<RSSurfaceHandler>(node->id_);
-    rsDisplayRenderNode->renderDrawable_ = rsDisplayRenderNodeDrawable;
+    auto RSScreenRenderNodeDrawable = std::make_shared<DrawableV2::RSScreenRenderNodeDrawable>(node);
+    RSScreenRenderNodeDrawable->surfaceHandler_ = std::make_shared<RSSurfaceHandler>(node->id_);
+    rsDisplayRenderNode->renderDrawable_ = RSScreenRenderNodeDrawable;
 
     // Create surface node with buffer
     auto surfaceNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
@@ -899,7 +901,7 @@ HWTEST_F(RSUniRenderUtilTest, CreateBufferDrawParam010, TestSize.Level2)
     ASSERT_NE(buffer, nullptr);
     buffer->SetSurfaceBufferWidth(1920);
     buffer->SetSurfaceBufferHeight(1080);
-    rsDisplayRenderNodeDrawable->surfaceHandler_->buffer_.buffer = buffer;
+    RSScreenRenderNodeDrawable->surfaceHandler_->buffer_.buffer = buffer;
 
     // Test case: Verify crop metadata handling and final dstRect
     {
@@ -1215,8 +1217,8 @@ HWTEST_F(RSUniRenderUtilTest, MergeDirtyHistoryForDrawable001, TestSize.Level1)
 {
     NodeId defaultDisplayId = 5;
     auto rsContext = std::make_shared<RSContext>();
-    RSScreenRenderNodeDrawable* displayDrawable = GenerateDisplayDrawableById(defaultDisplayId, 0, rsContext);
-    ASSERT_NE(displayDrawable, nullptr);
+    RSScreenRenderNodeDrawable* screenDrawable = GenerateDisplayDrawableById(defaultDisplayId, 0, rsContext);
+    ASSERT_NE(screenDrawable, nullptr);
     int32_t bufferAge = 0;
     std::unique_ptr<RSScreenRenderParams> params = std::make_unique<RSScreenRenderParams>(defaultDisplayId);
     params->isFirstVisitCrossNodeDisplay_ = false;
@@ -1253,8 +1255,10 @@ HWTEST_F(RSUniRenderUtilTest, MergeDirtyHistoryForDrawable001, TestSize.Level1)
     surfaceAdapters.emplace_back(createDrawableWithDirtyManager(++defaultSurfaceId, false, false));
     
     params->SetAllMainAndLeashSurfaceDrawables(surfaceAdapters);
-    RSUniRenderUtil::MergeDirtyHistoryForDrawable(*displayDrawable, bufferAge, *params, aligned);
-    displayDrawable = nullptr;
+    RSUniRenderUtil::MergeDirtyHistoryForDrawable(*screenDrawable, bufferAge, *params, aligned);
+    screenDrawable->syncDirtyManager_ = nullptr;
+    RSUniRenderUtil::MergeDirtyHistoryForDrawable(*screenDrawable, bufferAge, *params, aligned);
+    screenDrawable = nullptr;
 }
 
 /**
@@ -1267,8 +1271,8 @@ HWTEST_F(RSUniRenderUtilTest, MergeDirtyHistoryForDrawable002, TestSize.Level1)
 {
     NodeId defaultDisplayId = 5;
     auto rsContext = std::make_shared<RSContext>();
-    RSScreenRenderNodeDrawable* displayDrawable = GenerateDisplayDrawableById(defaultDisplayId, 0, rsContext);
-    ASSERT_NE(displayDrawable, nullptr);
+    RSScreenRenderNodeDrawable* screenDrawable = GenerateDisplayDrawableById(defaultDisplayId, 0, rsContext);
+    ASSERT_NE(screenDrawable, nullptr);
     int32_t bufferAge = 0;
     std::unique_ptr<RSScreenRenderParams> params = std::make_unique<RSScreenRenderParams>(defaultDisplayId);
     params->isFirstVisitCrossNodeDisplay_ = false;
@@ -1292,8 +1296,8 @@ HWTEST_F(RSUniRenderUtilTest, MergeDirtyHistoryForDrawable002, TestSize.Level1)
     surfaceAdapters.emplace_back(surfaceAdapter);
 
     params->SetAllMainAndLeashSurfaceDrawables(surfaceAdapters);
-    RSUniRenderUtil::MergeDirtyHistoryForDrawable(*displayDrawable, bufferAge, *params, aligned);
-    displayDrawable = nullptr;
+    RSUniRenderUtil::MergeDirtyHistoryForDrawable(*screenDrawable, bufferAge, *params, aligned);
+    screenDrawable = nullptr;
 }
 
 /**
@@ -1306,8 +1310,8 @@ HWTEST_F(RSUniRenderUtilTest, MergeDirtyHistoryForDrawable003, TestSize.Level1)
 {
     NodeId defaultDisplayId = 5;
     auto rsContext = std::make_shared<RSContext>();
-    RSScreenRenderNodeDrawable* displayDrawable = GenerateDisplayDrawableById(defaultDisplayId, 0, rsContext);
-    ASSERT_NE(displayDrawable, nullptr);
+    RSScreenRenderNodeDrawable* screenDrawable = GenerateDisplayDrawableById(defaultDisplayId, 0, rsContext);
+    ASSERT_NE(screenDrawable, nullptr);
     int32_t bufferAge = 0;
     std::unique_ptr<RSScreenRenderParams> params = std::make_unique<RSScreenRenderParams>(defaultDisplayId);
     params->isFirstVisitCrossNodeDisplay_ = true;
@@ -1325,8 +1329,8 @@ HWTEST_F(RSUniRenderUtilTest, MergeDirtyHistoryForDrawable003, TestSize.Level1)
     surfaceAdapters.emplace_back(surfaceAdapter);
     
     params->SetAllMainAndLeashSurfaceDrawables(surfaceAdapters);
-    RSUniRenderUtil::MergeDirtyHistoryForDrawable(*displayDrawable, bufferAge, *params, aligned);
-    displayDrawable = nullptr;
+    RSUniRenderUtil::MergeDirtyHistoryForDrawable(*screenDrawable, bufferAge, *params, aligned);
+    screenDrawable = nullptr;
 }
 
 /**
@@ -1339,8 +1343,8 @@ HWTEST_F(RSUniRenderUtilTest, MergeDirtyHistory001, TestSize.Level1)
 {
     NodeId defaultDisplayId = 5;
     auto rsContext = std::make_shared<RSContext>();
-    RSScreenRenderNodeDrawable* displayDrawable = GenerateDisplayDrawableById(defaultDisplayId, 0, rsContext);
-    ASSERT_NE(displayDrawable, nullptr);
+    RSScreenRenderNodeDrawable* screenDrawable = GenerateDisplayDrawableById(defaultDisplayId, 0, rsContext);
+    ASSERT_NE(screenDrawable, nullptr);
     int32_t bufferAge = 0;
     std::unique_ptr<RSScreenRenderParams> params = std::make_unique<RSScreenRenderParams>(defaultDisplayId);
     params->isFirstVisitCrossNodeDisplay_ = false;
@@ -1354,12 +1358,12 @@ HWTEST_F(RSUniRenderUtilTest, MergeDirtyHistory001, TestSize.Level1)
     
     params->SetAllMainAndLeashSurfaceDrawables(surfaceAdapters);
     ScreenInfo screenInfo;
-    RSDirtyRectsDfx rsDirtyRectsDfx(*displayDrawable);
+    RSDirtyRectsDfx rsDirtyRectsDfx(*screenDrawable);
     auto renderParams = std::make_unique<RSRenderThreadParams>();
     RSUniRenderThread::Instance().Sync(std::move(renderParams));
-    auto rects = RSUniRenderUtil::MergeDirtyHistory(*displayDrawable, bufferAge, screenInfo, rsDirtyRectsDfx, *params);
+    auto rects = RSUniRenderUtil::MergeDirtyHistory(*screenDrawable, bufferAge, screenInfo, rsDirtyRectsDfx, *params);
     EXPECT_EQ(rects.empty(), false);
-    displayDrawable = nullptr;
+    screenDrawable = nullptr;
 }
 
 /**
@@ -1372,8 +1376,8 @@ HWTEST_F(RSUniRenderUtilTest, MergeDirtyHistoryInVirtual001, TestSize.Level1)
 {
     NodeId defaultDisplayId = 5;
     auto rsContext = std::make_shared<RSContext>();
-    RSScreenRenderNodeDrawable* displayDrawable = GenerateDisplayDrawableById(defaultDisplayId, 0, rsContext);
-    ASSERT_NE(displayDrawable, nullptr);
+    RSScreenRenderNodeDrawable* screenDrawable = GenerateDisplayDrawableById(defaultDisplayId, 0, rsContext);
+    ASSERT_NE(screenDrawable, nullptr);
     int32_t bufferAge = 0;
     std::unique_ptr<RSScreenRenderParams> params = std::make_unique<RSScreenRenderParams>(defaultDisplayId);
     params->isFirstVisitCrossNodeDisplay_ = false;
@@ -1387,9 +1391,9 @@ HWTEST_F(RSUniRenderUtilTest, MergeDirtyHistoryInVirtual001, TestSize.Level1)
     
     params->SetAllMainAndLeashSurfaceDrawables(surfaceAdapters);
     ScreenInfo screenInfo;
-    auto rects = RSUniRenderUtil::MergeDirtyHistoryInVirtual(*displayDrawable, bufferAge, screenInfo);
+    auto rects = RSUniRenderUtil::MergeDirtyHistoryInVirtual(*screenDrawable, bufferAge, screenInfo);
     EXPECT_EQ(rects.empty(), true);
-    displayDrawable = nullptr;
+    screenDrawable = nullptr;
 }
 
 /**
@@ -1501,5 +1505,167 @@ HWTEST_F(RSUniRenderUtilTest, GetYawFromQuaternionTest, TestSize.Level1)
     q[2] = std::sin(yaw / 2.f);
     q[3] = std::cos(yaw / 2.f);
     ASSERT_TRUE(ROSEN_EQ(angle, RSUniRenderUtil::GetYawFromQuaternion(q), 0.001f));
+}
+
+/**
+ * @tc.name: SwitchColorFilter
+ * @tc.desc: test SwitchColorFilter
+ * @tc.type: FUNC
+ * @tc.require: issueIAGR5V
+ */
+HWTEST_F(RSUniRenderUtilTest, SwitchColorFilter, TestSize.Level1)
+{
+    Drawing::Canvas drawingCanvas;
+    RSPaintFilterCanvas canvas(&drawingCanvas);
+    RSUniRenderUtil::SwitchColorFilter(canvas);
+    ASSERT_FALSE(RSUniRenderThread::Instance().GetRenderEngine());
+
+    RSUniRenderThread::Instance().uniRenderEngine_ = std::make_shared<RSRenderEngine>();
+    RSUniRenderUtil::SwitchColorFilter(canvas);
+
+    RSUniRenderThread::Instance().uniRenderEngine_->colorFilterMode_ = ColorFilterMode::INVERT_COLOR_ENABLE_MODE;
+    RSUniRenderUtil::SwitchColorFilter(canvas);
+    RSUniRenderUtil::SwitchColorFilter(canvas, 0.6, true);
+
+    RSUniRenderThread::Instance().uniRenderEngine_->colorFilterMode_ = ColorFilterMode::INVERT_COLOR_DISABLE_MODE;
+    RSUniRenderUtil::SwitchColorFilter(canvas);
+    RSUniRenderUtil::SwitchColorFilter(canvas, 0.6, true);
+
+    RSUniRenderThread::Instance().uniRenderEngine_->colorFilterMode_ = ColorFilterMode::DALTONIZATION_NORMAL_MODE;
+    RSUniRenderUtil::SwitchColorFilter(canvas);
+    RSUniRenderUtil::SwitchColorFilter(canvas, 0.6, true);
+
+    ASSERT_TRUE(RSUniRenderThread::Instance().GetRenderEngine());
+    RSUniRenderThread::Instance().uniRenderEngine_ = nullptr;
+}
+
+/**
+ * @tc.name: SwitchColorFilterWithP3
+ * @tc.desc: test SwitchColorFilterWithP3
+ * @tc.type: FUNC
+ * @tc.require: issueIAGR5V
+ */
+HWTEST_F(RSUniRenderUtilTest, SwitchColorFilterWithP3, TestSize.Level1)
+{
+    Drawing::Canvas drawingCanvas(100, 100);
+    RSPaintFilterCanvas canvas(&drawingCanvas);
+    auto surface = std::make_shared<Drawing::Surface>();
+
+    Drawing::Bitmap bitmap;
+    Drawing::BitmapFormat bitmapFormat { Drawing::COLORTYPE_RGBA888, Drawing::ALPHATYPE_PREMUL };
+    bitmap.Build(10, 10, bitmapFormat);
+    surface->Bind(bitmap);
+    canvas.surface_ = surface.get();
+
+    ASSERT_FALSE(RSUniRenderThread::Instance().GetRenderEngine());
+    RSUniRenderThread::Instance().uniRenderEngine_ = std::make_shared<RSRenderEngine>();
+
+    ColorFilterMode colorFilterMode = ColorFilterMode::INVERT_COLOR_ENABLE_MODE;
+    RSUniRenderUtil::SwitchColorFilterWithP3(canvas, colorFilterMode);
+    RSUniRenderUtil::SwitchColorFilterWithP3(canvas, colorFilterMode, 0.6);
+
+    ASSERT_TRUE(RSUniRenderThread::Instance().GetRenderEngine());
+    RSUniRenderThread::Instance().uniRenderEngine_ = nullptr;
+}
+
+/**
+ * @tc.name: AdjustZOrderAndDrawSurfaceNode
+ * @tc.desc: test AdjustZOrderAndDrawSurfaceNode
+ * @tc.type: FUNC
+ * @tc.require: issueIAGR5V
+ */
+HWTEST_F(RSUniRenderUtilTest, AdjustZOrderAndDrawSurfaceNode, TestSize.Level1)
+{
+    NodeId defaultDisplayId = 5;
+    if (RSUniRenderThread::Instance().UniRenderEngine_ == nullptr) {
+        RSUniRenderThread::Instance().UniRenderEngine_ = std::make_shared<RSRenderEngine>();
+    }
+    std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> drawables;
+    Drawing::Canvas canvas;
+    RSPaintFilterCanvas paintFilterCanvas(&canvas);
+    auto drawingCanvas = std::make_shared<Drawing::Canvas>();
+    paintFilterCanvas.canvas_ = drawingCanvas.get();
+    paintFilterCanvas.canvas_->gpuContext_ = std::make_shared<Drawing::GPUContext>();
+    auto rscanvas = static_cast<Drawing::Canvas*>(&paintFilterCanvas);
+    std::unique_ptr<RSScreenRenderParams> params = std::make_unique<RSScreenRenderParams>(defaultDisplayId);
+    RSUniRenderUtil::AdjustZOrderAndDrawSurfaceNode(drawables, *rscanvas, *params);
+    ASSERT_TRUE(drawables.empty());
+
+    std::shared_ptr<RSRenderNodeDrawableAdapter> firstAdapter = nullptr;
+    std::shared_ptr<RSRenderNodeDrawableAdapter> secondAdapter = nullptr;
+    drawables.push_back(firstAdapter);
+    drawables.push_back(secondAdapter);
+    RSUniRenderUtil::AdjustZOrderAndDrawSurfaceNode(drawables, *rscanvas, *params);
+    ASSERT_TRUE(!firstAdapter);
+    ASSERT_TRUE(!secondAdapter);
+    drawabled.clear();
+
+    NodeId id = 1;
+    auto rsSurfaceNode = std::make_shared<RSSurfaceRenderNode>(id);
+    auto drawableAdapter = RSRenderNodeDrawableAdapter::OnGenerate(rsSurfaceNode);
+    ASSERT_TRUE(drawableAdapter->GetRenderParams());
+    id = 2;
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id);
+    auto drawable = RSRenderNodeDrawableAdapter::OnGenerate(surfaceNode);
+    ASSERT_TRUE(drawable->GetRenderParams());
+    drawables.push_back(drawableAdapter);
+    drawables.push_back(drawable);
+    RSUniRenderUtil::AdjustZOrderAndDrawSurfaceNode(drawables, *rscanvas, *params);
+    ASSERT_TRUE(drawableAdapter->GetRenderParams());
+    rscanvas->RemoveAll();
+    RSUniRenderUtil::AdjustZOrderAndDrawSurfaceNode(drawables, *rscanvas, *params);
+}
+
+/**
+ * @tc.name: CollectHardwareEnabledNodesByDisplayNodeId001
+ * @tc.desc: test CollectHardwareEnabledNodesByDisplayNodeId001
+ * @tc.type: FUNC
+ * @tc.require: #IBDJVI
+ */
+HWTEST_F(RSUniRenderUtilTest, CollectHardwareEnabledNodesByDisplayNodeId001, TestSize.Level1)
+{
+    EXPECT_EQ(RSUniRenderThread::Instance().GetRSRenderThreadParams(), nullptr);
+    std::unique_ptr<RSRenderThreadParams> uniParamUnique(new RSRenderThreadParams());
+    RSRenderThreadParamsManager::Instance().SetRSRenderThreadParams(std::move(uniParamUnique));
+    EXPECT_NE(RSUniRenderThread::Instance().GetRSRenderThreadParams(), nullptr);
+    NodeId nodeId = 0;
+    std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> enabledNode;
+    std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> toEnabledNode;
+    RSUniRenderUtil::CollectHardwareEnabledNodesByDisplayNodeId(enabledNode, toEnabledNode, nodeId);
+    ASSERT_EQ(RSUniRenderThread::Instance().GetRSRenderThreadParams()->hardwareEnabledTypeDrawables_size(), 0);
+
+    NodeId id = 1;
+    auto renderNode = std::make_shared<RSRenderNode>(id);
+    auto drawablePtr = RSRenderNodeDrawableAdapter::OnGenerate(renderNode);
+    EXPECT_NE(drawablePtr, nullptr);
+    RSUniRenderThread::Instance().GetRSRenderThreadParams()->hardCursorDrawableVec_.emplace_back(id, 0, drawablePtr);
+
+    RSUniRenderThread::Instance().GetCaptureParam().isSnapshot_ = false;
+    RSUniRenderUtil::CollectHardwareEnabledNodesByDisplayNodeId(enabledNode, toEnabledNode, nodeId);
+    ASSERT_EQ(RSUniRenderThread::Instance().GetRSRenderThreadParams()->hardCursorDrawableVec_size(), 1);
+
+    RSUniRenderUtil::CollectHardwareEnabledNodesByDisplayNodeId(enabledNode, toEnabledNode, nodeId);
+    ASSERT_EQ(RSUniRenderThread::Instance().GetRSRenderThreadParams()->hardCursorDrawableVec_size(), 1);
+}
+
+/**
+ * @tc.name: CollectHardwareEnabledNodesByDisplayNodeId002
+ * @tc.desc: test CollectHardwareEnabledNodesByDisplayNodeId002
+ * @tc.type: FUNC
+ * @tc.require: #IBDJVI
+ */
+HWTEST_F(RSUniRenderUtilTest, CollectHardwareEnabledNodesByDisplayNodeId001, TestSize.Level1)
+{
+    NodeId nodeId = 0;
+    std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> enabledNode;
+    std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> toEnabledNode;
+    auto params = std::make_unique<RSRenderThreadParams>();
+    std::shared_ptr<RSSurfaceRenderNode> renderNode = std::make_shared<RSSurfaceRenderNode>(0);
+    EXPECT_NE(renderNode, nullptr);
+    auto drawable = RSSurfaceRenderNodeDrawable::OnGenerate(renderNode);
+    drawable->renderParams_ = std::make_unique<RSSurfaceRenderParams>(0);
+    params->hardwareEnabledTypeDrawables_.emplace_back(std::make_tuple(10, 20, drawable));
+
+    RSUniRenderUtil::CollectHardwareEnabledNodesByDisplayNodeId(enabledNode, toEnabledNode, nodeId);
 }
 } // namespace OHOS::Rosen
