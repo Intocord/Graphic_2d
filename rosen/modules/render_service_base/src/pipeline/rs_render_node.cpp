@@ -5541,17 +5541,30 @@ void RSRenderNode::AddModifier(
         // other cleanup
         modifier->OnDetachModifier();
     }
+    bool needEmplaceBack = true;
     // bounds and frame modifiers must be unique
     if (modifier->GetType() == ModifierNG::RSModifierType::BOUNDS) {
-        boundsModifierNG_ = modifier;
+        if (boundsModifierNG_ == nullptr) {
+            boundsModifierNG_ = modifier;
+        } else {
+            boundsModifierNG_->UpdatePropertyFrom(modifier, ModifierNG::RSPropertyType::BOUNDS);
+            needEmplaceBack = false;
+        }
     }
     if (modifier->GetType() == ModifierNG::RSModifierType::FRAME) {
-        frameModifierNG_ = modifier;
+        if (frameModifierNG_ == nullptr) {
+            frameModifierNG_ = modifier;
+        } else {
+            frameModifierNG_->UpdatePropertyFrom(modifier, ModifierNG::RSPropertyType::FRAME);
+            needEmplaceBack = false;
+        }
     }
     if (modifier->IsCustom()) {
         modifier->SetSingleFrameModifier(false);
     }
-    modifiersNG_[static_cast<uint16_t>(modifier->GetType())].emplace_back(modifier);
+    if (needEmplaceBack) {
+        modifiersNG_[static_cast<uint16_t>(modifier->GetType())].emplace_back(modifier);
+    }
     modifier->OnAttachModifier(*this);
 }
 

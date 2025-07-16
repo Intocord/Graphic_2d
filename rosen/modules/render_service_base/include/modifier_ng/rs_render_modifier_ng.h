@@ -139,6 +139,22 @@ public:
         return size;
     }
 
+    void UpdatePropertyFrom(std::shared_ptr<RSRenderModifier> modifier, RSPropertyType propertyType)
+    {
+        if (modifier == nullptr) {
+            return;
+        }
+        auto sourceProperty = modifier->GetProperty(propertyType);
+        if (sourceProperty == nullptr) {
+            return;
+        }
+        auto targetProperty = this->GetProperty(propertyType);
+        if (targetProperty == nullptr) {
+            return;
+        }
+        targetProperty->SetValue(sourceProperty);
+    }
+
     template<typename T>
     static std::shared_ptr<RSRenderModifier> MakeRenderModifier(RSModifierType modifierType,
         const std::shared_ptr<RSRenderProperty<T>>& property, ModifierId id = 0,
