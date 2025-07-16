@@ -29,7 +29,6 @@
 
 namespace OHOS {
 namespace Rosen {
-
 void RSRenderPropertyBase::Attach(RSRenderNode& node, std::weak_ptr<ModifierNG::RSRenderModifier> modifier)
 {
     node_ = node.weak_from_this();
@@ -736,7 +735,7 @@ bool RSRenderAnimatableProperty<Vector4<Color>>::IsNearEqual(
         auto thisData = RSRenderProperty<Vector4<Color>>::stagingValue_.data_;
         auto otherValue = animatableProperty->Get();
         auto& otherData = otherValue.data_;
-        int16_t threshold = static_cast<int16_t>(zeroThreshold);
+        auto threshold = static_cast<int16_t>(zeroThreshold);
         return thisData[0].IsNearEqual(otherData[0], threshold) && thisData[1].IsNearEqual(otherData[1], threshold) &&
                thisData[2].IsNearEqual(otherData[2], threshold) && thisData[3].IsNearEqual(otherData[3], threshold);
     }
@@ -890,11 +889,27 @@ void RSRenderProperty<std::shared_ptr<RSNGRenderMaskBase>>::OnSetModifierType()
     }
 }
 
-#define DECLARE_PROPERTY(T, TYPE_ENUM) template class RSRenderProperty<T>
-#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) template class RSRenderAnimatableProperty<T>;
+// explicit instantiation
+#define DECLARE_PROPERTY(T, TYPE_ENUM)                                                                                 \
+    template<>                                                                                                         \
+    RSRenderPropertyBase::RSPropertyUnmarshallingFuncRegister RSRenderProperty<T>::unmarshallingFuncRegister_ { false, \
+        type_, RSRenderProperty<T>::OnUnmarshalling };                                                                 \
+    template class RSRenderProperty<T>;
 
+#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM)                                                    \
+    template<>                                                                                       \
+    RSRenderPropertyBase::RSPropertyUnmarshallingFuncRegister                                        \
+        RSRenderAnimatableProperty<T>::unmarshallingFuncRegister_ { true, RSPropertyType::TYPE_ENUM, \
+            RSRenderAnimatableProperty<T>::OnUnmarshalling };                                        \
+    template class RSRenderAnimatableProperty<T>;
+
+#define FILTER_PTR std::shared_ptr<RSNGRenderFilterBase>
+#define SHADER_PTR std::shared_ptr<RSNGRenderShaderBase>
+#define MASK_PTR std::shared_ptr<RSNGRenderMaskBase>
 #include "modifier/rs_property_def.in"
-
+#undef FILTER_PTR
+#undef SHADER_PTR
+#undef MASK_PTR
 #undef DECLARE_PROPERTY
 #undef DECLARE_ANIMATABLE_PROPERTY
 

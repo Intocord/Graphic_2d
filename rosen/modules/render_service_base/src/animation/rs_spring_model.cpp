@@ -30,6 +30,13 @@ constexpr double DOUBLE_NEAR_ZERO_THRESHOLD = 1e-6;
 constexpr float SPRING_MIN_THRESHOLD = 5e-5f;
 } // namespace
 
+// Explicit Instantiation
+#define DECLARE_PROPERTY(T, TYPE_ENUM)
+#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) template class RSSpringModel<T>;
+#include "modifier/rs_property_def.in"
+#undef DECLARE_PROPERTY
+#undef DECLARE_ANIMATABLE_PROPERTY
+
 template<>
 void RSSpringModel<std::shared_ptr<RSRenderPropertyBase>>::CalculateSpringParameters()
 {
@@ -331,13 +338,5 @@ float RSSpringModel<Vector2f>::toFloat(Vector2f value)
 {
     return value.GetLength();
 }
-
-#define DECLARE_PROPERTY(T, TYPE_ENUM)
-#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) template class RSSpringModel<T>;
-
-#include "modifier/rs_property_def.in"
-
-#undef DECLARE_PROPERTY
-#undef DECLARE_ANIMATABLE_PROPERTY
 } // namespace Rosen
 } // namespace OHOS

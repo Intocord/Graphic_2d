@@ -366,7 +366,7 @@ protected:
     }
 
     static bool OnUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
-    inline static RSPropertyUnmarshallingFuncRegister unmarshallingFuncRegister_ { false, type_, OnUnmarshalling };
+    static RSPropertyUnmarshallingFuncRegister unmarshallingFuncRegister_;
 
     friend class RSMarshallingHelper;
 };
@@ -511,8 +511,7 @@ private:
         return true;
     }
 
-    inline static RSRenderPropertyBase::RSPropertyUnmarshallingFuncRegister unmarshallingFuncRegister_ { true,
-        RSRenderProperty<T>::type_, RSRenderAnimatableProperty<T>::OnUnmarshalling };
+    static RSRenderPropertyBase::RSPropertyUnmarshallingFuncRegister unmarshallingFuncRegister_;
     friend class RSMarshallingHelper;
     friend class RSRenderPathAnimation;
     friend class RSRenderPropertyBase;
@@ -649,23 +648,32 @@ void RSRenderProperty<std::shared_ptr<RSNGRenderMaskBase>>::Set(
 template<>
 void RSRenderProperty<std::shared_ptr<RSNGRenderMaskBase>>::OnSetModifierType();
 
-#if defined(_WIN32)
+#if defined(_WIN32) || !defined(MODULE_RSB)
 #define DECLARE_PROPERTY(T, TYPE_ENUM) extern template class RSRenderProperty<T>
 #define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) extern template class RSRenderAnimatableProperty<T>;
 #else
-#ifdef MODULE_RSB
-#define DECLARE_PROPERTY(T, TYPE_ENUM)                                                  \
-    template<>                                                                          \
-    inline const RSPropertyType RSRenderProperty<T>::type_ = RSPropertyType::TYPE_ENUM; \
+#define DECLARE_PROPERTY(T, TYPE_ENUM)                                                                         \
+    template<>                                                                                                 \
+    inline const RSPropertyType RSRenderProperty<T>::type_ = RSPropertyType::TYPE_ENUM;                        \
+    template<>                                                                                                 \
+    RSRenderPropertyBase::RSPropertyUnmarshallingFuncRegister RSRenderProperty<T>::unmarshallingFuncRegister_; \
     extern template class RSB_EXPORT RSRenderProperty<T>
-#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) extern template class RSB_EXPORT RSRenderAnimatableProperty<T>;
-#else
-#define DECLARE_PROPERTY(T, TYPE_ENUM) extern template class RSRenderProperty<T>;
-#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) extern template class RSRenderAnimatableProperty<T>;
-#endif
+#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM)                                                                    \
+    template<>                                                                                                       \
+    RSRenderPropertyBase::RSPropertyUnmarshallingFuncRegister                                                        \
+        RSRenderAnimatableProperty<T>::unmarshallingFuncRegister_;                                                   \
+    extern template class RSB_EXPORT RSRenderAnimatableProperty<T>
 #endif
 
+#define FILTER_PTR std::shared_ptr<RSNGRenderFilterBase>
+#define SHADER_PTR std::shared_ptr<RSNGRenderShaderBase>
+#define MASK_PTR std::shared_ptr<RSNGRenderMaskBase>
+
 #include "modifier/rs_property_def.in"
+
+#undef FILTER_PTR
+#undef SHADER_PTR
+#undef MASK_PTR
 
 #undef DECLARE_PROPERTY
 #undef DECLARE_ANIMATABLE_PROPERTY
