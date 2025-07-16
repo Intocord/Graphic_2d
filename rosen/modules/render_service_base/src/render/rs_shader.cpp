@@ -126,10 +126,9 @@ bool RSShader::Unmarshalling(Parcel& parcel, bool& needReset)
         ROSEN_LOGE("RSShader::Unmarshalling, data is nullptr");
         return false;
     }
-
     Drawing::ShaderEffect::ShaderEffectType shaderEffectType = Drawing::ShaderEffect::ShaderEffectType::NO_TYPE;
     if (type >= static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::COLOR_SHADER) &&
-        type <= static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::SDF_SHADER)) {
+        type <= static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::EXTEND_SHADER)) {
         shaderEffectType = static_cast<Drawing::ShaderEffect::ShaderEffectType>(type);
     }
     auto shaderEffect = std::make_shared<Drawing::ShaderEffect>(shaderEffectType);
