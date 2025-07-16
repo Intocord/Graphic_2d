@@ -14,7 +14,7 @@
  */
 
 #include "dirty_region/rs_gpu_dirty_collector.h"
-
+#include "platform/common/rs_system_properties.h"
 #include "common/rs_rect.h"
 
 namespace OHOS {
@@ -42,7 +42,9 @@ bool RSGpuDirtyCollector::DirtyRegionCompute(const sptr<SurfaceBuffer> &buffer, 
         return false;
     }
     auto src = RSGpuDirtyCollector::GpuDirtyRegionCompute(buffer);
-    if (src == nullptr || !src->curFrameDirtyEnable) {
+    bool isSelfDrawingDirtyRegionEnable = RSSystemProperties::GetSelfDrawingDirtyRegionEnabled() &&
+        src != nullptr && src->curFrameDirtyEnable && src->gpuDirtyEnable;
+    if (!isSelfDrawingDirtyRegionEnable) {
         return false;
     }
     // when layer don't have dirty region, the right and bottom of Gpu Dirty Region are initialized to minimum values
@@ -62,6 +64,17 @@ bool RSGpuDirtyCollector::DirtyRegionCompute(const sptr<SurfaceBuffer> &buffer, 
     }
     rect = { src->left, src->top, src->right - src->left, src->bottom - src->top };
     return true;
+}
+
+void RSGpuDirtyCollector::SetGPUDirtyEnabled(const sptr<SurfaceBuffer> &buffer)
+{
+    if (buffer == nullptr) {
+        return;
+    }
+    auto src = RSGpuDirtyCollector::GpuDirtyRegionCompute(buffer);
+    if (src != nullptr) {
+        src->gpuDirtyEnable = true;
+    }
 }
 #endif
 } // namespace Rosen

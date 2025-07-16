@@ -1640,5 +1640,12 @@ bool RSSystemProperties::GetRSMemoryInfoManagerParam()
 {
     return false;
 }
+
+bool RSSystemProperties::GetSelfDrawingDirtyRegionEnabled()
+{
+    static bool isSelfDrawingDirtyRegionEnabled =
+        system::GetIntParameter("rosen.graphic.selfdrawingdirtyregion.enabled", 1) != 0;
+    return isSelfDrawingDirtyRegionEnabled;
+}
 } // namespace Rosen
 } // namespace OHOS
