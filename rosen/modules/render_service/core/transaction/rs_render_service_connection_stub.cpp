@@ -206,6 +206,7 @@ static constexpr std::array descriptorCheckList = {
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_TRANSACTION_DATA_CALLBACK),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::AVCODEC_VIDEO_START),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::AVCODEC_VIDEO_STOP),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_GPU_DIRTY_ENABLE),
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_OVERLAY_DISPLAY_MODE),
 #endif
@@ -3630,6 +3631,16 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                         "failed!");
                 ret = ERR_INVALID_REPLY;
             }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_GPU_DIRTY_ENABLE) : {
+            std::vector<int32_t> pidList;
+            if (!data.ReadInt32Vector(&pidList) ) {
+                RS_LOGE("RSRenderServiceConnectionStub::SET_GPU_DIRTY_ENABLE Read pidList failed!");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            SetGPUDirtyEnabled(pidList);
             break;
         }
         case static_cast<uint32_t>(

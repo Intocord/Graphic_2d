@@ -50,6 +50,7 @@
 #include "common/rs_background_thread.h"
 #include "common/rs_common_def.h"
 #include "common/rs_optional_trace.h"
+#include "dirty_region/rs_gpu_dirty_collector.h"
 #include "display_engine/rs_color_temperature.h"
 #include "display_engine/rs_luminance_control.h"
 #include "drawable/rs_canvas_drawing_render_node_drawable.h"
@@ -1635,6 +1636,9 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
 #ifdef RS_ENABLE_GPU
                     auto buffer = surfaceHandler->GetBuffer();
                     auto preBuffer = surfaceHandler->GetPreBuffer();
+                    if (IsGpuDirtyEnable(surfaceNode->GetId())) {
+                        RSGpuDirtyCollector::SetGPUDirtyEnabled(buffer);
+                    }
                     surfaceNode->UpdateBufferInfo(
                         buffer, surfaceHandler->GetDamageRegion(), surfaceHandler->GetAcquireFence(), preBuffer);
                     if (surfaceHandler->GetBufferSizeChanged() || surfaceHandler->GetBufferTransformTypeChanged()) {
@@ -5055,6 +5059,24 @@ void RSMainThread::SetLuminanceChangingStatus(ScreenId id, bool isLuminanceChang
 {
     std::lock_guard<std::mutex> lock(luminanceMutex_);
     displayLuminanceChanged_[id] = isLuminanceChanged;
+}
+
+void RSMainThread::AddPidGpuDirtyEnable(std::vector<int32_t> pidList)
+{
+    for (const auto& pid: pidList) {
+        gpuDirtyEnabledPidList_.insert(pid);
+    }
+}
+
+void RSMainThread::ClearGpuDirtyEnableList()
+{
+    gpuDirtyEnabledPidList_.clear();
+}
+
+bool RSMainThread::IsGpuDirtyEnable(NodeId nodeId)
+{
+    int32_t pid = ExtractPid(nodeId);
+    return gpuDirtyEnabledPidList_.find(pid) != gpuDirtyEnabledPidList_.end();
 }
 
 bool RSMainThread::ExchangeLuminanceChangingStatus(ScreenId id)

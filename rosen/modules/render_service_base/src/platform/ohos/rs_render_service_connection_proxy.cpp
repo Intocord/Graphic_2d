@@ -5771,5 +5771,28 @@ void RSRenderServiceConnectionProxy::ClearUifirstCache(NodeId id)
         return;
     }
 }
+
+ErrCode RSRenderServiceConnectionProxy::SetGPUDirtyEnabled(const std::vector<int32_t> pidList)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("SetGPUDirtyEnabled: WriteInterfaceToken GetDescriptor err.");
+        return ERR_INVALID_VALUE;
+    }
+    if (!data.WriteInt32Vector(pidList)) {
+        ROSEN_LOGE("SetGPUDirtyEnabled: WriteInt32Vector pidList err.");
+        return ERR_INVALID_VALUE;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_GPU_DIRTY_ENABLE);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::SetGPUDirtyEnabled: Send Request err.");
+        return ERR_INVALID_VALUE;
+    }
+    return ERR_OK;
+}
 } // namespace Rosen
 } // namespace OHOS
