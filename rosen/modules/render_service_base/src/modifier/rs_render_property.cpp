@@ -19,6 +19,7 @@
 
 #include "rs_profiler.h"
 
+#include "animation/rs_render_particle.h"
 #include "effect/rs_render_filter_base.h"
 #include "effect/rs_render_mask_base.h"
 #include "effect/rs_render_shader_base.h"
@@ -890,9 +891,7 @@ void RSRenderProperty<std::shared_ptr<RSNGRenderMaskBase>>::OnSetModifierType()
 }
 
 #define DECLARE_PROPERTY(T, TYPE_ENUM) template class RSRenderProperty<T>
-#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) \
-    template class RSRenderAnimatableProperty<T>; \
-    template class RSRenderProperty<T>
+#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) template class RSRenderAnimatableProperty<T>;
 
 #include "modifier/rs_property_def.in"
 

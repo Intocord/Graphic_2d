@@ -582,9 +582,7 @@ bool RSProperty<Vector4f>::IsValid(const Vector4f& value)
 }
 
 #define DECLARE_PROPERTY(T, TYPE_ENUM) template class RSProperty<T>
-#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) \
-    template class RSAnimatableProperty<T>;       \
-    template class RSProperty<T>
+#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) template class RSAnimatableProperty<T>;
 
 #include "modifier/rs_property_def.in"
 #undef DECLARE_PROPERTY

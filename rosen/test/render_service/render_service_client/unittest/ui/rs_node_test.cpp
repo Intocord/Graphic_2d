@@ -6589,7 +6589,7 @@ HWTEST_F(RSNodeTest, AnimationCallback, TestSize.Level1)
 {
     auto rsNode = RSCanvasNode::Create();
     AnimationId animationId = 1;
-    AnimationCallbackEvent event = FINISHED;
+    AnimationCallbackEvent event = AnimationCallbackEvent::FINISHED;
     bool res = rsNode->AnimationCallback(animationId, event);
     EXPECT_EQ(res, false);
 
@@ -6598,11 +6598,11 @@ HWTEST_F(RSNodeTest, AnimationCallback, TestSize.Level1)
     res = rsNode->AnimationCallback(animationId, event);
     EXPECT_EQ(res, true);
 
-    event = REPEAT_FINISHED;
+    event = AnimationCallbackEvent::REPEAT_FINISHED;
     res = rsNode->AnimationCallback(animationId, event);
     EXPECT_EQ(res, true);
 
-    event = LOGICALLY_FINISHED;
+    event = AnimationCallbackEvent::LOGICALLY_FINISHED;
     res = rsNode->AnimationCallback(animationId, event);
     EXPECT_EQ(res, true);
 }

@@ -51,7 +51,6 @@
 #include "animation/rs_particle_params.h"
 #include "animation/rs_symbol_node_config.h"
 #include "animation/rs_transition_effect.h"
-#include "command/rs_animation_command.h"
 #include "common/rs_vector2.h"
 #include "common/rs_vector4.h"
 #include "modifier/rs_modifier_extractor.h"
@@ -84,6 +83,7 @@ class RSUIFilter;
 class RSNGFilterBase;
 class RSNGShaderBase;
 enum class CancelAnimationStatus;
+enum class AnimationCallbackEvent : uint16_t;
 
 namespace ModifierNG {
 class RSModifier;

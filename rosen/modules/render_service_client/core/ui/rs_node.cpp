@@ -3751,18 +3751,18 @@ bool RSNode::AnimationCallback(AnimationId animationId, AnimationCallbackEvent e
         ROSEN_LOGE("Failed to callback animation[%{public}" PRIu64 "], animation is null!", animationId);
         return false;
     }
-    if (event == FINISHED) {
+    if (event == AnimationCallbackEvent::FINISHED) {
         RemoveAnimationInner(animation);
         animation->CallFinishCallback();
         return true;
-    } else if (event == REPEAT_FINISHED) {
+    } else if (event == AnimationCallbackEvent::REPEAT_FINISHED) {
         animation->CallRepeatCallback();
         return true;
-    } else if (event == LOGICALLY_FINISHED) {
+    } else if (event == AnimationCallbackEvent::LOGICALLY_FINISHED) {
         animation->CallLogicallyFinishCallback();
         return true;
     }
-    ROSEN_LOGE("Failed to callback animation event[%{public}d], event is null!", event);
+    ROSEN_LOGE("Failed to callback animation event[%{public}d], event is null!", static_cast<int>(event));
     return false;
 }
 

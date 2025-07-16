@@ -1018,7 +1018,7 @@ RSC_EXPORT bool RSProperty<Vector4f>::IsValid(const Vector4f& value);
 #define DECLARE_PROPERTY(T, TYPE_ENUM) \
 template<>                             \
 inline const RSPropertyType RSProperty<T>::type_ = RSPropertyType::TYPE_ENUM
-#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) DECLARE_PROPERTY(T, TYPE_ENUM)
+#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM)
 
 #include "modifier/rs_property_def.in"
 

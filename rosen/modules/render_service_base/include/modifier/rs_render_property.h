@@ -16,14 +16,12 @@
 #ifndef RENDER_SERVICE_BASE_MODIFIER_RS_RENDER_PROPERTY_H
 #define RENDER_SERVICE_BASE_MODIFIER_RS_RENDER_PROPERTY_H
 
-#include "feature/capture/rs_ui_capture.h"
 #include "recording/draw_cmd_list.h"
 
 #include "animation/rs_render_particle.h"
 #include "animation/rs_value_estimator.h"
 #include "common/rs_common_def.h"
 #include "common/rs_macros.h"
-#include "common/rs_rect.h"
 #include "modifier/rs_animatable_arithmetic.h"
 #include "modifier/rs_modifier_type.h"
 #include "property/rs_properties_def.h"
@@ -35,8 +33,8 @@
 namespace OHOS {
 namespace Rosen {
 class RSNGRenderFilterBase;
-class RSNGRenderShaderBase;
 class RSNGRenderMaskBase;
+class RSNGRenderShaderBase;
 class RSRenderMaskPara;
 class RSRenderNode;
 enum class ForegroundColorStrategyType;
@@ -294,7 +292,7 @@ private:
 };
 
 template<typename T>
-class RSB_EXPORT_TMP RSRenderProperty : public RSRenderPropertyBase {
+class RSB_EXPORT RSRenderProperty : public RSRenderPropertyBase {
 public:
     RSRenderProperty() : RSRenderPropertyBase(0) {}
     RSRenderProperty(const T& value, const PropertyId& id) : RSRenderPropertyBase(id), stagingValue_(value) {}
@@ -372,7 +370,7 @@ protected:
 };
 
 template<typename T>
-class RSB_EXPORT_TMP RSRenderAnimatableProperty : public RSRenderProperty<T> {
+class RSB_EXPORT RSRenderAnimatableProperty : public RSRenderProperty<T> {
     static_assert(std::is_floating_point_v<T> || std::is_same_v<Color, T> || std::is_same_v<Matrix3f, T> ||
                   std::is_same_v<Vector2f, T> || std::is_same_v<Vector3f, T> || std::is_same_v<Vector4f, T> ||
                   std::is_same_v<Quaternion, T> || std::is_same_v<Vector4<Color>, T> ||
@@ -519,153 +517,156 @@ private:
 };
 
 template<>
-RSB_EXPORT float RSRenderAnimatableProperty<float>::ToFloat() const;
+float RSRenderAnimatableProperty<float>::ToFloat() const;
 template<>
-RSB_EXPORT float RSRenderAnimatableProperty<Vector2f>::ToFloat() const;
+float RSRenderAnimatableProperty<Vector2f>::ToFloat() const;
 template<>
-RSB_EXPORT float RSRenderAnimatableProperty<Vector4f>::ToFloat() const;
+float RSRenderAnimatableProperty<Vector4f>::ToFloat() const;
 template<>
-RSB_EXPORT float RSRenderAnimatableProperty<Vector3f>::ToFloat() const;
+float RSRenderAnimatableProperty<Vector3f>::ToFloat() const;
 template<>
-RSB_EXPORT float RSRenderAnimatableProperty<Quaternion>::ToFloat() const;
+float RSRenderAnimatableProperty<Quaternion>::ToFloat() const;
 
 template<>
-RSB_EXPORT void RSRenderProperty<bool>::Dump(std::string& out) const;
+void RSRenderProperty<bool>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<int>::Dump(std::string& out) const;
+void RSRenderProperty<int>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<float>::Dump(std::string& out) const;
+void RSRenderProperty<float>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<Vector4<uint32_t>>::Dump(std::string& out) const;
+void RSRenderProperty<Vector4<uint32_t>>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<Quaternion>::Dump(std::string& out) const;
+void RSRenderProperty<Quaternion>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<Vector2f>::Dump(std::string& out) const;
+void RSRenderProperty<Vector2f>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<Vector3f>::Dump(std::string& out) const;
+void RSRenderProperty<Vector3f>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<Vector4f>::Dump(std::string& out) const;
+void RSRenderProperty<Vector4f>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<Color>::Dump(std::string& out) const;
+void RSRenderProperty<Color>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<Vector4<Color>>::Dump(std::string& out) const;
+void RSRenderProperty<Vector4<Color>>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<RRect>::Dump(std::string& out) const;
+void RSRenderProperty<RRect>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<Drawing::DrawCmdListPtr>::Dump(std::string& out) const;
+void RSRenderProperty<Drawing::DrawCmdListPtr>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<ForegroundColorStrategyType>::Dump(std::string& out) const;
+void RSRenderProperty<ForegroundColorStrategyType>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<SkMatrix>::Dump(std::string& out) const;
+void RSRenderProperty<SkMatrix>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSShader>>::Dump(std::string& out) const;
+void RSRenderProperty<std::shared_ptr<RSShader>>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSImage>>::Dump(std::string& out) const;
+void RSRenderProperty<std::shared_ptr<RSImage>>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSPath>>::Dump(std::string& out) const;
+void RSRenderProperty<std::shared_ptr<RSPath>>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<Gravity>::Dump(std::string& out) const;
+void RSRenderProperty<Gravity>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<Drawing::Matrix>::Dump(std::string& out) const;
+void RSRenderProperty<Drawing::Matrix>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSLinearGradientBlurPara>>::Dump(std::string& out) const;
+void RSRenderProperty<std::shared_ptr<RSLinearGradientBlurPara>>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<MotionBlurParam>>::Dump(std::string& out) const;
+void RSRenderProperty<std::shared_ptr<MotionBlurParam>>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSMagnifierParams>>::Dump(std::string& out) const;
+void RSRenderProperty<std::shared_ptr<RSMagnifierParams>>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<std::vector<std::shared_ptr<EmitterUpdater>>>::Dump(std::string& out) const;
+void RSRenderProperty<std::vector<std::shared_ptr<EmitterUpdater>>>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<ParticleNoiseFields>>::Dump(std::string& out) const;
+void RSRenderProperty<std::shared_ptr<ParticleNoiseFields>>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSMask>>::Dump(std::string& out) const;
+void RSRenderProperty<std::shared_ptr<RSMask>>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>::Dump(std::string& out) const;
+void RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSNGRenderShaderBase>>::Dump(std::string& out) const;
+void RSRenderProperty<std::shared_ptr<RSNGRenderShaderBase>>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSNGRenderMaskBase>>::Dump(std::string& out) const;
+void RSRenderProperty<std::shared_ptr<RSNGRenderMaskBase>>::Dump(std::string& out) const;
 
 template<>
-RSB_EXPORT bool RSRenderAnimatableProperty<float>::IsNearEqual(
+bool RSRenderAnimatableProperty<float>::IsNearEqual(
     const std::shared_ptr<RSRenderPropertyBase>& value, float zeroThreshold) const;
 template<>
-RSB_EXPORT bool RSRenderAnimatableProperty<Vector4f>::IsNearEqual(
+bool RSRenderAnimatableProperty<Vector4f>::IsNearEqual(
     const std::shared_ptr<RSRenderPropertyBase>& value, float zeroThreshold) const;
 template<>
-RSB_EXPORT bool RSRenderAnimatableProperty<Quaternion>::IsNearEqual(
+bool RSRenderAnimatableProperty<Quaternion>::IsNearEqual(
     const std::shared_ptr<RSRenderPropertyBase>& value, float zeroThreshold) const;
 template<>
-RSB_EXPORT bool RSRenderAnimatableProperty<Vector2f>::IsNearEqual(
+bool RSRenderAnimatableProperty<Vector2f>::IsNearEqual(
     const std::shared_ptr<RSRenderPropertyBase>& value, float zeroThreshold) const;
 template<>
-RSB_EXPORT bool RSRenderAnimatableProperty<Vector3f>::IsNearEqual(
+bool RSRenderAnimatableProperty<Vector3f>::IsNearEqual(
     const std::shared_ptr<RSRenderPropertyBase>& value, float zeroThreshold) const;
 template<>
-RSB_EXPORT bool RSRenderAnimatableProperty<Matrix3f>::IsNearEqual(
+bool RSRenderAnimatableProperty<Matrix3f>::IsNearEqual(
     const std::shared_ptr<RSRenderPropertyBase>& value, float zeroThreshold) const;
 template<>
-RSB_EXPORT bool RSRenderAnimatableProperty<Color>::IsNearEqual(
+bool RSRenderAnimatableProperty<Color>::IsNearEqual(
     const std::shared_ptr<RSRenderPropertyBase>& value, float zeroThreshold) const;
 template<>
-RSB_EXPORT bool RSRenderAnimatableProperty<Vector4<Color>>::IsNearEqual(
+bool RSRenderAnimatableProperty<Vector4<Color>>::IsNearEqual(
     const std::shared_ptr<RSRenderPropertyBase>& value, float zeroThreshold) const;
 template<>
-RSB_EXPORT bool RSRenderAnimatableProperty<RRect>::IsNearEqual(
+bool RSRenderAnimatableProperty<RRect>::IsNearEqual(
     const std::shared_ptr<RSRenderPropertyBase>& value, float zeroThreshold) const;
 
 template<>
-RSB_EXPORT size_t RSRenderProperty<Drawing::DrawCmdListPtr>::GetSize() const;
+size_t RSRenderProperty<Drawing::DrawCmdListPtr>::GetSize() const;
 
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>::OnAttach(RSRenderNode& node,
+void RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>::OnAttach(RSRenderNode& node,
     std::weak_ptr<ModifierNG::RSRenderModifier> modifier);
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>::OnDetach();
+void RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>::OnDetach();
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>::Set(
+void RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>::Set(
     const std::shared_ptr<RSNGRenderFilterBase>& value, PropertyUpdateType type);
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>::OnSetModifierType();
+void RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>::OnSetModifierType();
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSNGRenderShaderBase>>::OnAttach(RSRenderNode& node,
+void RSRenderProperty<std::shared_ptr<RSNGRenderShaderBase>>::OnAttach(RSRenderNode& node,
     std::weak_ptr<ModifierNG::RSRenderModifier> modifier);
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSNGRenderShaderBase>>::OnDetach();
+void RSRenderProperty<std::shared_ptr<RSNGRenderShaderBase>>::OnDetach();
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSNGRenderShaderBase>>::Set(
+void RSRenderProperty<std::shared_ptr<RSNGRenderShaderBase>>::Set(
     const std::shared_ptr<RSNGRenderShaderBase>& value, PropertyUpdateType type);
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSNGRenderShaderBase>>::OnSetModifierType();
+void RSRenderProperty<std::shared_ptr<RSNGRenderShaderBase>>::OnSetModifierType();
 
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSNGRenderMaskBase>>::OnAttach(RSRenderNode& node,
+void RSRenderProperty<std::shared_ptr<RSNGRenderMaskBase>>::OnAttach(RSRenderNode& node,
     std::weak_ptr<ModifierNG::RSRenderModifier> modifier);
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSNGRenderMaskBase>>::OnDetach();
+void RSRenderProperty<std::shared_ptr<RSNGRenderMaskBase>>::OnDetach();
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSNGRenderMaskBase>>::Set(
+void RSRenderProperty<std::shared_ptr<RSNGRenderMaskBase>>::Set(
     const std::shared_ptr<RSNGRenderMaskBase>& value, PropertyUpdateType type);
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSNGRenderMaskBase>>::OnSetModifierType();
+void RSRenderProperty<std::shared_ptr<RSNGRenderMaskBase>>::OnSetModifierType();
 
 #if defined(_WIN32)
 #define DECLARE_PROPERTY(T, TYPE_ENUM) extern template class RSRenderProperty<T>
-#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM)        \
-    extern template class RSRenderAnimatableProperty<T>; \
-    extern template class RSRenderProperty<T>
+#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) extern template class RSRenderAnimatableProperty<T>;
 #else
-#define DECLARE_PROPERTY(T, TYPE_ENUM) \
-    template<>                         \
-    inline const RSPropertyType RSRenderProperty<T>::type_ = RSPropertyType::TYPE_ENUM
-#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) DECLARE_PROPERTY(T, TYPE_ENUM)
+#ifdef MODULE_RSB
+#define DECLARE_PROPERTY(T, TYPE_ENUM)                                                  \
+    template<>                                                                          \
+    inline const RSPropertyType RSRenderProperty<T>::type_ = RSPropertyType::TYPE_ENUM; \
+    extern template class RSB_EXPORT RSRenderProperty<T>
+#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) extern template class RSB_EXPORT RSRenderAnimatableProperty<T>;
+#else
+#define DECLARE_PROPERTY(T, TYPE_ENUM) extern template class RSRenderProperty<T>;
+#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) extern template class RSRenderAnimatableProperty<T>;
+#endif
 #endif
 
 #include "modifier/rs_property_def.in"
 
 #undef DECLARE_PROPERTY
 #undef DECLARE_ANIMATABLE_PROPERTY
-
 
 } // namespace Rosen
 } // namespace OHOS
