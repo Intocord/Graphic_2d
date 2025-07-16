@@ -48,7 +48,7 @@ void AniPathIterator::ConstructorWithPath(ani_env* env, ani_object obj, ani_obje
 {
     auto aniPath = GetNativeFromObj<AniPath>(env, aniPathObj);
     if (aniPath == nullptr) {
-        AniThrowError(env, "Invalid params. "); // message length must be a multiple of 4, for example 16, 20, etc
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params. "); // message length must be a multiple of 4, for example 16, 20, etc
         return;
     }
 

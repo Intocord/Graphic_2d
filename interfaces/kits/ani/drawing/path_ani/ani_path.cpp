@@ -59,7 +59,7 @@ void AniPath::ConstructorWithPath(ani_env* env, ani_object obj, ani_object aniPa
 {
     auto aniPath = GetNativeFromObj<AniPath>(env, aniPathObj);
     if (aniPath == nullptr) {
-        AniThrowError(env, "Invalid params. "); // message length must be a multiple of 4, for example 16, 20, etc
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params."); // message length must be a multiple of 4, for example 16, 20, etc
         return;
     }
 
@@ -75,7 +75,7 @@ void AniPath::Reset(ani_env* env, ani_object obj)
 {
     auto aniPath = GetNativeFromObj<AniPath>(env, obj);
     if (aniPath == nullptr) {
-        AniThrowError(env, "Invalid params. ");
+       ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
 
@@ -87,7 +87,7 @@ void AniPath::ArcTo(ani_env* env, ani_object obj, ani_double x1, ani_double y1, 
 {
     auto aniPath = GetNativeFromObj<AniPath>(env, obj);
     if (aniPath == nullptr) {
-        AniThrowError(env, "Invalid params. ");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
 

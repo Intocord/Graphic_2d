@@ -58,7 +58,7 @@ void AniRegion::ConstructorWithRegion(ani_env* env, ani_object obj, ani_object a
 {
     auto aniRegion = GetNativeFromObj<AniRegion>(env, aniRegionObj);
     if (aniRegion == nullptr) {
-        AniThrowError(env, "Invalid params. "); // message length must be a multiple of 4, for example 16, 20, etc
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params. "); // message length must be a multiple of 4, for example 16, 20, etc
         return;
     }
 

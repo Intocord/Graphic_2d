@@ -288,7 +288,7 @@ void AniCanvas::Constructor(ani_env* env, ani_object obj, ani_object pixelmapObj
     std::shared_ptr<PixelMap> pixelMap = PixelMapTaiheAni::GetNativePixelMap(env, pixelmapObj);
     if (!pixelMap) {
         ROSEN_LOGE("AniCanvas::Constructor get pixelMap failed");
-        AniThrowError(env, "Invalid params.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM,  "Invalid params.");
         return;
     }
     Bitmap bitmap;
@@ -314,7 +314,7 @@ void AniCanvas::DrawRect(ani_env* env, ani_object obj,
 {
     auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
     if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
-        AniThrowError(env, "Invalid params.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
 
@@ -329,14 +329,14 @@ void AniCanvas::DrawRectWithRect(ani_env* env, ani_object obj, ani_object aniRec
 {
     auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
     if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
-        AniThrowError(env, "Invalid params.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
     
     Drawing::Rect drawingRect;
     if (!GetRectFromAniRectObj(env, aniRect, drawingRect)) {
         ROSEN_LOGE("AniCanvas::DrawRectWithRect get drawingRect failed");
-        AniThrowError(env, "Invalid params.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
     Canvas* canvas = aniCanvas->GetCanvas();
@@ -350,20 +350,20 @@ void AniCanvas::DrawImageRect(ani_env* env, ani_object obj,
 {
     auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
     if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
-        AniThrowError(env, "Invalid params.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
 #ifdef ROSEN_OHOS
     std::shared_ptr<PixelMap> pixelMap = PixelMapTaiheAni::GetNativePixelMap(env, pixelmapObj);
     if (!pixelMap) {
         ROSEN_LOGE("AniCanvas::DrawImageRect get pixelMap failed");
-        AniThrowError(env, "Invalid params.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
     Drawing::Rect drawingRect;
     if (!GetRectFromAniRectObj(env, rectObj, drawingRect)) {
         ROSEN_LOGE("AniCanvas::DrawImageRect get drawingRect failed");
-        AniThrowError(env, "Invalid params.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
 
@@ -373,7 +373,7 @@ void AniCanvas::DrawImageRect(ani_env* env, ani_object obj,
     if (!isUndefined) {
         aniSamplingOptions = GetNativeFromObj<AniSamplingOptions>(env, samplingOptionsObj);
         if (aniSamplingOptions == nullptr || aniSamplingOptions->GetSamplingOptions() == nullptr) {
-            AniThrowError(env, "Invalid params.");
+            ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
             return;
         }
     }
@@ -408,14 +408,14 @@ void AniCanvas::DrawPixelMapMesh(ani_env* env, ani_object obj,
 {
     auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
     if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
-        AniThrowError(env, "Invalid params.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
 #ifdef ROSEN_OHOS
     std::shared_ptr<PixelMap> pixelMap = PixelMapTaiheAni::GetNativePixelMap(env, pixelmapObj);
     if (!pixelMap) {
         ROSEN_LOGE("AniCanvas::DrawImageRect get pixelMap failed");
-        AniThrowError(env, "Invalid params.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
 
@@ -425,13 +425,13 @@ void AniCanvas::DrawPixelMapMesh(ani_env* env, ani_object obj,
     int32_t colorOffset = aniColorOffset;
     if (column == 0 || row == 0) {
         ROSEN_LOGE("AniCanvas::DrawPixelMapMesh column or row is invalid");
-        AniThrowError(env, "Invalid column or row params.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid column or row params.");
         return;
     }
 
     ani_double aniLength;
     if (ANI_OK != env->Object_GetPropertyByName_Double(verticesObj, "length", &aniLength)) {
-        AniThrowError(env, "Invalid params.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
 
@@ -439,14 +439,14 @@ void AniCanvas::DrawPixelMapMesh(ani_env* env, ani_object obj,
     int64_t tempVerticesSize = ((column + 1) * (row + 1) + vertOffset) * 2; // x and y two coordinates
     if (verticesSize != tempVerticesSize) {
         ROSEN_LOGE("AniCanvas::DrawPixelMapMesh vertices are invalid");
-        AniThrowError(env, "Incorrect parameter3 type.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect parameter3 type.");
         return;
     }
 
     auto vertices = new (std::nothrow) float[verticesSize];
     if (!vertices) {
         ROSEN_LOGE("AniCanvas::DrawPixelMapMesh create array with size of vertices failed");
-        AniThrowError(env, "Size of vertices exceed memory limit.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Size of vertices exceed memory limit.");
         return;
     }
     for (uint32_t i = 0; i < verticesSize; i++) {
@@ -457,7 +457,7 @@ void AniCanvas::DrawPixelMapMesh(ani_env* env, ani_object obj,
             ANI_OK !=  env->Object_CallMethodByName_Double(
                 static_cast<ani_object>(vertexRef), "unboxed", ":D", &vertex)) {
             delete []vertices;
-            AniThrowError(env, "Incorrect DrawPixelMapMesh parameter vertex type.");
+            ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect DrawPixelMapMesh parameter vertex type.");
             return;
         }
         vertices[i] = vertex;
@@ -466,7 +466,7 @@ void AniCanvas::DrawPixelMapMesh(ani_env* env, ani_object obj,
     float* verticesMesh = verticesSize ? (vertices + vertOffset * 2) : nullptr; // offset two coordinates
 
     if (ANI_OK != env->Object_GetPropertyByName_Double(colorsObj, "length", &aniLength)) {
-        AniThrowError(env, "Invalid params.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
     uint32_t colorsSize = aniLength;
@@ -474,7 +474,7 @@ void AniCanvas::DrawPixelMapMesh(ani_env* env, ani_object obj,
     if (colorsSize != 0 && colorsSize != tempColorsSize) {
         ROSEN_LOGE("AniCanvas::DrawPixelMapMesh colors are invalid");
         delete []vertices;
-        AniThrowError(env, "Incorrect parameter5 type");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect parameter5 type");
         return;
     }
 
@@ -489,7 +489,7 @@ void AniCanvas::DrawPixelMapMesh(ani_env* env, ani_object obj,
     if (!colors) {
         ROSEN_LOGE("AniCanvas::DrawPixelMapMesh create array with size of colors failed");
         delete []vertices;
-        AniThrowError(env, "Size of colors exceed memory limit.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Size of colors exceed memory limit.");
         return;
     }
     for (uint32_t i = 0; i < colorsSize; i++) {
@@ -501,7 +501,7 @@ void AniCanvas::DrawPixelMapMesh(ani_env* env, ani_object obj,
                 static_cast<ani_object>(colorRef), "unboxed", ":D", &color)) {
             delete []vertices;
             delete []colors;
-            AniThrowError(env, "Incorrect DrawPixelMapMesh parameter color type.");
+            ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect DrawPixelMapMesh parameter color type.");
             return;
         }
         colors[i] = color;
@@ -518,13 +518,13 @@ void AniCanvas::AttachBrush(ani_env* env, ani_object obj, ani_object brushObj)
 {
     auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
     if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
-        AniThrowError(env, "Invalid params.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
 
     auto aniBrush = GetNativeFromObj<AniBrush>(env, brushObj);
     if (aniBrush == nullptr) {
-        AniThrowError(env, "Invalid params.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
     Canvas* canvas = aniCanvas->GetCanvas();
@@ -535,13 +535,13 @@ void AniCanvas::AttachPen(ani_env* env, ani_object obj, ani_object penObj)
 {
     auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
     if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
-        AniThrowError(env, "Invalid params.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
 
     auto aniPen = GetNativeFromObj<AniPen>(env, penObj);
     if (aniPen == nullptr) {
-        AniThrowError(env, "Invalid params.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
     Canvas* canvas = aniCanvas->GetCanvas();
@@ -552,7 +552,7 @@ void AniCanvas::DetachBrush(ani_env* env, ani_object obj)
 {
     auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
     if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
-        AniThrowError(env, "Invalid params.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
     Canvas* canvas = aniCanvas->GetCanvas();
@@ -563,7 +563,7 @@ void AniCanvas::DetachPen(ani_env* env, ani_object obj)
 {
     auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
     if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
-        AniThrowError(env, "Invalid params.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
     Canvas* canvas = aniCanvas->GetCanvas();
@@ -574,7 +574,7 @@ ani_double AniCanvas::Save(ani_env* env, ani_object obj)
 {
     auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
     if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
-        AniThrowError(env, "Invalid params.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return -1;
     }
     Canvas* canvas = aniCanvas->GetCanvas();
@@ -586,7 +586,7 @@ ani_double AniCanvas::SaveLayer(ani_env* env, ani_object obj, ani_object rectObj
 {
     auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
     if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
-        AniThrowError(env, "Invalid params.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return -1;
     }
     Canvas* canvas = aniCanvas->GetCanvas();
@@ -624,7 +624,7 @@ void AniCanvas::Restore(ani_env* env, ani_object obj)
 {
     auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
     if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
-        AniThrowError(env, "Invalid params.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
     Canvas* canvas = aniCanvas->GetCanvas();
@@ -635,7 +635,7 @@ ani_double AniCanvas::GetSaveCount(ani_env* env, ani_object obj)
 {
     auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
     if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
-        AniThrowError(env, "Invalid params.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return -1;
     }
     Canvas* canvas = aniCanvas->GetCanvas();
@@ -646,7 +646,7 @@ void AniCanvas::Rotate(ani_env* env, ani_object obj, ani_double degrees, ani_dou
 {
     auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
     if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
-        AniThrowError(env, "Invalid params.");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
     Canvas* canvas = aniCanvas->GetCanvas();

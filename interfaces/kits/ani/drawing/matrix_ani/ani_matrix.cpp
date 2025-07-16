@@ -62,7 +62,7 @@ void AniMatrix::ConstructorWithMatrix(ani_env* env, ani_object obj, ani_object a
 {
     auto aniMatrix = GetNativeFromObj<AniMatrix>(env, aniMatrixObj);
     if (aniMatrix == nullptr) {
-        AniThrowError(env, "Invalid params. "); // message length must be a multiple of 4, for example 16, 20, etc
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params."); // message length must be a multiple of 4, for example 16, 20, etc
         return;
     }
 
@@ -78,7 +78,7 @@ void AniMatrix::Reset(ani_env* env, ani_object obj)
 {
     auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
     if (aniMatrix == nullptr) {
-        AniThrowError(env, "Invalid params. ");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
 
@@ -89,7 +89,7 @@ void AniMatrix::SetTranslation(ani_env* env, ani_object obj, ani_double dx, ani_
 {
     auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
     if (aniMatrix == nullptr) {
-        AniThrowError(env, "Invalid params. ");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
     aniMatrix->GetMatrix().Translate(dx, dy);
@@ -99,12 +99,12 @@ ani_double AniMatrix::GetValue(ani_env* env, ani_object obj, ani_double index)
 {
     auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
     if (aniMatrix == nullptr) {
-        AniThrowError(env, "Invalid params. ");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return 0;
     }
 
     if (CheckInt32OutOfRange(static_cast<ani_int>(index), NUMBER_ZREO, MATRIX_SIZE)) {
-        AniThrowError(env, "matrix index out of range. ");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "matrix index out of range. ");
         return 0;
     }
 
