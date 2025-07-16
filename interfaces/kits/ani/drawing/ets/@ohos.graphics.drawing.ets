@@ -312,15 +312,17 @@ namespace drawing {
       destroyRegister.register(this, this.cleaner!, unregisterToken);
     }
 
-    constructor() {
+    constructor ctor1() {
       this.constructorNative();
       this.registerCleaner(this.nativeObj);
     };
 
-    constructor(filterMode: FilterMode) {
+    constructor ctor2(filterMode: FilterMode) {
       this.constructorNative(filterMode);
       this.registerCleaner(this.nativeObj);
     };
+
+    overload constructor {ctor1,ctor2}
 
     /**
      * Constructor for the samplingOptions.
@@ -373,7 +375,7 @@ namespace drawing {
      * @syscap SystemCapability.Graphics.Drawing
      * @since 11
      */
-    native drawRect(rect: common2D.Rect): void;
+    native drawRect_chinast_1(rect: common2D.Rect): void;
 
     /**
      * If rectangle is stroked, use pen to stroke width describes the line thickness,
@@ -387,7 +389,10 @@ namespace drawing {
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native drawRect(left: number, top: number, right: number, bottom: number): void;
+    native drawRect_chinast_2(left: number, top: number, right: number, bottom: number): void;
+
+    overload drawRect { drawRect_chinast_1,drawRect_chinast_2 }
+
 
     /**
      * Draws the specified source image onto the canvas,
@@ -557,7 +562,7 @@ namespace drawing {
      * @syscap SystemCapability.Graphics.Drawing
      * @since 11
      */
-    static native createBlendModeColorFilter(color: common2D.Color, mode: BlendMode): ColorFilter;
+    static native createBlendModeColorFilter_chinast_1(color: common2D.Color, mode: BlendMode): ColorFilter;
 
     /**
      * Makes a color filter with the give n ARGB color of hexadecimal format and blend mode.
@@ -570,7 +575,9 @@ namespace drawing {
      * @syscap SystemCapability.Graphics.Drawing
      * @since 18
      */
-    static native createBlendModeColorFilter(color: common2D.Color | number, mode: BlendMode): ColorFilter;
+    static native createBlendModeColorFilter_chinast_2(color: common2D.Color | number, mode: BlendMode): ColorFilter;
+
+    static overload createBlendModeColorFilter {createBlendModeColorFilter_chinast_1,createBlendModeColorFilter_chinast_2}	
   }
 
   /**
@@ -588,15 +595,17 @@ namespace drawing {
       destroyRegister.register(this, this.cleaner!, unregisterToken);
     }
 
-    constructor() {
+    constructor ctor1() {
       this.constructorNative();
       this.registerCleaner(this.nativeObj);
     };
 
-    constructor(pen: Pen) {
+    constructor ctor2(pen: Pen) {
       this.constructorNative(pen);
       this.registerCleaner(this.nativeObj);
     };
+
+    overload constructor {ctor1,ctor2}
 
     /**
      * Constructor for the pen.
@@ -679,15 +688,17 @@ namespace drawing {
       destroyRegister.register(this, this.cleaner!, unregisterToken);
     }
 
-    constructor() {
+    constructor ctor1() {
       this.constructorNative();
       this.registerCleaner(this.nativeObj);
     };
 
-    constructor(brush: Brush) {
+    constructor ctor2(brush: Brush) {
       this.constructorNative(brush);
       this.registerCleaner(this.nativeObj);
     };
+
+    overload constructor {ctor1,ctor2}
 
     /**
      * Constructor for the Brush.
@@ -1037,15 +1048,17 @@ namespace drawing {
       destroyRegister.register(this, this.cleaner!, unregisterToken);
     }
 
-    constructor() {
+    constructor ctor1() {
       this.constructorNative();
       this.registerCleaner(this.nativeObj);
     };
 
-    constructor(matrix: Matrix) {
+    constructor ctor2(matrix: Matrix) {
       this.constructorNative(matrix);
       this.registerCleaner(this.nativeObj);
     };
+
+    overload constructor {ctor1,ctor2}
 
     /**
      * Creates a Matrix object.
@@ -1141,15 +1154,17 @@ namespace drawing {
       destroyRegister.register(this, this.cleaner!, unregisterToken);
     }
 
-    constructor() {
+    constructor ctor1() {
       this.constructorNative();
       this.registerCleaner(this.nativeObj);
     };
 
-    constructor(path: Path) {
+    constructor ctor2(path: Path) {
       this.constructorNative(path);
       this.registerCleaner(this.nativeObj);
     };
+
+    overload constructor {ctor1,ctor2}
 
     /**
      * Constructs a path.
