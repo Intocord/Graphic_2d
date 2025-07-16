@@ -454,6 +454,8 @@ public:
     virtual bool ProfilerIsSecureScreen() = 0;
 
     virtual void ClearUifirstCache(NodeId id) = 0;
+
+    virtual ErrCode SetGPUDirtyEnabled(const std::vector<int32_t> pidList) = 0;
 };
 } // namespace Rosen
 } // namespace OHOS
