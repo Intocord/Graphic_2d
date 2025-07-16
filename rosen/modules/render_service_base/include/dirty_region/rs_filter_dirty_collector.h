@@ -84,6 +84,27 @@ public:
     {
         pureCleanFilterDirtyRegion_.Reset();
     }
+    static bool GetValidCachePartialRender()
+    {
+        return enablePartialRender_;
+    }
+    static void SetValidCachePartialRender(bool enable)
+    {
+        enablePartialRender_ = enable;
+    }
+    static void RecordFilterCacheValidForOcclusion(NodeId id, bool isValid)
+    {
+        validOcclusionFilterCache_.insert(std::make_pair(id, isValid));
+    }
+    static bool GetFilterCacheValidForOcclusion(NodeId id)
+    {
+        auto iter = validOcclusionFilterCache_.find(id);
+        return iter != validOcclusionFilterCache_.end() && iter->second;
+    }
+    static void ResetFilterCacheValidForOcclusion()
+    {
+        validOcclusionFilterCache_.clear();
+    }
 private:
     // Main thread filters affected by below dirty (may invalidate cache).
     FilterDirtyRegionInfoList filtersWithBelowDirty_;
@@ -93,6 +114,10 @@ private:
     //Blur that does not affect the display but intersects with dirty region
     //Only used to increase the dirty region of the current frame
     Occlusion::Region pureCleanFilterDirtyRegion_;
+
+    // if filter cache valid for occlusion, dirty region collection can be skipped.
+    static std::unordered_map<NodeId, bool> validOcclusionFilterCache_;
+    static bool enablePartialRender_;
 };
 } // namespace Rosen
 } // namespace OHOS
