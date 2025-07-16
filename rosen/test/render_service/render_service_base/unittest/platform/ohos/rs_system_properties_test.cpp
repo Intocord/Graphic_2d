@@ -650,6 +650,17 @@ HWTEST_F(RSSystemPropertiesTest, GetHpsBlurEnabled, TestSize.Level1)
 }
 
 /**
+ * @tc.name: GetHpsBlurNoiseFactor
+ * @tc.desc: GetHpsBlurNoiseFactor Test
+ * @tc.type:FUNC
+ * @tc.require: issueI9JZWC
+ */
+HWTEST_F(RSSystemPropertiesTest, GetHpsBlurNoiseFactor, TestSize.Level1)
+{
+    ASSERT_TRUE(RSSystemProperties::GetHpsBlurNoiseFactor());
+}
+
+/**
  * @tc.name: GetKawaseRandomColorFactor
  * @tc.desc: GetKawaseRandomColorFactor Test
  * @tc.type:FUNC
