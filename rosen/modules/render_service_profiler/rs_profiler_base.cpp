@@ -1422,7 +1422,7 @@ std::unordered_map<AnimationId, std::vector<int64_t>>& RSProfiler::AnimeGetStart
     return g_animeStartMap;
 }
 
-void RSProfiler::ReplayFixTrIndex(uint64_t curIndex, uint64_t& lastIndex)
+void RSProfiler::ReplayFixTrIndex(uint64_t curIndex, uint64_t& lastIndex, bool& cacheable)
 {
     if (!IsEnabled()) {
         return;
@@ -1431,6 +1431,7 @@ void RSProfiler::ReplayFixTrIndex(uint64_t curIndex, uint64_t& lastIndex)
         if (lastIndex == 0) {
             lastIndex = curIndex - 1;
         }
+        cacheable = false;
     }
 }
 
