@@ -17,7 +17,7 @@
 #define RS_FRAME_RATE_VOTE_H
 
 #include <iconsumer_surface.h>
-
+//
 #include "rs_video_frame_rate_vote.h"
 #include "ffrt.h"
 #include "hgm_frame_rate_manager.h"
