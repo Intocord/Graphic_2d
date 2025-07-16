@@ -5984,4 +5984,152 @@ HWTEST_F(RSMainThreadTest, DumpMem001, TestSize.Level1)
     context->globalRootRenderNode_ = nullptr;
     mainThread->DumpMem(args, dumpString, type, pid);
 }
+
+/**
+ * @tc.name: CreateNodeAndSurfaceTest001
+ * @tc.desc: CreateNodeAndSurfaceTest001
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMainThreadTest, CreateNodeAndSurfaceTest001, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    RSSurfaceRenderNodeConfig config;
+    config.id = 1;
+    config.nodeType = RSSurfaceNodeType::SELF_DRAWING_NODE;
+    std::vector<int32_t> pidList;
+    pidList.emplace_back(ExtractPid(config.id));
+    mainThread->AddPidGpuDirtyEnable(pidList);
+    auto rSRenderServiceConnection = new RSRenderServiceConnection(10000, NULL, mainThread,
+                                                                   nullptr, nullptr, nullptr);
+    auto ret = rSRenderServiceConnection->CreateNodeAndSurface(config, false);
+ 
+    ASSERT_NE(ret, nullptr);
+}
+ 
+/**
+ * @tc.name: SetGPUDirtyEnabledTest001
+ * @tc.desc: SetGPUDirtyEnabledTest001
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMainThreadTest, SetGPUDirtyEnabled001, TestSize.Level1)
+{
+    auto rSRenderServiceConnection = new RSRenderServiceConnection(10000, NULL, nullptr, nullptr, nullptr, nullptr);
+    std::vector<int32_t> pidList;
+    auto ret = rSRenderServiceConnection->SetGPUDirtyEnabled(pidList);
+ 
+    ASSERT_EQ(ret, ERR_INVALID_VALUE);
+}
+ 
+/**
+ * @tc.name: SetGPUDirtyEnabledTest002
+ * @tc.desc: SetGPUDirtyEnabledTest001
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMainThreadTest, SetGPUDirtyEnabled002, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    auto rSRenderServiceConnection = new RSRenderServiceConnection(10000, NULL, mainThread,
+                                                                   nullptr, nullptr, nullptr);
+    std::vector<int32_t> pidList;
+    auto ret = rSRenderServiceConnection->SetGPUDirtyEnabled(pidList);
+ 
+    ASSERT_EQ(ret, ERR_OK);
+}
+ 
+/**
+ * @tc.name: ConsumeAndUpdateAllNodes006
+ * @tc.desc: ConsumeAndUpdateAllNodes test
+ * @tc.type: FUNC
+ * @tc.require: issueI7HDVG
+ */
+HWTEST_F(RSMainThreadTest, ConsumeAndUpdateAllNodes006, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    bool isUniRender = mainThread->isUniRender_;
+    ASSERT_NE(mainThread, nullptr);
+    auto surfaceNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
+    ASSERT_NE(surfaceNode, nullptr);
+ 
+    int32_t pid = ExtractPid(surfaceNode->GetId());
+    mainThread->AddPidGpuDirtyEnable({pid});
+    mainThread->isUniRender_ = true;
+    mainThread->ConsumeAndUpdateAllNodes();
+    mainThread->isUniRender_ = isUniRender;
+}
+ 
+/**
+ * @tc.name: AddPidGpuDirtyEnable
+ * @tc.desc: Test AddPidGpuDirtyEnable
+ * @tc.type: FUNC
+ * @tc.require: issueIB612L
+ */
+HWTEST_F(RSMainThreadTest, AddPidGpuDirtyEnable, TestSize.Level2)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+ 
+    NodeId id = 0;
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id, mainThread->context_);
+    mainThread->AddPidGpuDirtyEnable({ExtractPid(surfaceNode->GetId())});
+    ASSERT_EQ(mainThread->gpuDirtyEnabledPidList_.size(), 1);
+}
+ 
+/**
+ * @tc.name: ClearGpuDirtyEnableList
+ * @tc.desc: Test ClearGpuDirtyEnableList
+ * @tc.type: FUNC
+ * @tc.require: issueIB612L
+ */
+HWTEST_F(RSMainThreadTest, ClearGpuDirtyEnableList, TestSize.Level2)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+ 
+    NodeId id = 0;
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id, mainThread->context_);
+    mainThread->AddPidGpuDirtyEnable({ExtractPid(surfaceNode->GetId())});
+    mainThread->ClearGpuDirtyEnableList();
+    ASSERT_EQ(mainThread->gpuDirtyEnabledPidList_.size(), 0);
+}
+ 
+/**
+ * @tc.name: IsGpuDirtyEnable001
+ * @tc.desc: Test IsGpuDirtyEnable while pid satisfy
+ * @tc.type: FUNC
+ * @tc.require: issueIB7PH1
+ */
+HWTEST_F(RSMainThreadTest, IsGpuDirtyEnable001, TestSize.Level2)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+ 
+    NodeId id = 0;
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id, mainThread->context_);
+    mainThread->AddPidGpuDirtyEnable({ExtractPid(surfaceNode->GetId())});
+    ASSERT_TRUE(mainThread->IsGpuDirtyEnable(surfaceNode->GetId()));
+ 
+    mainThread->ClearGpuDirtyEnableList();
+}
+ 
+/**
+ * @tc.name: IsGpuDirtyEnablePid002
+ * @tc.desc: Test IsGpuDirtyEnable while pid not satisfy
+ * @tc.type: FUNC
+ * @tc.require: issueIB7PH1
+ */
+HWTEST_F(RSMainThreadTest, IsGpuDirtyEnable002, TestSize.Level2)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+ 
+    NodeId id = 0;
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id, mainThread->context_);
+    mainThread->IsGpuDirtyEnable({});
+    ASSERT_FALSE(mainThread->IsGpuDirtyEnable(surfaceNode->GetId()));
+ 
+    mainThread->ClearGpuDirtyEnableList();
+}
 } // namespace OHOS::Rosen

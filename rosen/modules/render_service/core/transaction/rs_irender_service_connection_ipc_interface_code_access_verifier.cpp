@@ -595,6 +595,10 @@ bool RSIRenderServiceConnectionInterfaceCodeAccessVerifier::IsExclusiveVerificat
             hasPermission = IsSystemCalling(codeEnumTypeName_ + "::GET_SCREEN_HDR_STATUS");
             break;
         }
+        case static_cast<CodeUnderlyingType>(CodeEnumType::SET_GPU_DIRTY_ENABLE): {
+            hasPermission = IsSystemCalling(codeEnumTypeName_ + "::SET_GPU_DIRTY_ENABLE");
+            break;
+        }
         default: {
             break;
         }

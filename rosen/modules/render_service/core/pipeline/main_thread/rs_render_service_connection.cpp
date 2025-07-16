@@ -99,6 +99,7 @@ constexpr int SLEEP_TIME_US = 1000;
 const std::string REGISTER_NODE = "RegisterNode";
 const std::string APS_SET_VSYNC = "APS_SET_VSYNC";
 constexpr uint32_t MEM_BYTE_TO_MB = 1024 * 1024;
+constexpr uint32_t PIDLIST_SIZE_MAX = 128;
 }
 // we guarantee that when constructing this object,
 // all these pointers are valid, so will not check them.
@@ -3090,6 +3091,27 @@ ErrCode RSRenderServiceConnection::DropFrameByPid(const std::vector<int32_t> pid
                 return;
             }
             connection->mainThread_->AddPidNeedDropFrame(pidList);
+        }
+    );
+    return ERR_OK;
+}
+
+ErrCode RSRenderServiceConnection::SetGPUDirtyEnabled(const std::vector<int32_t> pidList)
+{
+    if (!mainThread_) {
+        return ERR_INVALID_VALUE;
+    }
+    mainThread_->ScheduleTask(
+        [weakThis = wptr<RSRenderServiceConnection>(this), pidList]() {
+            // don't use 'this' directly
+            sptr<RSRenderServiceConnection> connection = weakThis.promote();
+            if (connection == nullptr || connection->mainThread_ == nullptr) {
+                return;
+            }
+            if (pidList.size() > PIDLIST_SIZE_MAX) {
+                return;
+            }
+            connection->mainThread_->AddPidGpuDirtyEnable(pidList);
         }
     );
     return ERR_OK;
