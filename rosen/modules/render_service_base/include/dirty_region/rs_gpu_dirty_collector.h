@@ -53,6 +53,7 @@ public:
 #ifndef ROSEN_CROSS_PLATFORM
     static BufferSelfDrawingData *GpuDirtyRegionCompute(const sptr<SurfaceBuffer> &buffer);
     static bool DirtyRegionCompute(const sptr<SurfaceBuffer> &buffer, Rect &rect);
+    static void SetGPUDirtyEnabled(const sptr<SurfaceBuffer> &buffer)
 #endif
 };
 } // namespace Rosen
