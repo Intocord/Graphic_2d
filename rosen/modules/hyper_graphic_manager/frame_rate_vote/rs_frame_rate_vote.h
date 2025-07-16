@@ -17,7 +17,7 @@
 #define RS_FRAME_RATE_VOTE_H
 
 #include <iconsumer_surface.h>
-//
+
 #include "rs_video_frame_rate_vote.h"
 #include "ffrt.h"
 #include "hgm_frame_rate_manager.h"
@@ -45,12 +45,13 @@ private:
     void VoteRate(pid_t pid, std::string eventName, uint32_t rate);
     void CancelVoteRate(pid_t pid, std::string eventName);
     void NotifyRefreshRateEvent(pid_t pid, EventInfo eventInfo);
-    bool CheckSurfaceAndUi(OHSurfaceSource sourceType);
+    void CheckSurfaceAndUi();
 
 private:
     bool isSwitchOn_{ false };
     pid_t lastVotedPid_{ DEFAULT_PID };
     std::atomic<uint32_t> lastVotedRate_{ OLED_NULL_HZ };
+    bool hasUiOrSurface = true;
     bool isVoted_{ false };
     std::atomic<uint64_t> lastSurfaceNodeId_ {0};
     uint64_t currentUpdateTime_{ 0 };
