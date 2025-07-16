@@ -698,7 +698,6 @@ std::shared_ptr<ShaderEffect> CmdListHelper::GetShaderEffectFromCmdList(const Cm
         return shaderEffect;
     }
 
-    // Normal type: rebuild from Skia data
     const void* ptr = cmdList.GetImageData(shaderEffectHandle.offset, shaderEffectHandle.size);
     if (ptr == nullptr) {
         return nullptr;
