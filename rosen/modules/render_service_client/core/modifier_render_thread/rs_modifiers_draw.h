@@ -19,16 +19,22 @@
 #include <unordered_map>
 #include <unordered_set>
 
-#include "common/rs_optional_trace.h"
-#include "platform/ohos/backend/native_buffer_utils.h"
-#include "pipeline/rs_draw_cmd.h"
-#include "recording/cmd_list_helper.h"
-#include "recording/draw_cmd_list.h"
-#include "recording/draw_cmd.h"
 #include "surface_buffer.h"
+
+#include "common/rs_common_def.h"
+#include "common/rs_rect.h"
+#include "platform/ohos/backend/native_buffer_utils.h"
 
 namespace OHOS {
 namespace Rosen {
+namespace Drawing {
+class DrawCmdList;
+using DrawCmdListPtr = std::shared_ptr<DrawCmdList>;
+class DrawOpItem;
+}
+namespace Media {
+class PixelMap;
+}
 class RSModifiersDraw {
 public:
     static void ConvertCmdListForCanvas(const std::shared_ptr<Drawing::DrawCmdList>& cmdList, NodeId nodeId);

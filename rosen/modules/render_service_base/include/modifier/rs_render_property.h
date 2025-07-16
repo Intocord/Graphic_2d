@@ -16,8 +16,6 @@
 #ifndef RENDER_SERVICE_BASE_MODIFIER_RS_RENDER_PROPERTY_H
 #define RENDER_SERVICE_BASE_MODIFIER_RS_RENDER_PROPERTY_H
 
-#include "recording/draw_cmd_list.h"
-
 #include "animation/rs_render_particle.h"
 #include "animation/rs_value_estimator.h"
 #include "common/rs_common_def.h"
@@ -32,6 +30,10 @@
 
 namespace OHOS {
 namespace Rosen {
+namespace Drawing {
+class DrawCmdList;
+using DrawCmdListPtr = std::shared_ptr<DrawCmdList>;
+}
 class RSNGRenderFilterBase;
 class RSNGRenderMaskBase;
 class RSNGRenderShaderBase;
