@@ -45,7 +45,6 @@ public:
 
     bool IsLazy() const override { return true; }
 
-    std::shared_ptr<ImageFilterObj> GetImageFilterObj() { return imageFilterObj_; }
     std::shared_ptr<ImageFilterObj> GetImageFilterObj() const { return imageFilterObj_; }
     std::shared_ptr<ImageFilter> Materialize();
 
