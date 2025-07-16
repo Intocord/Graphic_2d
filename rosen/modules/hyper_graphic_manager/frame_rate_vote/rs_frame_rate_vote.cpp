@@ -14,7 +14,7 @@
  */
 
 #include "rs_frame_rate_vote.h"
-//
+
 #include <algorithm>
 
 #include "hgm_core.h"
@@ -53,7 +53,26 @@ void RSFrameRateVote::SetTransactionFlags(const std::string& transactionFlags)
     transactionFlags_ = transactionFlags;
 }
 
-bool RSFrameRateVote::CheckSurfaceAndUi(OHSurfaceSource sourceType)
+void RSFrameRateVote::CheckSurfaceAndUi()
+{
+    if (hasUiOrSurface) {
+        return;
+    }
+    auto lastUpdateTime = currentUpdateTime_;
+    currentUpdateTime_ = OHOS::Rosen::HgmCore::Instance().GetCurrentTimestamp() / NS_PER_MS;
+    auto duration = currentUpdateTime_ > lastUpdateTime ? currentUpdateTime_ - lastUpdateTime : 0;
+    if (duration < DANMU_MAX_INTERVAL_TIME) {
+        if (lastVotedRate_ == OLED_NULL_HZ) {
+            return;
+        }
+            votingAddress->second->ReSetLastRate();
+        }
+        SurfaceVideoVote(currentId, 0); 
+    }
+}
+ 
+void RSFrameRateVote::VideoFrameRateVote(uint64_t surfaceNodeId, OHSurfaceSource sourceType,
+    sptr<SurfaceBuffer>& buffer)
 {
     std::string transactionFlags = "";
     {
@@ -61,43 +80,18 @@ bool RSFrameRateVote::CheckSurfaceAndUi(OHSurfaceSource sourceType)
         transactionFlags = transactionFlags_;
     }
     // transactionFlags_ format is [pid, eventId]
-    auto strLastVotedPid = "[" + std::to_string(lastVotedPid_) + ",";
+    std::string strLastVotedPid;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        strLastVotedPid = "[" + std::to_string(lastVotedPid_) + ",";
+    }
     if (sourceType == OHSurfaceSource::OH_SURFACE_SOURCE_VIDEO &&
         (transactionFlags == "" || transactionFlags.find(strLastVotedPid) == std::string::npos)) {
-        return false;
-    }
-    auto lastUpdateTime = currentUpdateTime_;
-    currentUpdateTime_ = OHOS::Rosen::HgmCore::Instance().GetCurrentTimestamp() / NS_PER_MS;
-    auto duration = currentUpdateTime_ > lastUpdateTime ? currentUpdateTime_ - lastUpdateTime : 0;
-    if (duration < DANMU_MAX_INTERVAL_TIME) {
-        return true;
+        hasUiOrSurface = true;
     } else {
-        return false;
+        hasUiOrSurface = false;
     }
-}
-
-void RSFrameRateVote::VideoFrameRateVote(uint64_t surfaceNodeId, OHSurfaceSource sourceType,
-    sptr<SurfaceBuffer>& buffer)
-{
     // OH SURFACE SOURCE VIDEO AN UI VOTE
-    if (CheckSurfaceAndUi(sourceType)) {
-        if (lastVotedRate_ == OLED_NULL_HZ) {
-            return;
-        }
-        uint64_t currentId = lastSurfaceNodeId_.load();
-        std::lock_guard<ffrt::mutex> autoLock(ffrtMutex_);
-        auto task = [this, currentId]() {
-            auto votingAddress = this->surfaceVideoFrameRateVote_.find(currentId);
-            if (votingAddress != this->surfaceVideoFrameRateVote_.end() && votingAddress->second) {
-                votingAddress->second->ReSetLastRate();
-            }
-            this->SurfaceVideoVote(currentId, 0);
-        };
-        if (ffrtQueue_) {
-            ffrtQueue_->submit(task);
-        }
-        return;
-    }
     if (!isSwitchOn_ || sourceType != OHSurfaceSource::OH_SURFACE_SOURCE_VIDEO || buffer == nullptr) {
         return;
     }
