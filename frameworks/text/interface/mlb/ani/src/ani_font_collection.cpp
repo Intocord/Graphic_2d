@@ -86,7 +86,7 @@ ani_object AniFontCollection::GetGlobalInstance(ani_env* env, ani_class cls)
 {
     static AniFontCollection aniFontCollection = AniFontCollection(FontCollection::Create());
 
-    ani_object obj = AniTextUtils::CreateAniObject(env, ANI_CLASS_FONT_COLLECTION, ":V");
+    ani_object obj = AniTextUtils::CreateAniObject(env, ANI_CLASS_FONT_COLLECTION, ":");
     ani_status ret = env->Object_SetFieldByName_Long(obj, NATIVE_OBJ, reinterpret_cast<ani_long>(&aniFontCollection));
     if (ret != ANI_OK) {
         TEXT_LOGE("Failed to create ani font collection obj");
@@ -109,7 +109,7 @@ void AniFontCollection::LoadFontSync(ani_env* env, ani_object obj, ani_string na
     }
 
     ani_class stringClass;
-    env->FindClass("Lstd/core/String;", &stringClass);
+    env->FindClass("std.core.String", &stringClass);
     ani_boolean isString = false;
     env->Object_InstanceOf(path, stringClass, &isString);
 
@@ -119,7 +119,7 @@ void AniFontCollection::LoadFontSync(ani_env* env, ani_object obj, ani_string na
     }
 
     ani_class resourceClass;
-    env->FindClass("Lglobal/resource/Resource", &resourceClass);
+    env->FindClass("global.resource.Resource", &resourceClass);
     ani_boolean isResource = false;
     env->Object_InstanceOf(path, resourceClass, &isResource);
     if (isResource) {
@@ -158,10 +158,10 @@ ani_status AniFontCollection::AniInit(ani_vm* vm, uint32_t* result)
     std::string loadFontSync = "Lstd/core/String;Lstd/core/Object;:V";
 
     std::array methods = {
-        ani_native_function{"constructorNative", ":V", reinterpret_cast<void*>(Constructor)},
+        ani_native_function{"constructorNative", ":", reinterpret_cast<void*>(Constructor)},
         ani_native_function{"getGlobalInstance", globalInstance.c_str(), reinterpret_cast<void*>(GetGlobalInstance)},
         ani_native_function{"loadFontSync", loadFontSync.c_str(), reinterpret_cast<void*>(LoadFontSync)},
-        ani_native_function{"clearCaches", ":V", reinterpret_cast<void*>(ClearCaches)},
+        ani_native_function{"clearCaches", ":", reinterpret_cast<void*>(ClearCaches)},
     };
 
     ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
