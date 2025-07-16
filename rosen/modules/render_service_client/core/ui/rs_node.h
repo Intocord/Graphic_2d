@@ -32,18 +32,8 @@
 #include <optional>
 #include <unordered_map>
 
-#include "recording/recording_canvas.h"
-#include "ui_effect/effect/include/background_color_effect_para.h"
-#include "ui_effect/effect/include/border_light_effect_para.h"
 #include "ui_effect/effect/include/visual_effect.h"
 #include "ui_effect/filter/include/filter.h"
-#include "ui_effect/filter/include/filter_blur_para.h"
-#include "ui_effect/filter/include/filter_distort_para.h"
-#include "ui_effect/filter/include/filter_fly_out_para.h"
-#include "ui_effect/filter/include/filter_hdr_para.h"
-#include "ui_effect/filter/include/filter_pixel_stretch_para.h"
-#include "ui_effect/filter/include/filter_radius_gradient_blur_para.h"
-#include "ui_effect/filter/include/filter_water_ripple_para.h"
 
 #include "animation/rs_animation_timing_curve.h"
 #include "animation/rs_animation_timing_protocol.h"
@@ -57,11 +47,9 @@
 #include "modifier/rs_modifier_type.h"
 #include "modifier/rs_showing_properties_freezer.h"
 #include "modifier_ng/rs_modifier_ng_type.h"
-#include "pipeline/rs_recording_canvas.h"
 #include "property/rs_properties.h"
 #include "render/rs_mask.h"
 #include "render/rs_path.h"
-#include "transaction/rs_sync_transaction_handler.h"
 #include "transaction/rs_transaction_handler.h"
 
 namespace OHOS {
@@ -82,6 +70,7 @@ class RSUIContext;
 class RSUIFilter;
 class RSNGFilterBase;
 class RSNGShaderBase;
+class Blender;
 enum class CancelAnimationStatus;
 enum class AnimationCallbackEvent : uint16_t;
 

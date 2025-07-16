@@ -157,7 +157,7 @@ float RSCurveValueEstimator<float>::EstimateFraction(const std::shared_ptr<RSInt
 extern template class RSCurveValueEstimator<float>;
 
 template<typename T>
-class RSKeyframeValueEstimator : public RSValueEstimator {
+class RSB_EXPORT RSKeyframeValueEstimator : public RSValueEstimator {
 public:
     RSKeyframeValueEstimator() = default;
     virtual ~RSKeyframeValueEstimator() = default;
@@ -340,7 +340,7 @@ public:
 };
 
 template<typename T>
-class RSSpringValueEstimator : public RSSpringValueEstimatorBase {
+class RSB_EXPORT RSSpringValueEstimator : public RSSpringValueEstimatorBase {
 public:
     RSSpringValueEstimator() : RSSpringValueEstimatorBase()
     {

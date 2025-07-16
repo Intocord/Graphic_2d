@@ -29,7 +29,7 @@ namespace Rosen {
 // explicit instantiation
 #define ADD_PROPERTY_TAG(Effect, Prop) Effect##Prop##RenderTag
 #define DECLARE_FILTER(FilterName, FilterType, ...) \
-    template class RSB_EXPORT RSNGRenderFilterTemplate<RSNGEffectType::FilterType, __VA_ARGS__>;
+    template class RSB_EXPORT RSNGRenderFilterTemplate<RSNGEffectType::FilterType, __VA_ARGS__>
 #include "effect/rs_render_filter_def.in"
 #undef ADD_PROPERTY_TAG
 #undef DECLARE_FILTER

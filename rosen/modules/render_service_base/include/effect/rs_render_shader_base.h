@@ -77,7 +77,7 @@ protected:
 #define ADD_PROPERTY_TAG(Effect, Prop) Effect##Prop##RenderTag
 #define DECLARE_SHADER(ShaderName, ShaderType, ...) \
     using RSNGRender##ShaderName = RSNGRenderShaderTemplate<RSNGEffectType::ShaderType, __VA_ARGS__>; \
-    extern template class RSNGRenderShaderTemplate<RSNGEffectType::ShaderType, __VA_ARGS__>
+    extern template class RSB_EXPORT RSNGRenderShaderTemplate<RSNGEffectType::ShaderType, __VA_ARGS__>
 
 #include "effect/rs_render_shader_def.in"
 

@@ -600,7 +600,8 @@ HWTEST_F(RSUIDirectorTest, ProcessMessagesTest002, TestSize.Level1)
     ASSERT_NE(uiContext, nullptr);
     uiContext->SetUITaskRunner([](const std::function<void()>& task, uint32_t delay) { task(); });
     uint64_t token = uiContext->GetToken();
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(token, token, token, FINISHED);
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSAnimationCallback>(token, token, token, AnimationCallbackEvent::FINISHED);
     cmds->AddCommand(command, token, FollowType::FOLLOW_TO_SELF);
     ASSERT_EQ(director->requestVsyncCallback_, nullptr);
     director->ProcessMessages(cmds, true);
@@ -624,7 +625,7 @@ HWTEST_F(RSUIDirectorTest, ProcessMessagesTest003, TestSize.Level1)
     ASSERT_NE(uiContext, nullptr);
     uiContext->SetUITaskRunner([](const std::function<void()>& task, uint32_t delay) { task(); });
     uint64_t token = uiContext->GetToken();
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(token, token, token, FINISHED);
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(token, token, token, AnimationCallbackEvent::FINISHED);
     cmds->AddCommand(command, token, FollowType::FOLLOW_TO_SELF);
     ASSERT_EQ(director->requestVsyncCallback_, nullptr);
     uiContext->rsTransactionHandler_ = nullptr;

@@ -31,7 +31,6 @@
 
 #include "ui/rs_node.h"
 
-
 namespace OHOS {
 namespace Rosen {
 class RSNodeMap;

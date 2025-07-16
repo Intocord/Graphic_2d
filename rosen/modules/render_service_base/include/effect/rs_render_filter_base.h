@@ -19,8 +19,6 @@
 #include "draw/canvas.h"
 #include "effect/rs_render_effect_template.h"
 #include "effect/rs_render_property_tag.h"
-#include "effect/runtime_shader_builder.h"
-#include "render/rs_filter.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -57,7 +55,7 @@ private:
 };
 
 template<RSNGEffectType Type, typename... PropertyTags>
-class RSNGRenderFilterTemplate : public RSNGRenderEffectTemplate<RSNGRenderFilterBase, Type, PropertyTags...> {
+class RSB_EXPORT RSNGRenderFilterTemplate : public RSNGRenderEffectTemplate<RSNGRenderFilterBase, Type, PropertyTags...> {
 public:
     using EffectTemplateBase = RSNGRenderEffectTemplate<RSNGRenderFilterBase, Type, PropertyTags...>;
 
@@ -108,7 +106,7 @@ public:
 #define ADD_PROPERTY_TAG(Effect, Prop) Effect##Prop##RenderTag
 #define DECLARE_FILTER(FilterName, FilterType, ...)                                                           \
     using RSNGRender##FilterName##Filter = RSNGRenderFilterTemplate<RSNGEffectType::FilterType, __VA_ARGS__>; \
-    extern template class RSNGRenderFilterTemplate<RSNGEffectType::FilterType, __VA_ARGS__>;
+    extern template class RSB_EXPORT RSNGRenderFilterTemplate<RSNGEffectType::FilterType, __VA_ARGS__>
 
 #include "effect/rs_render_filter_def.in"
 
