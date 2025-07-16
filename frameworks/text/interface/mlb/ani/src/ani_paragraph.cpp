@@ -36,14 +36,14 @@
 namespace OHOS::Text::ANI {
 using namespace OHOS::Rosen;
 namespace {
-    const std::string PAINT_SIGN = std::string(ANI_CLASS_CANVAS) + "DD:V";
-    const std::string PAINT_ON_PATH_SIGN = std::string(ANI_CLASS_CANVAS) + std::string(ANI_CLASS_PATH) + "DD:V";
+    const std::string PAINT_SIGN = std::string(ANI_CLASS_CANVAS) + "dd:";
+    const std::string PAINT_ON_PATH_SIGN = std::string(ANI_CLASS_CANVAS) + std::string(ANI_CLASS_PATH) + "dd:";
     const std::string GET_RECTS_SIGN = std::string(ANI_INTERFACE_RANGE) + std::string(ANI_ENUM_RECT_WIDTH_STYLE)
         + std::string(ANI_ENUM_RECT_HEIGHT_STYLE) + ":" + std::string(ANI_ARRAY);
-    const std::string GET_GLYPH_POSITION_AT_COORDINATE_SIGN = "DD:" + std::string(ANI_INTERFACE_POSITION_WITH_AFFINITY);
-    const std::string GET_WORD_BOUNDARY_SIGN = "D:" + std::string(ANI_INTERFACE_RANGE);
+    const std::string GET_GLYPH_POSITION_AT_COORDINATE_SIGN = "dd:" + std::string(ANI_INTERFACE_POSITION_WITH_AFFINITY);
+    const std::string GET_WORD_BOUNDARY_SIGN = "d:" + std::string(ANI_INTERFACE_RANGE);
     const std::string GET_TEXT_LINES_SIGN = ":" + std::string(ANI_ARRAY);
-    const std::string GET_ACTUAL_TEXT_RANGE_SIGN = "IZ:" + std::string(ANI_INTERFACE_RANGE);
+    const std::string GET_ACTUAL_TEXT_RANGE_SIGN = "iz:" + std::string(ANI_INTERFACE_RANGE);
 } // namespace
 
 ani_object ThrowErrorAndReturnUndefined(ani_env* env)
@@ -58,7 +58,7 @@ ani_object AniParagraph::SetTypography(ani_env* env, OHOS::Rosen::Typography* ty
         TEXT_LOGE("Failed to set paragraph, emtpy ptr");
         return AniTextUtils::CreateAniUndefined(env);
     }
-    ani_object pargraphObj = AniTextUtils::CreateAniObject(env, ANI_CLASS_PARAGRAPH, ":V");
+    ani_object pargraphObj = AniTextUtils::CreateAniObject(env, ANI_CLASS_PARAGRAPH, ":");
     ani_status ret =
         env->Object_SetFieldByName_Long(pargraphObj, NATIVE_OBJ, reinterpret_cast<ani_long>(typography));
     if (ret != ANI_OK) {
@@ -85,33 +85,33 @@ ani_status AniParagraph::AniInit(ani_vm* vm, uint32_t* result)
     }
 
     std::array methods = {
-        ani_native_function{"layoutSync", "D:V", reinterpret_cast<void*>(LayoutSync)},
+        ani_native_function{"layoutSync", "d:", reinterpret_cast<void*>(LayoutSync)},
         ani_native_function{"paint", PAINT_SIGN.c_str(), reinterpret_cast<void*>(Paint)},
         ani_native_function{"paintOnPath", PAINT_ON_PATH_SIGN.c_str(), reinterpret_cast<void*>(PaintOnPath)},
-        ani_native_function{"getMaxWidth", ":D", reinterpret_cast<void*>(GetMaxWidth)},
-        ani_native_function{"getHeight", ":D", reinterpret_cast<void*>(GetHeight)},
-        ani_native_function{"getLongestLine", ":D", reinterpret_cast<void*>(GetLongestLine)},
-        ani_native_function{"getLongestLineWithIndent", ":D", reinterpret_cast<void*>(GetLongestLineWithIndent)},
-        ani_native_function{"getMinIntrinsicWidth", ":D", reinterpret_cast<void*>(GetMinIntrinsicWidth)},
-        ani_native_function{"getMaxIntrinsicWidth", ":D", reinterpret_cast<void*>(GetMaxIntrinsicWidth)},
-        ani_native_function{"getAlphabeticBaseline", ":D", reinterpret_cast<void*>(GetAlphabeticBaseline)},
-        ani_native_function{"getIdeographicBaseline", ":D", reinterpret_cast<void*>(GetIdeographicBaseline)},
+        ani_native_function{"getMaxWidth", ":d", reinterpret_cast<void*>(GetMaxWidth)},
+        ani_native_function{"getHeight", ":d", reinterpret_cast<void*>(GetHeight)},
+        ani_native_function{"getLongestLine", ":d", reinterpret_cast<void*>(GetLongestLine)},
+        ani_native_function{"getLongestLineWithIndent", ":d", reinterpret_cast<void*>(GetLongestLineWithIndent)},
+        ani_native_function{"getMinIntrinsicWidth", ":d", reinterpret_cast<void*>(GetMinIntrinsicWidth)},
+        ani_native_function{"getMaxIntrinsicWidth", ":d", reinterpret_cast<void*>(GetMaxIntrinsicWidth)},
+        ani_native_function{"getAlphabeticBaseline", ":d", reinterpret_cast<void*>(GetAlphabeticBaseline)},
+        ani_native_function{"getIdeographicBaseline", ":d", reinterpret_cast<void*>(GetIdeographicBaseline)},
         ani_native_function{"getRectsForRange", GET_RECTS_SIGN.c_str(), reinterpret_cast<void*>(GetRectsForRange)},
         ani_native_function{
-            "getRectsForPlaceholders", ":Lescompat/Array;", reinterpret_cast<void*>(GetRectsForPlaceholders)},
+            "getRectsForPlaceholders", ":C{escompat.Array}", reinterpret_cast<void*>(GetRectsForPlaceholders)},
         ani_native_function{"getGlyphPositionAtCoordinate", GET_GLYPH_POSITION_AT_COORDINATE_SIGN.c_str(),
             reinterpret_cast<void*>(GetGlyphPositionAtCoordinate)},
         ani_native_function{
             "getWordBoundary", GET_WORD_BOUNDARY_SIGN.c_str(), reinterpret_cast<void*>(GetWordBoundary)},
-        ani_native_function{"getLineCount", ":I", reinterpret_cast<void*>(GetLineCount)},
-        ani_native_function{"getLineHeight", "I:D", reinterpret_cast<void*>(GetLineHeight)},
-        ani_native_function{"getLineWidth", "I:D", reinterpret_cast<void*>(GetLineWidth)},
-        ani_native_function{"didExceedMaxLines", ":Z", reinterpret_cast<void*>(DidExceedMaxLines)},
+        ani_native_function{"getLineCount", ":i", reinterpret_cast<void*>(GetLineCount)},
+        ani_native_function{"getLineHeight", "i:d", reinterpret_cast<void*>(GetLineHeight)},
+        ani_native_function{"getLineWidth", "i:d", reinterpret_cast<void*>(GetLineWidth)},
+        ani_native_function{"didExceedMaxLines", ":z", reinterpret_cast<void*>(DidExceedMaxLines)},
         ani_native_function{
             "getActualTextRange", GET_ACTUAL_TEXT_RANGE_SIGN.c_str(), reinterpret_cast<void*>(GetActualTextRange)},
         ani_native_function{"getTextLines", GET_TEXT_LINES_SIGN.c_str(), reinterpret_cast<void*>(GetTextLines)},
-        ani_native_function{"getLineMetrics", ":Lescompat/Array;", reinterpret_cast<void*>(GetLineMetrics)},
-        ani_native_function{"nativeGetLineMetricsAt", "I:L@ohos/graphics/text/text/LineMetrics;",
+        ani_native_function{"getLineMetrics", ":C{escompat.Array}", reinterpret_cast<void*>(GetLineMetrics)},
+        ani_native_function{"nativeGetLineMetricsAt", "i:C{@ohos.graphics.text.text.LineMetrics}",
             reinterpret_cast<void*>(GetLineMetricsAt)},
     };
 
@@ -304,7 +304,7 @@ ani_object AniParagraph::GetRectsForRange(
             TEXT_LOGE("Failed to parse text box,index %{public}zu, status %{public}d", index, status);
             continue;
         }
-        status = env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniObj);
+        status = env->Object_CallMethodByName_Void(arrayObj, "$_set", "iC{std.core.Object}:", index, aniObj);
         if (status != ANI_OK) {
             TEXT_LOGE("Failed to set textBox item,index %{public}zu, status %{public}d", index, status);
             continue;
@@ -339,7 +339,7 @@ ani_object AniParagraph::GetRectsForPlaceholders(ani_env* env, ani_object object
             TEXT_LOGE("Failed to parse text box,index %{public}zu, status %{public}d", index, status);
             continue;
         }
-        status = env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniObj);
+        status = env->Object_CallMethodByName_Void(arrayObj, "$_set", "iC{std.core.Object}:", index, aniObj);
         if (status != ANI_OK) {
             TEXT_LOGE("Failed to set textBox item,index %{public}zu, status %{public}d", index, status);
             continue;
@@ -477,7 +477,7 @@ ani_ref AniParagraph::GetTextLines(ani_env* env, ani_object object)
             textLineBasePtr = nullptr;
             continue;
         }
-        ani_status ret = env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniObj);
+        ani_status ret = env->Object_CallMethodByName_Void(arrayObj, "$_set", "iC{std.core.Object}:", index, aniObj);
         if (ret != ANI_OK) {
             TEXT_LOGE("Failed to set textline item %{public}zu", index);
             delete textLineBasePtr;
@@ -509,7 +509,7 @@ ani_ref AniParagraph::GetLineMetrics(ani_env* env, ani_object object)
     ani_size index = 0;
     for (const auto& lineMetrics : vectorLineMetrics) {
         ani_object aniObj = AniLineMetricsConverter::ParseLineMetricsToAni(env, lineMetrics);
-        ani_status ret = env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniObj);
+        ani_status ret = env->Object_CallMethodByName_Void(arrayObj, "$_set", "iC{std.core.Object}:", index, aniObj);
         if (ret != ANI_OK) {
             TEXT_LOGE("Failed to set lineMetrics item %{public}zu", index);
             continue;

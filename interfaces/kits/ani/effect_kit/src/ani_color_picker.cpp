@@ -26,8 +26,8 @@
 namespace OHOS {
 namespace Rosen {
 
-static const std::string ANI_CLASS_COLOR_PICKER = "L@ohos/effectKit/effectKit/ColorPickerInternal;";
-static const std::string ANI_CLASS_COLOR = "L@ohos/effectKit/effectKit/Color;";
+static const std::string ANI_CLASS_COLOR_PICKER = "C{@ohos.effectKit.effectKit.ColorPickerInternal}";
+static const std::string ANI_CLASS_COLOR = "C{@ohos.effectKit.effectKit.Color}";
 constexpr int REGION_COORDINATE_NUM = 4;
 
 struct AniColorPickerAsyncContext {
