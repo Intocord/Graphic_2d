@@ -38,7 +38,8 @@ public:
     void TearDown() override;
 };
 
-void ImageFilterTest::SetUpTestCase() {
+void ImageFilterTest::SetUpTestCase()
+{
 #ifdef ROSEN_OHOS
     // Register Data marshalling/unmarshalling callbacks
     OHOS::Rosen::Drawing::ObjectHelper::Instance().SetDataMarshallingCallback(
@@ -351,7 +352,7 @@ HWTEST_F(ImageFilterTest, CreateImageImageFilterTest001, TestSize.Level1)
 HWTEST_F(ImageFilterTest, Marshalling001, TestSize.Level1)
 {
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto blurFilter = ImageFilter::CreateBlurImageFilter(5.0f, 5.0f, TileMode::CLAMP, nullptr, 
+    auto blurFilter = ImageFilter::CreateBlurImageFilter(5.0f, 5.0f, TileMode::CLAMP, nullptr,
         ImageBlurType::GAUSS, blurCropRect);
     ASSERT_NE(blurFilter, nullptr);
 
@@ -533,29 +534,30 @@ HWTEST_F(ImageFilterTest, TypeValidation001, TestSize.Level1)
  */
 HWTEST_F(ImageFilterTest, TypePreservation001, TestSize.Level1)
 {
-    // Test various filter types
-    std::vector<std::pair<std::shared_ptr<ImageFilter>, ImageFilter::FilterType>> testCases;
+    // Helper function to create test cases
+    auto createTestCases = []() {
+        std::vector<std::pair<std::shared_ptr<ImageFilter>, ImageFilter::FilterType>> testCases;
+        Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
 
-    // BlurFilter
-    Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    testCases.emplace_back(ImageFilter::CreateBlurImageFilter(3.0f, 3.0f, TileMode::CLAMP, nullptr, 
-        ImageBlurType::GAUSS, blurCropRect), 
-                          ImageFilter::FilterType::BLUR);
+        // BlurFilter
+        testCases.emplace_back(ImageFilter::CreateBlurImageFilter(3.0f, 3.0f, TileMode::CLAMP, nullptr,
+            ImageBlurType::GAUSS, blurCropRect), ImageFilter::FilterType::BLUR);
 
-    // OffsetFilter
-    testCases.emplace_back(ImageFilter::CreateOffsetImageFilter(5.0f, 10.0f, nullptr, blurCropRect),
-                          ImageFilter::FilterType::OFFSET);
+        // OffsetFilter
+        testCases.emplace_back(ImageFilter::CreateOffsetImageFilter(5.0f, 10.0f, nullptr, blurCropRect),
+            ImageFilter::FilterType::OFFSET);
 
-    for (const auto& testCase : testCases) {
-        auto originalFilter = testCase.first;
-        auto expectedType = testCase.second;
+        return testCases;
+    };
 
-        ASSERT_NE(originalFilter, nullptr);
-        EXPECT_EQ(originalFilter->GetType(), expectedType);
+    // Helper function to verify marshalling/unmarshalling
+    auto verifyMarshallingUnmarshalling = [](const std::shared_ptr<ImageFilter>& filter,
+        ImageFilter::FilterType expectedType) -> std::shared_ptr<ImageFilter> {
+        EXPECT_NE(filter, nullptr);
+        EXPECT_EQ(filter->GetType(), expectedType);
 
-        // Marshal and Unmarshal
         Parcel parcel;
-        EXPECT_TRUE(originalFilter->Marshalling(parcel));
+        EXPECT_TRUE(filter->Marshalling(parcel));
 
         parcel.RewindRead(0);
         bool isValid = true;
@@ -564,46 +566,51 @@ HWTEST_F(ImageFilterTest, TypePreservation001, TestSize.Level1)
         EXPECT_TRUE(isValid);
         EXPECT_EQ(unmarshaledFilter->GetType(), expectedType);
 
-        // Data serialization verification
-        auto originalData = originalFilter->Serialize();
-        auto unmarshaledData = unmarshaledFilter->Serialize();
+        return unmarshaledFilter;
+    };
 
-        // Verify data objects are not null
+    // Helper function to verify data serialization
+    auto verifyDataSerialization = [](const std::shared_ptr<ImageFilter>& original,
+                                    const std::shared_ptr<ImageFilter>& unmarshaled) {
+        auto originalData = original->Serialize();
+        auto unmarshaledData = unmarshaled->Serialize();
         EXPECT_NE(originalData, nullptr);
         EXPECT_NE(unmarshaledData, nullptr);
 
-        // Verify data sizes are greater than 0
-        if (originalData) {
-            EXPECT_GT(originalData->GetSize(), 0);
-        }
-        if (unmarshaledData) {
-            EXPECT_GT(unmarshaledData->GetSize(), 0);
+        if (!originalData || !unmarshaledData) {
+            return;
         }
 
-        // Compare data sizes and content
-        if (originalData && unmarshaledData && 
-            originalData->GetSize() > 0 && unmarshaledData->GetSize() > 0) {
-            EXPECT_EQ(originalData->GetSize(), unmarshaledData->GetSize());
+        EXPECT_GT(originalData->GetSize(), 0);
+        EXPECT_GT(unmarshaledData->GetSize(), 0);
 
-            // Compare memory content byte by byte
-            if (originalData->GetSize() == unmarshaledData->GetSize()) {
-                const uint8_t* originalBytes = static_cast<const uint8_t*>(originalData->GetData());
-                const uint8_t* unmarshaledBytes = static_cast<const uint8_t*>(unmarshaledData->GetData());
-
-                ASSERT_NE(originalBytes, nullptr);
-                ASSERT_NE(unmarshaledBytes, nullptr);
-
-                // Compare data content
-                bool contentMatches = true;
-                for (size_t i = 0; i < originalData->GetSize(); i++) {
-                    if (originalBytes[i] != unmarshaledBytes[i]) {
-                        contentMatches = false;
-                        break;
-                    }
-                }
-                EXPECT_TRUE(contentMatches);
-            }
+        if (originalData->GetSize() == 0 || unmarshaledData->GetSize() == 0) {
+            return;
         }
+
+        EXPECT_EQ(originalData->GetSize(), unmarshaledData->GetSize());
+
+        if (originalData->GetSize() != unmarshaledData->GetSize()) {
+            return;
+        }
+
+        const uint8_t* originalBytes = static_cast<const uint8_t*>(originalData->GetData());
+        const uint8_t* unmarshaledBytes = static_cast<const uint8_t*>(unmarshaledData->GetData());
+        ASSERT_NE(originalBytes, nullptr);
+        ASSERT_NE(unmarshaledBytes, nullptr);
+
+        int memResult = memcmp(originalBytes, unmarshaledBytes, originalData->GetSize());
+        EXPECT_EQ(memResult, 0);
+    };
+
+    // Execute test cases
+    auto testCases = createTestCases();
+    for (const auto& testCase : testCases) {
+        auto originalFilter = testCase.first;
+        auto expectedType = testCase.second;
+        ASSERT_NE(originalFilter, nullptr);
+        auto unmarshaledFilter = verifyMarshallingUnmarshalling(originalFilter, expectedType);
+        verifyDataSerialization(originalFilter, unmarshaledFilter);
     }
 }
 
@@ -617,7 +624,7 @@ HWTEST_F(ImageFilterTest, TypePreservation001, TestSize.Level1)
 HWTEST_F(ImageFilterTest, MarshallingBlurFilter001, TestSize.Level1)
 {
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto blurFilter = ImageFilter::CreateBlurImageFilter(5.0f, 3.0f, TileMode::DECAL, nullptr, 
+    auto blurFilter = ImageFilter::CreateBlurImageFilter(5.0f, 3.0f, TileMode::DECAL, nullptr,
         ImageBlurType::GAUSS, blurCropRect);
     ASSERT_NE(blurFilter, nullptr);
     EXPECT_EQ(blurFilter->GetType(), ImageFilter::FilterType::BLUR);
@@ -709,15 +716,12 @@ HWTEST_F(ImageFilterTest, UnmarshallingCompleteRoundTrip001, TestSize.Level1)
 {
     // Test multiple filter types
     std::vector<std::shared_ptr<ImageFilter>> testFilters;
-
     // Blur filter
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    testFilters.push_back(ImageFilter::CreateBlurImageFilter(2.0f, 4.0f, TileMode::CLAMP, nullptr, 
+    testFilters.push_back(ImageFilter::CreateBlurImageFilter(2.0f, 4.0f, TileMode::CLAMP, nullptr,
         ImageBlurType::GAUSS, blurCropRect));
-
-    // Offset filter  
+    // Offset filter
     testFilters.push_back(ImageFilter::CreateOffsetImageFilter(8.0f, 12.0f, nullptr, blurCropRect));
-
     // Color filter
     auto colorFilter = ColorFilter::CreateBlendModeColorFilter(0xFFFF0000, BlendMode::MULTIPLY);
     if (colorFilter) {
@@ -774,14 +778,13 @@ HWTEST_F(ImageFilterTest, UnmarshallingCompleteRoundTrip001, TestSize.Level1)
                     break;
                 }
             }
-            EXPECT_TRUE(contentMatches) << "Marshalled data content does not match for filter type: " 
-                                       << static_cast<int>(originalType);
+            EXPECT_TRUE(contentMatches);
         }
     }
 }
 
 /*
- * @tc.name: UnmarshallingErrorHandling001  
+ * @tc.name: UnmarshallingErrorHandling001
  * @tc.desc: Test ImageFilter::Unmarshalling error handling scenarios
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
@@ -936,7 +939,7 @@ HWTEST_F(ImageFilterTest, MarshallingCallbackFailure001, TestSize.Level1)
 {
     // Create a valid filter with non-null Serialize data
     Rect cropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto filter = ImageFilter::CreateBlurImageFilter(5.0f, 5.0f, TileMode::CLAMP, nullptr, 
+    auto filter = ImageFilter::CreateBlurImageFilter(5.0f, 5.0f, TileMode::CLAMP, nullptr,
         ImageBlurType::GAUSS, cropRect);
     ASSERT_NE(filter, nullptr);
 
@@ -1062,7 +1065,7 @@ HWTEST_F(ImageFilterTest, CreateGradientBlurImageFilterLazyInput001, TestSize.Le
 
     // CreateGradientBlurImageFilter should return nullptr with lazy input
     std::vector<std::pair<float, float>> fractionStops = {{0.0f, 0.5f}, {1.0f, 1.0f}};
-    auto result = ImageFilter::CreateGradientBlurImageFilter(5.0f, fractionStops, 
+    auto result = ImageFilter::CreateGradientBlurImageFilter(5.0f, fractionStops,
         GradientDir::LEFT, GradientBlurType::ALPHA_BLEND, lazyFilter);
     EXPECT_EQ(result, nullptr);
 }

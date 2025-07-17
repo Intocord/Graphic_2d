@@ -46,7 +46,8 @@ public:
     void TearDown() override;
 };
 
-void CmdListHelperTest::SetUpTestCase() {
+void CmdListHelperTest::SetUpTestCase()
+{
     // Register DataMarshallingCallback for ShaderEffect serialization
     ObjectHelper::Instance().SetDataMarshallingCallback(
         [](Parcel& parcel, std::shared_ptr<Drawing::Data> data) -> bool {
@@ -740,10 +741,8 @@ HWTEST_F(CmdListHelperTest, GetImageObject, TestSize.Level1)
  */
 HWTEST_F(CmdListHelperTest, ShaderEffectLazyMarshallingRoundTrip001, TestSize.Level1)
 {
-
     // Create RecordingCanvas with IMMEDIATE mode to generate valid DrawCmdList
     RecordingCanvas canvas(800, 600, true);
-
     // Create Lazy ShaderEffect
     auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
     auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
@@ -755,7 +754,6 @@ HWTEST_F(CmdListHelperTest, ShaderEffectLazyMarshallingRoundTrip001, TestSize.Le
     Brush brush;
     brush.SetShaderEffect(lazyShader);
     canvas.AttachBrush(brush);
-
     // Perform actual drawing operation to populate the CmdList
     Rect rect(0, 0, 100, 100);
     canvas.DrawRect(rect);
@@ -776,13 +774,11 @@ HWTEST_F(CmdListHelperTest, ShaderEffectLazyMarshallingRoundTrip001, TestSize.Le
 
     // Reset parcel for reading
     parcel.RewindRead(0);
-
     // Deserialize using RSMarshallingHelper
     std::shared_ptr<Drawing::DrawCmdList> deserializedCmdList;
     bool unmarshalResult = RSMarshallingHelper::Unmarshalling(parcel, deserializedCmdList);
     EXPECT_TRUE(unmarshalResult);
     ASSERT_NE(deserializedCmdList, nullptr);
-
     // Verify the deserialized CmdList is not empty
     EXPECT_FALSE(deserializedCmdList->IsEmpty());
 }
@@ -1619,17 +1615,16 @@ HWTEST_F(CmdListHelperTest, GetShaderEffectFromCmdListWrongObjectType001, TestSi
     class MockImageFilterObj : public Object {
     public:
         MockImageFilterObj() : Object(Object::ObjectType::IMAGE_FILTER, 0) {}
-        
         bool Marshalling(Parcel& parcel) override {
             return parcel.WriteInt32(42);
         }
-        
-        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override {
+        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override
+        {
             parcel.ReadInt32();
             return true;
         }
-        
-        std::shared_ptr<void> GenerateBaseObject() override {
+        std::shared_ptr<void> GenerateBaseObject() override
+        {
             return nullptr;
         }
     };
@@ -1644,7 +1639,7 @@ HWTEST_F(CmdListHelperTest, GetShaderEffectFromCmdListWrongObjectType001, TestSi
     handle.size = 1;
     handle.type = static_cast<uint32_t>(ShaderEffect::ShaderEffectType::LAZY_SHADER);
 
-    // This should trigger the type mismatch branch: 
+    // This should trigger the type mismatch branch:
     // drawingObj->GetType() != static_cast<int32_t>(Object::ObjectType::SHADER_EFFECT)
     auto retrievedShader = CmdListHelper::GetShaderEffectFromCmdList(*cmdList, handle);
 
@@ -1669,17 +1664,17 @@ HWTEST_F(CmdListHelperTest, GetImageFilterFromCmdListWrongObjectType001, TestSiz
     class MockShaderEffectObj : public Object {
     public:
         MockShaderEffectObj() : Object(Object::ObjectType::SHADER_EFFECT, 0) {}
-        
         bool Marshalling(Parcel& parcel) override {
             return parcel.WriteInt32(42);
         }
-        
-        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override {
+        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override
+        {
             parcel.ReadInt32();
             return true;
         }
-        
-        std::shared_ptr<void> GenerateBaseObject() override {
+
+        std::shared_ptr<void> GenerateBaseObject() override
+        {
             return nullptr;
         }
     };
@@ -1694,7 +1689,7 @@ HWTEST_F(CmdListHelperTest, GetImageFilterFromCmdListWrongObjectType001, TestSiz
     handle.size = 1;
     handle.type = static_cast<uint32_t>(ImageFilter::FilterType::LAZY_IMAGE_FILTER);
 
-    // This should trigger the type mismatch branch: 
+    // This should trigger the type mismatch branch:
     // drawingObj->GetType() != static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER)
     auto retrievedFilter = CmdListHelper::GetImageFilterFromCmdList(*cmdList, handle);
 

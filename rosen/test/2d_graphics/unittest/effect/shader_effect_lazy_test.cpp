@@ -283,12 +283,14 @@ HWTEST_F(ShaderEffectLazyTest, MaterializeWithEmptyShader001, TestSize.Level1)
     public:
         MockShaderEffectObj() : ShaderEffectObj(static_cast<int32_t>(ShaderEffect::ShaderEffectType::COLOR_SHADER)) {}
 
-        std::shared_ptr<void> GenerateBaseObject() override {
+        std::shared_ptr<void> GenerateBaseObject() override
+        {
             // Return a shader that will have empty Serialize data
             class MockShaderEffect : public ShaderEffect {
             public:
                 MockShaderEffect() : ShaderEffect(ShaderEffectType::COLOR_SHADER) {}
-                std::shared_ptr<Data> Serialize() const override {
+                std::shared_ptr<Data> Serialize() const override
+                {
                     return nullptr; // Simulate failed serialization
                 }
             };
@@ -352,7 +354,7 @@ HWTEST_F(ShaderEffectLazyTest, LazyShaderMarshallingWithEmptyData001, TestSize.L
     // Create a mock ShaderEffectObj that simulates marshalling failure
     class MockFailingShaderEffectObj : public ShaderEffectObj {
     public:
-        MockFailingShaderEffectObj() 
+        MockFailingShaderEffectObj()
             : ShaderEffectObj(static_cast<int32_t>(ShaderEffect::ShaderEffectType::COLOR_SHADER)) {}
 
         std::shared_ptr<void> GenerateBaseObject() override {

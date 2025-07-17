@@ -75,7 +75,7 @@ std::shared_ptr<Media::PixelMap> RSPixelMapShaderObjTest::CreatePixelMap(int wid
     Drawing::Brush brush;
     brush.SetColor(Drawing::Color::COLOR_GREEN);
     canvas->AttachBrush(brush);
-    canvas->DrawRect(Drawing::Rect(10, 10, width - 10, height - 10));
+    canvas->DrawRect(Drawing::Rect(0, 0, width, height));
     canvas->DetachBrush();
     return pixelmap;
 }
@@ -360,11 +360,9 @@ HWTEST_F(RSPixelMapShaderObjTest, Unmarshalling001, TestSize.Level1)
         originalPixelMap, originalTileX, originalTileY, originalSampling, originalMatrix));
 
     MessageParcel parcel;
-    
     // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
     parcel.WriteInt32(originalShaderObj->GetType());
     parcel.WriteInt32(originalShaderObj->GetSubType());
-    
     bool marshalResult = originalShaderObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
 
@@ -434,11 +432,9 @@ HWTEST_F(RSPixelMapShaderObjTest, MarshallingUnmarshallingRoundTrip001, TestSize
 
     // Marshal
     MessageParcel parcel;
-    
     // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
     parcel.WriteInt32(originalShaderObj->GetType());
     parcel.WriteInt32(originalShaderObj->GetSubType());
-    
     bool marshalResult = originalShaderObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
 
@@ -446,7 +442,8 @@ HWTEST_F(RSPixelMapShaderObjTest, MarshallingUnmarshallingRoundTrip001, TestSize
     int32_t type = parcel.ReadInt32();
     int32_t subType = parcel.ReadInt32();
     OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(
-        type, subType, [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<OHOS::Rosen::Drawing::Object> {
+        type, subType,
+            [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<OHOS::Rosen::Drawing::Object> {
             auto obj = RSPixelMapShaderObj::CreateForUnmarshalling();
             return obj->Unmarshalling(parcel, isValid, depth) ? obj : nullptr;
         });
@@ -512,11 +509,9 @@ HWTEST_F(RSPixelMapShaderObjTest, MarshallingUnmarshallingRoundTrip002, TestSize
 
         // Marshal
         MessageParcel parcel;
-        
         // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
         parcel.WriteInt32(originalShaderObj->GetType());
         parcel.WriteInt32(originalShaderObj->GetSubType());
-        
         bool marshalResult = originalShaderObj->Marshalling(parcel);
         EXPECT_TRUE(marshalResult);
 
@@ -524,7 +519,8 @@ HWTEST_F(RSPixelMapShaderObjTest, MarshallingUnmarshallingRoundTrip002, TestSize
         int32_t type = parcel.ReadInt32();
         int32_t subType = parcel.ReadInt32();
         OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(
-            type, subType, [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<OHOS::Rosen::Drawing::Object> {
+            type, subType,
+            [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<OHOS::Rosen::Drawing::Object> {
                 auto obj = RSPixelMapShaderObj::CreateForUnmarshalling();
                 return obj->Unmarshalling(parcel, isValid, depth) ? obj : nullptr;
             });

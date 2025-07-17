@@ -1932,7 +1932,8 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingDrawCmdListObjectLimitTest001, Test
     // Create ShaderEffectLazy and get ShaderEffectObj from it
     auto normalDstShader = Drawing::ShaderEffect::CreateColorShader(0xFF0000FF);
     auto normalSrcShader = Drawing::ShaderEffect::CreateColorShader(0xFF00FF00);
-    auto lazyShader = Drawing::ShaderEffectLazy::CreateBlendShader(normalDstShader, normalSrcShader, Drawing::BlendMode::SRC_OVER);
+    auto lazyShader = Drawing::ShaderEffectLazy::CreateBlendShader(normalDstShader,
+        normalSrcShader, Drawing::BlendMode::SRC_OVER);
     auto shaderObj = lazyShader->GetShaderEffectObj();
 
     // Add USHRT_MAX + 1 objects to trigger the limit check
@@ -1969,18 +1970,20 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingDrawCmdListObjectMarshallingFailure
     class MockFailingObject : public Drawing::Object {
     public:
         MockFailingObject() : Drawing::Object(Drawing::Object::ObjectType::SHADER_EFFECT, 0) {}
-        
+
         bool Marshalling(Parcel& parcel) override {
             // Simulate marshalling failure
             return false;
         }
-        
-        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override {
+
+        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override
+        {
             // Not used in this test
             return false;
         }
-        
-        std::shared_ptr<void> GenerateBaseObject() override {
+
+        std::shared_ptr<void> GenerateBaseObject() override
+        {
             // Not used in this test
             return nullptr;
         }
@@ -2019,18 +2022,20 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingDrawCmdListObjectHelperGetFuncFai
     class MockUnregisteredObject : public Drawing::Object {
     public:
         MockUnregisteredObject() : Drawing::Object(Drawing::Object::ObjectType::SHADER_EFFECT, 999) {}
-        
+
         bool Marshalling(Parcel& parcel) override {
             // Successfully marshal some dummy data
             return parcel.WriteInt32(42);
         }
-        
-        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override {
+
+        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override
+        {
             // This won't be called due to GetFunc failure
             return false;
         }
-        
-        std::shared_ptr<void> GenerateBaseObject() override {
+
+        std::shared_ptr<void> GenerateBaseObject() override
+        {
             return nullptr;
         }
     };
@@ -2072,18 +2077,20 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingDrawCmdListObjectCreationFailureT
     class MockObjectReturningNull : public Drawing::Object {
     public:
         MockObjectReturningNull() : Drawing::Object(Drawing::Object::ObjectType::SHADER_EFFECT, 888) {}
-        
+
         bool Marshalling(Parcel& parcel) override {
             // Successfully marshal some data that will cause unmarshalling to fail
             return parcel.WriteInt32(123) && parcel.WriteInt32(456);
         }
-        
-        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override {
+
+        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override
+        {
             // This won't be called directly, but we need to implement it
             return false;
         }
-        
-        std::shared_ptr<void> GenerateBaseObject() override {
+
+        std::shared_ptr<void> GenerateBaseObject() override
+        {
             return nullptr;
         }
     };
@@ -2091,7 +2098,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingDrawCmdListObjectCreationFailureT
     // Register a custom unmarshalling function that returns nullptr
     auto originalFunc = Drawing::ObjectHelper::Instance().GetFunc(
         static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT), 888);
-    
+
     // Register a function that will return nullptr to simulate object creation failure
     Drawing::ObjectHelper::Instance().Register(
         static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT), 888,

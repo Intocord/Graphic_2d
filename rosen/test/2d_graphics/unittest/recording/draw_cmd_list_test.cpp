@@ -422,7 +422,7 @@ public:
 
     virtual std::shared_ptr<void> GenerateBaseObject() override
     {
-        return std::make_shared<int>(42); // Return a simple test object
+        return std::make_shared<int>(42); // Return a simple test object, random 42
     }
 };
 

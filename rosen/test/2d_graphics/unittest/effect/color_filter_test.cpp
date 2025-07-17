@@ -40,7 +40,8 @@ public:
 
 #ifdef ROSEN_OHOS
 protected:
-    void RegisterMarshallingCallbacks() {
+    void RegisterMarshallingCallbacks()
+    {
         // Use RSMarshallingHelper's implementation for Data marshalling/unmarshalling
         ObjectHelper::Instance().SetDataMarshallingCallback(
             [](Parcel& parcel, std::shared_ptr<Data> data) -> bool {

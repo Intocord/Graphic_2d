@@ -71,7 +71,7 @@ HWTEST_F(ColorFilterImageFilterObjTest, Create001, TestSize.Level1)
 {
     auto colorFilter = ColorFilter::CreateBlendModeColorFilter(0xFF0000FF, BlendMode::SRC_OVER);
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(2.0f, 2.0f, TileMode::CLAMP, nullptr, 
+    auto input = ImageFilter::CreateBlurImageFilter(2.0f, 2.0f, TileMode::CLAMP, nullptr,
         ImageBlurType::GAUSS, blurCropRect);
     Rect cropRect(10.0f, 10.0f, 110.0f, 110.0f);
     auto obj = ColorFilterImageFilterObj::Create(colorFilter, input, cropRect);
@@ -107,7 +107,7 @@ HWTEST_F(ColorFilterImageFilterObjTest, Create003, TestSize.Level1)
 {
     std::shared_ptr<ColorFilter> nullColorFilter = nullptr;
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr, 
+    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr,
         ImageBlurType::GAUSS, blurCropRect);
     Rect cropRect(0.0f, 0.0f, 200.0f, 200.0f);
     auto obj = ColorFilterImageFilterObj::Create(nullColorFilter, input, cropRect);
@@ -143,7 +143,7 @@ HWTEST_F(ColorFilterImageFilterObjTest, GenerateBaseObject001, TestSize.Level1)
 {
     auto colorFilter = ColorFilter::CreateBlendModeColorFilter(0xFF888888, BlendMode::OVERLAY);
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(3.0f, 3.0f, TileMode::CLAMP, nullptr, 
+    auto input = ImageFilter::CreateBlurImageFilter(3.0f, 3.0f, TileMode::CLAMP, nullptr,
         ImageBlurType::GAUSS, blurCropRect);
     Rect cropRect(15.0f, 15.0f, 115.0f, 115.0f);
     auto obj = ColorFilterImageFilterObj::Create(colorFilter, input, cropRect);
@@ -165,7 +165,7 @@ HWTEST_F(ColorFilterImageFilterObjTest, GenerateBaseObject002, TestSize.Level1)
 {
     std::shared_ptr<ColorFilter> nullColorFilter = nullptr;
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(2.0f, 2.0f, TileMode::CLAMP, nullptr, 
+    auto input = ImageFilter::CreateBlurImageFilter(2.0f, 2.0f, TileMode::CLAMP, nullptr,
         ImageBlurType::GAUSS, blurCropRect);
     Rect cropRect(0.0f, 0.0f, 200.0f, 200.0f);
     auto obj = ColorFilterImageFilterObj::Create(nullColorFilter, input, cropRect);
@@ -220,7 +220,7 @@ HWTEST_F(ColorFilterImageFilterObjTest, GenerateBaseObject004, TestSize.Level1)
 HWTEST_F(ColorFilterImageFilterObjTest, CreateWithDifferentBlendModes001, TestSize.Level1)
 {
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr, 
+    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr,
         ImageBlurType::GAUSS, blurCropRect);
     std::vector<BlendMode> blendModes = {
         BlendMode::SRC_OVER,
@@ -258,7 +258,7 @@ HWTEST_F(ColorFilterImageFilterObjTest, Marshalling001, TestSize.Level1)
         });
     auto colorFilter = ColorFilter::CreateBlendModeColorFilter(0xFF999999, BlendMode::SRC_OVER);
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(2.0f, 2.0f, TileMode::CLAMP, nullptr, 
+    auto input = ImageFilter::CreateBlurImageFilter(2.0f, 2.0f, TileMode::CLAMP, nullptr,
         ImageBlurType::GAUSS, blurCropRect);
     Rect cropRect(40.0f, 40.0f, 140.0f, 140.0f);
     auto obj = ColorFilterImageFilterObj::Create(colorFilter, input, cropRect);
@@ -328,7 +328,7 @@ HWTEST_F(ColorFilterImageFilterObjTest, Marshalling004, TestSize.Level1)
 {
     std::shared_ptr<ColorFilter> nullColorFilter = nullptr;
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr, 
+    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr,
         ImageBlurType::GAUSS, blurCropRect);
     Rect cropRect(55.0f, 55.0f, 155.0f, 155.0f);
     auto obj = ColorFilterImageFilterObj::Create(nullColorFilter, input, cropRect);
@@ -349,7 +349,7 @@ HWTEST_F(ColorFilterImageFilterObjTest, Marshalling005, TestSize.Level1)
 {
     auto colorFilter = ColorFilter::CreateBlendModeColorFilter(0xFF444444, BlendMode::OVERLAY);
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr, 
+    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr,
         ImageBlurType::GAUSS, blurCropRect);
     Rect cropRect(40.0f, 40.0f, 140.0f, 140.0f);
     auto obj = ColorFilterImageFilterObj::Create(colorFilter, input, cropRect);
@@ -512,7 +512,7 @@ HWTEST_F(ColorFilterImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, Te
 {
     auto originalColorFilter = ColorFilter::CreateBlendModeColorFilter(0xFFABCDEF, BlendMode::SRC_OVER);
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto originalInput = ImageFilter::CreateBlurImageFilter(3.0f, 3.0f, TileMode::CLAMP, nullptr, 
+    auto originalInput = ImageFilter::CreateBlurImageFilter(3.0f, 3.0f, TileMode::CLAMP, nullptr,
         ImageBlurType::GAUSS, blurCropRect);
     Rect cropRect(60.0f, 60.0f, 160.0f, 160.0f);
     auto originalObj = ColorFilterImageFilterObj::Create(originalColorFilter, originalInput, cropRect);
@@ -531,11 +531,9 @@ HWTEST_F(ColorFilterImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, Te
         });
     // Marshal original object
     MessageParcel parcel;
-    
     // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
     parcel.WriteInt32(originalObj->GetType());
     parcel.WriteInt32(originalObj->GetSubType());
-    
     bool marshalResult = originalObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
 
@@ -565,11 +563,9 @@ HWTEST_F(ColorFilterImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, Te
 
     // Memory content comparison - marshal the unmarshalled object and compare
     MessageParcel parcel2;
-    
     // Write type and subType externally for second marshalling
     parcel2.WriteInt32(newObj->GetType());
     parcel2.WriteInt32(newObj->GetSubType());
-    
     bool marshalResult2 = newObj->Marshalling(parcel2);
     EXPECT_TRUE(marshalResult2);
 
@@ -645,7 +641,7 @@ HWTEST_F(ColorFilterImageFilterObjTest, DepthProtectionTest002, TestSize.Level1)
 HWTEST_F(ColorFilterImageFilterObjTest, EdgeCases001, TestSize.Level1)
 {
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr, 
+    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr,
         ImageBlurType::GAUSS, blurCropRect);
     ColorQuad extremeColor = 0xFFFFFFFF;
     auto colorFilter = ColorFilter::CreateBlendModeColorFilter(extremeColor, BlendMode::SRC_OVER);
@@ -666,7 +662,7 @@ HWTEST_F(ColorFilterImageFilterObjTest, EdgeCases001, TestSize.Level1)
 HWTEST_F(ColorFilterImageFilterObjTest, EdgeCases002, TestSize.Level1)
 {
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr, 
+    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr,
         ImageBlurType::GAUSS, blurCropRect);
     ColorQuad transparentColor = 0x00000000;
     auto colorFilter = ColorFilter::CreateBlendModeColorFilter(transparentColor, BlendMode::SRC_OVER);
@@ -889,7 +885,7 @@ HWTEST_F(ColorFilterImageFilterObjTest, MarshallingTDD_InputMarshallingFailure00
 
     // Create a normal input filter (actual marshalling failure is hard to simulate)
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr, 
+    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr,
         ImageBlurType::GAUSS, blurCropRect);
 
     Rect cropRect(150.0f, 150.0f, 250.0f, 250.0f);
@@ -908,50 +904,6 @@ HWTEST_F(ColorFilterImageFilterObjTest, MarshallingTDD_InputMarshallingFailure00
     EXPECT_TRUE(result);
 
     ObjectHelper::Instance().SetDataMarshallingCallback(nullptr);
-}
-
-/*
- * @tc.name: TDD_AllErrorPathsCoverage001
- * @tc.desc: TDD test documenting all error paths for comprehensive coverage
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ColorFilterImageFilterObjTest, TDD_AllErrorPathsCoverage001, TestSize.Level1)
-{
-    // This test documents all the error paths that should be covered by TDD:
-    // 
-    // Marshalling error paths:
-    // 1. colorFilter_ is null (line 78) - Covered by Marshalling004
-    // 2. parcel.WriteInt32(type_) fails (line 84) - Hard to simulate
-    // 3. parcel.WriteInt32(subType_) fails (line 85) - Hard to simulate  
-    // 4. parcel.WriteFloat() for cropRect fails (lines 88-91) - Hard to simulate
-    // 5. parcel.WriteInt32() for colorFilter type fails (line 99) - Hard to simulate
-    // 6. parcel.WriteBool() for hasColorFilterData fails (line 107) - Hard to simulate
-    // 7. DataMarshallingCallback not registered (line 118) - Covered by Marshalling007
-    // 8. DataMarshallingCallback fails (line 123) - Hard to simulate with real callback
-    // 9. parcel.WriteBool() for hasInput fails (line 130) - Hard to simulate
-    // 10. parcel.WriteBool() for isLazy fails (line 139) - Hard to simulate
-    // 11. input_->Marshalling() fails (line 145) - Hard to simulate
-    //
-    // Unmarshalling error paths:
-    // 12. depth >= MAX_NESTING_DEPTH (line 156) - Covered by DepthProtectionTest001/002
-    // 13. cropRect read failures (lines 164-165) - Covered by UnmarshallingTDD_ReadFailure001
-    // 14. colorFilter type read failure (line 173) - Covered by UnmarshallingTDD_ColorFilterTypeRead001
-    // 15. hasColorFilterData read failure (line 178) - Covered by UnmarshallingTDD_HasColorFilterDataRead001
-    // 16. DataUnmarshallingCallback not registered (line 187) - Covered by 
-    //     UnmarshallingTDD_DataCallbackNotRegistered001
-    // 17. DataUnmarshallingCallback returns null (line 193) - Covered by UnmarshallingTDD_DataCallbackFailure001
-    // 18. colorFilter->Deserialize fails (line 201) - Hard to simulate reliably
-    // 19. hasInput read failure (line 207) - Covered by UnmarshallingTDD_HasInputRead001
-    // 20. isLazy read failure (line 213) - Covered by existing tests
-    // 21. ImageFilter::Unmarshalling fails (line 218) - Covered by existing tests
-    // 22. ImageFilterLazy::Unmarshalling fails (line 227) - Covered by existing tests
-    //
-    // GenerateBaseObject error paths:
-    // 23. colorFilter_ is null (line 59) - Covered by GenerateBaseObjectTDD_NullColorFilter001
-
-    EXPECT_TRUE(true); // This test always passes - it's for documentation
 }
 #endif
 } // namespace Drawing

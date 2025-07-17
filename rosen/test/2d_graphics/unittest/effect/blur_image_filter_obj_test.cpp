@@ -72,7 +72,8 @@ HWTEST_F(BlurImageFilterObjTest, Create001, TestSize.Level1)
     scalar sigmaY = 10.0f;
     TileMode tileMode = TileMode::CLAMP;
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(2.0f, 2.0f, TileMode::CLAMP, nullptr, ImageBlurType::GAUSS, blurCropRect);
+    auto input = ImageFilter::CreateBlurImageFilter(2.0f, 2.0f, TileMode::CLAMP, nullptr,
+        ImageBlurType::GAUSS, blurCropRect);
     auto obj = BlurImageFilterObj::Create(sigmaX, sigmaY, tileMode, input);
     EXPECT_TRUE(obj != nullptr);
     EXPECT_EQ(obj->GetType(), static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER));
@@ -128,7 +129,8 @@ HWTEST_F(BlurImageFilterObjTest, GenerateBaseObject001, TestSize.Level1)
     scalar sigmaY = 8.0f;
     TileMode tileMode = TileMode::CLAMP;
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr, ImageBlurType::GAUSS, blurCropRect);
+    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr,
+        ImageBlurType::GAUSS, blurCropRect);
     auto obj = BlurImageFilterObj::Create(sigmaX, sigmaY, tileMode, input);
     EXPECT_TRUE(obj != nullptr);
     auto baseObject = obj->GenerateBaseObject();
@@ -187,7 +189,8 @@ HWTEST_F(BlurImageFilterObjTest, CreateWithDifferentTileModes001, TestSize.Level
     scalar sigmaX = 3.0f;
     scalar sigmaY = 3.0f;
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr, ImageBlurType::GAUSS, blurCropRect);
+    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr,
+        ImageBlurType::GAUSS, blurCropRect);
     std::vector<TileMode> tileModes = {
         TileMode::CLAMP,
         TileMode::REPEAT,
@@ -222,7 +225,8 @@ HWTEST_F(BlurImageFilterObjTest, Marshalling001, TestSize.Level1)
     scalar sigmaY = 9.0f;
     TileMode tileMode = TileMode::CLAMP;
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(2.0f, 2.0f, TileMode::CLAMP, nullptr, ImageBlurType::GAUSS, blurCropRect);
+    auto input = ImageFilter::CreateBlurImageFilter(2.0f, 2.0f, TileMode::CLAMP, nullptr,
+        ImageBlurType::GAUSS, blurCropRect);
     auto obj = BlurImageFilterObj::Create(sigmaX, sigmaY, tileMode, input);
     EXPECT_TRUE(obj != nullptr);
     MessageParcel parcel;
@@ -289,7 +293,8 @@ HWTEST_F(BlurImageFilterObjTest, Marshalling004, TestSize.Level1)
     scalar sigmaY = 5.0f;
     TileMode tileMode = TileMode::DECAL;
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr, ImageBlurType::GAUSS, blurCropRect);
+    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr,
+        ImageBlurType::GAUSS, blurCropRect);
     auto obj = BlurImageFilterObj::Create(sigmaX, sigmaY, tileMode, input);
     EXPECT_TRUE(obj != nullptr);
     ObjectHelper::Instance().SetDataMarshallingCallback(nullptr);
@@ -436,7 +441,8 @@ HWTEST_F(BlurImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, TestSize.
     scalar originalSigmaY = 15.0f;
     TileMode originalTileMode = TileMode::CLAMP;
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto originalInput = ImageFilter::CreateBlurImageFilter(2.0f, 2.0f, TileMode::CLAMP, nullptr, ImageBlurType::GAUSS, blurCropRect);
+    auto originalInput = ImageFilter::CreateBlurImageFilter(2.0f, 2.0f, TileMode::CLAMP, nullptr,
+        ImageBlurType::GAUSS, blurCropRect);
     auto originalObj = BlurImageFilterObj::Create(originalSigmaX, originalSigmaY, originalTileMode, originalInput);
     EXPECT_TRUE(originalObj != nullptr);
     ObjectHelper::Instance().SetDataMarshallingCallback(
@@ -452,11 +458,9 @@ HWTEST_F(BlurImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, TestSize.
             return nullptr;
         });
     MessageParcel parcel;
-    
     // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
     parcel.WriteInt32(originalObj->GetType());
     parcel.WriteInt32(originalObj->GetSubType());
-    
     bool marshalResult = originalObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
     auto newObj = BlurImageFilterObj::CreateForUnmarshalling();
@@ -525,7 +529,8 @@ HWTEST_F(BlurImageFilterObjTest, DepthProtectionTest002, TestSize.Level1)
 HWTEST_F(BlurImageFilterObjTest, EdgeCases001, TestSize.Level1)
 {
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr, ImageBlurType::GAUSS, blurCropRect);
+    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr,
+        ImageBlurType::GAUSS, blurCropRect);
     TileMode tileMode = TileMode::CLAMP;
     scalar extremeSigmaX = 1000.0f;
     scalar extremeSigmaY = 2000.0f;
@@ -545,7 +550,8 @@ HWTEST_F(BlurImageFilterObjTest, EdgeCases001, TestSize.Level1)
 HWTEST_F(BlurImageFilterObjTest, EdgeCases002, TestSize.Level1)
 {
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr, ImageBlurType::GAUSS, blurCropRect);
+    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr,
+        ImageBlurType::GAUSS, blurCropRect);
     TileMode tileMode = TileMode::REPEAT;
     scalar zeroSigmaX = 0.0f;
     scalar zeroSigmaY = 0.0f;

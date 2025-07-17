@@ -604,11 +604,9 @@ HWTEST_F(ShaderImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, TestSiz
         });
     // Marshal
     MessageParcel parcel;
-    
     // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
     parcel.WriteInt32(originalObj->GetType());
     parcel.WriteInt32(originalObj->GetSubType());
-    
     bool marshalResult = originalObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
     // Unmarshal
@@ -693,11 +691,9 @@ HWTEST_F(ShaderImageFilterObjTest, MarshallingUnmarshallingRoundTrip002, TestSiz
         });
     // Marshal
     MessageParcel parcel;
-    
     // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
     parcel.WriteInt32(originalObj->GetType());
     parcel.WriteInt32(originalObj->GetSubType());
-    
     bool marshalResult = originalObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
     // Unmarshal
@@ -785,11 +781,9 @@ HWTEST_F(ShaderImageFilterObjTest, MarshallingUnmarshallingRoundTrip003, TestSiz
         });
     // Marshal
     MessageParcel parcel;
-    
     // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
     parcel.WriteInt32(originalObj->GetType());
     parcel.WriteInt32(originalObj->GetSubType());
-    
     bool marshalResult = originalObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
     // Unmarshal
@@ -879,11 +873,9 @@ HWTEST_F(ShaderImageFilterObjTest, MarshallingUnmarshallingRoundTrip004, TestSiz
         });
     // Marshal
     MessageParcel parcel;
-    
     // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
     parcel.WriteInt32(originalObj->GetType());
     parcel.WriteInt32(originalObj->GetSubType());
-    
     bool marshalResult = originalObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
     // Unmarshal
