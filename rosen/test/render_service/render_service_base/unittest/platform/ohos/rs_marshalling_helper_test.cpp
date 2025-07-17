@@ -1932,7 +1932,8 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingDrawCmdListObjectLimitTest001, Test
     // Create ShaderEffectLazy and get ShaderEffectObj from it
     auto normalDstShader = Drawing::ShaderEffect::CreateColorShader(0xFF0000FF);
     auto normalSrcShader = Drawing::ShaderEffect::CreateColorShader(0xFF00FF00);
-    auto lazyShader = Drawing::ShaderEffectLazy::CreateBlendShader(normalDstShader, normalSrcShader, Drawing::BlendMode::SRC_OVER);
+    auto lazyShader = Drawing::ShaderEffectLazy::CreateBlendShader(normalDstShader,
+        normalSrcShader, Drawing::BlendMode::SRC_OVER);
     auto shaderObj = lazyShader->GetShaderEffectObj();
 
     // Add USHRT_MAX + 1 objects to trigger the limit check

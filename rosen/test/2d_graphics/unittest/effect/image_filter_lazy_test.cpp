@@ -527,7 +527,7 @@ HWTEST_F(ImageFilterLazyTest, MixedLazyAndNormalFilters001, TestSize.Level1)
 {
     // Create a normal blur filter
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto normalBlur = ImageFilter::CreateBlurImageFilter(3.0f, 3.0f, TileMode::CLAMP, nullptr, 
+    auto normalBlur = ImageFilter::CreateBlurImageFilter(3.0f, 3.0f, TileMode::CLAMP, nullptr,
         ImageBlurType::GAUSS, blurCropRect);
     ASSERT_NE(normalBlur, nullptr);
     EXPECT_FALSE(normalBlur->IsLazy());

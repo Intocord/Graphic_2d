@@ -72,7 +72,8 @@ HWTEST_F(OffsetImageFilterObjTest, Create001, TestSize.Level1)
     scalar dx = 10.0f;
     scalar dy = 20.0f;
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(5.0f, 5.0f, TileMode::CLAMP, nullptr, ImageBlurType::GAUSS, blurCropRect);
+    auto input = ImageFilter::CreateBlurImageFilter(5.0f, 5.0f, TileMode::CLAMP, nullptr,
+        ImageBlurType::GAUSS, blurCropRect);
     Rect cropRect(0.0f, 0.0f, 100.0f, 100.0f);
     auto obj = OffsetImageFilterObj::Create(dx, dy, input, cropRect);
     EXPECT_TRUE(obj != nullptr);
@@ -109,7 +110,8 @@ HWTEST_F(OffsetImageFilterObjTest, Create003, TestSize.Level1)
     scalar dx = 8.0f;
     scalar dy = 12.0f;
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto baseInput = ImageFilter::CreateBlurImageFilter(3.0f, 3.0f, TileMode::CLAMP, nullptr, ImageBlurType::GAUSS, blurCropRect);
+    auto baseInput = ImageFilter::CreateBlurImageFilter(3.0f, 3.0f, TileMode::CLAMP, nullptr,
+        ImageBlurType::GAUSS, blurCropRect);
     auto lazyInput = ImageFilterLazy::CreateFromImageFilterObj(nullptr);
     Rect cropRect(10.0f, 20.0f, 110.0f, 120.0f);
     auto obj = OffsetImageFilterObj::Create(dx, dy, lazyInput, cropRect);
@@ -130,7 +132,8 @@ HWTEST_F(OffsetImageFilterObjTest, GenerateBaseObject001, TestSize.Level1)
     scalar dx = 15.0f;
     scalar dy = 25.0f;
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(2.0f, 2.0f, TileMode::CLAMP, nullptr, ImageBlurType::GAUSS, blurCropRect);
+    auto input = ImageFilter::CreateBlurImageFilter(2.0f, 2.0f, TileMode::CLAMP, nullptr,
+        ImageBlurType::GAUSS, blurCropRect);
     Rect cropRect(5.0f, 5.0f, 95.0f, 95.0f);
     auto obj = OffsetImageFilterObj::Create(dx, dy, input, cropRect);
     EXPECT_TRUE(obj != nullptr);
@@ -171,7 +174,8 @@ HWTEST_F(OffsetImageFilterObjTest, GenerateBaseObject003, TestSize.Level1)
     scalar dx = 20.0f;
     scalar dy = 30.0f;
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto baseInput = ImageFilter::CreateBlurImageFilter(4.0f, 4.0f, TileMode::CLAMP, nullptr, ImageBlurType::GAUSS, blurCropRect);
+    auto baseInput = ImageFilter::CreateBlurImageFilter(4.0f, 4.0f, TileMode::CLAMP, nullptr,
+        ImageBlurType::GAUSS, blurCropRect);
     auto lazyInput = ImageFilterLazy::CreateFromImageFilterObj(nullptr);
     Rect cropRect(0.0f, 0.0f, 200.0f, 200.0f);
     auto obj = OffsetImageFilterObj::Create(dx, dy, lazyInput, cropRect);
@@ -210,7 +214,8 @@ HWTEST_F(OffsetImageFilterObjTest, CreateWithDifferentOffsets001, TestSize.Level
 {
     Rect cropRect(0.0f, 0.0f, 100.0f, 100.0f);
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr, ImageBlurType::GAUSS, blurCropRect);
+    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f,
+        TileMode::CLAMP, nullptr, ImageBlurType::GAUSS, blurCropRect);
     std::vector<std::pair<scalar, scalar>> offsets = {
         {0.0f, 0.0f},
         {10.5f, 20.5f},
@@ -245,7 +250,8 @@ HWTEST_F(OffsetImageFilterObjTest, Marshalling001, TestSize.Level1)
     scalar dx = 12.0f;
     scalar dy = 18.0f;
     Rect cropRect(10.0f, 20.0f, 110.0f, 120.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(3.0f, 3.0f, TileMode::CLAMP, nullptr, ImageBlurType::GAUSS, cropRect);
+    auto input = ImageFilter::CreateBlurImageFilter(3.0f, 3.0f, TileMode::CLAMP, nullptr,
+        ImageBlurType::GAUSS, cropRect);
     auto obj = OffsetImageFilterObj::Create(dx, dy, input, cropRect);
     EXPECT_TRUE(obj != nullptr);
     MessageParcel parcel;
@@ -270,7 +276,8 @@ HWTEST_F(OffsetImageFilterObjTest, Marshalling002, TestSize.Level1)
     scalar dx = 15.0f;
     scalar dy = 25.0f;
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto baseInput = ImageFilter::CreateBlurImageFilter(2.0f, 2.0f, TileMode::CLAMP, nullptr, ImageBlurType::GAUSS, blurCropRect);
+    auto baseInput = ImageFilter::CreateBlurImageFilter(2.0f, 2.0f,
+        TileMode::CLAMP, nullptr, ImageBlurType::GAUSS, blurCropRect);
     auto lazyInput = ImageFilterLazy::CreateFromImageFilterObj(nullptr);
     Rect cropRect(5.0f, 15.0f, 105.0f, 115.0f);
     auto obj = OffsetImageFilterObj::Create(dx, dy, lazyInput, cropRect);
@@ -313,7 +320,8 @@ HWTEST_F(OffsetImageFilterObjTest, Marshalling004, TestSize.Level1)
     scalar dx = 10.0f;
     scalar dy = 20.0f;
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(2.0f, 2.0f, TileMode::CLAMP, nullptr, ImageBlurType::GAUSS, blurCropRect);
+    auto input = ImageFilter::CreateBlurImageFilter(2.0f, 2.0f, TileMode::CLAMP, nullptr,
+        ImageBlurType::GAUSS, blurCropRect);
     Rect cropRect(0.0f, 0.0f, 100.0f, 100.0f);
     auto obj = OffsetImageFilterObj::Create(dx, dy, input, cropRect);
     EXPECT_TRUE(obj != nullptr);
@@ -512,7 +520,8 @@ HWTEST_F(OffsetImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, TestSiz
     scalar originalDx = 15.0f;
     scalar originalDy = 25.0f;
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto originalInput = ImageFilter::CreateBlurImageFilter(3.0f, 3.0f, TileMode::CLAMP, nullptr, ImageBlurType::GAUSS, blurCropRect);
+    auto originalInput = ImageFilter::CreateBlurImageFilter(3.0f, 3.0f, TileMode::CLAMP, nullptr,
+        ImageBlurType::GAUSS, blurCropRect);
     Rect originalCropRect(10.0f, 20.0f, 110.0f, 120.0f);
     auto originalObj = OffsetImageFilterObj::Create(originalDx, originalDy, originalInput, originalCropRect);
     EXPECT_TRUE(originalObj != nullptr);
@@ -530,11 +539,9 @@ HWTEST_F(OffsetImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, TestSiz
         });
     // Marshal original object
     MessageParcel parcel;
-    
     // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
     parcel.WriteInt32(originalObj->GetType());
     parcel.WriteInt32(originalObj->GetSubType());
-    
     bool marshalResult = originalObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
 
@@ -564,11 +571,9 @@ HWTEST_F(OffsetImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, TestSiz
 
     // Memory content comparison - marshal the unmarshalled object and compare
     MessageParcel parcel2;
-    
     // Write type and subType externally for second marshalling
     parcel2.WriteInt32(newObj->GetType());
     parcel2.WriteInt32(newObj->GetSubType());
-    
     bool marshalResult2 = newObj->Marshalling(parcel2);
     EXPECT_TRUE(marshalResult2);
 
@@ -592,7 +597,8 @@ HWTEST_F(OffsetImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, TestSiz
                 break;
             }
         }
-        EXPECT_TRUE(contentMatches) << "Marshalled data content does not match for OffsetImageFilterObj with non-Lazy input";
+        EXPECT_TRUE(contentMatches) <<
+            "Marshalled data content does not match for OffsetImageFilterObj with non-Lazy input";
     }
     ObjectHelper::Instance().SetDataMarshallingCallback(nullptr);
     ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
@@ -610,7 +616,8 @@ HWTEST_F(OffsetImageFilterObjTest, MarshallingUnmarshallingRoundTrip002, TestSiz
     scalar dx = 20.0f;
     scalar dy = 30.0f;
     Rect blurCropRect2(0.0f, 0.0f, 50.0f, 50.0f);
-    auto baseInput = ImageFilter::CreateBlurImageFilter(2.0f, 2.0f, TileMode::CLAMP, nullptr, ImageBlurType::GAUSS, blurCropRect2);
+    auto baseInput = ImageFilter::CreateBlurImageFilter(2.0f, 2.0f, TileMode::CLAMP, nullptr,
+        ImageBlurType::GAUSS, blurCropRect2);
     auto lazyInput = ImageFilterLazy::CreateFromImageFilterObj(nullptr);
     Rect cropRect(5.0f, 15.0f, 105.0f, 115.0f);
     auto originalObj = OffsetImageFilterObj::Create(dx, dy, lazyInput, cropRect);
@@ -629,11 +636,9 @@ HWTEST_F(OffsetImageFilterObjTest, MarshallingUnmarshallingRoundTrip002, TestSiz
         });
     // Marshal original object
     MessageParcel parcel;
-    
     // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
     parcel.WriteInt32(originalObj->GetType());
     parcel.WriteInt32(originalObj->GetSubType());
-    
     bool marshalResult = originalObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
 
@@ -663,11 +668,9 @@ HWTEST_F(OffsetImageFilterObjTest, MarshallingUnmarshallingRoundTrip002, TestSiz
 
     // Memory content comparison - marshal the unmarshalled object and compare
     MessageParcel parcel2;
-    
     // Write type and subType externally for second marshalling
     parcel2.WriteInt32(newObj->GetType());
     parcel2.WriteInt32(newObj->GetSubType());
-    
     bool marshalResult2 = newObj->Marshalling(parcel2);
     EXPECT_TRUE(marshalResult2);
 
@@ -691,7 +694,8 @@ HWTEST_F(OffsetImageFilterObjTest, MarshallingUnmarshallingRoundTrip002, TestSiz
                 break;
             }
         }
-        EXPECT_TRUE(contentMatches) << "Marshalled data content does not match for OffsetImageFilterObj with Lazy input";
+        EXPECT_TRUE(contentMatches) <<
+            "Marshalled data content does not match for OffsetImageFilterObj with Lazy input";
     }
     ObjectHelper::Instance().SetDataMarshallingCallback(nullptr);
     ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
@@ -779,7 +783,8 @@ HWTEST_F(OffsetImageFilterObjTest, DepthProtectionTest003, TestSize.Level1)
 HWTEST_F(OffsetImageFilterObjTest, EdgeCases001, TestSize.Level1)
 {
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr, ImageBlurType::GAUSS, blurCropRect);
+    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr,
+        ImageBlurType::GAUSS, blurCropRect);
     Rect cropRect(-1000.0f, -2000.0f, 3000.0f, 4000.0f);
     scalar extremeDx = -10000.0f;
     scalar extremeDy = 20000.0f;
@@ -799,7 +804,8 @@ HWTEST_F(OffsetImageFilterObjTest, EdgeCases001, TestSize.Level1)
 HWTEST_F(OffsetImageFilterObjTest, EdgeCases002, TestSize.Level1)
 {
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr, ImageBlurType::GAUSS, blurCropRect);
+    auto input = ImageFilter::CreateBlurImageFilter(1.0f, 1.0f, TileMode::CLAMP, nullptr,
+        ImageBlurType::GAUSS, blurCropRect);
     Rect cropRect(50.0f, 50.0f, 50.0f, 50.0f);
     scalar zeroDx = 0.0f;
     scalar zeroDy = 0.0f;

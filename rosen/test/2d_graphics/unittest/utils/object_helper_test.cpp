@@ -35,18 +35,18 @@ namespace Drawing {
 class MockObject : public Object {
 public:
     MockObject(ObjectType type, int32_t subType) : Object(type, subType) {}
-    
+
 #ifdef ROSEN_OHOS
     bool Marshalling(Parcel& parcel) override {
         return true; // Mock implementation
     }
-    
+
     bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override {
         isValid = true;
         return true; // Mock implementation
     }
 #endif
-    
+
     std::shared_ptr<void> GenerateBaseObject() override {
         return nullptr; // Mock implementation
     }
@@ -78,7 +78,8 @@ HWTEST_F(ObjectHelperTest, RegisterAndGetFunc001, TestSize.Level1)
     int32_t testSubType = 200;
 
     // Create a mock unmarshalling function with identifiable behavior
-    ObjectHelper::UnmarshallingFunc mockFunc = [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<Object> {
+    ObjectHelper::UnmarshallingFunc mockFunc =
+        [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<Object> {
         // Return a mock object with specific type to verify function identity
         isValid = true;
         return std::make_shared<MockObject>(Object::ObjectType::SHADER_EFFECT, 12345);
@@ -178,7 +179,8 @@ HWTEST_F(ObjectHelperTest, RegisterOverwrite001, TestSize.Level1)
     int32_t testSubType = 204;
 
     // Register first function with identifiable behavior
-    ObjectHelper::UnmarshallingFunc func1 = [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<Object> {
+    ObjectHelper::UnmarshallingFunc func1 =
+        [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<Object> {
         isValid = true;
         return std::make_shared<MockObject>(Object::ObjectType::IMAGE_FILTER, 111);
     };
@@ -189,7 +191,8 @@ HWTEST_F(ObjectHelperTest, RegisterOverwrite001, TestSize.Level1)
     EXPECT_TRUE(retrievedFunc1 != nullptr);
 
     // Register second function with same type/subType (should overwrite)
-    ObjectHelper::UnmarshallingFunc func2 = [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<Object> {
+    ObjectHelper::UnmarshallingFunc func2 =
+        [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<Object> {
         isValid = true;
         return std::make_shared<MockObject>(Object::ObjectType::IMAGE_FILTER, 222);
     };
@@ -224,12 +227,12 @@ HWTEST_F(ObjectHelperTest, RegisterOverwrite001, TestSize.Level1)
 HWTEST_F(ObjectHelperTest, DataCallbacks001, TestSize.Level1)
 {
     // Create mock callbacks
-    std::function<bool(Parcel&, std::shared_ptr<Data>)> marshallingCallback = 
+    std::function<bool(Parcel&, std::shared_ptr<Data>)> marshallingCallback =
         [](Parcel& parcel, std::shared_ptr<Data> data) -> bool {
             return true; // Mock implementation
         };
 
-    std::function<std::shared_ptr<Data>(Parcel&)> unmarshallingCallback = 
+    std::function<std::shared_ptr<Data>(Parcel&)> unmarshallingCallback =
         [](Parcel& parcel) -> std::shared_ptr<Data> {
             return nullptr; // Mock implementation
         };
@@ -280,7 +283,8 @@ HWTEST_F(ObjectHelperTest, ThreadSafety001, TestSize.Level1)
                 int32_t type = baseType + i;
                 int32_t subType = baseSubType + j;
 
-                ObjectHelper::UnmarshallingFunc func = [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<Object> {
+                ObjectHelper::UnmarshallingFunc func =
+                    [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<Object> {
                     isValid = false;
                     return nullptr;
                 };

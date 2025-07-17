@@ -38,7 +38,8 @@ public:
     void TearDown() override;
 };
 
-void ImageFilterTest::SetUpTestCase() {
+void ImageFilterTest::SetUpTestCase()
+{
 #ifdef ROSEN_OHOS
     // Register Data marshalling/unmarshalling callbacks
     OHOS::Rosen::Drawing::ObjectHelper::Instance().SetDataMarshallingCallback(
@@ -538,13 +539,12 @@ HWTEST_F(ImageFilterTest, TypePreservation001, TestSize.Level1)
 
     // BlurFilter
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    testCases.emplace_back(ImageFilter::CreateBlurImageFilter(3.0f, 3.0f, TileMode::CLAMP, nullptr, 
-        ImageBlurType::GAUSS, blurCropRect), 
-                          ImageFilter::FilterType::BLUR);
+    testCases.emplace_back(ImageFilter::CreateBlurImageFilter(3.0f, 3.0f, TileMode::CLAMP, nullptr,
+        ImageBlurType::GAUSS, blurCropRect), ImageFilter::FilterType::BLUR);
 
     // OffsetFilter
     testCases.emplace_back(ImageFilter::CreateOffsetImageFilter(5.0f, 10.0f, nullptr, blurCropRect),
-                          ImageFilter::FilterType::OFFSET);
+        ImageFilter::FilterType::OFFSET);
 
     for (const auto& testCase : testCases) {
         auto originalFilter = testCase.first;
@@ -709,15 +709,12 @@ HWTEST_F(ImageFilterTest, UnmarshallingCompleteRoundTrip001, TestSize.Level1)
 {
     // Test multiple filter types
     std::vector<std::shared_ptr<ImageFilter>> testFilters;
-
     // Blur filter
     Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    testFilters.push_back(ImageFilter::CreateBlurImageFilter(2.0f, 4.0f, TileMode::CLAMP, nullptr, 
+    testFilters.push_back(ImageFilter::CreateBlurImageFilter(2.0f, 4.0f, TileMode::CLAMP, nullptr,
         ImageBlurType::GAUSS, blurCropRect));
-
-    // Offset filter  
+    // Offset filter
     testFilters.push_back(ImageFilter::CreateOffsetImageFilter(8.0f, 12.0f, nullptr, blurCropRect));
-
     // Color filter
     auto colorFilter = ColorFilter::CreateBlendModeColorFilter(0xFFFF0000, BlendMode::MULTIPLY);
     if (colorFilter) {
@@ -936,7 +933,7 @@ HWTEST_F(ImageFilterTest, MarshallingCallbackFailure001, TestSize.Level1)
 {
     // Create a valid filter with non-null Serialize data
     Rect cropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto filter = ImageFilter::CreateBlurImageFilter(5.0f, 5.0f, TileMode::CLAMP, nullptr, 
+    auto filter = ImageFilter::CreateBlurImageFilter(5.0f, 5.0f, TileMode::CLAMP, nullptr,
         ImageBlurType::GAUSS, cropRect);
     ASSERT_NE(filter, nullptr);
 

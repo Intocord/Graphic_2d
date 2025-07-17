@@ -352,7 +352,7 @@ HWTEST_F(ShaderEffectLazyTest, LazyShaderMarshallingWithEmptyData001, TestSize.L
     // Create a mock ShaderEffectObj that simulates marshalling failure
     class MockFailingShaderEffectObj : public ShaderEffectObj {
     public:
-        MockFailingShaderEffectObj() 
+        MockFailingShaderEffectObj()
             : ShaderEffectObj(static_cast<int32_t>(ShaderEffect::ShaderEffectType::COLOR_SHADER)) {}
 
         std::shared_ptr<void> GenerateBaseObject() override {

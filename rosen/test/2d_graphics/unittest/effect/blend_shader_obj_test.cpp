@@ -431,11 +431,9 @@ HWTEST_F(BlendShaderObjTest, MarshallingUnmarshallingRoundTrip001, TestSize.Leve
         });
     // Marshal
     MessageParcel parcel;
-    
     // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
     parcel.WriteInt32(originalShaderObj->GetType());
     parcel.WriteInt32(originalShaderObj->GetSubType());
-    
     bool marshalResult = originalShaderObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
 
@@ -512,11 +510,9 @@ HWTEST_F(BlendShaderObjTest, UnmarshallingWithLazyShader001, TestSize.Level1)
 
     // Marshal
     MessageParcel parcel;
-    
     // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
     parcel.WriteInt32(originalShaderObj->GetType());
     parcel.WriteInt32(originalShaderObj->GetSubType());
-    
     bool marshalResult = originalShaderObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
 
@@ -618,11 +614,9 @@ HWTEST_F(BlendShaderObjTest, MixedLazyNonLazyShader001, TestSize.Level1)
 
     // Test marshalling/unmarshalling with mixed types
     MessageParcel parcel;
-    
     // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
     parcel.WriteInt32(shaderObj->GetType());
     parcel.WriteInt32(shaderObj->GetSubType());
-    
     bool marshalResult = shaderObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
     auto newShaderObj = BlendShaderObj::CreateForUnmarshalling();
@@ -692,11 +686,9 @@ HWTEST_F(BlendShaderObjTest, MixedLazyNonLazyShader002, TestSize.Level1)
 
     // Test marshalling/unmarshalling with mixed types
     MessageParcel parcel;
-    
     // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
     parcel.WriteInt32(shaderObj->GetType());
     parcel.WriteInt32(shaderObj->GetSubType());
-    
     bool marshalResult = shaderObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
     auto newShaderObj = BlendShaderObj::CreateForUnmarshalling();

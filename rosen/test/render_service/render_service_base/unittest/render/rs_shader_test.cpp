@@ -109,7 +109,8 @@ HWTEST_F(RSShaderTest, SetDrawingShaderLazyTest001, TestSize.Level1)
     ASSERT_NE(rsShader, nullptr);
     auto normalDstShader = Drawing::ShaderEffect::CreateColorShader(0xFF0000FF);
     auto normalSrcShader = Drawing::ShaderEffect::CreateColorShader(0xFF00FF00);
-    auto lazyShader = Drawing::ShaderEffectLazy::CreateBlendShader(normalDstShader, normalSrcShader, Drawing::BlendMode::SRC_OVER);
+    auto lazyShader = Drawing::ShaderEffectLazy::CreateBlendShader(normalDstShader,
+        normalSrcShader, Drawing::BlendMode::SRC_OVER);
     ASSERT_NE(lazyShader, nullptr);
     ASSERT_TRUE(lazyShader->IsLazy());
 
