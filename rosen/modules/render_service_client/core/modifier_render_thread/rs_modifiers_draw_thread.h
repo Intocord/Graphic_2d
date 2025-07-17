@@ -18,9 +18,11 @@
 
 #include <future>
 #include <mutex>
+#include <vector>
 
 #include "common/rs_common_def.h"
 #include "event_handler.h"
+#include "modifier_render_thread/rs_modifiers_draw.h"
 #include "refbase.h"
 #include "transaction/rs_irender_client.h"
 #include "transaction/rs_transaction_data.h"
@@ -138,9 +140,16 @@ private:
     RSModifiersDrawThread(const RSModifiersDrawThread&&) = delete;
     RSModifiersDrawThread& operator=(const RSModifiersDrawThread&) = delete;
     RSModifiersDrawThread& operator=(const RSModifiersDrawThread&&) = delete;
-    void ClearEventResource();
-    static bool LimitEnableHybridOpCnt(std::unique_ptr<RSTransactionData>& transactionData);
 
+    void ClearEventResource();
+    static void SeperateHybridRenderCmdList(std::unique_ptr<RSTransactionData>& transactionData,
+        uint32_t& enableTextHybridOpCnt, std::vector<DrawOpInfo>>& infos);
+    static void TraverseDrawOpInfo(std::vector<DrawOpInfo>& totalInfos, std::atomic<size_t>& cmdIndex);
+    static void ConvertTransactionForCanvas(std::unique_ptr<RSTransactionData>& transactionData);
+    static void ConvertTransactionWithFFRT(std::unique_ptr<RSTransactionData>& transactionData,
+        std::shared_ptr<RSIRenderClient> renderServiceClient, bool& isNeedCommit, std::vector<DrawOpInfo>& infos);
+    static void ConvertTransactionWithoutFFRT(std::unique_ptr<RSTransactionData>& transactionData,
+        std::shared_ptr<RSIRenderClient> renderServiceClient, bool& isNeedCommit, std::vector<DrawOpInfo>& infos);  
     static bool TargetCommand(
         Drawing::DrawCmdList::HybridRenderType hybridRenderType, uint16_t type, uint16_t subType, bool cmdListEmpty);
 #ifdef ACCESSIBILITY_ENABLE
@@ -153,6 +162,9 @@ private:
     std::mutex mutex_;
     static std::atomic<bool> isStarted_;
     static bool isFirstFrame_;
+    static std::mutex ffrtMutex_;
+    static std::condition_variable cv_;
+    static std:atomic<uint32_t> ffrtTaskNum_;
 
 #ifdef ACCESSIBILITY_ENABLE
     bool highContrast_ = false;
