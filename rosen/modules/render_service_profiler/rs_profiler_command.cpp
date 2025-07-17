@@ -18,6 +18,7 @@
 #include <filesystem>
 #include <numeric>
 #include <system_error>
+#include <thread>
 
 #include "rs_profiler.h"
 #include "rs_profiler_file.h"
@@ -250,13 +251,23 @@ void RSProfiler::GetSystemParameter(const ArgList& args)
 
 void RSProfiler::Reset(const ArgList& args)
 {
-    const ArgList dummy;
-    RecordStop(dummy);
-    PlaybackStop(dummy);
+    HRPI("Reset: Initiated...");
 
-    Utils::FileDelete(RSFile::GetDefaultPath());
+    if (IsRecording()) {
+        RecordStop(ArgList());
+    } else if (IsPlaying()) {
+        PlaybackStop(ArgList());
+    }
 
-    SendMessage("Reset");
+    std::thread thread([]() {
+        while (!IsNoneMode()) {
+            using namespace std::chrono_literals;
+            constexpr auto timeout = 100ms;
+            std::this_thread::sleep_for(timeout);
+        }
+        Utils::FileDelete(RSFile::GetDefaultPath());
+    });
+    thread.detach();
 
     RSSystemProperties::SetProfilerDisabled();
     HRPI("Reset: persist.graphic.profiler.enabled 0");
@@ -266,7 +277,6 @@ void RSProfiler::DumpSystemParameters(const ArgList& args)
 {
     Respond(SystemParameter::Dump());
 }
-
 
 void RSProfiler::DumpNodeModifiers(const ArgList& args)
 {
