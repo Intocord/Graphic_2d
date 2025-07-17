@@ -46,7 +46,8 @@ public:
     void TearDown() override;
 };
 
-void CmdListHelperTest::SetUpTestCase() {
+void CmdListHelperTest::SetUpTestCase()
+{
     // Register DataMarshallingCallback for ShaderEffect serialization
     ObjectHelper::Instance().SetDataMarshallingCallback(
         [](Parcel& parcel, std::shared_ptr<Drawing::Data> data) -> bool {
@@ -1614,17 +1615,16 @@ HWTEST_F(CmdListHelperTest, GetShaderEffectFromCmdListWrongObjectType001, TestSi
     class MockImageFilterObj : public Object {
     public:
         MockImageFilterObj() : Object(Object::ObjectType::IMAGE_FILTER, 0) {}
-        
         bool Marshalling(Parcel& parcel) override {
             return parcel.WriteInt32(42);
         }
-        
-        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override {
+        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override
+        {
             parcel.ReadInt32();
             return true;
         }
-        
-        std::shared_ptr<void> GenerateBaseObject() override {
+        std::shared_ptr<void> GenerateBaseObject() override
+        {
             return nullptr;
         }
     };
@@ -1664,17 +1664,17 @@ HWTEST_F(CmdListHelperTest, GetImageFilterFromCmdListWrongObjectType001, TestSiz
     class MockShaderEffectObj : public Object {
     public:
         MockShaderEffectObj() : Object(Object::ObjectType::SHADER_EFFECT, 0) {}
-        
         bool Marshalling(Parcel& parcel) override {
             return parcel.WriteInt32(42);
         }
-        
-        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override {
+        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override
+        {
             parcel.ReadInt32();
             return true;
         }
-        
-        std::shared_ptr<void> GenerateBaseObject() override {
+
+        std::shared_ptr<void> GenerateBaseObject() override
+        {
             return nullptr;
         }
     };

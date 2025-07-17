@@ -45,7 +45,8 @@ public:
     void TearDown() override;
 };
 
-void ImageFilterLazyTest::SetUpTestCase() {
+void ImageFilterLazyTest::SetUpTestCase()
+{
 #ifdef ROSEN_OHOS
     // Register Data marshalling/unmarshalling callbacks
     ObjectHelper::Instance().SetDataMarshallingCallback(

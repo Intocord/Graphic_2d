@@ -75,7 +75,7 @@ std::shared_ptr<Media::PixelMap> RSPixelMapShaderObjTest::CreatePixelMap(int wid
     Drawing::Brush brush;
     brush.SetColor(Drawing::Color::COLOR_GREEN);
     canvas->AttachBrush(brush);
-    canvas->DrawRect(Drawing::Rect(10, 10, width - 10, height - 10));
+    canvas->DrawRect(Drawing::Rect(0, 0, width, height));
     canvas->DetachBrush();
     return pixelmap;
 }

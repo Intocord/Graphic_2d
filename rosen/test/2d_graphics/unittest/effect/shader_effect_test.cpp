@@ -43,7 +43,8 @@ public:
     void TearDown() override;
 };
 
-void ShaderEffectTest::SetUpTestCase() {
+void ShaderEffectTest::SetUpTestCase()
+{
 #ifdef ROSEN_OHOS
     // Register Data marshalling/unmarshalling callbacks
     ObjectHelper::Instance().SetDataMarshallingCallback(
@@ -1194,8 +1195,8 @@ HWTEST_F(ShaderEffectTest, TypePreservation001, TestSize.Level1)
     std::vector<std::pair<std::shared_ptr<ShaderEffect>, ShaderEffect::ShaderEffectType>> testCases;
 
     // ColorShader
-    testCases.emplace_back(ShaderEffect::CreateColorShader(Color::COLOR_RED), 
-                          ShaderEffect::ShaderEffectType::COLOR_SHADER);
+    testCases.emplace_back(ShaderEffect::CreateColorShader(Color::COLOR_RED),
+        ShaderEffect::ShaderEffectType::COLOR_SHADER);
 
     // RadialGradient
     Point center(50, 50);
@@ -1354,7 +1355,8 @@ HWTEST_F(ShaderEffectTest, CompleteRoundTripTest001, TestSize.Level1)
     scalar radius = 25.0f;
     std::vector<ColorQuad> radialColors = {Color::COLOR_BLACK, Color::COLOR_WHITE};
     std::vector<scalar> radialPos = {0.0f, 1.0f};
-    testShaders.push_back(ShaderEffect::CreateRadialGradient(center, radius, radialColors, radialPos, TileMode::REPEAT));
+    testShaders.push_back(ShaderEffect::CreateRadialGradient(center,
+        radius, radialColors, radialPos, TileMode::REPEAT));
 
     for (auto& originalShader : testShaders) {
         ASSERT_NE(originalShader, nullptr);
