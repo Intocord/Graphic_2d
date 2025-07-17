@@ -80,7 +80,8 @@ ani_status AniTextRectConverter::ParseHeightStyleToNative(
     return ANI_OK;
 }
 
-ani_status AniTextRectConverter::ParseTextBoxToAni(ani_env* env, const OHOS::Rosen::TextRect textRect, ani_object& aniObj)
+ani_status AniTextRectConverter::ParseTextBoxToAni(
+    ani_env* env, const OHOS::Rosen::TextRect textRect, ani_object& aniObj)
 {
     aniObj = AniTextUtils::CreateAniObject(env, ANI_CLASS_TEXT_BOX, ":V");
     ani_object rectObj{nullptr};
