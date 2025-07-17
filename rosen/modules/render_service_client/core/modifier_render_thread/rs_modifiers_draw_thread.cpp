@@ -22,7 +22,6 @@
 #include "command/rs_command.h"
 #include "command/rs_node_command.h"
 #include "ffrt_inner.h"
-#include "modifier_render_thread/rs_modifiers_draw.h"
 #include "pipeline/rs_node_map.h"
 #include "platform/common/rs_log.h"
 #include "platform/ohos/backend/rs_vulkan_context.h"
@@ -243,35 +242,6 @@ bool RSModifiersDrawThread::TargetCommand(
     return targetCmd;
 }
 
-bool RSModifiersDrawThread::LimitEnableHybridOpCnt(std::unique_ptr<RSTransactionData>& transactionData)
-{
-    int enableHybridOpCnt = 0;
-    int enableTextHybridOpCnt = 0;
-    for (const auto& [nodeId, followType, command] : transactionData->GetPayload()) {
-        auto drawCmdList = command == nullptr ? nullptr : command->GetDrawCmdList();
-        if (drawCmdList == nullptr) {
-            continue;
-        }
-        auto hybridRenderType = drawCmdList->GetHybridRenderType();
-        // CanvasDrawingNode does not use FFRT, so exclude it
-        bool enableType = hybridRenderType >= Drawing::DrawCmdList::HybridRenderType::TEXT &&
-            hybridRenderType <= Drawing::DrawCmdList::HybridRenderType::HMSYMBOL;
-        if (!enableType ||
-            !TargetCommand(hybridRenderType, command->GetType(), command->GetSubType(), drawCmdList->IsEmpty()) ||
-            !drawCmdList->IsHybridRenderEnabled(HYBRID_MAX_PIXELMAP_WIDTH, HYBRID_MAX_PIXELMAP_HEIGHT)) {
-            continue;
-        }
-        enableHybridOpCnt++;
-        if (hybridRenderType == Drawing::DrawCmdList::HybridRenderType::TEXT) {
-            enableTextHybridOpCnt++;
-        }
-    }
-    RS_OPTIONAL_TRACE_NAME_FMT("LimitEnableHybridOpCnt opCnt=%d, textOpCnt=%d",
-        enableHybridOpCnt, enableTextHybridOpCnt);
-    return (enableHybridOpCnt <= HYBRID_MAX_ENABLE_OP_CNT) &&
-        (enableTextHybridOpCnt <= HYBRID_MAX_TEXT_ENABLE_OP_CNT);
-}
-
 bool RSModifiersDrawThread::GetIsFirstFrame()
 {
     if (!isFirstFrame_) {
@@ -285,24 +255,11 @@ void RSModifiersDrawThread::SetIsFirstFrame(bool isFirstFrame)
     isFirstFrame_ = isFirstFrame;
 }
 
-std::unique_ptr<RSTransactionData>& RSModifiersDrawThread::ConvertTransaction(
-    std::unique_ptr<RSTransactionData>& transactionData,
-    std::shared_ptr<RSIRenderClient> renderServiceClient,
-    bool& isNeedCommit)
+RSModifiersDrawThread::HybridRenderDrawOpInfo RSModifiersDrawThread::SeperateHybridRenderCmdList(
+    std::unique_ptr<RSTransactionData>& transactionData)
 {
-    bool isEnableHybridByOpCnt = LimitEnableHybridOpCnt(transactionData);
-    if (!isEnableHybridByOpCnt && RSModifiersDrawThread::GetIsFirstFrame()) {
-        renderServiceClient->CommitTransaction(transactionData);
-        // still need playback when firstFrame is true
-        isNeedCommit = false;
-    } else if (!isEnableHybridByOpCnt) {
-        return transactionData;
-    }
-    static std::unique_ptr<ffrt::queue> queue = std::make_unique<ffrt::queue>(ffrt::queue_concurrent, "ModifiersDraw",
-        ffrt::queue_attr().qos(ffrt::qos_user_interactive).max_concurrency(DEFAULT_MODIFIERS_DRAW_THREAD_LOOP_NUM));
-    std::vector<ffrt::task_handle> handles;
-    bool hasCanvasCmdList = false;
-    for (auto& [nodeId, followType, command] : transactionData->GetPayload()) {
+    HybridRenderDrawOpInfo info;
+    for (const auto& [_, __, command] : transactionData->GetPayload()) {
         auto drawCmdList = command == nullptr ? nullptr : command->GetDrawCmdList();
         if (drawCmdList == nullptr) {
             continue;
@@ -312,38 +269,119 @@ std::unique_ptr<RSTransactionData>& RSModifiersDrawThread::ConvertTransaction(
             !drawCmdList->IsHybridRenderEnabled(HYBRID_MAX_PIXELMAP_WIDTH, HYBRID_MAX_PIXELMAP_HEIGHT)) {
             continue;
         }
-
-        RS_OPTIONAL_TRACE_NAME_FMT("RSModifiersDrawThread hybridRenderType=%d, width=%d, height=%d, nodeId=%" PRId64,
-            hybridRenderType, drawCmdList->GetWidth(), drawCmdList->GetHeight(), command->GetNodeId());
-        RSModifiersDraw::MergeOffTreeNodeSet();
         switch (hybridRenderType) {
-            case Drawing::DrawCmdList::HybridRenderType::CANVAS:
-                RSModifiersDraw::ConvertCmdListForCanvas(drawCmdList, command->GetNodeId());
-                hasCanvasCmdList = true;
+            case Drawing::DrawCmdList::HybridRender::CANVAS: {
+                DrawOpInfo canvasOpInfo {.cmdList = drawCmdList, nodeId = command->GetNodeId()};
+                info.canvasOpInfo.push_back(canvasOpInfo);
                 break;
-            case Drawing::DrawCmdList::HybridRenderType::TEXT:
+            }
+            case Drawing::DrawCmdList::HybridRender::TEXT: {
+                info.enableTextHybridOpCnt++;
+                DrawOpInfo textOpInfo {.cmdList = drawCmdList, nodeId = command->GetNodeId()};
+                info.normalOpInfo.push_back(textOpInfo);
+                break;
+            }
             case Drawing::DrawCmdList::HybridRenderType::SVG:
-            case Drawing::DrawCmdList::HybridRenderType::HMSYMBOL:
-                if (RSSystemProperties::GetHybridRenderParallelConvertEnabled()) {
-                    handles.emplace_back(queue->submit_h(
-                        [cmdList = std::move(drawCmdList), nodeId = command->GetNodeId()]() {
-                        RSModifiersDraw::ConvertCmdList(cmdList, nodeId);
-                        RSModifiersDraw::PurgeContextResource();
-                    }));
-                } else {
-                    RSModifiersDraw::ConvertCmdList(drawCmdList, command->GetNodeId());
-                }
+            case Drawing::DrawCmdList::HybridRender::HMSYMBOL: {
+                DrawOpInfo normalOpInfo {.cmdList = drawCmdList, nodeId = command->GetNodeId()};
                 break;
+            }
             default:
                 break;
         }
     }
-    if (hasCanvasCmdList) {
-        RSModifiersDrawThread::Instance().ScheduleTask([] { RSModifiersDraw::CreateNextFrameSurface(); });
+}
+
+bool RSModifiersDrawThread::LimitEnableHybridOpCnt(uint32_t enableHybridOpCnt, uint32_t enableTextOpCnt)
+{
+    RS_OPTIONAL_TRACE_NAME_FMT("LimitEnableHybridOpCnt opCnt=%d, textOpCnt=%d",
+        enableHybridOpCnt, enableTextHybridOpCnt);
+    return (enableHybridOpCnt <= HYBRID_MAX_ENABLE_OP_CNT) &&
+        (enableTextHybridOpCnt <= HYBRID_MAX_TEXT_ENABLE_OP_CNT);
+}
+
+void RSModifiersDrawThread::ConvertTransactionWithFFRT(std::vector<DrawOpInfo>& totalInfos)
+{
+    static std::unique_ptr<ffrt::queue> queue = std::make_unique<ffrt::queue>(ffrt::queue_concurrent, "ModifiersDraw",
+        ffrt::queue_attr().qos(ffrt::qos_user_interactive).max_concurrency(DEFAULT_MODIFIERS_DRAW_THREAD_LOOP_NUM));
+    std::vector<ffrt::task_handle> handles;
+    std::atomic<size_t> cmdIndex = 0;
+    for (uint32_t i = 0; i < DEFAULT_MODIFIERS_DRAW_THREAD_LOOP_NUM && i < totalInfos.size(); i++) {
+        handles.emplace_back(queue->submit_h(
+            [&totalInfos, &cmdIndex](){
+                RS_OPTIONAL_TRACE_NAME_FMT("ModifiersDraw FFRT Task");
+                std::vector<DrawOpInfo> infos;
+                for (auto index = cmdIndex.fetch_add(1); index < totalInfos.size() ; index = cmdIndex.fetch_add(1)) {
+                    auto& info = totalInfos[index];
+                    RSModifiersDraw::ConvertCmdList(info);
+                    if (info.pixelMap != nullptr) {
+                        infos.push_back(info);
+                    }
+                }
+
+                if (infos.empty) {
+                    return;
+                }
+                auto gpuContext = RsVulkanContext::GetSingleton().GetRecyclableDrawingContext();
+                gpuContext->Submit();
+                RSModifiersDraw::GetFenceAndAddDrawOp(infos);
+                RSModifiersDraw::PurgeContextResourse();
+            }
+        ));
     }
+
     for (auto& handle : handles) {
         queue->wait(handle);
     }
+}
+
+std::unique_ptr<RSTransactionData>& RSModifiersDrawThread::ConvertTransaction(
+    std::unique_ptr<RSTransactionData>& transactionData,
+    std::shared_ptr<RSIRenderClient> renderServiceClient,
+    bool& isNeedCommit)
+{
+    HybridRenderDrawOpInfo info = SeperateHybridRenderCmdList(transactionData);
+
+    bool isEnableHybridByOpCnt = LimitEnableHybridOpCnt(transactionData);
+    if (!isEnableHybridByOpCnt && RSModifiersDrawThread::GetIsFirstFrame()) {
+        renderServiceClient->CommitTransaction(transactionData);
+        // still need playback when firstFrame is true
+        isNeedCommit = false;
+    } else if (!isEnableHybridByOpCnt) {
+        return transactionData;
+    }
+
+    RSModifiersDraw::MergeOffTreeNodeSet();
+
+    bool hasCanvasTask = false;
+    for (auto& canvasOpInfo : info.canvasOpInfos) {
+        RSModifiersDraw::ConvertCmdListForCanvas(canvasOpInfo);
+        if (canvasOpInfos.pixelmap != nullptr) {
+            hasCanvasTask = true;
+        }
+    }
+
+    bool hasNormalTask = false;
+    if (RSSystemProperties::GetHybridRenderParallelConvertEnabled()) {
+        ConvertTransactionWithFFRT(info.normalOpInfos);
+    } else {
+        for (auto& normalOpInfos : info.normalOpInfos) {
+            RSModifiersDraw::ConvertCmdList(normalOpInfos);
+            if (normalOpInfos.pixelmap != nullptr) {
+                hasNormalTask = true;
+            }
+        }
+    }
+
+    RSModifiersDraw::GetFenceAndAddDrawOp(info.canvasOpInfos);
+    if (!RSSystemProperties::GetHybridRenderParallelConvertEnabled()) {
+        RSModifiersDraw::GetFenceAndAddDrawOp(info.normalOpInfos);
+    }
+
+    if (!info.canvasOpInfos.empty()) {
+        RSModifiersDrawThread::Instance().ScheduleTask([] { RSModifiersDraw::CreateNextFrameSurface(); });
+    }
+
     RSModifiersDraw::PurgeContextResource();
 
     return transactionData;
