@@ -54,6 +54,7 @@ const std::string DUMP_CANVASDRAWING_DIR = "/data/canvasdrawing";
 constexpr uint32_t API14 = 14;
 constexpr uint32_t API18 = 18;
 constexpr uint32_t INVALID_API_COMPATIBLE_VERSION = 0;
+static const RectI M_STATE_RECT = RectI{0, 0, 2232, 2048};
 
 inline int64_t GenerateCurrentTimeStamp()
 {
@@ -866,12 +867,24 @@ bool RSBaseRenderUtil::IsNeedClient(RSRenderNode& node, const ComposeInfo& info)
     return false;
 }
 
+void RSBaseRenderUtil::GetParamsByScreenInfoActiveRect(const ScreenInfo& screenInfo, uint32_t& width, uint32_t& height)
+{
+    if (!screenInfo.activeRect.IsEmpty()) {
+        width = screenInfo.activeRect.GetWidth();
+        height = screenInfo.activeRect.GetHeight();
+    } else {
+        width = screenInfo.isSamplingOn ? screenInfo.phyWidth : screenInfo.width;
+        height = screenInfo.isSamplingOn ? screenInfo.phyHeight : screenInfo.height;
+    }
+}
+
 BufferRequestConfig RSBaseRenderUtil::GetFrameBufferRequestConfig(const ScreenInfo& screenInfo,
     bool isProtected, GraphicColorGamut colorGamut, GraphicPixelFormat pixelFormat)
 {
     BufferRequestConfig config {};
-    auto width = screenInfo.isSamplingOn ? screenInfo.phyWidth : screenInfo.width;
-    auto height = screenInfo.isSamplingOn ? screenInfo.phyHeight : screenInfo.height;
+    uint32_t width = 0;
+    uint32_t height = 0;
+    GetParamsByScreenInfoActiveRect(screenInfo, width, height);
     config.width = static_cast<int32_t>(width);
     config.height = static_cast<int32_t>(height);
     config.strideAlignment = 0x8; // default stride is 8 Bytes.
@@ -1945,6 +1958,11 @@ pid_t RSBaseRenderUtil::GetLastSendingPid()
 bool RSBaseRenderUtil::PortraitAngle(int angle)
 {
     return angle == RS_ROTATION_90 || angle == RS_ROTATION_270;
+}
+
+bool RSBaseRenderUtil::ScreenFStateRect(const ScreenInfo& screenInfo)
+{
+    return M_STATE_RECT == screenInfo.activeRect;
 }
 } // namespace Rosen
 } // namespace OHOS

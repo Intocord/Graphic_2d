@@ -201,6 +201,7 @@ public:
     static void DecAcquiredBufferCount();
     static pid_t GetLastSendingPid();
     static bool PortraitAngle(int angle);
+    static bool ScreenFStateRect(const ScreenInfo& screenInfo);
 
 private:
     static bool CreateYuvToRGBABitMap(sptr<OHOS::SurfaceBuffer> buffer, std::vector<uint8_t>& newBuffer,
@@ -216,6 +217,8 @@ private:
 
     static inline std::atomic<int> acquiredBufferCount_ = 0;
     static pid_t lastSendingPid_;
+
+    static void GetParamsByScreenInfoActiveRect(const ScreenInfo& screenInfo, uint32_t& width, uint32_t& height);
 };
 } // namespace Rosen
 } // namespace OHOS
