@@ -102,14 +102,14 @@ HWTEST_F(ImageFilterLazyTest, CreateBlur001, TestSize.Level1)
 
 /*
  * @tc.name: CreateColorFilter001
- * @tc.desc: Test ImageFilterLazy::CreateColorFilter with valid parameters
+ * @tc.desc: Test ImageFilterLazy::CreateColorFilter scenarios
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
 HWTEST_F(ImageFilterLazyTest, CreateColorFilter001, TestSize.Level1)
 {
-    // Create a simple color filter
+    // Test 1: CreateColorFilter with valid parameters
     auto colorFilter = ColorFilter::CreateLinearToSrgbGamma();
     ASSERT_NE(colorFilter, nullptr);
 
@@ -122,20 +122,11 @@ HWTEST_F(ImageFilterLazyTest, CreateColorFilter001, TestSize.Level1)
     auto materializedFilter = lazyColorFilter->Materialize();
     EXPECT_NE(materializedFilter, nullptr);
     EXPECT_FALSE(materializedFilter->IsLazy());
-}
 
-/*
- * @tc.name: CreateColorFilter002
- * @tc.desc: Test ImageFilterLazy::CreateColorFilter with null color filter
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ImageFilterLazyTest, CreateColorFilter002, TestSize.Level1)
-{
-    Rect cropRect(20.0f, 20.0f, 120.0f, 120.0f);
-    auto lazyColorFilter = ImageFilterLazy::CreateColorFilter(nullptr, nullptr, cropRect);
-    EXPECT_EQ(lazyColorFilter, nullptr);
+    // Test 2: CreateColorFilter with null color filter
+    Rect nullTestCropRect(20.0f, 20.0f, 120.0f, 120.0f);
+    auto nullLazyColorFilter = ImageFilterLazy::CreateColorFilter(nullptr, nullptr, nullTestCropRect);
+    EXPECT_EQ(nullLazyColorFilter, nullptr);
 }
 
 /*
@@ -163,19 +154,20 @@ HWTEST_F(ImageFilterLazyTest, CreateOffset001, TestSize.Level1)
 
 /*
  * @tc.name: CreateShader001
- * @tc.desc: Test ImageFilterLazy::CreateShader with valid parameters
+ * @tc.desc: Test ImageFilterLazy::CreateShader scenarios
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
 HWTEST_F(ImageFilterLazyTest, CreateShader001, TestSize.Level1)
 {
-    // Create a simple color shader
+    Rect cropRect(0, 0, 50, 50);
+
+    // Test 1: CreateShader with valid parameters
     ColorQuad color = 0xFF0000FF; // Red color
     auto shader = ShaderEffect::CreateColorShader(color);
     ASSERT_NE(shader, nullptr);
 
-    Rect cropRect(0, 0, 50, 50);
     auto lazyShader = ImageFilterLazy::CreateShader(shader, cropRect);
     EXPECT_NE(lazyShader, nullptr);
     EXPECT_TRUE(lazyShader->IsLazy());
@@ -184,20 +176,10 @@ HWTEST_F(ImageFilterLazyTest, CreateShader001, TestSize.Level1)
     auto materializedFilter = lazyShader->Materialize();
     EXPECT_NE(materializedFilter, nullptr);
     EXPECT_FALSE(materializedFilter->IsLazy());
-}
 
-/*
- * @tc.name: CreateShader002
- * @tc.desc: Test ImageFilterLazy::CreateShader with null shader
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ImageFilterLazyTest, CreateShader002, TestSize.Level1)
-{
-    Rect cropRect(0, 0, 50, 50);
-    auto lazyShader = ImageFilterLazy::CreateShader(nullptr, cropRect);
-    EXPECT_EQ(lazyShader, nullptr);
+    // Test 2: CreateShader with null shader
+    auto nullLazyShader = ImageFilterLazy::CreateShader(nullptr, cropRect);
+    EXPECT_EQ(nullLazyShader, nullptr);
 }
 
 /*
@@ -211,7 +193,7 @@ HWTEST_F(ImageFilterLazyTest, SerializeDeserialize001, TestSize.Level1)
 {
     scalar sigmaX = 2.0f;
     scalar sigmaY = 3.0f;
-    auto lazyBlur = ImageFilterLazy::CreateBlur(sigmaX, sigmaY);
+    auto lazyBlur = ImageFilterLazy::CreateBlur(sigmaX, sigmaY, TileMode::CLAMP);
     ASSERT_NE(lazyBlur, nullptr);
 
     // Serialize should return nullptr and log error
@@ -234,7 +216,7 @@ HWTEST_F(ImageFilterLazyTest, SerializeDeserialize001, TestSize.Level1)
 HWTEST_F(ImageFilterLazyTest, NestedLazyFilter001, TestSize.Level1)
 {
     // Create a lazy blur filter
-    auto lazyBlur = ImageFilterLazy::CreateBlur(2.0f, 2.0f);
+    auto lazyBlur = ImageFilterLazy::CreateBlur(2.0f, 2.0f, TileMode::CLAMP);
     ASSERT_NE(lazyBlur, nullptr);
 
     // Use lazy blur as input to offset filter
@@ -257,7 +239,7 @@ HWTEST_F(ImageFilterLazyTest, NestedLazyFilter001, TestSize.Level1)
  */
 HWTEST_F(ImageFilterLazyTest, GetImageFilterObj001, TestSize.Level1)
 {
-    auto lazyBlur = ImageFilterLazy::CreateBlur(1.0f, 1.0f);
+    auto lazyBlur = ImageFilterLazy::CreateBlur(1.0f, 1.0f, TileMode::CLAMP);
     ASSERT_NE(lazyBlur, nullptr);
 
     auto imageFilterObj = lazyBlur->GetImageFilterObj();
@@ -275,7 +257,7 @@ HWTEST_F(ImageFilterLazyTest, GetImageFilterObj001, TestSize.Level1)
  */
 HWTEST_F(ImageFilterLazyTest, MaterializeCaching001, TestSize.Level1)
 {
-    auto lazyBlur = ImageFilterLazy::CreateBlur(2.0f, 2.0f);
+    auto lazyBlur = ImageFilterLazy::CreateBlur(2.0f, 2.0f, TileMode::CLAMP);
     ASSERT_NE(lazyBlur, nullptr);
 
     // First materialization
@@ -308,20 +290,6 @@ HWTEST_F(ImageFilterLazyTest, Marshalling001, TestSize.Level1)
     Parcel parcel;
     bool result = lazyBlur->Marshalling(parcel);
     EXPECT_TRUE(result);
-}
-
-/*
- * @tc.name: Marshalling002
- * @tc.desc: Test ImageFilterLazy::Marshalling with null imageFilterObj
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ImageFilterLazyTest, Marshalling002, TestSize.Level1)
-{
-    // Create a lazy filter with null object (edge case)
-    auto lazyFilter = ImageFilterLazy::CreateFromImageFilterObj(nullptr);
-    EXPECT_EQ(lazyFilter, nullptr);
 }
 
 /*
@@ -384,32 +352,6 @@ HWTEST_F(ImageFilterLazyTest, Unmarshalling002, TestSize.Level1)
 #endif
 
 /*
- * @tc.name: MaterializeCache001
- * @tc.desc: Test Materialize caching behavior
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ImageFilterLazyTest, MaterializeCache001, TestSize.Level1)
-{
-    auto lazyBlur = ImageFilterLazy::CreateBlur(5.0f, 5.0f);
-    ASSERT_NE(lazyBlur, nullptr);
-
-    // First call to Materialize should create the filter
-    auto filter1 = lazyBlur->Materialize();
-    EXPECT_NE(filter1, nullptr);
-
-    // Second call should return the same cached instance
-    auto filter2 = lazyBlur->Materialize();
-    EXPECT_EQ(filter1, filter2);
-
-    // Third call should return same cached instance
-    auto filter3 = lazyBlur->Materialize();
-    EXPECT_NE(filter3, nullptr);
-    EXPECT_EQ(filter1, filter3);
-}
-
-/*
  * @tc.name: MaterializeNullObj001
  * @tc.desc: Test Materialize with null imageFilterObj
  * @tc.type: FUNC
@@ -419,7 +361,6 @@ HWTEST_F(ImageFilterLazyTest, MaterializeCache001, TestSize.Level1)
 HWTEST_F(ImageFilterLazyTest, MaterializeNullObj001, TestSize.Level1)
 {
     // Test defensive programming for null imageFilterObj_
-    // Create ImageFilterLazy with null object using CreateFromImageFilterObj
     auto lazyFilter = ImageFilterLazy::CreateFromImageFilterObj(nullptr);
     EXPECT_EQ(lazyFilter, nullptr);
 }
@@ -434,15 +375,15 @@ HWTEST_F(ImageFilterLazyTest, MaterializeNullObj001, TestSize.Level1)
 HWTEST_F(ImageFilterLazyTest, CreateBlurEdgeCases001, TestSize.Level1)
 {
     // Test with zero sigma values
-    auto lazyBlur1 = ImageFilterLazy::CreateBlur(0.0f, 0.0f);
+    auto lazyBlur1 = ImageFilterLazy::CreateBlur(0.0f, 0.0f, TileMode::CLAMP);
     EXPECT_NE(lazyBlur1, nullptr);
 
     // Test with very small positive values
-    auto lazyBlur2 = ImageFilterLazy::CreateBlur(0.001f, 0.001f);
+    auto lazyBlur2 = ImageFilterLazy::CreateBlur(0.001f, 0.001f, TileMode::CLAMP);
     EXPECT_NE(lazyBlur2, nullptr);
 
     // Test with very large values
-    auto lazyBlur3 = ImageFilterLazy::CreateBlur(1000.0f, 1000.0f);
+    auto lazyBlur3 = ImageFilterLazy::CreateBlur(1000.0f, 1000.0f, TileMode::CLAMP);
     EXPECT_NE(lazyBlur3, nullptr);
 
     // Test with different TileModes
@@ -490,31 +431,70 @@ HWTEST_F(ImageFilterLazyTest, CreateOffsetEdgeCases001, TestSize.Level1)
 
 /*
  * @tc.name: ChainedLazyFilters001
- * @tc.desc: Test chaining multiple lazy filters
+ * @tc.desc: Test chaining multiple lazy filters and compare with direct ImageFilter creation
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
 HWTEST_F(ImageFilterLazyTest, ChainedLazyFilters001, TestSize.Level1)
 {
-    // Create a chain: Blur -> Offset -> ColorFilter
-    auto lazyBlur = ImageFilterLazy::CreateBlur(2.0f, 2.0f);
-    ASSERT_NE(lazyBlur, nullptr);
-
-    auto lazyOffset = ImageFilterLazy::CreateOffset(10.0f, 15.0f, lazyBlur);
-    ASSERT_NE(lazyOffset, nullptr);
+    // Define common parameters - use same parameters for both methods
+    scalar sigmaX = 2.0f;
+    scalar sigmaY = 2.0f;
+    scalar dx = 10.0f;
+    scalar dy = 15.0f;
+    Rect cropRect(30.0f, 30.0f, 130.0f, 130.0f); // Use same cropRect for final comparison
 
     auto colorFilter = ColorFilter::CreateSrgbGammaToLinear();
     ASSERT_NE(colorFilter, nullptr);
 
-    Rect cropRect(30.0f, 30.0f, 130.0f, 130.0f);
+    // Method 1: Create chain using ImageFilterLazy (Blur -> Offset -> ColorFilter)
+    auto lazyBlur = ImageFilterLazy::CreateBlur(sigmaX, sigmaY, TileMode::CLAMP, nullptr,
+        ImageBlurType::GAUSS, cropRect);
+    ASSERT_NE(lazyBlur, nullptr);
+
+    auto lazyOffset = ImageFilterLazy::CreateOffset(dx, dy, lazyBlur, cropRect);
+    ASSERT_NE(lazyOffset, nullptr);
+
     auto lazyColorFilter = ImageFilterLazy::CreateColorFilter(colorFilter, lazyOffset, cropRect);
     ASSERT_NE(lazyColorFilter, nullptr);
 
-    // Test that the entire chain can be materialized
-    auto materializedFilter = lazyColorFilter->Materialize();
-    EXPECT_NE(materializedFilter, nullptr);
-    EXPECT_FALSE(materializedFilter->IsLazy());
+    // Materialize the lazy chain
+    auto materializedLazy = lazyColorFilter->Materialize();
+    ASSERT_NE(materializedLazy, nullptr);
+    EXPECT_FALSE(materializedLazy->IsLazy());
+
+    // Method 2: Create equivalent chain using direct ImageFilter calls with SAME parameters
+    auto directBlur = ImageFilter::CreateBlurImageFilter(sigmaX, sigmaY, TileMode::CLAMP, nullptr,
+        ImageBlurType::GAUSS, cropRect);
+    ASSERT_NE(directBlur, nullptr);
+
+    auto directOffset = ImageFilter::CreateOffsetImageFilter(dx, dy, directBlur, cropRect);
+    ASSERT_NE(directOffset, nullptr);
+
+    auto directColorFilter = ImageFilter::CreateColorFilterImageFilter(*colorFilter, directOffset, cropRect);
+    ASSERT_NE(directColorFilter, nullptr);
+
+    // Compare serialized data to verify equivalence
+    auto lazyData = materializedLazy->Serialize();
+    auto directData = directColorFilter->Serialize();
+    ASSERT_NE(lazyData, nullptr);
+    ASSERT_NE(directData, nullptr);
+    EXPECT_GT(lazyData->GetSize(), 0);
+    EXPECT_GT(directData->GetSize(), 0);
+
+    // Compare data sizes
+    EXPECT_EQ(lazyData->GetSize(), directData->GetSize());
+
+    // Compare serialized content byte by byte
+    if (lazyData->GetSize() == directData->GetSize() && lazyData->GetSize() > 0) {
+        const uint8_t* lazyBytes = static_cast<const uint8_t*>(lazyData->GetData());
+        const uint8_t* directBytes = static_cast<const uint8_t*>(directData->GetData());
+        ASSERT_NE(lazyBytes, nullptr);
+        ASSERT_NE(directBytes, nullptr);
+        int memResult = memcmp(lazyBytes, directBytes, lazyData->GetSize());
+        EXPECT_EQ(memResult, 0);
+    }
 }
 
 /*
@@ -554,9 +534,8 @@ HWTEST_F(ImageFilterLazyTest, MixedLazyAndNormalFilters001, TestSize.Level1)
 HWTEST_F(ImageFilterLazyTest, MultipleInstancesIndependence001, TestSize.Level1)
 {
     // Create two identical lazy blur filters
-    auto lazyBlur1 = ImageFilterLazy::CreateBlur(4.0f, 4.0f);
-    auto lazyBlur2 = ImageFilterLazy::CreateBlur(4.0f, 4.0f);
-
+    auto lazyBlur1 = ImageFilterLazy::CreateBlur(4.0f, 4.0f, TileMode::CLAMP);
+    auto lazyBlur2 = ImageFilterLazy::CreateBlur(4.0f, 4.0f, TileMode::CLAMP);
     ASSERT_NE(lazyBlur1, nullptr);
     ASSERT_NE(lazyBlur2, nullptr);
     EXPECT_NE(lazyBlur1, lazyBlur2); // Different instances
@@ -571,33 +550,6 @@ HWTEST_F(ImageFilterLazyTest, MultipleInstancesIndependence001, TestSize.Level1)
 
     // Both materialized filters should be different instances
     EXPECT_NE(filter1, filter2);
-}
-
-/*
- * @tc.name: MemoryEfficiency001
- * @tc.desc: Test memory efficiency with caching
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ImageFilterLazyTest, MemoryEfficiency001, TestSize.Level1)
-{
-    auto lazyBlur = ImageFilterLazy::CreateBlur(6.0f, 6.0f);
-    ASSERT_NE(lazyBlur, nullptr);
-
-    // Materialize to create cache
-    auto filter1 = lazyBlur->Materialize();
-    EXPECT_NE(filter1, nullptr);
-
-    // Re-materialize should return same cached instance
-    auto filter2 = lazyBlur->Materialize();
-    EXPECT_NE(filter2, nullptr);
-    EXPECT_EQ(filter1, filter2);
-
-    // Multiple materializations should return same instance
-    auto filter3 = lazyBlur->Materialize();
-    EXPECT_NE(filter3, nullptr);
-    EXPECT_EQ(filter1, filter3);
 }
 
 #ifdef ROSEN_OHOS
@@ -628,27 +580,341 @@ HWTEST_F(ImageFilterLazyTest, UnmarshallingReadSubTypeFailure001, TestSize.Level
     Parcel parcel;
     parcel.WriteInt32(static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER));
     // No second int32 written, so second ReadInt32 will fail
-
     bool isValid = true;
     auto result = ImageFilterLazy::Unmarshalling(parcel, isValid, 0);
     EXPECT_EQ(result, nullptr);
 }
 
 /*
- * @tc.name: UnmarshallingCreateFromImageFilterObjFailure001
- * @tc.desc: Test ImageFilterLazy::Unmarshalling with CreateFromImageFilterObj failure
+ * @tc.name: MarshallingUnmarshallingRoundTrip001
+ * @tc.desc: Test complete Marshalling/Unmarshalling round trip for ImageFilterLazy
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(ImageFilterLazyTest, MarshallingUnmarshallingRoundTrip001, TestSize.Level1)
+{
+    // Create a chained lazy filter similar to ChainedLazyFilters001
+    scalar sigmaX = 3.0f;
+    scalar sigmaY = 4.0f;
+    scalar dx = 15.0f;
+    scalar dy = 25.0f;
+    Rect cropRect(20.0f, 20.0f, 120.0f, 120.0f);
+
+    auto colorFilter = ColorFilter::CreateLinearToSrgbGamma();
+    ASSERT_NE(colorFilter, nullptr);
+
+    // Create the chained lazy filter
+    auto lazyBlur = ImageFilterLazy::CreateBlur(sigmaX, sigmaY, TileMode::CLAMP, nullptr,
+        ImageBlurType::GAUSS, cropRect);
+    ASSERT_NE(lazyBlur, nullptr);
+
+    auto lazyOffset = ImageFilterLazy::CreateOffset(dx, dy, lazyBlur, cropRect);
+    ASSERT_NE(lazyOffset, nullptr);
+
+    auto lazyColorFilter = ImageFilterLazy::CreateColorFilter(colorFilter, lazyOffset, cropRect);
+    ASSERT_NE(lazyColorFilter, nullptr);
+
+    // Verify it's a lazy filter
+    EXPECT_TRUE(lazyColorFilter->IsLazy());
+    EXPECT_EQ(lazyColorFilter->GetType(), ImageFilter::FilterType::LAZY_IMAGE_FILTER);
+
+    // Test Marshalling
+    Parcel parcel;
+    bool marshalResult = lazyColorFilter->Marshalling(parcel);
+    EXPECT_TRUE(marshalResult);
+
+    // Test Unmarshalling
+    parcel.RewindRead(0);
+    bool isValid = true;
+    auto unmarshalledFilter = ImageFilterLazy::Unmarshalling(parcel, isValid);
+    EXPECT_TRUE(isValid);
+    ASSERT_NE(unmarshalledFilter, nullptr);
+    EXPECT_TRUE(unmarshalledFilter->IsLazy());
+    EXPECT_EQ(unmarshalledFilter->GetType(), ImageFilter::FilterType::LAZY_IMAGE_FILTER);
+
+    // Verify the underlying object structure
+    auto originalObj = lazyColorFilter->GetImageFilterObj();
+    auto unmarshalledObj = unmarshalledFilter->GetImageFilterObj();
+    ASSERT_NE(originalObj, nullptr);
+    ASSERT_NE(unmarshalledObj, nullptr);
+    EXPECT_EQ(originalObj->GetType(), unmarshalledObj->GetType());
+    EXPECT_EQ(originalObj->GetSubType(), unmarshalledObj->GetSubType());
+
+    // Test Materialize for both original and unmarshalled filters
+    auto originalMaterialized = lazyColorFilter->Materialize();
+    auto unmarshalledMaterialized = unmarshalledFilter->Materialize();
+    ASSERT_NE(originalMaterialized, nullptr);
+    ASSERT_NE(unmarshalledMaterialized, nullptr);
+    EXPECT_FALSE(originalMaterialized->IsLazy());
+    EXPECT_FALSE(unmarshalledMaterialized->IsLazy());
+
+    // Test serialization data comparison
+    auto originalSerializedData = originalMaterialized->Serialize();
+    auto unmarshalledSerializedData = unmarshalledMaterialized->Serialize();
+    ASSERT_NE(originalSerializedData, nullptr);
+    ASSERT_NE(unmarshalledSerializedData, nullptr);
+    EXPECT_GT(originalSerializedData->GetSize(), 0);
+    EXPECT_GT(unmarshalledSerializedData->GetSize(), 0);
+
+    // Compare serialized data sizes
+    EXPECT_EQ(originalSerializedData->GetSize(), unmarshalledSerializedData->GetSize());
+
+    // Compare serialized data content byte by byte
+    if (originalSerializedData->GetSize() == unmarshalledSerializedData->GetSize() &&
+        originalSerializedData->GetSize() > 0) {
+        const uint8_t* originalBytes = static_cast<const uint8_t*>(originalSerializedData->GetData());
+        const uint8_t* unmarshalledBytes = static_cast<const uint8_t*>(unmarshalledSerializedData->GetData());
+        ASSERT_NE(originalBytes, nullptr);
+        ASSERT_NE(unmarshalledBytes, nullptr);
+
+        int memResult = memcmp(originalBytes, unmarshalledBytes, originalSerializedData->GetSize());
+        EXPECT_EQ(memResult, 0);
+    }
+
+    // Test round-trip marshalling consistency
+    Parcel parcel2;
+    bool marshalResult2 = unmarshalledFilter->Marshalling(parcel2);
+    EXPECT_TRUE(marshalResult2);
+
+    // Compare marshalled data sizes
+    size_t originalMarshalledSize = parcel.GetDataSize();
+    size_t unmarshalledMarshalledSize = parcel2.GetDataSize();
+    EXPECT_EQ(originalMarshalledSize, unmarshalledMarshalledSize);
+    EXPECT_GT(originalMarshalledSize, 0);
+
+    // Compare marshalled data content
+    const uint8_t* originalMarshalledData = reinterpret_cast<const uint8_t*>(parcel.GetData());
+    const uint8_t* unmarshalledMarshalledData = reinterpret_cast<const uint8_t*>(parcel2.GetData());
+    ASSERT_NE(originalMarshalledData, nullptr);
+    ASSERT_NE(unmarshalledMarshalledData, nullptr);
+
+    int marshalledMemResult = memcmp(originalMarshalledData, unmarshalledMarshalledData, originalMarshalledSize);
+    EXPECT_EQ(marshalledMemResult, 0);
+}
+
+/*
+ * @tc.name: MarshallingUnmarshallingMultipleTypes001
+ * @tc.desc: Test Marshalling/Unmarshalling for different ImageFilterLazy types
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(ImageFilterLazyTest, MarshallingUnmarshallingMultipleTypes001, TestSize.Level1)
+{
+    // Test different types of lazy filters
+    std::vector<std::shared_ptr<ImageFilterLazy>> testFilters;
+
+    // 1. Blur filter
+    auto lazyBlur = ImageFilterLazy::CreateBlur(2.0f, 2.0f, TileMode::CLAMP);
+    testFilters.push_back(lazyBlur);
+
+    // 2. Offset filter
+    auto lazyOffset = ImageFilterLazy::CreateOffset(10.0f, 15.0f);
+    testFilters.push_back(lazyOffset);
+
+    // 3. ColorFilter
+    auto colorFilter = ColorFilter::CreateSrgbGammaToLinear();
+    ASSERT_NE(colorFilter, nullptr);
+    auto lazyColorFilter = ImageFilterLazy::CreateColorFilter(colorFilter, nullptr);
+    testFilters.push_back(lazyColorFilter);
+
+    // 4. Shader filter
+    ColorQuad color = 0xFF0000FF;
+    auto shader = ShaderEffect::CreateColorShader(color);
+    ASSERT_NE(shader, nullptr);
+    auto lazyShader = ImageFilterLazy::CreateShader(shader);
+    testFilters.push_back(lazyShader);
+
+    // Test each filter type
+    for (size_t i = 0; i < testFilters.size(); i++) {
+        auto& originalFilter = testFilters[i];
+        ASSERT_NE(originalFilter, nullptr);
+        EXPECT_TRUE(originalFilter->IsLazy());
+
+        // Store original type information
+        auto originalType = originalFilter->GetType();
+        auto originalObj = originalFilter->GetImageFilterObj();
+        ASSERT_NE(originalObj, nullptr);
+        auto originalSubType = originalObj->GetSubType();
+
+        // Test Marshalling
+        Parcel parcel;
+        bool marshalResult = originalFilter->Marshalling(parcel);
+        EXPECT_TRUE(marshalResult);
+
+        // Test Unmarshalling
+        parcel.RewindRead(0);
+        bool isValid = true;
+        auto unmarshalledFilter = ImageFilterLazy::Unmarshalling(parcel, isValid);
+        EXPECT_TRUE(isValid);
+        ASSERT_NE(unmarshalledFilter, nullptr);
+
+        // Verify type preservation
+        EXPECT_EQ(unmarshalledFilter->GetType(), originalType);
+        EXPECT_TRUE(unmarshalledFilter->IsLazy());
+
+        auto unmarshalledObj = unmarshalledFilter->GetImageFilterObj();
+        ASSERT_NE(unmarshalledObj, nullptr);
+        EXPECT_EQ(unmarshalledObj->GetSubType(), originalSubType);
+
+        // Test materialization
+        auto originalMaterialized = originalFilter->Materialize();
+        auto unmarshalledMaterialized = unmarshalledFilter->Materialize();
+
+        ASSERT_NE(originalMaterialized, nullptr);
+        ASSERT_NE(unmarshalledMaterialized, nullptr);
+        EXPECT_FALSE(originalMaterialized->IsLazy());
+        EXPECT_FALSE(unmarshalledMaterialized->IsLazy());
+
+        // Test serialization data comparison for materialized filters
+        auto originalSerializedData = originalMaterialized->Serialize();
+        auto unmarshalledSerializedData = unmarshalledMaterialized->Serialize();
+        // Both should have valid serialized data
+        ASSERT_NE(originalSerializedData, nullptr);
+        ASSERT_NE(unmarshalledSerializedData, nullptr);
+        EXPECT_GT(originalSerializedData->GetSize(), 0);
+        EXPECT_GT(unmarshalledSerializedData->GetSize(), 0);
+        EXPECT_EQ(originalSerializedData->GetSize(), unmarshalledSerializedData->GetSize());
+
+        // Memory comparison
+        if (originalSerializedData->GetSize() > 0) {
+            const uint8_t* originalBytes = static_cast<const uint8_t*>(originalSerializedData->GetData());
+            const uint8_t* unmarshalledBytes = static_cast<const uint8_t*>(unmarshalledSerializedData->GetData());
+            ASSERT_NE(originalBytes, nullptr);
+            ASSERT_NE(unmarshalledBytes, nullptr);
+            int memResult = memcmp(originalBytes, unmarshalledBytes, originalSerializedData->GetSize());
+            EXPECT_EQ(memResult, 0);
+        }
+    }
+}
+#endif
+
+/*
+ * @tc.name: CreateFromImageFilterObjInvalidType001
+ * @tc.desc: Test ImageFilterLazy::CreateFromImageFilterObj with invalid object type
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  */
-HWTEST_F(ImageFilterLazyTest, UnmarshallingCreateFromImageFilterObjFailure001, TestSize.Level1)
+HWTEST_F(ImageFilterLazyTest, CreateFromImageFilterObjInvalidType001, TestSize.Level1)
 {
-    // Since we can't easily mock ObjectHelper to make it return null object,
-    // we'll test the CreateFromImageFilterObj failure directly
-    std::shared_ptr<ImageFilterObj> nullObj = nullptr;
-    auto result = ImageFilterLazy::CreateFromImageFilterObj(nullObj);
-    EXPECT_EQ(result, nullptr);
-}
+    // Create a mock object with wrong type by inheriting from ImageFilterObj and modifying type
+    class MockInvalidImageFilterObj : public ImageFilterObj {
+    public:
+        MockInvalidImageFilterObj() : ImageFilterObj(static_cast<int32_t>(ImageFilter::FilterType::BLUR)) {
+            // Override the type to be SHADER_EFFECT instead of IMAGE_FILTER
+            type_ = static_cast<int32_t>(Object::ObjectType::SHADER_EFFECT);
+        }
+
+        std::shared_ptr<void> GenerateBaseObject() override {
+            return nullptr; // Not used in this test
+        }
+
+#ifdef ROSEN_OHOS
+        bool Marshalling(Parcel& parcel) override { return true; }
+        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth) override {
+            isValid = true;
+            return true;
+        }
 #endif
+    };
+
+    // Create mock object with invalid type
+    auto invalidObj = std::make_shared<MockInvalidImageFilterObj>();
+    EXPECT_EQ(invalidObj->GetType(), static_cast<int32_t>(Object::ObjectType::SHADER_EFFECT));
+
+    // Test the validation branch - should return nullptr due to invalid type
+    auto result = ImageFilterLazy::CreateFromImageFilterObj(invalidObj);
+    EXPECT_EQ(result, nullptr);
+
+    // Test with NO_TYPE
+    class MockNoTypeImageFilterObj : public ImageFilterObj {
+    public:
+        MockNoTypeImageFilterObj() : ImageFilterObj(static_cast<int32_t>(ImageFilter::FilterType::BLUR)) {
+            // Override the type to be NO_TYPE instead of IMAGE_FILTER
+            type_ = static_cast<int32_t>(Object::ObjectType::NO_TYPE);
+        }
+
+        std::shared_ptr<void> GenerateBaseObject() override { return nullptr; }
+
+#ifdef ROSEN_OHOS
+        bool Marshalling(Parcel& parcel) override { return true; }
+        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth) override {
+            isValid = true;
+            return true;
+        }
+#endif
+    };
+
+    auto noTypeObj = std::make_shared<MockNoTypeImageFilterObj>();
+    EXPECT_EQ(noTypeObj->GetType(), static_cast<int32_t>(Object::ObjectType::NO_TYPE));
+
+    // Test with NO_TYPE - should also return nullptr
+    auto noTypeResult = ImageFilterLazy::CreateFromImageFilterObj(noTypeObj);
+    EXPECT_EQ(noTypeResult, nullptr);
+}
+
+/*
+ * @tc.name: UnmarshallingCreateFilterLazyFailure001
+ * @tc.desc: Test ImageFilterLazy::Unmarshalling CreateFromImageFilterObj failure branch
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ */
+HWTEST_F(ImageFilterLazyTest, UnmarshallingCreateFilterLazyFailure001, TestSize.Level1)
+{
+#ifdef ROSEN_OHOS
+    // Create a mock object that will cause CreateFromImageFilterObj to fail
+    class MockFailingImageFilterObj : public ImageFilterObj {
+    public:
+        MockFailingImageFilterObj() : ImageFilterObj(static_cast<int32_t>(ImageFilter::FilterType::BLUR)) {
+            // Override the type to be SHADER_EFFECT to make CreateFromImageFilterObj fail
+            type_ = static_cast<int32_t>(Object::ObjectType::SHADER_EFFECT);
+        }
+
+        std::shared_ptr<void> GenerateBaseObject() override {
+            return nullptr;
+        }
+
+        bool Marshalling(Parcel& parcel) override { return true; }
+        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth) override {
+            isValid = true;
+            return true;
+        }
+    };
+
+    // Register a mock function that returns an object with wrong type
+    auto originalFunc = ObjectHelper::Instance().GetFunc(
+        static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER),
+        static_cast<int32_t>(ImageFilter::FilterType::BLUR));
+
+    // Register a mock function that returns an object that will cause CreateFromImageFilterObj to fail
+    ObjectHelper::Instance().Register(
+        static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER),
+        static_cast<int32_t>(ImageFilter::FilterType::BLUR),
+        [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<Object> {
+            auto obj = std::make_shared<MockFailingImageFilterObj>();
+            return std::static_pointer_cast<Object>(obj);
+        });
+
+    // Create parcel with valid data for IMAGE_FILTER/BLUR
+    Parcel parcel;
+    parcel.WriteInt32(static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER));
+    parcel.WriteInt32(static_cast<int32_t>(ImageFilter::FilterType::BLUR));
+
+    // Test Unmarshalling - should fail due to CreateFromImageFilterObj returning nullptr
+    bool isValid = true;
+    auto result = ImageFilterLazy::Unmarshalling(parcel, isValid, 0);
+    EXPECT_EQ(result, nullptr);
+
+    // Restore original function
+    if (originalFunc) {
+        ObjectHelper::Instance().Register(
+            static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER),
+            static_cast<int32_t>(ImageFilter::FilterType::BLUR),
+            originalFunc);
+    }
+#endif
+}
 
 } // namespace Drawing
 } // namespace Rosen

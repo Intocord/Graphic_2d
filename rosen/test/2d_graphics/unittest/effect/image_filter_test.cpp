@@ -1001,7 +1001,7 @@ HWTEST_F(ImageFilterTest, UnmarshallingCallbackNull001, TestSize.Level1)
 HWTEST_F(ImageFilterTest, CreateBlurImageFilterLazyInput001, TestSize.Level1)
 {
     // Create a lazy filter as input
-    auto lazyFilter = ImageFilterLazy::CreateBlur(2.0f, 3.0f);
+    auto lazyFilter = ImageFilterLazy::CreateBlur(2.0f, 3.0f, TileMode::CLAMP);
     ASSERT_NE(lazyFilter, nullptr);
     EXPECT_TRUE(lazyFilter->IsLazy());
 
@@ -1041,7 +1041,7 @@ HWTEST_F(ImageFilterTest, CreateColorFilterImageFilterLazyInput001, TestSize.Lev
 HWTEST_F(ImageFilterTest, CreateOffsetImageFilterLazyInput001, TestSize.Level1)
 {
     // Create a lazy filter as input
-    auto lazyFilter = ImageFilterLazy::CreateBlur(3.0f, 3.0f);
+    auto lazyFilter = ImageFilterLazy::CreateBlur(3.0f, 3.0f, TileMode::CLAMP);
     ASSERT_NE(lazyFilter, nullptr);
     EXPECT_TRUE(lazyFilter->IsLazy());
 
@@ -1079,7 +1079,7 @@ HWTEST_F(ImageFilterTest, CreateGradientBlurImageFilterLazyInput001, TestSize.Le
 HWTEST_F(ImageFilterTest, CreateArithmeticImageFilterLazyInput001, TestSize.Level1)
 {
     // Create lazy filters as inputs
-    auto lazyBackground = ImageFilterLazy::CreateBlur(1.0f, 1.0f);
+    auto lazyBackground = ImageFilterLazy::CreateBlur(1.0f, 1.0f, TileMode::CLAMP);
     auto lazyForeground = ImageFilterLazy::CreateOffset(2.0f, 2.0f);
     ASSERT_NE(lazyBackground, nullptr);
     ASSERT_NE(lazyForeground, nullptr);
@@ -1105,7 +1105,7 @@ HWTEST_F(ImageFilterTest, CreateArithmeticImageFilterLazyInput001, TestSize.Leve
 HWTEST_F(ImageFilterTest, CreateComposeImageFilterLazyInput001, TestSize.Level1)
 {
     // Create lazy filters as inputs
-    auto lazyFilter1 = ImageFilterLazy::CreateBlur(2.0f, 2.0f);
+    auto lazyFilter1 = ImageFilterLazy::CreateBlur(2.0f, 2.0f, TileMode::CLAMP);
     auto lazyFilter2 = ImageFilterLazy::CreateOffset(3.0f, 3.0f);
     ASSERT_NE(lazyFilter1, nullptr);
     ASSERT_NE(lazyFilter2, nullptr);
@@ -1135,7 +1135,7 @@ HWTEST_F(ImageFilterTest, CreateBlendImageFilterLazyInput001, TestSize.Level1)
 {
     // Create lazy filters as inputs
     auto lazyBackground = ImageFilterLazy::CreateOffset(1.0f, 2.0f);
-    auto lazyForeground = ImageFilterLazy::CreateBlur(3.0f, 4.0f);
+    auto lazyForeground = ImageFilterLazy::CreateBlur(3.0f, 4.0f, TileMode::CLAMP);
     ASSERT_NE(lazyBackground, nullptr);
     ASSERT_NE(lazyForeground, nullptr);
     EXPECT_TRUE(lazyBackground->IsLazy());
