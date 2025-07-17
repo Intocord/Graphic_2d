@@ -46,53 +46,34 @@ void BlendShaderObjTest::TearDown() {}
 
 /*
  * @tc.name: Constructor001
- * @tc.desc: Test BlendShaderObj CreateForUnmarshalling
+ * @tc.desc: Test BlendShaderObj constructor scenarios
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
 HWTEST_F(BlendShaderObjTest, Constructor001, TestSize.Level1)
 {
+    // Test 1: CreateForUnmarshalling
     auto shaderObj = BlendShaderObj::CreateForUnmarshalling();
     EXPECT_TRUE(shaderObj != nullptr);
     EXPECT_EQ(shaderObj->GetType(), static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
     EXPECT_EQ(shaderObj->GetSubType(), static_cast<int32_t>(ShaderEffect::ShaderEffectType::BLEND));
-}
 
-/*
- * @tc.name: Constructor002
- * @tc.desc: Test BlendShaderObj parameterized constructor with valid shaders
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(BlendShaderObjTest, Constructor002, TestSize.Level1)
-{
+    // Test 2: Parameterized constructor with valid shaders
     auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
     auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
     BlendMode mode = BlendMode::SRC_OVER;
+    auto validShaderObj = BlendShaderObj::Create(dstShader, srcShader, mode);
+    EXPECT_TRUE(validShaderObj != nullptr);
+    EXPECT_EQ(validShaderObj->GetType(), static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
+    EXPECT_EQ(validShaderObj->GetSubType(), static_cast<int32_t>(ShaderEffect::ShaderEffectType::BLEND));
 
-    auto shaderObj = BlendShaderObj::Create(dstShader, srcShader, mode);
-    EXPECT_TRUE(shaderObj != nullptr);
-    EXPECT_EQ(shaderObj->GetType(), static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
-    EXPECT_EQ(shaderObj->GetSubType(), static_cast<int32_t>(ShaderEffect::ShaderEffectType::BLEND));
-}
-
-/*
- * @tc.name: Constructor003
- * @tc.desc: Test BlendShaderObj with null shaders
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(BlendShaderObjTest, Constructor003, TestSize.Level1)
-{
+    // Test 3: Constructor with null dst shader
     std::shared_ptr<ShaderEffect> nullDst = nullptr;
-    auto srcShader = ShaderEffect::CreateColorShader(0xFFFF0000);
-    BlendMode mode = BlendMode::MULTIPLY;
-
-    auto shaderObj = BlendShaderObj::Create(nullDst, srcShader, mode);
-    EXPECT_TRUE(shaderObj == nullptr); // Should return nullptr when dst shader is null
+    auto nullTestShader = ShaderEffect::CreateColorShader(0xFFFF0000);
+    BlendMode nullTestMode = BlendMode::MULTIPLY;
+    auto nullShaderObj = BlendShaderObj::Create(nullDst, nullTestShader, nullTestMode);
+    EXPECT_TRUE(nullShaderObj == nullptr); // Should return nullptr when dst shader is null
 }
 
 /*
@@ -1145,7 +1126,6 @@ HWTEST_F(BlendShaderObjTest, GenerateBaseObjectMixedLazyNormal001, TestSize.Leve
         EXPECT_FALSE(generatedShader3->IsLazy()); // Should be materialized
     }
 }
-
 #endif
 
 } // namespace Drawing
