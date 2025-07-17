@@ -52,6 +52,10 @@
 
 #include "text/font_mgr.h"
 
+#ifdef TP_FEATURE_ENABLE
+#include "screen_manager/touch_screen.h"
+#endif
+
 #undef LOG_TAG
 #define LOG_TAG "RSRenderService"
 
@@ -113,6 +117,9 @@ if (Drawing::SystemProperties::IsUseVulkan()) {
     LoadOptParams loadOptParams;
     InitLoadOptParams(loadOptParams);
 
+#ifdef TP_FEATURE_ENABLE
+    TOUCH_SCREEN->InitTouchScreen();
+#endif
     screenManager_ = CreateOrGetScreenManager();
     if (screenManager_ != nullptr) {
         screenManager_->InitLoadOptParams(loadOptParams.loadOptParamsForScreen);

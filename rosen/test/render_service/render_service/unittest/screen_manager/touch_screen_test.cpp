@@ -74,6 +74,20 @@ bool TouchScreenTest::IsFoldScreen()
 
 #ifdef TP_FEATURE_ENABLE
 /*
+ * @tc.name: InitTouchScreen_001
+ * @tc.desc: Test InitTouchScreen
+ * @tc.type: FUNC
+ * @tc.require: issueI5ZK2I
+ */
+HWTEST_F(TouchScreenTest, InitTouchScreen_001, TestSize.Level1)
+{
+    TOUCH_SCREEN->InitTouchScreen();
+    ASSERT_NE(TOUCH_SCREEN->touchScreenHandle_, nullptr);
+    TOUCH_SCREEN->touchScreenHandle_ = nullptr;
+    TOUCH_SCREEN->~TouchScreen();
+}
+
+/*
  * @tc.name: SetFeatureConfig_001
  * @tc.desc: Test SetFeatureConfig
  * @tc.type: FUNC
@@ -81,6 +95,8 @@ bool TouchScreenTest::IsFoldScreen()
  */
 HWTEST_F(TouchScreenTest, SetFeatureConfig_001, TestSize.Level1)
 {
+    TOUCH_SCREEN->InitTouchScreen();
+
     int32_t feature = 12;
     const char* config = "0";
     if (IsFoldScreen()) {
@@ -98,6 +114,8 @@ HWTEST_F(TouchScreenTest, SetFeatureConfig_001, TestSize.Level1)
  */
 HWTEST_F(TouchScreenTest, SetFeatureConfig_002, TestSize.Level1)
 {
+    TOUCH_SCREEN->InitTouchScreen();
+
     int32_t feature = 12;
     const char* config = "1";
     if (IsFoldScreen()) {
@@ -115,6 +133,8 @@ HWTEST_F(TouchScreenTest, SetFeatureConfig_002, TestSize.Level1)
  */
 HWTEST_F(TouchScreenTest, SetFeatureConfig_003, TestSize.Level1)
 {
+    TOUCH_SCREEN->InitTouchScreen();
+
     int32_t feature = 12;
     const char* config = "-1";
     ASSERT_LT(TOUCH_SCREEN->SetFeatureConfig(feature, config), 0);
@@ -122,14 +142,43 @@ HWTEST_F(TouchScreenTest, SetFeatureConfig_003, TestSize.Level1)
 
 /*
  * @tc.name: SetFeatureConfig_004
- * @tc.desc: Test SetFeatureConfig
+ * @tc.desc: Test SetFeatureConfig with handle = nullptr
  * @tc.type: FUNC
- * @tc.require: issueIB39L8
+ * @tc.require: issueI5ZK2I
  */
 HWTEST_F(TouchScreenTest, SetFeatureConfig_004, TestSize.Level1)
 {
+    TOUCH_SCREEN->setFeatureConfigHandle_ = nullptr;
+    int32_t feature = 12;
+    const char* config = "-1";
+    ASSERT_LT(TOUCH_SCREEN->SetFeatureConfig(feature, config), 0);
+}
+
+/*
+ * @tc.name: SetAftConfig_001
+ * @tc.desc: Test SetAftConfig
+ * @tc.type: FUNC
+ * @tc.require: issueIB39L8
+ */
+HWTEST_F(TouchScreenTest, SetAftConfig_001, TestSize.Level1)
+{
+    TOUCH_SCREEN->InitTouchScreen();
+
     const char* config = "version:3+main";
     ASSERT_EQ(TOUCH_SCREEN->SetAftConfig(config), 0);
+}
+
+/*
+ * @tc.name: SetAftConfig_002
+ * @tc.desc: Test SetAftConfig with handle = nullptr
+ * @tc.type: FUNC
+ * @tc.require: issueIB39L8
+ */
+HWTEST_F(TouchScreenTest, SetAftConfig_002, TestSize.Level1)
+{
+    TOUCH_SCREEN->setAftConfigHandle_ = nullptr;
+    const char* config = "version:3+main";
+    ASSERT_LT(TOUCH_SCREEN->SetAftConfig(config), 0);
 }
 #endif
 }
