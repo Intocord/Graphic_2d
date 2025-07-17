@@ -18,9 +18,11 @@
 
 #include <future>
 #include <mutex>
+#include <vector>
 
 #include "common/rs_common_def.h"
 #include "event_handler.h"
+#include "modifier_render_thread/rs_modifiers_draw.h"
 #include "refbase.h"
 #include "transaction/rs_irender_client.h"
 #include "transaction/rs_transaction_data.h"
@@ -138,9 +140,18 @@ private:
     RSModifiersDrawThread(const RSModifiersDrawThread&&) = delete;
     RSModifiersDrawThread& operator=(const RSModifiersDrawThread&) = delete;
     RSModifiersDrawThread& operator=(const RSModifiersDrawThread&&) = delete;
-    void ClearEventResource();
-    static bool LimitEnableHybridOpCnt(std::unique_ptr<RSTransactionData>& transactionData);
 
+    struct HybridRenderDrawOpInfo {
+        std::vector<DrawOpInfo> normalOpInfos;
+        std::vector<DrawOpInfo> canvasOpInfos;
+        uint32_t enableTextHybridOpCnt = 0;
+    };
+
+    void ClearEventResource();
+    static RSModifiersDrawThread::HybridRenderDrawOpInfo SeperateHybridRenderCmdList(
+        std::unique_ptr<RSTransactionData>& transactionData);
+    static bool LimitEnableHybridOpCnt(uint32_t enableHybridOpCnt, uint32_t enableTextHybridOpCnt);
+    static void ConvertTransactionWithFFRT(std::vector<DrawOpInfo>& totalCmdList);
     static bool TargetCommand(
         Drawing::DrawCmdList::HybridRenderType hybridRenderType, uint16_t type, uint16_t subType, bool cmdListEmpty);
 #ifdef ACCESSIBILITY_ENABLE
