@@ -418,7 +418,7 @@ public:
 protected:
     RSPropertyType GetPropertyType() const override { return type_; }
 
-    void UpdateToRender(const T& value, PropertyUpdateType type) const;
+    void UpdateToRender(const T& value, PropertyUpdateType type) const {}
 
     void SetValue(const std::shared_ptr<RSPropertyBase>& value) override
     {

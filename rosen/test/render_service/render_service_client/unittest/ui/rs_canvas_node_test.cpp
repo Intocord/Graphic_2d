@@ -18,7 +18,6 @@
 
 #include "animation/rs_animation.h"
 #include "draw/paint.h"
-#include "pipeline/rs_recording_canvas.h"
 #include "ui/rs_canvas_node.h"
 #include "ui/rs_ui_director.h"
 
