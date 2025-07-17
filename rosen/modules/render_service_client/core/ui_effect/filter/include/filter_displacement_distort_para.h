@@ -22,7 +22,7 @@
 namespace OHOS {
 namespace Rosen {
 // limits for ripple mask center parameters
-constexpr std::pair<float, float> DISPLACEMENT_DISTORT_FACTOR_LIMITS { 0.0f, 10.0f };
+constexpr std::pair<float, float> DISPLACEMENT_DISTORT_FACTOR_LIMITS { -10.0f, 10.0f };
 
 class RSC_EXPORT DisplacementDistortPara : public FilterPara {
 public:
