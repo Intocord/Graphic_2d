@@ -1499,6 +1499,7 @@ public:
         return intersectedRoundCornerAABBs_.size();
     }
 
+    bool GetNeedCacheSurface() const;
     void SetNeedCacheSurface(bool needCacheSurface);
     bool GetSubThreadAssignable() const
     {
@@ -1979,6 +1980,7 @@ private:
 
     // used in uifirst for checking whether node and parents should paint or not
     bool selfAndParentShouldPaint_ = true;
+    bool needCacheSurface_ = false;
 
     bool isFrameGravityNewVersionEnabled_ = false;
 

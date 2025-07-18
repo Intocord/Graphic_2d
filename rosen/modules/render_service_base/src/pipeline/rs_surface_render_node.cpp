@@ -3704,14 +3704,23 @@ void RSSurfaceRenderNode::SetWaitUifirstFirstFrame(bool wait)
     RS_LOGI("SetWaitUifirstFirstFrame id:%{public}" PRIu64 ", wait:%{public}d", GetId(), wait);
 }
 
+bool RSSurfaceRenderNode::GetNeedCacheSurface() const
+{
+    return needCacheSurface_;
+}
+
 void RSSurfaceRenderNode::SetNeedCacheSurface(bool needCacheSurface)
 {
 #ifdef RS_ENABLE_GPU
+    if (needCacheSurface_ == needCacheSurface) {
+        return;
+    }
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
     if (surfaceParams) {
         surfaceParams->SetNeedCacheSurface(needCacheSurface);
     }
     AddToPendingSyncList();
+    needCacheSurface_ == needCacheSurface;
 #endif
 }
 

@@ -2577,10 +2577,12 @@ HWTEST_F(RSSurfaceRenderNodeTest, SetNeedCacheSurface, TestSize.Level1)
     testNode->SetNeedCacheSurface(true);
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(testNode->stagingRenderParams_.get());
     ASSERT_TRUE(surfaceParams->GetNeedCacheSurface());
+    ASSERT_TRUE(testNode->GetNeedCacheSurface());
 
     testNode->SetNeedCacheSurface(false);
     surfaceParams = static_cast<RSSurfaceRenderParams*>(testNode->stagingRenderParams_.get());
     ASSERT_FALSE(surfaceParams->GetNeedCacheSurface());
+    ASSERT_FALSE(testNode->GetNeedCacheSurface());
 }
 
 /**

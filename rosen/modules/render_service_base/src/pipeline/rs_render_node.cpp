@@ -1443,7 +1443,12 @@ bool RSRenderNode::IsUifirstArkTsCardNode()
         if (!surfaceChild) {
             continue;
         }
+        // card enabled subthread cache
         if (surfaceChild->GetLastFrameUifirstFlag() == MultiThreadCacheType::ARKTS_CARD) {
+            return true;
+        }
+        // card enabled mainthread cache
+        if (surfaceChild->IsAbilityComponent() && surfaceChild->GetNeedCacheSurface()) {
             return true;
         }
     }
