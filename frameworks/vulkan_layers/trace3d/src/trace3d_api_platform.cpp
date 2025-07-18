@@ -22,7 +22,8 @@
 
 
 trace3d::api::RetCodePlatform PlatformHrpServiceOpenFile(
-    const trace3d::api::HrpServiceDirInfo* dirInfo, const char *fileName, uint32_t flags, int *outFd, int32_t *outSvcRetCode)
+    const trace3d::api::HrpServiceDirInfo* dirInfo,
+    const char *fileName, uint32_t flags, int *outFd, int32_t *outSvcRetCode)
 {
     if (!dirInfo || !dirInfo->subDir || !dirInfo->subDir2 || !fileName || !outSvcRetCode || !outFd) {
         return trace3d::api::RET_PLATFORM_ERR_INVALID_PARAM;
