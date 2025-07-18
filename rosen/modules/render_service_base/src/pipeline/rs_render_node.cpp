@@ -1235,6 +1235,7 @@ void RSRenderNode::DumpModifiers(std::string& out) const
             if (modifier->IsCustom()) {
                 continue;
             }
+            propertyDesc = propertyDesc + "pid:" + std::to_string(ExtractPid(modifier->GetId())) + "->";
             modifier->Dump(propertyDesc, splitStr);
         }
     }
@@ -5536,6 +5537,7 @@ void RSRenderNode::AddModifier(
         ROSEN_LOGW("RSRenderNode::AddModifier: null modifier, add failed.");
         return;
     }
+    auto modifierType = modifier->GetType();
     if (RSSystemProperties::GetSingleFrameComposerEnabled() &&
         GetNodeIsSingleFrameComposer() && isSingleFrameComposer) {
         SetDirty();
@@ -5544,25 +5546,50 @@ void RSRenderNode::AddModifier(
         }
         singleFrameComposer_->SingleFrameAddModifierNG(modifier);
         ROSEN_LOGI_IF(DEBUG_MODIFIER, "RSRenderNode:add modifierNG for single frame, node id: %{public}" PRIu64 ","
-            "type: %{public}d", GetId(), (int)modifier->GetType());
+            "type: %{public}d", GetId(), (int)modifierType);
         return;
     }
-    if (modifier->IsAttached()) {
-        // other cleanup
-        modifier->OnDetachModifier();
-    }
+    bool needAttach = true;
     // bounds and frame modifiers must be unique
-    if (modifier->GetType() == ModifierNG::RSModifierType::BOUNDS) {
-        boundsModifierNG_ = modifier;
-    }
-    if (modifier->GetType() == ModifierNG::RSModifierType::FRAME) {
-        frameModifierNG_ = modifier;
-    }
-    if (modifier->IsCustom()) {
+    if (modifierType == ModifierNG::RSModifierType::BOUNDS) {
+        needAttach = AddBoundsFrameModifier(modifier, boundsModifierNG_, true);
+    } else if (modifierType == ModifierNG::RSModifierType::FRAME) {
+        needAttach = AddBoundsFrameModifier(modifier, frameModifierNG_, false);
+    } else if (modifier->IsCustom()) {
         modifier->SetSingleFrameModifier(false);
     }
-    modifiersNG_[static_cast<uint16_t>(modifier->GetType())].emplace_back(modifier);
-    modifier->OnAttachModifier(*this);
+    if (needAttach) {
+        if (modifier->IsAttached()) {
+            // other cleanup
+            modifier->OnDetachModifier();
+        }
+        modifiersNG_[static_cast<uint16_t>(modifierType)].emplace_back(modifier);
+        modifier->OnAttachModifier(*this);
+    }
+}
+
+bool RSRenderNode::AddBoundsFrameModifier(const std::shared_ptr<ModifierNG::RSRenderModifier>& newModifier,
+    std::shared_ptr<ModifierNG::RSRenderModifier>& firstModifier, bool isBoundsModifier)
+{
+    if (firstModifier == nullptr) {
+        firstModifier = newModifier;
+        return true;
+    }
+    auto propertyType = isBoundsModifier ? ModifierNG::RSPropertyType::BOUNDS : ModifierNG::RSPropertyType::FRAME;
+    auto newProperty = newModifier->GetProperty(propertyType);
+    if (newProperty == nullptr) {
+        return false;
+    }
+    auto newValue = std::static_pointer_cast<RSRenderProperty<Vector4f>>(newProperty)->Get();
+    if (auto firstProperty = firstModifier->GetProperty(propertyType)) {
+        std::static_pointer_cast<RSRenderProperty<Vector4f>>(firstProperty)->Set(newValue);
+        properties_.emplace(newProperty->GetId(), firstProperty);
+    } else {
+        auto property = std::make_shared<RSRenderAnimatableProperty<Vector4f>>(newValue, newProperty->GetId());
+        properties_.emplace(property->GetId(), property);
+        firstModifier->AttachProperty(propertyType, property);
+    }
+    return false;
 }
 
 void RSRenderNode::RemoveModifier(ModifierNG::RSModifierType type, ModifierId id)
