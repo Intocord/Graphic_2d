@@ -64,8 +64,8 @@ HWTEST_F(RSFrameRateVoteTest, CheckSurfaceAndUi001, Function | SmallTest | Level
 {
     DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedRate_ = 100;
     DelayedSingleton<RSFrameRateVote>::GetInstance()->CheckSurfaceAndUi();
-    ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->hasUiOrSurface, true);
-    DelayedSingleton<RSFrameRateVote>::GetInstance()->hasUiOrSurface = false;
+    ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->hasUiOrSurface, false);
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->hasUiOrSurface = true;
     DelayedSingleton<RSFrameRateVote>::GetInstance()->CheckSurfaceAndUi();
     usleep(1000000);
     DelayedSingleton<RSFrameRateVote>::GetInstance()->CheckSurfaceAndUi();
@@ -132,37 +132,44 @@ HWTEST_F(RSFrameRateVoteTest, VideoFrameRateVote001, Function | SmallTest | Leve
  */
 HWTEST_F(RSFrameRateVoteTest, VideoFrameRateVote002, Function | SmallTest | Level1) {
     sptr<SurfaceBuffer> nullBuffer = nullptr;
-    DelayedSingleton<RSFrameRateVote>::GetInstance()->transactionFlags_ = "";
-    DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedPid_ = 1000;
-    DelayedSingleton<RSFrameRateVote>::GetInstance()->VideoFrameRateVote(
-        1000, OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT, nullBuffer);
-    ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->hasUiOrSurface, false);
-
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->hasUiOrSurface = false;
     DelayedSingleton<RSFrameRateVote>::GetInstance()->transactionFlags_ = "[1000,30]";
     DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedPid_ = 1000;
     DelayedSingleton<RSFrameRateVote>::GetInstance()->VideoFrameRateVote(
-        1000, OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT, nullBuffer);
+        0, OHSurfaceSource::OH_SURFACE_SOURCE_VIDEO, nullBuffer);
     ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->hasUiOrSurface, false);
 
     DelayedSingleton<RSFrameRateVote>::GetInstance()->transactionFlags_ = "[500,30]";
     DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedPid_ = 1000;
     DelayedSingleton<RSFrameRateVote>::GetInstance()->VideoFrameRateVote(
-        1000, OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT, nullBuffer);
+        1000, OHSurfaceSource::OH_SURFACE_SOURCE_VIDEO, nullBuffer);
     ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->hasUiOrSurface, false);
 
     DelayedSingleton<RSFrameRateVote>::GetInstance()->transactionFlags_ = "";
     DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedPid_ = 1000;
     DelayedSingleton<RSFrameRateVote>::GetInstance()->VideoFrameRateVote(
         1000, OHSurfaceSource::OH_SURFACE_SOURCE_VIDEO, nullBuffer);
+    ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->hasUiOrSurface, false);
+
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->transactionFlags_ = "";
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedPid_ = 1000;
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->VideoFrameRateVote(
+        1000, OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT, nullBuffer);
     ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->hasUiOrSurface, true);
 
     DelayedSingleton<RSFrameRateVote>::GetInstance()->transactionFlags_ = "[1000,30]";
     DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedPid_ = 1000;
     DelayedSingleton<RSFrameRateVote>::GetInstance()->VideoFrameRateVote(
-        1000, OHSurfaceSource::OH_SURFACE_SOURCE_VIDEO, nullBuffer);
-    ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->hasUiOrSurface, false);
+        1000, OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT, nullBuffer);
+    ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->hasUiOrSurface, true);
 
     DelayedSingleton<RSFrameRateVote>::GetInstance()->transactionFlags_ = "[500,30]";
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedPid_ = 1000;
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->VideoFrameRateVote(
+        1000, OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT, nullBuffer);
+    ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->hasUiOrSurface, true);
+
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->transactionFlags_ = "[1000,30]";
     DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedPid_ = 1000;
     DelayedSingleton<RSFrameRateVote>::GetInstance()->VideoFrameRateVote(
         1000, OHSurfaceSource::OH_SURFACE_SOURCE_VIDEO, nullBuffer);
