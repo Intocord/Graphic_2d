@@ -5386,7 +5386,7 @@ void RSMainThread::HandleTunnelLayerId(const std::shared_ptr<RSSurfaceHandler>& 
 
 void RSMainThread::SetForceRsDVsync()
 {
-    if (rsVSyncDistributor_ != null) {
+    if (rsVSyncDistributor_ != nullptr) {
         RS_TRACE_NAME("RSMainThread::SetForceRsDVsync");
         rsVSyncDistributor_->ForceRsDVsync();
     }
