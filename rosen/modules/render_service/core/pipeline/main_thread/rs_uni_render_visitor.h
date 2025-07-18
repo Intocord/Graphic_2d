@@ -282,8 +282,8 @@ private:
     inline bool IsValidInVirtualScreen(const RSSurfaceRenderNode& node) const
     {
         const auto& specialLayerMgr = node.GetSpecialLayerMgr();
-        if (specialLayerMgr.Find(IS_GENERAL_SPECIAL)) {
-            return false; // surface is special layer
+        if (specialLayerMgr.Find(IS_GENERAL_SPECIAL) || isParentLeashInBlacklist_) {
+            return false; // surface is special layer 、ancestor leash is blacklist
         }
         if (!allWhiteList_.empty() || allBlackList_.count(node.GetId()) != 0) {
             return false; // white list is not empty, or surface is in black list
@@ -470,6 +470,8 @@ private:
     NodeId offscreenCanvasNodeId_ = INVALID_NODEID;
 
     int32_t rsScreenNodeChildNum_ = 0;
+    
+    bool isParentLeashInBlacklist_ = false;
 };
 } // namespace Rosen
 } // namespace OHOS
