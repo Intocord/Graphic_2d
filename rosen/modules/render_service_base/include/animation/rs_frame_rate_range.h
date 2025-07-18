@@ -38,7 +38,7 @@ constexpr uint32_t UI_ANIMATION_FRAME_RATE_TYPE = (1 << 14);
 constexpr uint32_t ANIMATION_FRAME_RATE_TYPE    = (0b111 << 12);
 // developer's voter
 constexpr uint32_t DISPLAY_SOLOIST_FRAME_RATE_TYPE       = (1 << 20);
-constexpr uint32_t NATIVE_SYNC_FRAME_RATE_TYPE           = (1 << 21);
+constexpr uint32_t NATIVE_VSYNC_FRAME_RATE_TYPE           = (1 << 21);
 constexpr uint32_t XCOMPONENT_FRAME_RATE_TYPE            = (1 << 22);
 constexpr uint32_t ANIMATOR_DISPLAY_SYNC_FRAME_RATE_TYPE = (1 << 23);
 constexpr uint32_t OTHER_DISPLAY_SYNC_FRAME_RATE_TYPE    = (1 << 24);
