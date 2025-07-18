@@ -2183,7 +2183,7 @@ HWTEST_F(RSRenderNodeTest, UpdateDrawingCacheInfoBeforeChildrenTest013, TestSize
  * @tc.type: FUNC
  * @tc.require: issueICN9LC
  */
-HWTEST_F(RSRenderNodeTest, IsUifirstArkTsCardNode(), TestSize.Level1)
+HWTEST_F(RSRenderNodeTest, IsUifirstArkTsCardNode, TestSize.Level1)
 {
     NodeId id = 0;
     std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(id);
@@ -2205,6 +2205,16 @@ HWTEST_F(RSRenderNodeTest, IsUifirstArkTsCardNode(), TestSize.Level1)
     EXPECT_TRUE(nodeTest->IsUifirstArkTsCardNode());
 
     child->SetLastFrameUifirstFlag(MultiThreadCacheType::NONE);
+    EXPECT_FALSE(nodeTest->IsUifirstArkTsCardNode());
+
+    child->nodeType_ = RSSurfaceNodeType::DEFAULT;
+    child->SetNeedCacheSurface(true);
+    EXPECT_TRUE(nodeTest->IsUifirstArkTsCardNode());
+
+    child->nodeType_ = RSSurfaceNodeType::ABILITY_COMPONENT_NODE;
+    child->SetNeedCacheSurface(false);
+    EXPECT_TRUE(nodeTest->IsUifirstArkTsCardNode());
+
     child->nodeType_ = RSSurfaceNodeType::ABILITY_COMPONENT_NODE;
     child->SetNeedCacheSurface(true);
     EXPECT_TRUE(nodeTest->IsUifirstArkTsCardNode());

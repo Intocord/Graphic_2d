@@ -3720,7 +3720,7 @@ void RSSurfaceRenderNode::SetNeedCacheSurface(bool needCacheSurface)
         surfaceParams->SetNeedCacheSurface(needCacheSurface);
     }
     AddToPendingSyncList();
-    needCacheSurface_ == needCacheSurface;
+    needCacheSurface_ = needCacheSurface;
 #endif
 }
 
