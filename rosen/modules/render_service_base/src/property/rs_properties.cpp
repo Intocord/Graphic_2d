@@ -28,6 +28,7 @@
 #include "common/rs_obj_abs_geometry.h"
 #include "common/rs_vector4.h"
 #include "drawable/rs_property_drawable_utils.h"
+#include "effect/rs_render_filter_base.h"
 #include "pipeline/rs_canvas_render_node.h"
 #include "pipeline/rs_context.h"
 #include "pipeline/rs_screen_render_node.h"
@@ -1808,6 +1809,16 @@ void RSProperties::SetFgBrightnessParams(const std::optional<RSDynamicBrightness
 std::optional<RSDynamicBrightnessPara> RSProperties::GetFgBrightnessParams() const
 {
     return fgBrightnessParams_;
+}
+
+void RSProperties::UpdateFgBrightnessEnableEdr()
+{
+    if (!fgBrightnessParams_.has_value()) {
+        return;
+    }
+    if (fgBrightnessParams_->enableHdr_ && ROSEN_LNE(fgBrightnessParams_->fraction_, 1.0f)) {
+        enableEdrEffect_ = true;
+    }   
 }
 
 void RSProperties::SetBgBrightnessRates(const Vector4f& rates)
@@ -3992,6 +4003,7 @@ void RSProperties::GenerateBackgroundFilter()
 
     if (bgNGRenderFilter_) {
         ComposeNGRenderFilter(backgroundFilter_, bgNGRenderFilter_);
+        UpdateNGRenderFilterEdr(bgNGRenderFilter_);
     }
 
     if (alwaysSnapshot_ && backgroundFilter_ == nullptr) {
@@ -4058,20 +4070,6 @@ void RSProperties::SetNeedDrawBehindWindow(bool needDrawBehindWindow)
 bool RSProperties::GetNeedDrawBehindWindow() const
 {
     return needDrawBehindWindow_;
-}
-
-void RSProperties::SetEnableHDREffect(bool enableHDREffect)
-{
-    if (enableHDREffect_ != enableHDREffect) {
-        enableHDREffect_ = enableHDREffect;
-        filterNeedUpdate_ = true;
-        SetDirty();
-    }
-}
-
-bool RSProperties::GetEnableHDREffect() const
-{
-    return enableHDREffect_;
 }
 
 void RSProperties::SetUseShadowBatching(bool useShadowBatching)
@@ -5204,6 +5202,7 @@ void RSProperties::OnApplyModifiers()
 void RSProperties::UpdateFilter()
 {
     filterNeedUpdate_ = false;
+    enableEdrEffect_ = false;
     GenerateBackgroundFilter();
     GenerateForegroundFilter();
     if (GetShadowColorStrategy() != SHADOW_COLOR_STRATEGY::COLOR_STRATEGY_NONE) {
@@ -5220,7 +5219,9 @@ void RSProperties::UpdateFilter()
         UpdateForegroundFilter();
     }
 
-    needFilter_ = backgroundFilter_ != nullptr || filter_ != nullptr || useEffect_ || enableHDREffect_ ||
+    UpdateRenderNodeEnableHdrEffect();
+
+    needFilter_ = backgroundFilter_ != nullptr || filter_ != nullptr || useEffect_ ||
                   IsLightUpEffectValid() || IsDynamicLightUpValid() || greyCoef_.has_value() ||
                   linearGradientBlurPara_ != nullptr || IsDynamicDimValid() ||
                   GetShadowColorStrategy() != SHADOW_COLOR_STRATEGY::COLOR_STRATEGY_NONE ||
@@ -5267,6 +5268,7 @@ void RSProperties::UpdateForegroundFilter()
     } else if (foregroundRenderFilter_ || fgNGRenderFilter_) {
         GenerateForegroundRenderFilter();
         ComposeNGRenderFilter(foregroundFilter_, fgNGRenderFilter_);
+        UpdateNGRenderFilterEdr(fgNGRenderFilter_);
     }
 }
 
@@ -5289,6 +5291,27 @@ void RSProperties::UpdateBackgroundShader()
             RSBLShader->SetCornerRadius(cornerRadius);
         }
     }
+}
+
+void RSProperties::UpdateNGRenderFilterEdr(std::shared_ptr<RSNGRenderFilterBase> filter)
+{
+    if (!filter) {
+        return;
+    }
+    if (RSUIFilterHelper::CheckEnableEdr(filter)) {
+        enableEdrEffect_ = true;
+    }
+}
+
+void RSProperties::UpdateRenderNodeEnableHdrEffect()
+{
+    UpdateFgBrightnessEnableEdr();
+
+    auto renderNode = backref_.lock();
+    if (renderNode == nullptr) {
+        return;
+    }
+    renderNode->SetEnableHdrEffect(enableEdrEffect_);
 }
 
 void RSProperties::CalculatePixelStretch()

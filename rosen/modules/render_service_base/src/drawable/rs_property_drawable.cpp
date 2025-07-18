@@ -28,6 +28,7 @@
 #include "platform/common/rs_log.h"
 #include "render/rs_filter_cache_manager.h"
 #include "render/rs_drawing_filter.h"
+#include "render/rs_effect_luminance_manager.h"
 #include "render/rs_render_linear_gradient_blur_filter.h"
 
 namespace OHOS::Rosen {
@@ -283,6 +284,13 @@ Drawing::RecordingCanvas::DrawFunc RSFilterDrawable::CreateDrawFunc() const
             if (rect) {
                 auto filter = std::static_pointer_cast<RSDrawingFilter>(ptr->filter_);
                 filter->SetGeometry(*canvas, rect->GetWidth(), rect->GetHeight());
+            }
+            if (canvas->GetDrawingType() == Drawing::DrawingType::PAINT_FILTER) {
+                auto paintFilterCanvas = static_cast<RSPaintFilterCanvas*>(canvas);
+                NodeId screenId = paintFilterCanvas->GetScreenId();
+                float displayHeadroom = RSEffectLuminanceManager::GetInstance().GetDisplayHeadroom(screenId);
+                auto filter = std::static_pointer_cast<RSDrawingFilter>(ptr->filter_);
+                filter->SetDisplayHeadroom(displayHeadroom);
             }
             int64_t startBlurTime = Drawing::PerfmonitorReporter::GetCurrentTime();
             RSPropertyDrawableUtils::DrawFilter(canvas, ptr->filter_,

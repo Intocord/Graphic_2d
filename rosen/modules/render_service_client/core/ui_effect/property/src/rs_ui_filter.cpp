@@ -123,20 +123,6 @@ void RSUIFilter::SetValue(const std::shared_ptr<RSUIFilter>& other)
     }
 }
 
-bool RSUIFilter::GetHdrEffectEnable() const
-{
-    for (auto type : propertyTypes_) {
-        auto it = paras_.find(type);
-        if (it != paras_.end()) {
-            auto property = it->second;
-            if (property != nullptr && property->CheckEnableHdrEffect()) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
 std::shared_ptr<RSUIFilterParaBase> RSUIFilter::GetUIFilterPara(RSUIFilterType type) const
 {
     auto it = paras_.find(type);

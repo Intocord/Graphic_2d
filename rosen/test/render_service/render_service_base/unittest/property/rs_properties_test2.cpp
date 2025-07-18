@@ -15,6 +15,7 @@
 
 #include <gtest/gtest.h>
 
+#include "effect/rs_render_filter_base.h"
 #include "pipeline/rs_context.h"
 #include "pipeline/rs_screen_render_node.h"
 #include "property/rs_properties.h"
@@ -1502,21 +1503,6 @@ HWTEST_F(PropertiesTest,  GenerateAlwaysSnapshotFilterTest, TestSize.Level1)
 }
 
 /**
- * @tc.name: SetEnableHDREffect Test
- * @tc.desc: test SetEnableHDREffect Get, Set and UpdateFilter
- * @tc.type: FUNC
- */
-HWTEST_F(PropertiesTest, SetEnableHDREffectTest, TestSize.Level1)
-{
-    RSProperties properties;
-    properties.SetEnableHDREffect(true);
-    properties.SetEnableHDREffect(true); // different branch if call again
-    EXPECT_EQ(properties.GetEnableHDREffect(), true);
-    properties.UpdateFilter();
-    EXPECT_FALSE(properties.needFilter_);
-}
-
-/**
  * @tc.name: ShadowBlenderTest
  * @tc.desc: test ShadowBlender SetParams, GetParams, Invalid and Description.
  * @tc.type: FUNC
@@ -1544,6 +1530,45 @@ HWTEST_F(PropertiesTest, ShadowBlenderTest, TestSize.Level1)
         ", linear: " + std::to_string(linear) +
         ", constant: " + std::to_string(constant);
     EXPECT_EQ(description, properties.GetShadowBlenderDescription());
+}
+
+/**
+ * @tc.name: UpdateNGRenderFilterEdr001
+ * @tc.desc: test results of UpdateNGRenderFilterEdr
+ * @tc.type:FUNC
+ */
+HWTEST_F(PropertiesTest, UpdateNGRenderFilterEdr001, TestSize.Level1)
+{
+    RSProperties properties;
+    properties.UpdateNGRenderFilterEdr(nullptr);
+    EXPECT_FALSE(properties.enableEdrEffect_);
+
+    auto elFilter = std::make_shared<RSNGRenderEdgeLightFilter>();
+    Vector4f color{0.5f, 0.5f, 0.5f, 1.0f};
+    elFilter->Setter<EdgeLightColorRenderTag>(color);
+    properties.UpdateNGRenderFilterEdr(elFilter);
+    EXPECT_FALSE(properties.enableEdrEffect_);
+
+    color = {0.5f, 0.5f, 1.5f, 1.0f};
+    elFilter->Setter<EdgeLightColorRenderTag>(color);
+    properties.UpdateNGRenderFilterEdr(elFilter);
+    EXPECT_TRUE(properties.enableEdrEffect_);
+}
+
+/**
+ * @tc.name: UpdateRenderNodeEnableHdrEffect001
+ * @tc.desc: test results of UpdateRenderNodeEnableHdrEffect
+ * @tc.type:FUNC
+ */
+HWTEST_F(PropertiesTest, UpdateRenderNodeEnableHdrEffect001, TestSize.Level1)
+{
+    RSProperties properties;
+    properties.UpdateRenderNodeEnableHdrEffect();
+
+    std::shared_ptr<RSRenderNode> node = std::make_shared<RSRenderNode>(1);
+    properties.backref_ = node;
+    properties.UpdateRenderNodeEnableHdrEffect();
+    EXPECT_FALSE(node->enableHdrEffect_);
 }
 } // namespace Rosen
 } // namespace OHOS
