@@ -310,6 +310,7 @@ public:
     bool GetFgBrightnessHdr() const;
     void SetFgBrightnessParams(const std::optional<RSDynamicBrightnessPara>& params);
     std::optional<RSDynamicBrightnessPara> GetFgBrightnessParams() const;
+    void UpdateFgBrightnessEnableEdr();
 
     void SetShadowBlenderParams(const std::optional<RSShadowBlenderPara>& params);
     std::optional<RSShadowBlenderPara> GetShadowBlenderParams() const;
@@ -607,9 +608,6 @@ public:
     void SetNeedDrawBehindWindow(bool needDrawBehindWindow);
     bool GetNeedDrawBehindWindow() const;
 
-    void SetEnableHDREffect(bool useHDREffect);
-    bool GetEnableHDREffect() const;
-
     void SetColorBlendMode(int colorBlendMode);
     int GetColorBlendMode() const;
     bool IsColorBlendModeValid() const;
@@ -715,7 +713,6 @@ private:
     bool needFilter_ = false;
     bool needHwcFilter_ = false;
     bool useEffect_ = false;
-    bool enableHDREffect_ = false;
     bool needDrawBehindWindow_ = false;
     bool alphaOffscreen_ = false;
     bool alphaNeedApply_ = false;
@@ -728,6 +725,7 @@ private:
     bool bgBlurDisableSystemAdaptation = true;
     bool fgBlurDisableSystemAdaptation = true;
     bool alwaysSnapshot_ = false;
+    bool enableEdrEffect_ = false;
     bool localMagnificationCap_ = false;
     float hdrBrightnessFactor_ = 1.0f; // for displayNode
     float canvasNodeHDRBrightnessFactor_ = 1.0f; // for canvasNode
@@ -834,6 +832,10 @@ private:
     void UpdateFilter();
     void UpdateForegroundFilter();
     void UpdateBackgroundShader();
+
+    // Check edr enabled for filters
+    void UpdateNGRenderFilterEdr(std::shared_ptr<RSNGRenderFilterBase> filter);
+    void UpdateRenderNodeEnableHdrEffect();
 
     Drawing::Matrix prevAbsMatrix_;
     RSRenderParticleVector particles_;

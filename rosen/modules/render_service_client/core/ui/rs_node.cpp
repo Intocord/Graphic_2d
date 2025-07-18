@@ -147,12 +147,6 @@ bool IsPathAnimatableModifier(const RSModifierType& type)
     return false;
 }
 #endif
-
-enum HdrEffectType : uint32_t {
-    HDR_EFFECT_NONE = 0,
-    HDR_EFFECT_FILTER = 1,
-    HDR_EFFECT_BRIGHTNESS_BLENDER = 2,
-};
 } // namespace
 
 RSNode::RSNode(bool isRenderServiceNode, NodeId id, bool isTextureExportNode, std::shared_ptr<RSUIContext> rsUIContext,
@@ -2459,7 +2453,6 @@ void RSNode::SetBackgroundUIFilter(const std::shared_ptr<RSUIFilter> backgroundF
     }
 
 #if defined(MODIFIER_NG)
-    SetEnableHDREffect(HdrEffectType::HDR_EFFECT_FILTER, backgroundFilter->GetHdrEffectEnable());
     SetUIFilterPropertyNG<ModifierNG::RSBackgroundFilterModifier,
         &ModifierNG::RSBackgroundFilterModifier::SetUIFilter>(backgroundFilter);
 #else
@@ -2475,17 +2468,16 @@ void RSNode::SetBackgroundUIFilter(const std::shared_ptr<RSUIFilter> backgroundF
         }
         if (oldProperty && backgroundFilter->IsStructureSame(oldProperty)) {
             shouldAdd = false;
+            oldProperty->SetValue(backgroundFilter);
+            return;
         }
     }
-    SetEnableHDREffect(HdrEffectType::HDR_EFFECT_FILTER, backgroundFilter->GetHdrEffectEnable());
 
     if (shouldAdd) {
         auto rsProperty = std::make_shared<RSProperty<std::shared_ptr<RSUIFilter>>>(backgroundFilter);
         auto propertyModifier = std::make_shared<RSBackgroundUIFilterModifier>(rsProperty);
         propertyModifiers_.emplace(RSModifierType::BACKGROUND_UI_FILTER, propertyModifier);
         AddModifier(propertyModifier);
-    } else {
-        oldProperty->SetValue(backgroundFilter);
     }
 #endif
 }
@@ -2669,10 +2661,6 @@ void RSNode::SetVisualEffect(const VisualEffect* visualEffect)
             { brightnessBlender->GetNegativeCoeff().data_[0], brightnessBlender->GetNegativeCoeff().data_[1],
                 brightnessBlender->GetNegativeCoeff().data_[2] } });
     }
-    // Update blender hdr status
-    if (hasHdrBrightnessBlender) {
-        SetEnableHDREffect(HdrEffectType::HDR_EFFECT_BRIGHTNESS_BLENDER, true);
-    }
 }
 
 void RSNode::SetBorderLightShader(std::shared_ptr<VisualEffectPara> visualEffectPara)
@@ -2716,7 +2704,6 @@ void RSNode::SetBlender(const Blender* blender)
                     brightnessBlender->GetNegativeCoeff().z_ }});
             if (brightnessBlender->GetHdr()) {
                 SetFgBrightnessHdr(brightnessBlender->GetHdr());
-                SetEnableHDREffect(HdrEffectType::HDR_EFFECT_BRIGHTNESS_BLENDER, true);
             }
         }
     } else if (Blender::SHADOW_BLENDER == blender->GetBlenderType()) {
@@ -2998,8 +2985,6 @@ void RSNode::SetFgBrightnessHdr(const bool hdr)
 {
 #if defined(MODIFIER_NG)
     SetPropertyNG<ModifierNG::RSBlendModifier, &ModifierNG::RSBlendModifier::SetFgBrightnessHdr>(hdr);
-#else
-    SetProperty<RSFgBrightnessHdrModifier, RSProperty<bool>>(RSModifierType::FG_BRIGHTNESS_HDR, hdr);
 #endif
 }
 
@@ -3322,23 +3307,6 @@ void RSNode::SetAlwaysSnapshot(bool enable)
 #else
     SetProperty<RSAlwaysSnapshotModifier, RSProperty<bool>>(RSModifierType::ALWAYS_SNAPSHOT, enable);
 #endif
-}
-
-void RSNode::SetEnableHDREffect(uint32_t type, bool enableHdrEffect)
-{
-    bool old = hdrEffectType_ > HdrEffectType::HDR_EFFECT_NONE;
-    if (enableHdrEffect) {
-        hdrEffectType_ |= type;
-    } else {
-        hdrEffectType_ &= ~type;
-    }
-    bool enabled = hdrEffectType_ > HdrEffectType::HDR_EFFECT_NONE;
-    if (old == enabled) {
-        return;
-    }
-    ROSEN_LOGD("RSNode::SetEnableHDREffect hdrEffectType=%{public}d", static_cast<int>(hdrEffectType_));
-    std::unique_ptr<RSCommand> command = std::make_unique<RSSetEnableHDREffect>(GetId(), enabled);
-    AddCommand(command, IsRenderServiceNode());
 }
 
 void RSNode::SetUseShadowBatching(bool useShadowBatching)

@@ -208,10 +208,6 @@ std::shared_ptr<RSNGFilterBase> RSNGFilterBase::Create(std::shared_ptr<FilterPar
 
     // Disable temporarily, enable after full verification
     static std::unordered_set<FilterPara::ParaType> forceDisableTypes = {
-        FilterPara::ParaType::DISPLACEMENT_DISTORT,
-        FilterPara::ParaType::EDGE_LIGHT,
-        FilterPara::ParaType::DISPERSION,
-        FilterPara::ParaType::COLOR_GRADIENT,
     };
     if (forceDisableTypes.find(filterPara->GetParaType()) != forceDisableTypes.end()) {
         return nullptr;

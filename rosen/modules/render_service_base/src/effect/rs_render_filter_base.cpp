@@ -22,6 +22,7 @@
 #include "ge_visual_effect_container.h"
 
 #include "effect/rs_render_mask_base.h"
+#include "render/rs_effect_luminance_manager.h"
 #include "platform/common/rs_log.h"
 
 namespace OHOS {
@@ -142,6 +143,28 @@ void RSUIFilterHelper::SetGeometry(std::shared_ptr<RSNGRenderFilterBase> filter,
         }
         current = current->nextEffect_;
     }
+}
+
+void RSUIFilterHelper::SetDisplayHeadroom(std::shared_ptr<RSNGRenderFilterBase> filter, float headroom)
+{
+    auto current = filter;
+    while (current) {
+        if (current->geFilter_) {
+            current->geFilter_->SetSupportHeadroom(headroom);
+        }
+        current = current->nextEffect_;
+    }
+}
+
+bool RSUIFilterHelper::CheckEnableEdr(std::shared_ptr<RSNGRenderFilterBase> filter)
+{
+    bool enableEdr = false;
+    auto current = filter;
+    while (current) {
+        enableEdr |= RSEffectLuminanceManager::GetEnableHdrEffect(current);
+        current = current->nextEffect_;
+    }
+    return enableEdr;
 }
 
 void RSUIFilterHelper::UpdateCacheData(std::shared_ptr<Drawing::GEVisualEffect> src,

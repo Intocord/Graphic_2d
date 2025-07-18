@@ -215,8 +215,6 @@ public:
 
     virtual void GenerateGEVisualEffect(std::shared_ptr<Drawing::GEVisualEffectContainer> visualEffectContainer) {};
     virtual void PostProcess(Drawing::Canvas& canvas) {};
-    
-    virtual void SetDisplayHeadroom(float headroom) {};
 
     uint32_t Hash() const
     {
@@ -228,6 +226,7 @@ public:
 
     virtual void SetGeometry(Drawing::Canvas& canvas, float geoWidth, float geoHeight);
     Drawing::CanvasInfo GetFilterCanvasInfo() const;
+    virtual void SetDisplayHeadroom(float headroom);
 
 protected:
     RSUIFilterType type_;
@@ -237,6 +236,7 @@ protected:
     float tranX_ = 0.f;
     float tranY_ = 0.f;
     Drawing::Matrix mat_;
+    float headroom_ = 0.0f;
     uint32_t hash_ = 0;
 };
 } // namespace Rosen

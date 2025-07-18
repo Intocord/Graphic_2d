@@ -64,11 +64,6 @@ std::vector<std::shared_ptr<RSPropertyBase>>  RSUIFilterParaBase::GetLeafPropert
     return {};
 }
 
-bool RSUIFilterParaBase::CheckEnableHdrEffect()
-{
-    return enableHdrEffect_ || stagingEnableHdrEffect_;
-}
-
 bool RSUIFilterParaBase::GetEnableHdrEffect() const
 {
     return enableHdrEffect_;

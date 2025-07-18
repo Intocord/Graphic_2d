@@ -378,6 +378,41 @@ HWTEST_F(RSRenderFilterBaseTest, DumpProperties001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetDisplayHeadroom001
+ * @tc.desc: Test the SetDisplayHeadroom method could correctly set headroom
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSRenderFilterBaseTest, SetDisplayHeadroom001, TestSize.Level1)
+{
+    auto filter1 = std::make_shared<RSNGRenderBlurFilter>();
+    auto filter2 = std::make_shared<RSNGRenderEdgeLightFilter>();
+    filter1->nextEffect_ = filter2;
+    RSUIFilterHelper::SetDisplayHeadroom(filter1, 5.0f);
+
+    filter1->GenerateGEVisualEffect();
+    filter2->GenerateGEVisualEffect();
+    ASSERT_NE(filter1->geFilter_, nullptr);
+    ASSERT_NE(filter2->geFilter_, nullptr);
+
+    RSUIFilterHelper::SetDisplayHeadroom(filter1, 5.0f);
+    EXPECT_FLOAT_EQ(filter1->geFilter_->supportHeadroom_, 5.0f);
+    EXPECT_FLOAT_EQ(filter2->geFilter_->supportHeadroom_, 5.0f);
+}
+
+/**
+ * @tc.name: CheckEnableEdr001
+ * @tc.desc: Test the CheckEnableEdr method could check enable edr for filters
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSRenderFilterBaseTest, CheckEnableEdr001, TestSize.Level1)
+{
+    auto filter1 = std::make_shared<RSNGRenderBlurFilter>();
+    auto filter2 = std::make_shared<RSNGRenderEdgeLightFilter>();
+    filter1->nextEffect_ = filter2;
+    EXPECT_FALSE(RSUIFilterHelper::CheckEnableEdr(filter1));
+}
+
+/**
  * @tc.name: OnUnmarshalling001
  * @tc.desc: Test the OnUnmarshalling method can correctly
  *           handle unmarshalling the properties of a filter
