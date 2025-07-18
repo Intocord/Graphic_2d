@@ -1208,6 +1208,27 @@ HWTEST_F(RSScreenManagerTest, SetVirtualScreenSurface_004, TestSize.Level2)
 }
 
 /*
+ * @tc.name: CheckPSurfaceChanged
+ * @tc.desc: Test CheckPSurfaceChanged while suface change
+ * @tc.type: FUNC
+ * @tc.require: issueICMB9P
+ */
+HWTEST_F(RSScreenManagerTest, CheckPSurfaceChanged, TestSize.Level2)
+{
+    auto screenManager = CreateOrGetScreenManager();
+    ASSERT_NE(nullptr, screenManager);
+    OHOS::Rosen::impl::RSScreenManager& screenManagerImpl =
+        static_cast<OHOS::Rosen::impl::RSScreenManager&>(*screenManager);
+    ScreenId screenId = mockScreenId_;
+    ASSERT_EQ(screenManagerImpl.CheckPSurfaceChanged(screenId), false);
+    auto screen = std::make_shared<impl::RSScreen>(screenId, false, nullptr, nullptr);
+    screen->SetPSurfaceChange(true);
+    screenManagerImpl.screens_[screenId] = std::move(screen);
+    ASSERT_EQ(screenManagerImpl.CheckPSurfaceChanged(screenId), true);
+    ASSERT_EQ(screenManagerImpl.CheckPSurfaceChanged(screenId), false);
+}
+
+/*
  * @tc.name: RemoveVirtualScreen_001
  * @tc.desc: Test RemoveVirtualScreen
  * @tc.type: FUNC

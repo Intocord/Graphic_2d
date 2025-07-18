@@ -1503,6 +1503,16 @@ int32_t RSScreen::GetVirtualSecLayerOption() const
 {
     return virtualSecLayerOption_;
 }
+
+void RSScreen::SetPSurfaceChange(bool pSurfaceChange)
+{
+    pSurfaceChange_ = pSurfaceChange;
+}
+
+bool RSScreen::GetPSurfaceChange()
+{
+    return pSurfaceChange_;
+}
 } // namespace impl
 } // namespace Rosen
 } // namespace OHOS
