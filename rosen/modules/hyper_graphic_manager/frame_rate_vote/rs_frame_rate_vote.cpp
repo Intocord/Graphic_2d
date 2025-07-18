@@ -52,7 +52,7 @@ void RSFrameRateVote::SetTransactionFlags(const std::string& transactionFlags)
     std::lock_guard<std::mutex> lock(mutex_);
     transactionFlags_ = transactionFlags;
 }
- 
+
 void RSFrameRateVote::CheckSurfaceAndUi()
 {
     if (!hasUiOrSurface) {
