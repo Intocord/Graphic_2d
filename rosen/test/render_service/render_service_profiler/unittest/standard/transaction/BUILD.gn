@@ -74,6 +74,7 @@ ohos_unittest("RSAshmemHelperStandardTest") {
     "hilog:libhilog",
     "hisysevent:libhisysevent",
     "hitrace:hitrace_meter",
+    "init:libbegetutil",
     "ipc:ipc_core",
     "samgr:samgr_proxy",
     "skia:skia_canvaskit",
