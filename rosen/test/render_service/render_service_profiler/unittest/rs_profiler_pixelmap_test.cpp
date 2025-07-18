@@ -200,10 +200,10 @@ HWTEST_F(RSProfilerPixelMapStorage, PushPullHeapPixelMap, TestSize.Level1)
 
     EXPECT_TRUE(successfulPushMap);
 
-    std::shared_ptr<uint8_t[]> memory(new uint8_t[HUNDRED]);
+    auto memory = std::make_shared<uint8_t[HUNDRED]>();
 
     ImageInfo imageInfo;
-    PixelMemInfo pixelMemInfo = { .base = memory.get(),
+    PixelMemInfo pixelMemInfo = { .base = memory->data(),
         .context = nullptr,
         .bufferSize = sizeof(*memory),
         .allocatorType = AllocatorType::HEAP_ALLOC,
@@ -353,10 +353,10 @@ HWTEST_F(RSProfilerPixelMapStorage, AlmostFullStorage, TestSize.Level1)
 
     EXPECT_FALSE(unsuccessfulPushMap);
 
-    std::shared_ptr<uint8_t[]> memory(new uint8_t[HUNDRED]);
+    auto memory = std::make_shared<uint8_t[HUNDRED]>();
 
     ImageInfo imageInfo;
-    PixelMemInfo pixelMemInfo = { .base = memory.get(),
+    PixelMemInfo pixelMemInfo = { .base = memory->data(),
         .context = nullptr,
         .bufferSize = sizeof(*memory),
         .allocatorType = AllocatorType::HEAP_ALLOC,
@@ -367,9 +367,9 @@ HWTEST_F(RSProfilerPixelMapStorage, AlmostFullStorage, TestSize.Level1)
 
     EXPECT_TRUE(successfulDefaultPullWithFullStorage);
 
-    std::shared_ptr<uint8_t[HUNDRED]> memory_v2(new uint8_t[HUNDRED]);
+    auto memory_v2 = std::make_shared<uint8_t[HUNDRED]>();
 
-    PixelMemInfo pixelMemInfo_v2 = { .base = memory_v2.get(),
+    PixelMemInfo pixelMemInfo_v2 = { .base = memory_v2->data(),
         .context = nullptr,
         .bufferSize = HUNDRED,
         .allocatorType = AllocatorType::HEAP_ALLOC,
@@ -407,7 +407,6 @@ HWTEST_F(RSProfilerPixelMapStorage, CopyImageDataJpeg, TestSize.Level1)
 
     TextureHeader* header = reinterpret_cast<TextureHeader*>(jpegImg->data.data());
 
-    // const char* srcStart = reinterpret_cast<const char*>(jpegImg->data.data()) + sizeof(TextureHeader);
     header->rgbEncodedSize = HUNDRED;
     header->totalOriginalSize = CHANNELS * HUNDRED;
     header->magicNumber = 'JPEG';
@@ -426,7 +425,6 @@ HWTEST_F(RSProfilerPixelMapStorage, CopyImageDataLZ4, TestSize.Level1)
     xlzz4Img->data.resize(sizeof(TextureHeader) + CHANNELS * HUNDRED);
 
     TextureHeader* header = reinterpret_cast<TextureHeader*>(xlzz4Img->data.data());
-    // const char* srcStart = reinterpret_cast<const char*>(xlzz4Img->data.data()) + sizeof(TextureHeader);
 
     header->totalOriginalSize = CHANNELS * HUNDRED;
     header->magicNumber = 'XLZ4';

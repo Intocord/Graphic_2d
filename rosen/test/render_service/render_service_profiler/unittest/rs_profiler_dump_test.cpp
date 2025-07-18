@@ -703,7 +703,6 @@ HWTEST(RSProfilerDumpTest, DumpNodePropertiesColorDefault, TestSize.Level1)
     properties.SetColorBlendMode(0);
 
     RSProfiler::DumpNodePropertiesColor(properties, out);
-    // expected.append(1, '\0'); //No \0 added
     EXPECT_EQ(out.GetDumpString(), expected);
 }
 

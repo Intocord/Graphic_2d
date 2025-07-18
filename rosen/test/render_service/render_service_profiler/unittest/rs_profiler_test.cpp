@@ -423,7 +423,8 @@ class RSProfilerTestWithContext : public testing::Test {
     static sptr<RSRenderService> renderService;
 
 public:
-    static void SetUpTestCase() {
+    static void SetUpTestCase()
+    {
         renderService = GetAndInitRenderService();
         RSProfiler::Init(renderService);
     };
@@ -438,7 +439,8 @@ public:
 
 sptr<RSRenderService> RSProfilerTestWithContext::renderService;
 
-void checkTree(std::shared_ptr<RSBaseRenderNode> rootNode, NodeId topNodeId, bool isPatched = false) {
+void checkTree(std::shared_ptr<RSBaseRenderNode> rootNode, NodeId topNodeId, bool isPatched = false)
+{
     if (isPatched) {
         EXPECT_EQ(rootNode->GetId(), Utils::PatchNodeId(0));
     } else {

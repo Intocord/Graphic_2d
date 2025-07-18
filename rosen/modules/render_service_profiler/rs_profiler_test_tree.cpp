@@ -101,7 +101,7 @@ void TestTreeBuilder::CreateNode00(RSContext& context, std::vector<std::shared_p
             RootNodeCommandHelper::Create(context, Utils::PatchNodeId(0));
         }
         if (withScreenNode_) {
-            auto node = std::shared_ptr<RSScreenRenderNode>(new RSScreenRenderNode(screenNodeId, screenNodeId, context.weak_from_this()));
+            auto node = std::make_shared<RSScreenRenderNode>(screenNodeId, screenNodeId, context.weak_from_this());
             context.GetMutableNodeMap().RegisterRenderNode(node);
 
             if (withPatchedGlobalRoot_) {
