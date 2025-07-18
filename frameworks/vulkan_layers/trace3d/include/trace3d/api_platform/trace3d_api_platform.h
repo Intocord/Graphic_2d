@@ -111,7 +111,8 @@ struct TRACE3D_PLATFORM_API_TABLE_HEADER {
 static_assert(sizeof(TRACE3D_PLATFORM_API_TABLE_HEADER)==(16), "Incorrect Trace3D proto struct size"); //NOLINT
 
 typedef trace3d::api::RetCodePlatform (*pTRACE3D_PlatformHrpServiceOpenFile)(
-    const trace3d::api::HrpServiceDirInfo* dirInfo, const char* fileName, uint32_t flags, int* outFd, int32_t* outSvcRetCode);
+    const trace3d::api::HrpServiceDirInfo* dirInfo,
+    const char* fileName, uint32_t flags, int* outFd, int32_t* outSvcRetCode);
 
 typedef trace3d::api::RetCodePlatform (*pTRACE3D_PlatformHrpServicePopulateFiles)(
     const trace3d::api::HrpServiceDirInfo* dirInfo,
