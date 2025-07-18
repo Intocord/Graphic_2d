@@ -77,7 +77,7 @@ ani_status AniParagraph::AniInit(ani_vm* vm, uint32_t* result)
     ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
     if (ret != ANI_OK) {
         TEXT_LOGE("Failed to bind methods, ret %{public}d", ret);
-        return ANI_NOT_FOUND;
+        return ANI_ERROR;
     }
     return ANI_OK;
 }
@@ -155,7 +155,7 @@ ani_ref AniParagraph::GetTextLines(ani_env* env, ani_object object)
         return arrayObj;
     }
     std::shared_ptr<Typography> paragraphCopy = typography->CloneSelf();
-    if (!paragraphCopy) {
+    if (paragraphCopy == nullptr) {
         TEXT_LOGE("Failed to clone paragraph");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return arrayObj;

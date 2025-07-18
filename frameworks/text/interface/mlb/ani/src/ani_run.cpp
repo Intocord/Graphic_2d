@@ -16,7 +16,6 @@
 #include <memory>
 #include <cstdint>
 
-#include "ani.h"
 #include "ani_common.h"
 #include "ani_drawing_converter.h"
 #include "ani_run.h"
@@ -79,7 +78,7 @@ ani_status AniRun::AniInit(ani_vm* vm, uint32_t* result)
     ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
     if (ret != ANI_OK) {
         TEXT_LOGE("Failed to bind methods for Run, ret %{public}d", ret);
-        return ANI_NOT_FOUND;
+        return ANI_ERROR;
     }
     return ANI_OK;
 }
@@ -130,8 +129,7 @@ ani_object AniRun::GetGlyphs(ani_env* env, ani_object object)
     }
     std::vector<uint16_t> glyphs = run->GetGlyphs();
 
-    ani_object arrayObj = AniTextUtils::CreateAniUndefined(env);
-    arrayObj = AniTextUtils::CreateAniArray(env, glyphs.size());
+    ani_object arrayObj = AniTextUtils::CreateAniArray(env, glyphs.size());
     ani_boolean isUndefined;
     env->Reference_IsUndefined(arrayObj, &isUndefined);
     if (isUndefined) {
@@ -169,8 +167,7 @@ ani_object AniRun::GetGlyphsByRange(ani_env* env, ani_object object, ani_object 
     }
 
     std::vector<uint16_t> glyphs = run->GetGlyphs(rectRange.start, rectRange.end);
-    ani_object arrayObj = AniTextUtils::CreateAniUndefined(env);
-    arrayObj = AniTextUtils::CreateAniArray(env, glyphs.size());
+    ani_object arrayObj = AniTextUtils::CreateAniArray(env, glyphs.size());
     ani_boolean isUndefined;
     env->Reference_IsUndefined(arrayObj, &isUndefined);
     if (isUndefined) {
@@ -200,8 +197,7 @@ ani_object AniRun::GetPositions(ani_env* env, ani_object object)
     }
     std::vector<Drawing::Point> points = run->GetPositions();
 
-    ani_object arrayObj = AniTextUtils::CreateAniUndefined(env);
-    arrayObj = AniTextUtils::CreateAniArray(env, points.size());
+    ani_object arrayObj = AniTextUtils::CreateAniArray(env, points.size());
     ani_boolean isUndefined;
     env->Reference_IsUndefined(arrayObj, &isUndefined);
     if (isUndefined) {
@@ -212,9 +208,13 @@ ani_object AniRun::GetPositions(ani_env* env, ani_object object)
     for (const auto& point : points) {
         ani_object aniObj{nullptr};
         ani_status status = AniDrawingConverter::ParsePointToAni(env, point, aniObj);
-        if (ANI_OK != status
-            || ANI_OK != env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniObj)) {
-            TEXT_LOGE("Failed to set points item %{public}zu", index);
+        if (ANI_OK != status) {
+            TEXT_LOGE("Failed to create point ani obj, index %{public}zu, status %{public}d", index, status);
+            continue;
+        }
+        status = env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniObj);
+        if (ANI_OK != status) {
+            TEXT_LOGE("Failed to set points item, index %{public}zu, status %{public}d", index, status);
             continue;
         }
         index++;
@@ -240,8 +240,7 @@ ani_object AniRun::GetPositionsByRange(ani_env* env, ani_object object, ani_obje
 
     std::vector<Drawing::Point> points = run->GetPositions(rectRange.start, rectRange.end);
 
-    ani_object arrayObj = AniTextUtils::CreateAniUndefined(env);
-    arrayObj = AniTextUtils::CreateAniArray(env, points.size());
+    ani_object arrayObj = AniTextUtils::CreateAniArray(env, points.size());
     ani_boolean isUndefined;
     env->Reference_IsUndefined(arrayObj, &isUndefined);
     if (isUndefined) {
@@ -252,9 +251,13 @@ ani_object AniRun::GetPositionsByRange(ani_env* env, ani_object object, ani_obje
     for (const auto& point : points) {
         ani_object aniObj{nullptr};
         ani_status status = AniDrawingConverter::ParsePointToAni(env, point, aniObj);
-        if (ANI_OK != status
-            || ANI_OK != env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniObj)) {
-            TEXT_LOGE("Failed to set points item %{public}zu", index);
+        if (ANI_OK != status) {
+            TEXT_LOGE("Failed to create point ani obj, index %{public}zu, status %{public}d", index, status);
+            continue;
+        }
+        status = env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniObj);
+        if (ANI_OK != status) {
+            TEXT_LOGE("Failed to set points item, index %{public}zu, status %{public}d", index, status);
             continue;
         }
         index++;
@@ -273,8 +276,7 @@ ani_object AniRun::GetOffsets(ani_env* env, ani_object object)
 
     std::vector<Drawing::Point> points = run->GetOffsets();
 
-    ani_object arrayObj = AniTextUtils::CreateAniUndefined(env);
-    arrayObj = AniTextUtils::CreateAniArray(env, points.size());
+    ani_object arrayObj = AniTextUtils::CreateAniArray(env, points.size());
     ani_boolean isUndefined;
     env->Reference_IsUndefined(arrayObj, &isUndefined);
     if (isUndefined) {
@@ -285,9 +287,13 @@ ani_object AniRun::GetOffsets(ani_env* env, ani_object object)
     for (const auto& point : points) {
         ani_object aniObj{nullptr};
         ani_status status = AniDrawingConverter::ParsePointToAni(env, point, aniObj);
-        if (ANI_OK != status
-            || ANI_OK != env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniObj)) {
-            TEXT_LOGE("Failed to set points item %{public}zu", index);
+        if (ANI_OK != status) {
+            TEXT_LOGE("Failed to create point ani obj, index %{public}zu, status %{public}d", index, status);
+            continue;
+        }
+        status = env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniObj);
+        if (ANI_OK != status) {
+            TEXT_LOGE("Failed to set points item, index %{public}zu, status %{public}d", index, status);
             continue;
         }
         index++;
@@ -349,8 +355,7 @@ ani_object AniRun::GetStringIndices(ani_env* env, ani_object object, ani_object 
     }
 
     std::vector<uint64_t> stringIndices = run->GetStringIndices(rectRange.start, rectRange.end);
-    ani_object arrayObj = AniTextUtils::CreateAniUndefined(env);
-    arrayObj = AniTextUtils::CreateAniArray(env, stringIndices.size());
+    ani_object arrayObj = AniTextUtils::CreateAniArray(env, stringIndices.size());
     ani_boolean isUndefined;
     env->Reference_IsUndefined(arrayObj, &isUndefined);
     if (isUndefined) {

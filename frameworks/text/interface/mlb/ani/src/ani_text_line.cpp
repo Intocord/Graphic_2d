@@ -17,7 +17,6 @@
 #include <vector>
 
 #include "SkPoint.h"
-#include "ani.h"
 #include "ani_common.h"
 #include "ani_drawing_converter.h"
 #include "ani_run.h"
@@ -84,7 +83,7 @@ ani_status AniTextLine::AniInit(ani_vm* vm, uint32_t* result)
     ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
     if (ret != ANI_OK) {
         TEXT_LOGE("Failed to bind methods for TextLine, ret %{public}d", ret);
-        return ANI_NOT_FOUND;
+        return ANI_ERROR;
     }
     return ANI_OK;
 }
@@ -345,10 +344,7 @@ static bool CaretOffsetsCallBack(ani_env* env, ani_fn_object& callback, std::vec
         TEXT_LOGE("Failed to get result, ani_status: %{public}d", ret);
         return false;
     }
-    if (result) {
-        return true;
-    }
-    return false;
+    return result;
 }
 
 void AniTextLine::EnumerateCaretOffsets(ani_env* env, [[maybe_unused]] ani_object object, ani_fn_object callback)
