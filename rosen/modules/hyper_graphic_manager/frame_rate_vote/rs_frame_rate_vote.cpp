@@ -228,6 +228,3 @@ void RSFrameRateVote::NotifyRefreshRateEvent(pid_t pid, EventInfo eventInfo)
 }
 } // namespace Rosen
 } // namespace OHOS
-
-nodeMap.TraverseSurfaceNodes(consumeAndUpdateNode_);
-DelayedSingleton<RSFrameRateVote>::GetInstance()->CheckSurfaceAndUi();
