@@ -68,6 +68,7 @@ public:
 
     void GenerateGEVisualEffect() override
     {
+        RS_OPTIONAL_TRACE_NAME_FMT("RSNGRenderFilterTemplate SetModifierType, Type:%d", Type);
         auto geFilter = RSNGRenderEffectHelper::CreateGEVisualEffect(Type);
         OnGenerateGEVisualEffect(geFilter);
         std::apply([&geFilter](const auto&... propTag) {

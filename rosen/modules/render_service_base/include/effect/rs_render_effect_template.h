@@ -17,7 +17,9 @@
 #include <tuple>
 #include <type_traits>
 
+#include "common/rs_optional_trace.h"
 #include "effect/rs_render_property_tag.h"
+#include "pipeline/rs_render_node.h"
 #include "transaction/rs_marshalling_helper.h"
 
 namespace OHOS {
@@ -158,6 +160,7 @@ public:
 
     void Attach(RSRenderNode& node, const std::weak_ptr<ModifierNG::RSRenderModifier>& modifier) override
     {
+        RS_OPTIONAL_TRACE_NAME_FMT("RSNGRenderEffectTemplate Attach, NodeId:" PRIu64, node.GetId());
         std::apply([&node, &modifier](const auto&... props) {
                 (props.value_->Attach(node, modifier), ...);
             },
@@ -169,6 +172,7 @@ public:
 
     void Detach() override
     {
+        RS_OPTIONAL_TRACE_NAME_FMT("RSNGRenderEffectTemplate Detach");
         std::apply([](const auto&... props) { (props.value_->Detach(), ...); }, properties_);
         if (Base::nextEffect_) {
             Base::nextEffect_->Detach();
@@ -177,6 +181,7 @@ public:
 
     void SetModifierType(RSModifierType inType) override
     {
+        RS_OPTIONAL_TRACE_NAME_FMT("RSNGRenderEffectTemplate SetModifierType, inType:%d", inType);
         std::apply(
             [&inType](const auto&... props) { (props.value_->SetModifierType(inType), ...); }, properties_);
         if (Base::nextEffect_) {
