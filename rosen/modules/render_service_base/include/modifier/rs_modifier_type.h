@@ -33,7 +33,7 @@ namespace Rosen {
 // 4. MAX_RS_MODIFIER_TYPE always MUST be equal (GREATEST_ID_VALUE_IN_ENUM + 1)
 //    Example: If you added new enum value which id equals 400 and is the greatest value in enum,
 //    you HAVE TO change MAX_RS_MODIFIER_TYPE id to 401
-enum class : uint16_t {
+enum class RSModifierType : uint16_t {
     INVALID = 0,
     BOUNDS = 1,
     FRAME = 2,
