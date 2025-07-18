@@ -3171,6 +3171,15 @@ void RSRenderNode::UpdateDrawableVecV2()
         UpdateDisplayList();
         UpdateBlurEffectCounter(GetBlurEffectDrawbleCount() - preBlurDrawableCnt);
     }
+    // If any effect drawable become dirty, do edr uopdate
+    bool edrDrawableDirty = dirtySlots.count(RSDrawableSlot::FOREGROUND_FILTER) ||
+                            dirtySlots.count(RSDrawableSlot::BACKGROUND_FILTER) ||
+                            dirtySlots.count(RSDrawableSlot::BACKGROUND_NG_SHADER) ||
+                            dirtySlots.count(RSDrawableSlot::COMPOSITING_FILTER) ||
+                            dirtySlots.count(RSDrawableSlot::BLENDER);
+    if (edrDrawableDirty) {
+        UpdateDrawableEnableEdr();
+    }
     // Merge dirty slots
     if (dirtySlots_.empty()) {
         dirtySlots_ = std::move(dirtySlots);
@@ -4880,7 +4889,6 @@ void RSRenderNode::UpdateRenderParams()
     stagingRenderParams_->SetCacheSize(GetOptionalBufferSize());
     stagingRenderParams_->SetAlphaOffScreen(GetRenderProperties().GetAlphaOffscreen());
     stagingRenderParams_->SetForegroundFilterCache(GetRenderProperties().GetForegroundFilterCache());
-    stagingRenderParams_->SetBackgroundFilter(GetRenderProperties().GetBackgroundFilter());
     stagingRenderParams_->SetNeedFilter(GetRenderProperties().NeedFilter());
     stagingRenderParams_->SetHDRBrightness(GetHDRBrightness() *
         GetRenderProperties().GetCanvasNodeHDRBrightnessFactor());
@@ -5753,6 +5761,25 @@ void RSRenderNode::NodePostPrepare(
     if (curSurfaceNode == nullptr) {
         UpdateVirtualScreenWhiteListInfo();
     }
+}
+
+void RSRenderNode::UpdateDrawableEnableEdr()
+{
+    constexpr RSDrawableSlot edrDrawableSlots[] = {
+        RSDrawableSlot::FOREGROUND_FILTER,
+        RSDrawableSlot::BACKGROUND_FILTER,
+        RSDrawableSlot::BACKGROUND_NG_SHADER,
+        RSDrawableSlot::COMPOSITING_FILTER,
+        RSDrawableSlot::BLENDER};
+
+    for (auto slot : edrDrawableSlots) {
+        auto drawable = drawableVec_[static_cast<int8_t>(slot)];
+        if (drawable && drawable->GetEnableEdr()) {
+            SetEnableHdrEffect(true);
+            return;
+        }
+    }
+    SetEnableHdrEffect(false);
 }
 } // namespace Rosen
 } // namespace OHOS

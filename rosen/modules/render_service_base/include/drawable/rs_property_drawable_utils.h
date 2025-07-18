@@ -20,6 +20,9 @@
 
 namespace OHOS {
 namespace Rosen {
+namespace Drawing {
+class GEVisualEffectContainer;
+} // namespace Drawing
 
 /*
 Feature:

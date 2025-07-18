@@ -40,10 +40,7 @@ public:
 
     virtual void GenerateGEVisualEffect() {};
 
-    virtual void OnSync()
-    {
-        GenerateGEVisualEffect();
-    }
+    virtual void OnSync() {}
 
 protected:
     std::shared_ptr<Drawing::GEVisualEffect> geFilter_;
@@ -95,12 +92,17 @@ public:
         return std::make_shared<RSNGRenderFilterTemplate<Type, PropertyTags...>>(properties);
     }
 
+    static void GenerateGEVisualEffect(std::shared_ptr<RSNGRenderFilterBase> filter);
+
     static void UpdateToGEContainer(std::shared_ptr<RSNGRenderFilterBase> filter,
         std::shared_ptr<Drawing::GEVisualEffectContainer> container);
 
-    static void SetGeometry(std::shared_ptr<RSNGRenderFilterBase> filter,
+    static void SetGeometry(const std::shared_ptr<Drawing::GEVisualEffectContainer>& container,
         const Drawing::Canvas& canvas, float geoWidth, float geoHeight);
+    static void SetDisplayHeadroom(const std::shared_ptr<Drawing::GEVisualEffectContainer>& container, float headroom);
 
+    static bool CheckEnableEdr(std::shared_ptr<RSNGRenderFilterBase> filter);
+    
     static void UpdateCacheData(std::shared_ptr<Drawing::GEVisualEffect> src,
                                 std::shared_ptr<Drawing::GEVisualEffect> target);
 };

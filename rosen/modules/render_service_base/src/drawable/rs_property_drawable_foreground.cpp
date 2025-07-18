@@ -17,6 +17,7 @@
 
 #include "common/rs_obj_abs_geometry.h"
 #include "drawable/rs_property_drawable_utils.h"
+#include "effect/rs_render_filter_base.h"
 #include "effect/rs_render_shader_base.h"
 #include "ge_render.h"
 #include "ge_visual_effect.h"
@@ -230,6 +231,15 @@ RSDrawable::Ptr RSForegroundShaderDrawable::OnGenerate(const RSRenderNode& node)
     return nullptr;
 };
 
+void RSForegroundShaderDrawable::PostUpdate(const RSRenderNode& node)
+{
+    bool enableEdrEffect = CheckEnableEdrEffect(node);
+    enableEdrEffect_ = enableEdrEffect;
+    if (enableEdrEffect_) {
+        screenNodeId_ = node.GetScreenNodeId();
+    }
+}
+
 bool RSForegroundShaderDrawable::OnUpdate(const RSRenderNode& node)
 {
     const RSProperties& properties = node.GetRenderProperties();
@@ -239,6 +249,7 @@ bool RSForegroundShaderDrawable::OnUpdate(const RSRenderNode& node)
     }
     needSync_ = true;
     stagingShader_ = shader;
+    PostUpdate(node);
     return true;
 }
 
@@ -263,6 +274,11 @@ Drawing::RecordingCanvas::DrawFunc RSForegroundShaderDrawable::CreateDrawFunc() 
     };
 }
 
+bool RSForegroundShaderDrawable::CheckEnableEdrEffect(const RSRenderNode& node)
+{
+    return RSNGRenderShaderHelper::CheckEnableEdr(node.GetRenderProperties().GetBackgroundNGShader());
+}
+
 RSDrawable::Ptr RSCompositingFilterDrawable::OnGenerate(const RSRenderNode& node)
 {
     if (auto ret = std::make_shared<RSCompositingFilterDrawable>(); ret->OnUpdate(node)) {
@@ -282,7 +298,13 @@ bool RSCompositingFilterDrawable::OnUpdate(const RSRenderNode& node)
     RecordFilterInfos(rsFilter);
     needSync_ = true;
     stagingFilter_ = rsFilter;
+    PostUpdate(node);
     return true;
+}
+
+bool RSCompositingFilterDrawable::CheckEnableEdrEffect(const RSRenderNode& node)
+{
+    return false;
 }
 
 // foregroundFilter

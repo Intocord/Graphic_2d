@@ -22,6 +22,7 @@
 #include "ge_visual_effect_container.h"
 
 #include "effect/rs_render_mask_base.h"
+#include "render/rs_effect_luminance_manager.h"
 #include "platform/common/rs_log.h"
 
 namespace OHOS {
@@ -113,6 +114,13 @@ void RSNGRenderFilterBase::UpdateCacheData(std::shared_ptr<Drawing::GEVisualEffe
     RSUIFilterHelper::UpdateCacheData(src, dest);
 }
 
+void RSUIFilterHelper::GenerateGEVisualEffect(std::shared_ptr<RSNGRenderFilterBase> filter)
+{
+    if (filter) {
+        filter->GenerateGEVisualEffect();
+    }
+}
+
 void RSUIFilterHelper::UpdateToGEContainer(std::shared_ptr<RSNGRenderFilterBase> filter,
     std::shared_ptr<Drawing::GEVisualEffectContainer> container)
 {
@@ -128,20 +136,40 @@ void RSUIFilterHelper::UpdateToGEContainer(std::shared_ptr<RSNGRenderFilterBase>
     }
 }
 
-void RSUIFilterHelper::SetGeometry(std::shared_ptr<RSNGRenderFilterBase> filter,
+void RSUIFilterHelper::SetGeometry(const std::shared_ptr<Drawing::GEVisualEffectContainer>& container,
     const Drawing::Canvas& canvas, float geoWidth, float geoHeight)
 {
-    auto current = filter;
     auto dst = canvas.GetDeviceClipBounds();
     Drawing::CanvasInfo info { std::ceil(geoWidth), std::ceil(geoHeight),
         dst.GetLeft(), dst.GetTop(), canvas.GetTotalMatrix() };
+    for (auto vef : container->GetFilters()) {
+        if (vef) {
+            vef->SetCanvasInfo(info);
+        }
+    }
+}
+
+void RSUIFilterHelper::SetDisplayHeadroom(
+    const std::shared_ptr<Drawing::GEVisualEffectContainer>& container, float headroom)
+{
+    auto current = filter;
+    for (auto vef : container->GetFilters()) {
+        if (vef) {
+            vef->SetSupportHeadroom(headroom);
+        }
+    }
+}
+
+bool RSUIFilterHelper::CheckEnableEdr(std::shared_ptr<RSNGRenderFilterBase> filter)
+{
+    auto current = filter;
     while (current) {
-        if (current->geFilter_) {
-            // note: need calculte hash here when reopen filter cache
-            current->geFilter_->SetCanvasInfo(info);
+        if (RSEffectLuminanceManager::GetEnableHdrEffect(current)) {
+            return true;
         }
         current = current->nextEffect_;
     }
+    return false;
 }
 
 void RSUIFilterHelper::UpdateCacheData(std::shared_ptr<Drawing::GEVisualEffect> src,

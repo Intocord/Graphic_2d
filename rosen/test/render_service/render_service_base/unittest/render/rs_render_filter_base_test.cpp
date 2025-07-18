@@ -37,24 +37,37 @@ void RSRenderFilterBaseTest::SetUp() {}
 void RSRenderFilterBaseTest::TearDown() {}
 
 /**
+ * @tc.name: GenerateGEVisualEffect
+ * @tc.desc: Test the GenerateGEVisualEffect method
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSRenderFilterBaseTest, GenerateGEVisualEffect, TestSize.Level1)
+{
+    auto filter = std::make_shared<RSNGRenderBlurFilter>();
+    RSUIFilterHelper::GenerateGEVisualEffect(nullptr);
+    RSUIFilterHelper::GenerateGEVisualEffect(filter);
+    EXPECT_EQ(filter->geFilter_, nullptr);
+}
+
+/**
  * @tc.name: SetGeometry
  * @tc.desc: Test the SetGeometry method
  * @tc.type: FUNC
  */
 HWTEST_F(RSRenderFilterBaseTest, SetGeometry, TestSize.Level1)
 {
+    auto container = std::make_shared<Drawing::GEVisualEffectContainer>();
     auto filter = std::make_shared<RSNGRenderBlurFilter>();
-    Drawing::Canvas canvas;
-    float testValue = 20.f;
-    RSUIFilterHelper::SetGeometry(nullptr, canvas, testValue, testValue);
-    RSUIFilterHelper::SetGeometry(filter, canvas, testValue, testValue);
-    EXPECT_EQ(filter->geFilter_, nullptr);
-
     filter->GenerateGEVisualEffect();
-    RSUIFilterHelper::SetGeometry(filter, canvas, testValue, testValue);
     EXPECT_NE(filter->geFilter_, nullptr);
-    EXPECT_FLOAT_EQ(filter->geFilter_->GetCanvasInfo().geoWidth_, testValue);
-    EXPECT_FLOAT_EQ(filter->geFilter_->GetCanvasInfo().geoHeight_, testValue);
+    container->filterVec_.push_back(filter->geFilter_);
+    container->filterVec_.push_back(nullptr);
+
+    Drawing::Canvas canvas;
+    float testValue = 20.0f;
+    RSUIFilterHelper::SetGeometry(container, canvas, testValue, testValue);
+    EXPECT_FLOAT_EQ(filter->geFilter_->GetCanvasInfo().geoWidth, testValue);
+    EXPECT_FLOAT_EQ(filter->geFilter_->GetCanvasInfo().geoHeight, testValue);
 }
 
 /**
@@ -375,6 +388,40 @@ HWTEST_F(RSRenderFilterBaseTest, DumpProperties001, TestSize.Level1)
     std::string out;
     filter1->DumpProperties(out);
     EXPECT_FALSE(out.empty());
+}
+
+/**
+ * @tc.name: SetDisplayHeadroom001
+ * @tc.desc: Test the SetDisplayHeadroom method could correctly set headroom
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSRenderFilterBaseTest, SetDisplayHeadroom001, TestSize.Level1)
+{
+    auto container = std::make_shared<Drawing::GEVisualEffectContainer>();
+    auto filter = std::make_shared<RSNGRenderBlurFilter>();
+    filter->GenerateGEVisualEffect();
+    EXPECT_NE(filter->geFilter_, nullptr);
+    container->filterVec_.push_back(filter->geFilter_);
+    container->filterVec_.push_back(nullptr);
+    RSUIFilterHelper::SetDisplayHeadroom(container, 5.0f);
+    EXPECT_FLOAT_EQ(filter->geFilter_->supportHeadroom_, 5.0f);
+}
+
+/**
+ * @tc.name: CheckEnableEdr001
+ * @tc.desc: Test the CheckEnableEdr method could check enable edr for filters
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSRenderFilterBaseTest, CheckEnableEdr001, TestSize.Level1)
+{
+    auto filter1 = std::make_shared<RSNGRenderBlurFilter>();
+    auto filter2 = std::make_shared<RSNGRenderEdgeLightFilter>();
+    filter1->nextEffect_ = filter2;
+    EXPECT_FALSE(RSUIFilterHelper::CheckEnableEdr(filter1));
+
+    Vector4f color{0.5f, 0.5f, 1.5f, 1.0f};
+    filter2->Setter<EdgeLightColorRenderTag>(color);
+    EXPECT_TRUE(RSUIFilterHelper::CheckEnableEdr(filter1));
 }
 
 /**

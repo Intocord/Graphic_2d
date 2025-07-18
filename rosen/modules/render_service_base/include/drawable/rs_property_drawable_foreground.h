@@ -113,6 +113,8 @@ public:
     {
         return true;
     }
+
+    bool CheckEnableEdrEffect(const RSRenderNode& node) override;
 };
 
 // foregroundFilter
@@ -122,12 +124,18 @@ public:
     ~RSForegroundFilterDrawable() override = default;
 
     static RSDrawable::Ptr OnGenerate(const RSRenderNode& node);
+    void PostUpdate(const RSRenderNode& node);
     bool OnUpdate(const RSRenderNode& node) override;
     void OnSync() override;
     Drawing::RecordingCanvas::DrawFunc CreateDrawFunc() const override;
 
+    bool CheckEnableEdrEffect(const RSRenderNode& node);
+
 private:
+    NodeId screenNodeId_ = INVALID_NODEID;
+
     bool needSync_ = false;
+    bool enableEdrEffect_ = false;
     RectF boundsRect_;
     RectF stagingBoundsRect_;
 };
@@ -166,11 +174,22 @@ public:
     ~RSForegroundShaderDrawable() override = default;
 
     static RSDrawable::Ptr OnGenerate(const RSRenderNode& node);
+    +    void PostUpdate(const RSRenderNode& node);
     bool OnUpdate(const RSRenderNode& node) override;
     void OnSync() override;
     Drawing::RecordingCanvas::DrawFunc CreateDrawFunc() const override;
+
+    bool GetEnableEdr() const override
+    {
+        return enableEdrEffect_;
+    }
+
+    bool CheckEnableEdrEffect(const RSRenderNode& node);
 private:
+    NodeId screenNodeId_ = INVALID_NODEID;
+
     bool needSync_ = false;
+    bool enableEdrEffect_ = false;
     std::shared_ptr<Drawing::GEVisualEffectContainer> visualEffectContainer_;
     std::shared_ptr<RSNGRenderShaderBase> stagingShader_;
 };
