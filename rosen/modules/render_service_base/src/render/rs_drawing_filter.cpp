@@ -227,6 +227,14 @@ void RSDrawingFilter::SetGeometry(Drawing::Canvas& canvas, float geoWidth, float
     RSUIFilterHelper::SetGeometry(renderFilter_, canvas, geoWidth, geoHeight);
 }
 
+void RSDrawingFilter::SetDisplayHeadroom(float headroom)
+{
+    for (const auto& shaderFilter : shaderFilters_) {
+        shaderFilter->SetDisplayHeadroom(headroom);
+    }
+    RSUIFilterHelper::SetDisplayHeadroom(renderFilter_, headroom);
+}
+
 bool RSDrawingFilter::CanSkipFrame(float radius)
 {
     constexpr float HEAVY_BLUR_THRESHOLD = 25.0f;
@@ -664,16 +672,6 @@ void RSDrawingFilter::PostProcess(Drawing::Canvas& canvas)
     std::for_each(shaderFilters_.begin(), shaderFilters_.end(), [&](auto& filter) {
         if ((!canSkipMaskColor_) || (!(filter->GetType() == RSUIFilterType::MASK_COLOR))) {
             filter->PostProcess(canvas);
-        }
-    });
-}
-
-void RSDrawingFilter::SetDisplayHeadroom(float headroom)
-{
-    std::for_each(shaderFilters_.begin(), shaderFilters_.end(), [&](auto& filter) {
-        ROSEN_LOGD("RSDrawingFilter::SetDisplayHeadroom headroom is %{public}f", headroom);
-        if (filter) {
-            filter->SetDisplayHeadroom(headroom);
         }
     });
 }
