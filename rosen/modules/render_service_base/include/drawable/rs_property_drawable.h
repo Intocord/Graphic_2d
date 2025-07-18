@@ -28,8 +28,12 @@
 namespace OHOS::Rosen {
 class RSRenderNode;
 class RSFilter;
+class RSProperties;
 class RSFilterCacheManager;
 class ExtendRecordingCanvas;
+namespace Drawing {
+class GEVisualEffectContainer;
+} // namespace Drawing
 
 namespace DrawableV2 {
 class RSPropertyDrawable : public RSDrawable {
@@ -144,13 +148,21 @@ public:
     bool WouldDrawLargeAreaBlur();
     bool WouldDrawLargeAreaBlurPrecisely();
 
+    void PostUpdate(const RSRenderNode& node);
     void OnSync() override;
     Drawing::RecordingCanvas::DrawFunc CreateDrawFunc() const override;
     const RectI GetFilterCachedRegion() const;
 
+    bool GetEnableEdr() const override
+    {
+        return enableEdrEffect_;
+    }
+
     bool IsFilterCacheValidForOcclusion();
 
     void SetDrawBehindWindowRegion(RectI region);
+
+    virtual void UpdateEnableEdrEffect(const RSRenderNode& node) {}
 
 protected:
     void RecordFilterInfos(const std::shared_ptr<RSFilter>& rsFilter);
@@ -164,9 +176,12 @@ protected:
 
     bool renderIntersectWithDRM_  = false;
     bool renderIsDarkColorMode_  = false;
+    bool enableEdrEffect_ = false;
 
     NodeId stagingNodeId_ = INVALID_NODEID;
     NodeId renderNodeId_ = INVALID_NODEID;
+    NodeId screenNodeId_ = INVALID_NODEID;
+
     std::string stagingNodeName_ = "invalid0";
     std::string renderNodeName_ = "invalid0";
 

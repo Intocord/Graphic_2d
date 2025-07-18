@@ -31,6 +31,7 @@
 
 namespace OHOS::Rosen {
 enum class RSModifierType : uint16_t;
+class RSProperties;
 namespace Drawing {
 class DrawCmdList;
 }
@@ -214,10 +215,20 @@ public:
     static RSDrawable::Ptr OnGenerate(const RSRenderNode& node);
     bool OnUpdate(const RSRenderNode& node) override;
     void OnSync() override;
+    void PostUpdate(const RSRenderNode& node);
     Drawing::RecordingCanvas::DrawFunc CreateDrawFunc() const override;
 
+    bool GetEnableEdr() const override
+    {
+        return enableEdrEffect_;
+    }
+    void UpdateEnableEdrEffect(const RSRenderNode& node);
+
 private:
+    NodeId screenNodeId_ = INVALID_NODEID;
+
     bool needSync_ = false;
+    bool enableEdrEffect_ = false;
     std::shared_ptr<Drawing::Blender> blender_ = nullptr;
     int blendApplyType_ = 0;
     bool isDangerous_ = false;
