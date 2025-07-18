@@ -1950,5 +1950,13 @@ bool VSyncDistributor::NeedSkipForSurfaceBuffer(uint64_t id)
     return false;
 #endif
 }
+
+void VSyncDistributor::ForceRsDVsync()
+{
+    RS_TRACE_NAME("VSyncDistributor::ForceRsDVsync");
+#if defined(RS_ENABLE_DVSYNC_2)
+    DVSync::Instance().ForceRsDVsync();
+}
+
 }
 }
