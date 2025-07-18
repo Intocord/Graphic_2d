@@ -299,9 +299,9 @@ void RSCustomRenderModifier<T>::OnSetDirty()
     }
 }
 
-template class RSCustomRenderModifier<RSModifierType::TRANSITION_STYLE>;
-template class RSCustomRenderModifier<RSModifierType::BACKGROUND_STYLE>;
-template class RSCustomRenderModifier<RSModifierType::CONTENT_STYLE>;
-template class RSCustomRenderModifier<RSModifierType::FOREGROUND_STYLE>;
-template class RSCustomRenderModifier<RSModifierType::OVERLAY_STYLE>;
+template class RSB_EXPORT RSCustomRenderModifier<RSModifierType::TRANSITION_STYLE>;
+template class RSB_EXPORT RSCustomRenderModifier<RSModifierType::BACKGROUND_STYLE>;
+template class RSB_EXPORT RSCustomRenderModifier<RSModifierType::CONTENT_STYLE>;
+template class RSB_EXPORT RSCustomRenderModifier<RSModifierType::FOREGROUND_STYLE>;
+template class RSB_EXPORT RSCustomRenderModifier<RSModifierType::OVERLAY_STYLE>;
 } // namespace OHOS::Rosen::ModifierNG
