@@ -92,16 +92,15 @@ ani_object AniLineTypeset::GreateLine(ani_env* env, ani_object object, ani_int s
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Create line failed.");
         return AniTextUtils::CreateAniUndefined(env);
     }
-    ani_object textlineObj = AniTextLine::CreateTextLine(env, textLineBase);
-    ani_boolean isUndefined = false;
-    ani_status result = env->Reference_IsUndefined(textlineObj, &isUndefined);
-    if (result != ANI_OK || isUndefined) {
+    TextLineBase* textLineBasePtr = textLineBase.release();
+    ani_object textLineObj = AniTextLine::CreateTextLine(env, textLineBasePtr);
+    if (AniTextUtils::IsUndefined(env, textLineObj)) {
         TEXT_LOGE("Failed to create ani line, line is undefined");
+        delete textLineBasePtr;
+        textLineBasePtr = nullptr;
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Failed to create TextLine object.");
         return AniTextUtils::CreateAniUndefined(env);
     }
-    std::unique_ptr<Typography> typography = lineTypography->GetTempTypography();
-    AniTextLine::SetParagraph(env, textlineObj, typography);
-    return textlineObj;
+    return textLineObj;
 }
 } // namespace OHOS::Text::ANI

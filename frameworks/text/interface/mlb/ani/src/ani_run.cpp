@@ -29,8 +29,6 @@
 namespace OHOS::Text::ANI {
 using namespace OHOS::Rosen;
 
-constexpr const char* NATIVE_PARAGRAPH_OBJ = "nativeParagraphObj";
-
 ani_status AniRun::AniInit(ani_vm* vm, uint32_t* result)
 {
     ani_env* env{nullptr};
@@ -83,32 +81,24 @@ ani_status AniRun::AniInit(ani_vm* vm, uint32_t* result)
     return ANI_OK;
 }
 
-ani_object AniRun::CreateRun(ani_env* env, std::unique_ptr<Rosen::Run>& run)
+ani_object AniRun::CreateRun(ani_env* env, Rosen::Run* run)
 {
+    if (run == nullptr) {
+        TEXT_LOGE("Failed to create run, emtpy ptr");
+        return AniTextUtils::CreateAniUndefined(env);
+    }
     ani_object runObj = AniTextUtils::CreateAniObject(env, ANI_CLASS_RUN, ":V");
-    Run* runPtr = run.release();
-    ani_status ret = env->Object_SetFieldByName_Long(runObj, NATIVE_OBJ, reinterpret_cast<ani_long>(runPtr));
+    ani_status ret = env->Object_SetFieldByName_Long(runObj, NATIVE_OBJ, reinterpret_cast<ani_long>(run));
     if (ret != ANI_OK) {
         TEXT_LOGE("Failed to set type set run");
-        delete runPtr;
-        runPtr = nullptr;
+        delete run;
+        run = nullptr;
+        return AniTextUtils::CreateAniUndefined(env);
     }
     return runObj;
 }
 
-void AniRun::SetParagraph(ani_env* env, ani_object textLine, std::unique_ptr<Rosen::Typography>& paragraph)
-{
-    Typography* typographyPtr = paragraph.release();
-    ani_status ret =
-        env->Object_SetFieldByName_Long(textLine, NATIVE_PARAGRAPH_OBJ, reinterpret_cast<ani_long>(typographyPtr));
-    if (ret != ANI_OK) {
-        TEXT_LOGE("Failed to set type set paragraph");
-        delete typographyPtr;
-        typographyPtr = nullptr;
-    }
-}
-
-ani_int AniRun::GetGlyphCount(ani_env* env, ani_object object)
+ani_double AniRun::GetGlyphCount(ani_env* env, ani_object object)
 {
     Run* run = AniTextUtils::GetNativeFromObj<Run>(env, object);
     if (run == nullptr) {
