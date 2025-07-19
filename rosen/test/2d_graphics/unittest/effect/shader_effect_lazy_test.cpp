@@ -50,7 +50,7 @@ std::function<bool(Parcel&, std::shared_ptr<Data>)> ShaderEffectLazyTest::origin
 std::function<std::shared_ptr<Data>(Parcel&)> ShaderEffectLazyTest::originalUnmarshallingCallback_;
 #endif
 
-void ShaderEffectLazyTest::SetUpTestCase() 
+void ShaderEffectLazyTest::SetUpTestCase()
 {
 #ifdef ROSEN_OHOS
     // Save original callbacks
@@ -72,7 +72,7 @@ void ShaderEffectLazyTest::SetUpTestCase()
 #endif
 }
 
-void ShaderEffectLazyTest::TearDownTestCase() 
+void ShaderEffectLazyTest::TearDownTestCase()
 {
 #ifdef ROSEN_OHOS
     // Restore original callbacks
@@ -424,16 +424,10 @@ HWTEST_F(ShaderEffectLazyTest, ChainedLazyShaders001, TestSize.Level1)
     EXPECT_EQ(originalSerializedData->GetSize(), unmarshalledSerializedData->GetSize());
 
     // Compare serialized data content byte by byte
-    if (originalSerializedData->GetSize() == unmarshalledSerializedData->GetSize() &&
-        originalSerializedData->GetSize() > 0) {
-        const uint8_t* originalBytes = static_cast<const uint8_t*>(originalSerializedData->GetData());
-        const uint8_t* unmarshalledBytes = static_cast<const uint8_t*>(unmarshalledSerializedData->GetData());
-        ASSERT_NE(originalBytes, nullptr);
-        ASSERT_NE(unmarshalledBytes, nullptr);
-
-        int memResult = memcmp(originalBytes, unmarshalledBytes, originalSerializedData->GetSize());
-        EXPECT_EQ(memResult, 0);
-    }
+    const uint8_t* originalBytes = static_cast<const uint8_t*>(originalSerializedData->GetData());
+    const uint8_t* unmarshalledBytes = static_cast<const uint8_t*>(unmarshalledSerializedData->GetData());
+    int memResult = memcmp(originalBytes, unmarshalledBytes, originalSerializedData->GetSize());
+    EXPECT_EQ(memResult, 0);
 
     // Test round-trip marshalling consistency
     Parcel parcel2;
@@ -449,9 +443,6 @@ HWTEST_F(ShaderEffectLazyTest, ChainedLazyShaders001, TestSize.Level1)
     // Compare marshalled data content
     const uint8_t* originalMarshalledData = reinterpret_cast<const uint8_t*>(parcel.GetData());
     const uint8_t* unmarshalledMarshalledData = reinterpret_cast<const uint8_t*>(parcel2.GetData());
-    ASSERT_NE(originalMarshalledData, nullptr);
-    ASSERT_NE(unmarshalledMarshalledData, nullptr);
-
     int marshalledMemResult = memcmp(originalMarshalledData, unmarshalledMarshalledData, originalMarshalledSize);
     EXPECT_EQ(marshalledMemResult, 0);
 #endif
@@ -536,14 +527,10 @@ HWTEST_F(ShaderEffectLazyTest, LazyShaderEquivalenceTest001, TestSize.Level1)
     EXPECT_EQ(lazyData->GetSize(), directData->GetSize());
 
     // Compare serialized content byte by byte
-    if (lazyData->GetSize() == directData->GetSize() && lazyData->GetSize() > 0) {
-        const uint8_t* lazyBytes = static_cast<const uint8_t*>(lazyData->GetData());
-        const uint8_t* directBytes = static_cast<const uint8_t*>(directData->GetData());
-        ASSERT_NE(lazyBytes, nullptr);
-        ASSERT_NE(directBytes, nullptr);
-        int memResult = memcmp(lazyBytes, directBytes, lazyData->GetSize());
-        EXPECT_EQ(memResult, 0);
-    }
+    const uint8_t* lazyBytes = static_cast<const uint8_t*>(lazyData->GetData());
+    const uint8_t* directBytes = static_cast<const uint8_t*>(directData->GetData());
+    int memResult = memcmp(lazyBytes, directBytes, lazyData->GetSize());
+    EXPECT_EQ(memResult, 0);
 }
 
 /*

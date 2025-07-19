@@ -76,7 +76,7 @@ void ShaderEffectTest::SetUpTestCase()
 #endif
 }
 
-void ShaderEffectTest::TearDownTestCase() 
+void ShaderEffectTest::TearDownTestCase()
 {
 #ifdef ROSEN_OHOS
     // Restore original callbacks
@@ -86,6 +86,16 @@ void ShaderEffectTest::TearDownTestCase()
 }
 void ShaderEffectTest::SetUp() {}
 void ShaderEffectTest::TearDown() {}
+
+// Create a mock shader that will return null from Serialize
+class MockShaderEffect : public ShaderEffect {
+public:
+    MockShaderEffect() : ShaderEffect(ShaderEffectType::COLOR_SHADER) {}
+
+    std::shared_ptr<Data> Serialize() const override {
+        return nullptr;
+    }
+};
 
 /*
  * @tc.name: CreateColorShader001
@@ -997,15 +1007,10 @@ HWTEST_F(ShaderEffectTest, UnmarshallingCompleteRoundTrip001, TestSize.Level1)
         auto unmarshaledData = unmarshaledShader->Serialize();
         if (originalData && unmarshaledData) {
             EXPECT_EQ(originalData->GetSize(), unmarshaledData->GetSize());
-            if (originalData->GetSize() == unmarshaledData->GetSize()) {
-                const uint8_t* originalBytes = static_cast<const uint8_t*>(originalData->GetData());
-                const uint8_t* unmarshaledBytes = static_cast<const uint8_t*>(unmarshaledData->GetData());
-                ASSERT_NE(originalBytes, nullptr);
-                ASSERT_NE(unmarshaledBytes, nullptr);
-                
-                int memResult = memcmp(originalBytes, unmarshaledBytes, originalData->GetSize());
-                EXPECT_EQ(memResult, 0);
-            }
+            const uint8_t* originalBytes = static_cast<const uint8_t*>(originalData->GetData());
+            const uint8_t* unmarshaledBytes = static_cast<const uint8_t*>(unmarshaledData->GetData());
+            int memResult = memcmp(originalBytes, unmarshaledBytes, originalData->GetSize());
+            EXPECT_EQ(memResult, 0);
         } else {
             // If either serialization fails, both should fail consistently
             EXPECT_EQ(originalData, unmarshaledData);
@@ -1089,20 +1094,8 @@ HWTEST_F(ShaderEffectTest, UnmarshallingErrorHandling001, TestSize.Level1)
  */
 HWTEST_F(ShaderEffectTest, MarshallingEmptyData001, TestSize.Level1)
 {
-    // Create a mock shader that will return null from Serialize
-    class MockShaderEffect : public ShaderEffect {
-    public:
-        MockShaderEffect() : ShaderEffect(ShaderEffectType::COLOR_SHADER) {}
-
-        // Override Serialize to return null to simulate empty data scenario
-        std::shared_ptr<Data> Serialize() const override {
-            return nullptr;
-        }
-    };
-
     auto mockShader = std::make_shared<MockShaderEffect>();
     Parcel parcel;
-
     // Should succeed even with null Serialize data
     bool result = mockShader->Marshalling(parcel);
     EXPECT_TRUE(result);
@@ -1152,16 +1145,6 @@ HWTEST_F(ShaderEffectTest, UnmarshallingEmptyData001, TestSize.Level1)
  */
 HWTEST_F(ShaderEffectTest, MarshallingUnmarshallingEmptyData001, TestSize.Level1)
 {
-    // Create a mock shader that will return null from Serialize
-    class MockShaderEffect : public ShaderEffect {
-    public:
-        MockShaderEffect() : ShaderEffect(ShaderEffectType::LINEAR_GRADIENT) {}
-
-        std::shared_ptr<Data> Serialize() const override {
-            return nullptr;
-        }
-    };
-
     auto originalShader = std::make_shared<MockShaderEffect>();
     Parcel parcel;
     // Marshal - should succeed with empty data
@@ -1173,7 +1156,7 @@ HWTEST_F(ShaderEffectTest, MarshallingUnmarshallingEmptyData001, TestSize.Level1
     auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel, isValid);
     EXPECT_NE(unmarshaledShader, nullptr);
     EXPECT_TRUE(isValid);
-    EXPECT_EQ(unmarshaledShader->GetType(), ShaderEffect::ShaderEffectType::LINEAR_GRADIENT);
+    EXPECT_EQ(unmarshaledShader->GetType(), ShaderEffect::ShaderEffectType::COLOR_SHADER);
 
     // Serialize validation - both should return null consistently
     auto originalData = originalShader->Serialize();
