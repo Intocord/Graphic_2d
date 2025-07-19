@@ -75,6 +75,11 @@ private:
                                   const sptr<VSyncIConnectionToken>& token,
                                   VSyncConnParam vsyncConnParam = {0, 0, false}) override;
 
+    ErrCode CreateCompositorConnection(sptr<IRSComposerConnection>& compositorConn,
+                                       const std::string& name,
+                                       const sptr<CompositorIConnectionToken>& token,
+                                       CompositorConnParam compositorConnParam) override;
+
     ErrCode GetPixelMapByProcessId(std::vector<PixelMapInfo>& pixelMapInfoVector, pid_t pid, int32_t& repCode) override;
 
     ErrCode CreatePixelMapFromSurface(sptr<Surface> surface,
@@ -484,6 +489,7 @@ private:
     std::unordered_set<ScreenId> virtualScreenIds_;
     sptr<RSIScreenChangeCallback> screenChangeCallback_;
     sptr<VSyncDistributor> appVSyncDistributor_;
+    sptr<ComposerConnection> compositorConnectionHandle_;
 
 #ifdef RS_PROFILER_ENABLED
     friend class RSProfiler;

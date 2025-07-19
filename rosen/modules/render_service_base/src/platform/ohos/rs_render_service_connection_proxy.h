@@ -48,6 +48,11 @@ public:
                                           const std::string& name,
                                           const sptr<VSyncIConnectionToken>& token,
                                           VSyncConnParam vsyncConnParam = {0, 0, false}) override;
+    
+    virtual ErrCode CreateCompositorConnection(sptr<IRSComposerConnection>& compositorConn,
+                                               const std::string& name,
+                                               const sptr<CompositorIConnectionToken>& token,
+                                               CompositorConnParam compositorConnParam) override;
 
     ErrCode GetPixelMapByProcessId(std::vector<PixelMapInfo>& pixelMapInfoVector, pid_t pid,
         int32_t& repCode) override;
