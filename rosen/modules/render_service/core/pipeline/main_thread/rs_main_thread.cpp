@@ -5382,5 +5382,14 @@ void RSMainThread::HandleTunnelLayerId(const std::shared_ptr<RSSurfaceHandler>& 
     RS_LOGI("%{public}s lpp surfaceid:%{public}" PRIu64, __func__, newTunnelLayerId);
     RS_TRACE_NAME_FMT("%s lpp surfaceid=%" PRIu64, __func__, newTunnelLayerId);
 }
+
+
+void RSMainThread::SetForceRsDVsync()
+{
+    if (rsVSyncDistributor_ != nullptr) {
+        RS_TRACE_NAME("RSMainThread::SetForceRsDVsync");
+        rsVSyncDistributor_->ForceRsDVsync();
+    }
+}
 } // namespace Rosen
 } // namespace OHOS
