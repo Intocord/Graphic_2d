@@ -79,22 +79,20 @@ void RSFrameRateVote::CheckSurfaceAndUi()
 void RSFrameRateVote::VideoFrameRateVote(uint64_t surfaceNodeId, OHSurfaceSource sourceType,
     sptr<SurfaceBuffer>& buffer)
 {
+    // transactionFlags_ format is [pid, eventId]
     std::string transactionFlags = "";
+    std::string strLastVotedPid;
+    pid_t lastVotedPid;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         transactionFlags = transactionFlags_;
-    }
-    // transactionFlags_ format is [pid, eventId]
-    std::string strLastVotedPid;
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
         strLastVotedPid = "[" + std::to_string(lastVotedPid_) + ",";
+        lastVotedPid = lastVotedPid_;
     }
-    if (surfaceNodeId != 0) {
-        if (!(sourceType == OHSurfaceSource::OH_SURFACE_SOURCE_VIDEO &&
-            (transactionFlags == "" || transactionFlags.find(strLastVotedPid) == std::string::npos))) {
-            hasUiOrSurface = true;
-        }
+    if (ExtractPid(surfaceNodeId) == lastVotedPid  &&
+        (sourceType != OHSurfaceSource::OH_SURFACE_SOURCE_VIDEO
+        || transactionFlags.find(strLastVotedPid) != std::string::npos)) {
+        hasUiOrSurface = true;
     }
     // OH SURFACE SOURCE VIDEO AN UI VOTE
     if (!isSwitchOn_ || sourceType != OHSurfaceSource::OH_SURFACE_SOURCE_VIDEO || buffer == nullptr) {
