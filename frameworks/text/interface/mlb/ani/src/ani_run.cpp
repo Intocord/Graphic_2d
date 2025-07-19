@@ -98,7 +98,7 @@ ani_object AniRun::CreateRun(ani_env* env, Rosen::Run* run)
     return runObj;
 }
 
-ani_double AniRun::GetGlyphCount(ani_env* env, ani_object object)
+ani_int AniRun::GetGlyphCount(ani_env* env, ani_object object)
 {
     Run* run = AniTextUtils::GetNativeFromObj<Run>(env, object);
     if (run == nullptr) {
