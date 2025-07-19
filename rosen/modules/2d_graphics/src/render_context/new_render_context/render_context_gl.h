@@ -37,6 +37,12 @@ public:
     std::string GetShaderCacheSize() const override;
     std::string CleanAllShaderCache() const override;
     bool SetUpGpuContext(std::shared_ptr<Drawing::GPUContext> context = nullptr) override;
+    std::shared_ptr<Drawing::Surface> CreateFromWindow(Drawing::GPUContext* gpuContext,
+        const Drawing::ImageInfo& imageInfo, void* window,
+        std::shared_ptr<Drawing::GPUContext> context = nullptr) override;
+    bool FlushSurface(Drawing::Surface* surface) override;
+    void InsertSurface(std::shared_ptr<Drawing::Surface> surface, Drawing::GPUContext* gpuContext) override;
+    void RemoveSurface(Drawing::Surface* surface) override;
 
     std::shared_ptr<Drawing::Surface> AcquireSurface(int width, int height) override;
     void RenderFrame() override;
@@ -44,13 +50,13 @@ public:
     void ClearRedundantResources() override;
     void CreateShareContext() override;
     void DestroyShareContext() override;
+    int32_t QueryEglBufferAge() override;
 
     EGLContext CreateEGLShareContext();
     void DestroyEGLSurface(EGLSurface surface);
     EGLSurface CreateEGLSurface(EGLNativeWindowType eglNativeWindow);
     void MakeCurrent(EGLSurface surface, EGLContext context = EGL_NO_CONTEXT);
     void SwapBuffers(EGLSurface surface) const;
-    EGLint QueryEglBufferAge();
     EGLSurface GetEGLSurface() const
     {
         return eglSurface_;

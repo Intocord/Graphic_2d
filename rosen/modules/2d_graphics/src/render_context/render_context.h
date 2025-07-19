@@ -45,6 +45,12 @@ public:
     virtual std::string GetShaderCacheSize() const = 0;
     virtual std::string CleanAllShaderCache() const = 0;
     virtual bool SetUpGpuContext(std::shared_ptr<Drawing::GPUContext> drawingContext = nullptr) = 0;
+    virtual std::shared_ptr<Drawing::Surface> CreateFromWindow(Drawing::GPUContext* gpuContext,
+        const Drawing::ImageInfo& imageInfo, void* window,
+        std::shared_ptr<Drawing::GPUContext> context = nullptr) = 0;
+    virtual bool FlushSurface(Drawing::Surface* surface) = 0;
+    virtual void InsertSurface(std::shared_ptr<Drawing::Surface> surface, Drawing::GPUContext* gpuContext) = 0;
+    virtual void RemoveSurface(Drawing::Surface* surface) = 0;
 
     static std::shared_ptr<Drawing::ColorSpace> ConvertColorGamutToColorSpace(GraphicColorGamut colorGamut);
 
@@ -55,6 +61,7 @@ public:
     virtual void ClearRedundantResources() { return; }
     virtual void CreateShareContext() { return; }
     virtual void DestroyShareContext() { return; }
+    virtual int32_t QueryEglBufferAge() { return 0; }
 
     void SetUniRenderMode(bool isUni)
     {
@@ -110,6 +117,8 @@ public:
 
 protected:
     RenderContext() = default;
+
+    std::mutex g_surfaceMutex;
     std::shared_ptr<Drawing::GPUContext> drGPUContext_ = nullptr;
     std::shared_ptr<Drawing::Surface> surface_ = nullptr;
     std::mutex shareContextMutex_;

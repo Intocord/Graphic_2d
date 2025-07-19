@@ -15,15 +15,14 @@
 
 #include "render_context_gl.h"
 
+#include "memory/rs_tag_tracker.h"
+#include "render_context/render_context_log.h"
 #include "rs_trace.h"
 #include "window.h"
 
 #ifdef RS_ENABLE_GL
 #include "EGL/egl.h"
 #endif
-
-#include "memory/rs_tag_tracker.h"
-#include "render_context/render_context_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -35,6 +34,8 @@ constexpr char CHARACTER_WHITESPACE = ' ';
 constexpr const char* CHARACTER_STRING_WHITESPACE = " ";
 constexpr const char* EGL_GET_PLATFORM_DISPLAY_EXT = "eglGetPlatformDisplayEXT";
 constexpr const char* EGL_KHR_SURFACELESS_CONTEXT = "EGL_KHR_surfaceless_context";
+
+static std::unordered_map<Drawing::Surface*, std::pair<std::shared_ptr<Drawing::Surface>, EGLSurface>> g_eglSurfaceMap;
 
 // use functor to call gel*KHR API
 static PFNEGLSETDAMAGEREGIONKHRPROC GetEGLSetDamageRegionKHRFunc()
@@ -87,6 +88,22 @@ static EGLDisplay GetPlatformEglDisplay(EGLenum platform, void* native_display, 
     }
 
     return eglGetDisplay(static_cast<EGLNativeDisplayType>(native_display));
+}
+
+int ColorTypeToGLFormat(Drawing::ColorType colorType)
+{
+    switch (colorType) {
+        case Drawing::ColorType::COLORTYPE_RGBA_8888:
+            return GL_RGBA8;
+        case Drawing::ColorType::COLORTYPE_ALPHA_8:
+            return GL_R8;
+        case Drawing::ColorType::COLORTYPE_RGB_565:
+            return GL_RGB565;
+        case Drawing::ColorType::COLORTYPE_ARGB_4444:
+            return GL_RGBA4;
+        default:
+            return GL_RGBA8;
+    }
 }
 
 RenderContextGL::RenderContextGL()
@@ -360,7 +377,7 @@ void RenderContextGL::RenderFrame()
     }
 }
 
-EGLint RenderContextGL::QueryEglBufferAge()
+int32_t RenderContextGL::QueryEglBufferAge()
 {
     if ((eglDisplay_ == EGL_NO_DISPLAY) || (eglSurface_ == EGL_NO_SURFACE)) {
         LOGE("eglDisplay or eglSurface is nullptr");
@@ -372,7 +389,7 @@ EGLint RenderContextGL::QueryEglBufferAge()
         LOGE("eglQuerySurface is failed");
         return EGL_UNKNOWN;
     }
-    return bufferAge;
+    return static_cast<int32_t>(bufferAge);
 }
 
 void RenderContextGL::DamageFrame(const std::vector<RectI> &rects)
@@ -455,6 +472,72 @@ void RenderContextGL::DestroyShareContext()
     eglDestroyContext(GetEGLDisplay(), eglShareContext_);
     eglShareContext_ = EGL_NO_CONTEXT;
     eglMakeCurrent(GetEGLDisplay(), EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+}
+
+std::shared_ptr<Drawing::Surface> RenderContextGL::CreateFromWindow(Drawing::GPUContext* gpuContext, 
+    const Drawing::ImageInfo& imageInfo, void* window, std::shared_ptr<Drawing::GPUContext> context)
+{
+    EGLSurface eglSurface = CreateEGLSurface(reinterpret_cast<EGLNativeWindowType>(window));
+    if (eglSurface == EGL_NO_SURFACE) {
+        LOGE("CreateWindowSurface: create eglSurface failed, window is invalid.");
+        return nullptr;
+    }
+    MakeCurrent(eglSurface);
+
+    Drawing::FrameBuffer bufferInfo;
+    bufferInfo.width = imageInfo.GetWidth();
+    bufferInfo.height = imageInfo.GetHeight();
+    bufferInfo.FBOID = 0;
+    bufferInfo.Format = ColorTypeToGLFormat(imageInfo.GetColorType());
+    bufferInfo.gpuContext = context;
+    bufferInfo.colorSpace = Drawing::ColorSpace::CreateSRGB();
+    bufferInfo.colorType = imageInfo.GetColorType();
+    std::shared_ptr<Drawing::Surface> surface = std::make_shared<Drawing::Surface>();
+    if (!surface->Bind(bufferInfo)) {
+        LOGE("CreateWindowSurface: create surface failed.");
+        DestroyEGLSurface(eglSurface);
+        MakeCurrent(EGL_NO_SURFACE);
+        return nullptr;
+    }
+    std::lock_guard<std::mutex> lock(g_surfaceMutex);
+    g_eglSurfaceMap.insert({surface.get(), std::make_pair(surface, eglSurface)});
+    return surface;
+}
+
+bool RenderContextGL::FlushSurface(Drawing::Surface* surface)
+{
+    if (surface != nullptr && surface->GetCanvas() != nullptr) {
+        surface->GetCanvas()->Flush();
+    }
+
+    std::lock_guard<std::mutex> lock(g_surfaceMutex);
+    auto iter = g_eglSurfaceMap.find(surface);
+    if (iter == g_eglSurfaceMap.end()) {
+        LOGE("FlushSurface: surface is invalid!");
+        return false;
+    }
+    
+    EGLSurface eglSurface = (iter->second).second;
+    if (eglSurface != EGL_NO_SURFACE) {
+        SwapBuffers(eglSurface);
+    }
+    return true;
+}
+
+void RenderContextGL::InsertSurface(std::shared_ptr<Drawing::Surface> surface, Drawing::GPUContext* gpuContext)
+{
+    std::lock_guard<std::mutex> lock(g_surfaceMutex);
+    g_eglSurfaceMap.insert({surface.get(), std::make_pair(surface, EGL_NO_SURFACE)});
+}
+
+void RenderContextGL::RemoveSurface(Drawing::Surface* surface)
+{
+    std::lock_guard<std::mutex> lock(g_surfaceMutex);
+    auto iter = g_eglSurfaceMap.find(surface);
+    if (iter == g_eglSurfaceMap.end()) {
+        return;
+    }
+    g_eglSurfaceMap.erase(iter);
 }
 } // namespace Rosen
 } // namespace OHOS

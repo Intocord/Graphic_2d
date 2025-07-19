@@ -56,7 +56,7 @@ HWTEST_F(RSSurfaceOhosGlTest, FlushFrame001, TestSize.Level1)
     rsSurface.SetRenderContext(nullptr);
     EXPECT_FALSE(rsSurface.FlushFrame(frame, uiTimestamp));
     rsSurface.SetRenderContext(RenderContext::Create());
-    EXPECT_FALSE(rsSurface.FlushFrame(frame, uiTimestamp));
+    EXPECT_TRUE(rsSurface.FlushFrame(frame, uiTimestamp));
     {
         sptr<Surface> producer = nullptr;
         RSSurfaceOhosGl rsSurface(producer);

@@ -185,7 +185,7 @@ bool DrawingSampleReplayer::RenderLoop()
 
 bool DrawingSampleReplayer::PrepareNativeEGLSetup()
 {
-    renderContext_ = RenderContext::Create();
+    renderContext_ = std::make_shared<RenderContextGL>();
     renderContext_->Init();
 
     auto defaultDisplay = DisplayManager::GetInstance().GetDefaultDisplay();
@@ -215,7 +215,7 @@ bool DrawingSampleReplayer::PrepareNativeEGLSetup()
         return false;
     }
 
-    eglSurface_ = std::static_pointer_cast<RenderContextGL>(renderContext_)->CreateEGLSurface(
+    eglSurface_ = renderContext_->CreateEGLSurface(
         (EGLNativeWindowType)nativeWindow_);
     if (eglSurface_ == EGL_NO_SURFACE) {
         std::cout << "Invalid eglSurface, return" << std::endl;
@@ -223,7 +223,7 @@ bool DrawingSampleReplayer::PrepareNativeEGLSetup()
         return false;
     }
 
-    std::static_pointer_cast<RenderContextGL>(renderContext_)->MakeCurrent(eglSurface_);
+    renderContext_->MakeCurrent(eglSurface_);
     EGLint initRes = eglGetError();
     if (initRes != EGL_SUCCESS) {
         std::cout << "Fail to init egl" << std::endl;

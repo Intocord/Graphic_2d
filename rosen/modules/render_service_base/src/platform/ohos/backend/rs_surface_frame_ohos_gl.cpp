@@ -43,7 +43,7 @@ void RSSurfaceFrameOhosGl::SetDamageRegion(const std::vector<RectI> &rects)
 
 int32_t RSSurfaceFrameOhosGl::GetBufferAge() const
 {
-    return static_cast<int32_t>(std::static_pointer_cast<RenderContextGL>(renderContext_)->QueryEglBufferAge());
+    return static_cast<int32_t>(renderContext_->QueryEglBufferAge());
 }
 
 Drawing::Canvas* RSSurfaceFrameOhosGl::GetCanvas()

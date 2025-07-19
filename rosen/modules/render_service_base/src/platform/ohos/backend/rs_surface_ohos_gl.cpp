@@ -51,7 +51,7 @@ RSSurfaceOhosGl::~RSSurfaceOhosGl()
 std::unique_ptr<RSSurfaceFrame> RSSurfaceOhosGl::RequestFrame(int32_t width, int32_t height,
     uint64_t uiTimestamp, bool useAFBC, bool isProtected)
 {
-    std::shared_ptr<RenderContextGL> context = std::static_pointer_cast<RenderContextGL>(GetRenderContext());
+    auto context = std::static_pointer_cast<RenderContextGL>(GetRenderContext());
     if (context == nullptr) {
         ROSEN_LOGE("RSSurfaceOhosGl::RequestFrame, GetRenderContext failed!");
         return nullptr;

@@ -31,6 +31,12 @@ public:
     std::string GetShaderCacheSize() const override;
     std::string CleanAllShaderCache() const override;
     bool SetUpGpuContext(std::shared_ptr<Drawing::GPUContext> drawingContext) override;
+    std::shared_ptr<Drawing::Surface> CreateFromWindow(Drawing::GPUContext* gpuContext,
+        const Drawing::ImageInfo& imageInfo, void* window,
+        std::shared_ptr<Drawing::GPUContext> context = nullptr) override;
+    bool FlushSurface(Drawing::Surface* surface) override;
+    void InsertSurface(std::shared_ptr<Drawing::Surface> surface, Drawing::GPUContext* gpuContext) override;
+    void RemoveSurface(Drawing::Surface* surface) override;
 };
 } // namespace Rosen
 } // namespace OHOS

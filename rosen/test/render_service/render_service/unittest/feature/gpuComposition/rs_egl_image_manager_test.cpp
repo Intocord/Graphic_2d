@@ -266,7 +266,7 @@ HWTEST_F(RSEglImageManagerTest, CreateImageFromBufferTest, TestSize.Level1)
     sptr<SyncFence> acquireFence = nullptr;
     uint32_t threadIndex = 0;
     std::shared_ptr<Drawing::ColorSpace> drawingColorSpace = nullptr;
-    auto renderContext = std::static_pointer_cast<RenderContextGL>(RenderContext::Create());
+    auto renderContext = std::make_shared<RenderContextGL>();
     renderContext->Init();
     renderContext->SetUpGpuContext();
     std::shared_ptr<RSImageManager> imageManager = std::make_shared<RSEglImageManager>(renderContext->GetEGLDisplay());
@@ -286,7 +286,7 @@ HWTEST_F(RSEglImageManagerTest, CreateImageFromBufferTest, TestSize.Level1)
  */
 HWTEST_F(RSEglImageManagerTest, GetIntersectImageTest, TestSize.Level1)
 {
-    auto renderContext = std::static_pointer_cast<RenderContextGL>(RenderContext::Create());
+    auto renderContext = std::make_shared<RenderContextGL>();
     renderContext->Init();
     renderContext->SetUpGpuContext();
     std::shared_ptr<RSImageManager> imageManager = std::make_shared<RSEglImageManager>(renderContext->GetEGLDisplay());

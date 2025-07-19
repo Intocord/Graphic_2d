@@ -41,8 +41,7 @@ void RSMagicPointerRenderManagerTest::SetUpTestCase()
 #endif
 
 #if defined (RS_ENABLE_GL) && defined (RS_ENABLE_EGLIMAGE)
-    auto eglImageManager = RSImageManager::Create(
-        std::static_pointer_cast<RenderContextGL>(renderContext_)->GetEGLDisplay());
+    auto eglImageManager = RSImageManager::Create(renderContext_);
     RSMagicPointerRenderManager::InitInstance(eglImageManager);
 #endif
     RSMagicPointerRenderManager::GetInstance().SetPointerColorInversionEnabled(true);

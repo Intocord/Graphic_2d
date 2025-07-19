@@ -111,8 +111,7 @@ HWTEST_F(RenderContextTest, AcquireSurfaceTest, Function | SmallTest | Level2)
     }
     // start AcquireSurfaceTest test
     std::shared_ptr<RenderContextGL> renderContext = std::make_shared<RenderContextGL>();
-    auto renderContextGL = std::static_pointer_cast<RenderContextGL>(renderContext);
-    auto surface = renderContextGL->AcquireSurface(0, 0);
+    auto surface = renderContext->AcquireSurface(0, 0);
     EXPECT_TRUE(surface == nullptr);
 #endif
 }
@@ -189,9 +188,8 @@ HWTEST_F(RenderContextTest, ColorSpaceTest001, Level1)
     }
     // start ColorSpaceTest001 test
     std::shared_ptr<RenderContextGL> renderContext = std::make_shared<RenderContextGL>();
-    std::static_pointer_cast<RenderContextGL>(renderContext)->SetColorSpace(GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
-    ASSERT_EQ(std::static_pointer_cast<RenderContextGL>(renderContext)->GetColorSpace(),
-                                       GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
+    renderContext->SetColorSpace(GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
+    ASSERT_EQ(renderContext->GetColorSpace(), GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
 #endif
 }
 
@@ -249,7 +247,7 @@ HWTEST_F(RenderContextTest, DamageFrameTest003, Level1)
 {
     auto renderContext = RenderContext::Create();
     EXPECT_NE(renderContext, nullptr);
-    auto renderContextGL = std::static_pointer_cast<RenderContextGL>(renderContext);
+    auto renderContextGL = std::make_shared<RenderContextGL>();
     renderContextGL->eglDisplay_ = nullptr;
     renderContextGL->DamageFrame({});
 }
