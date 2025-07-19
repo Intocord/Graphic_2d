@@ -43,6 +43,18 @@ void ImageFilterTest::TearDownTestCase() {}
 void ImageFilterTest::SetUp() {}
 void ImageFilterTest::TearDown() {}
 
+// Create a mock filter that will return null from Serialize
+class MockImageFilter : public ImageFilter {
+public:
+    MockImageFilter() : ImageFilter(FilterType::BLUR) {}
+
+    // Override Serialize to return null to simulate empty data scenario
+    std::shared_ptr<Data> Serialize() const override
+    {
+        return nullptr;
+    }
+};
+
 /*
  * @tc.name: CreateBlurImageFilterTest001
  * @tc.desc: test for creating a filter that blurs its input by the separate X and Y sinma value.
@@ -370,15 +382,10 @@ HWTEST_F(ImageFilterTest, UnmarshallingCompleteRoundTrip001, TestSize.Level1)
         auto unmarshaledData = unmarshaledFilter->Serialize();
         if (originalData && unmarshaledData) {
             EXPECT_EQ(originalData->GetSize(), unmarshaledData->GetSize());
-            if (originalData->GetSize() == unmarshaledData->GetSize()) {
-                const uint8_t* originalBytes = static_cast<const uint8_t*>(originalData->GetData());
-                const uint8_t* unmarshaledBytes = static_cast<const uint8_t*>(unmarshaledData->GetData());
-                ASSERT_NE(originalBytes, nullptr);
-                ASSERT_NE(unmarshaledBytes, nullptr);
-                
-                int memResult = memcmp(originalBytes, unmarshaledBytes, originalData->GetSize());
-                EXPECT_EQ(memResult, 0);
-            }
+            const uint8_t* originalBytes = static_cast<const uint8_t*>(originalData->GetData());
+            const uint8_t* unmarshaledBytes = static_cast<const uint8_t*>(unmarshaledData->GetData());
+            int memResult = memcmp(originalBytes, unmarshaledBytes, originalData->GetSize());
+            EXPECT_EQ(memResult, 0);
         } else {
             // If either serialization fails, both should fail consistently
             EXPECT_EQ(originalData, unmarshaledData);
@@ -462,17 +469,6 @@ HWTEST_F(ImageFilterTest, UnmarshallingErrorHandling001, TestSize.Level1)
  */
 HWTEST_F(ImageFilterTest, MarshallingEmptyData001, TestSize.Level1)
 {
-    // Create a mock filter that will return null from Serialize
-    class MockImageFilter : public ImageFilter {
-    public:
-        MockImageFilter() : ImageFilter(FilterType::BLUR) {}
-
-        // Override Serialize to return null to simulate empty data scenario
-        std::shared_ptr<Data> Serialize() const override {
-            return nullptr;
-        }
-    };
-
     auto mockFilter = std::make_shared<MockImageFilter>();
     Parcel parcel;
     // Should succeed even with null Serialize data
@@ -524,16 +520,6 @@ HWTEST_F(ImageFilterTest, UnmarshallingEmptyData001, TestSize.Level1)
  */
 HWTEST_F(ImageFilterTest, MarshallingUnmarshallingEmptyData001, TestSize.Level1)
 {
-    // Create a mock filter that will return null from Serialize
-    class MockImageFilter : public ImageFilter {
-    public:
-        MockImageFilter() : ImageFilter(FilterType::COLOR_FILTER) {}
-
-        std::shared_ptr<Data> Serialize() const override {
-            return nullptr;
-        }
-    };
-
     auto originalFilter = std::make_shared<MockImageFilter>();
     Parcel parcel;
     // Marshal - should succeed with empty data
@@ -545,7 +531,7 @@ HWTEST_F(ImageFilterTest, MarshallingUnmarshallingEmptyData001, TestSize.Level1)
     auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel, isValid);
     EXPECT_NE(unmarshaledFilter, nullptr);
     EXPECT_TRUE(isValid);
-    EXPECT_EQ(unmarshaledFilter->GetType(), ImageFilter::FilterType::COLOR_FILTER);
+    EXPECT_EQ(unmarshaledFilter->GetType(), ImageFilter::FilterType::BLUR);
 
     // Serialize validation - both should return null consistently
     auto originalData = originalFilter->Serialize();
