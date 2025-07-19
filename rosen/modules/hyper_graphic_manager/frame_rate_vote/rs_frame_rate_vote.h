@@ -38,6 +38,7 @@ public:
      */
     void VideoFrameRateVote(uint64_t surfaceNodeId, OHSurfaceSource sourceType, sptr<SurfaceBuffer>& buffer);
     void SetTransactionFlags(const std::string& transactionFlags);
+    void CheckSurfaceAndUi();
 
 private:
     void ReleaseSurfaceMap(uint64_t surfaceNodeId);
@@ -45,7 +46,6 @@ private:
     void VoteRate(pid_t pid, std::string eventName, uint32_t rate);
     void CancelVoteRate(pid_t pid, std::string eventName);
     void NotifyRefreshRateEvent(pid_t pid, EventInfo eventInfo);
-    void CheckSurfaceAndUi();
 
 private:
     bool isSwitchOn_{ false };
