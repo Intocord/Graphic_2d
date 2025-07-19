@@ -14,6 +14,8 @@
  */
 
 #include "gtest/gtest.h"
+#include "ffrt.h"
+#include "ffrt_inner.h"
 #include "transaction/rs_unmarshal_thread.h"
 #include "platform/common/rs_system_properties.h"
 
@@ -30,8 +32,23 @@ public:
 };
 
 void RSUnmarshalThreadTest::SetUpTestCase() {}
-void RSUnmarshalThreadTest::TearDownTestCase() {}
-void RSUnmarshalThreadTest::SetUp() {}
+
+void RSUnmarshalThreadTest::TearDownTestCase()
+{
+    RSUnmarshalThread::Instance().queue_ = std::make_shared<ffrt::queue>(
+        static_cast<ffrt::queue_type>(ffrt_inner_queue_type_t::ffrt_queue_eventhandler_adapter), "RSUnmarshalThread",
+        ffrt::queue_attr().qos(ffrt::qos_user_interactive));
+}
+
+void RSUnmarshalThreadTest::SetUp()
+{
+    if (!RSUnmarshalThread::Instance().queue_) {
+        RSUnmarshalThread::Instance().queue_ = std::make_shared<ffrt::queue>(
+            static_cast<ffrt::queue_type>(ffrt_inner_queue_type_t::ffrt_queue_eventhandler_adapter),
+            "RSUnmarshalThread", ffrt::queue_attr().qos(ffrt::qos_user_interactive));
+    }
+}
+
 void RSUnmarshalThreadTest::TearDown() {}
 
 /**

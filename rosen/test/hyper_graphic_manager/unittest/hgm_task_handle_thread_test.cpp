@@ -17,6 +17,8 @@
 #include <test_header.h>
 #include <thread>
 
+#include "ffrt.h"
+#include "ffrt_inner.h"
 #include "hgm_task_handle_thread.h"
 #include "hgm_test_base.h"
 
@@ -37,16 +39,24 @@ void HgmTaskHandleThreadTest::SetUpTestCase()
 {
     HgmTestBase::SetUpTestCase();
 }
-void HgmTaskHandleThreadTest::TearDownTestCase() {}
+
+void HgmTaskHandleThreadTest::TearDownTestCase()
+{
+    HgmTaskHandleThread::Instance().queue_ = std::make_shared<ffrt::queue>(
+        static_cast<ffrt::queue_type>(ffrt_inner_queue_type_t::ffrt_queue_eventhandler_adapter), "HgmTaskHandleThread",
+        ffrt::queue_attr().qos(ffrt::qos_user_interactive));
+}
+
 void HgmTaskHandleThreadTest::SetUp()
 {
     if (!HgmTaskHandleThread::Instance().queue_) {
-        HgmTaskHandleThread::Instance().queue_ =
-            std::make_shared<ffrt::queue>("HgmTaskHandleThread", ffrt::queue_attr().qos(ffrt::qos_user_interactive));
+        HgmTaskHandleThread::Instance().queue_ = std::make_shared<ffrt::queue>(
+            static_cast<ffrt::queue_type>(ffrt_inner_queue_type_t::ffrt_queue_eventhandler_adapter),
+            "HgmTaskHandleThread", ffrt::queue_attr().qos(ffrt::qos_user_interactive));
     }
 }
-void HgmTaskHandleThreadTest::TearDown() {}
 
+void HgmTaskHandleThreadTest::TearDown() {}
 
 /**
  * @tc.name: Instance
