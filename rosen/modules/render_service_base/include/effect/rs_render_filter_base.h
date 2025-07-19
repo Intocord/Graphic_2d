@@ -101,6 +101,10 @@ public:
     static void SetGeometry(std::shared_ptr<RSNGRenderFilterBase> filter,
         const Drawing::Canvas& canvas, float geoWidth, float geoHeight);
 
+    static void SetDisplayHeadroom(std::shared_ptr<RSNGRenderFilterBase> filter, float headroom);
+
+    static bool CheckEnableEdr(std::shared_ptr<RSNGRenderFilterBase> filter);
+    
     static void UpdateCacheData(std::shared_ptr<Drawing::GEVisualEffect> src,
                                 std::shared_ptr<Drawing::GEVisualEffect> target);
 };

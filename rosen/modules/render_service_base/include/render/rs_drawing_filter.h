@@ -83,6 +83,7 @@ public:
     }
 
     void SetGeometry(Drawing::Canvas& canvas, float geoWidth, float geoHeight);
+    void SetDisplayHeadroom(float headroom);
 
     bool CanSkipFrame() const
     {
@@ -108,8 +109,6 @@ public:
 
     void ApplyColorFilter(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
         const Drawing::Rect& src, const Drawing::Rect& dst, float brushAlpha);
-
-    void SetDisplayHeadroom(float headroom) override;
 
 private:
     struct DrawImageRectAttributes {

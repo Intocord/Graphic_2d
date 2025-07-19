@@ -88,6 +88,11 @@ namespace Rosen {
         mat_ = canvas.GetTotalMatrix();
     }
 
+    void RSRenderFilterParaBase::SetDisplayHeadroom(float headroom)
+    {
+        headroom_ = headroom;
+    }
+
     Drawing::CanvasInfo RSRenderFilterParaBase::GetFilterCanvasInfo() const
     {
         return Drawing::CanvasInfo { geoWidth_, geoHeight_, tranX_, tranY_, mat_ };
