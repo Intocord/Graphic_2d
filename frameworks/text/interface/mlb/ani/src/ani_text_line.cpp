@@ -101,7 +101,7 @@ ani_object AniTextLine::CreateTextLine(ani_env* env, Rosen::TextLineBase* textLi
     return textLineObj;
 }
 
-ani_double AniTextLine::GetGlyphCount(ani_env* env, ani_object object)
+ani_int AniTextLine::GetGlyphCount(ani_env* env, ani_object object)
 {
     TextLineBase* textline = AniTextUtils::GetNativeFromObj<TextLineBase>(env, object);
     if (textline == nullptr) {
