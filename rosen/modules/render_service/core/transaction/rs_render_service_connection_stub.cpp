@@ -1958,6 +1958,46 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             }
             break;
         }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_COMPOSITOR_CONNECTION): {
+            std::string name;
+            if (!data.ReadString(name)) {
+                RS_LOGE("RSRenderServiceConnectionStub::CREATE_COMPOSITOR_CONNECTION read name failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            auto remoteObj = data.ReadRemoteObject();
+            uint64_t id{0};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSRenderServiceConnectionStub::CREATE_COMPOSITOR_CONNECTION read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            if (remoteObj == nullptr) {
+                ret = ERR_NULL_OBJECT;
+                break;
+            }
+            if (!remoteObj->IsProxyObject()) {
+                ret = ERR_UNKNOWN_OBJECT;
+                break;
+            }
+            auto token = iface_cast<CompositorIConnectionToken>(remoteObj);
+            if (token == nullptr) {
+                ret = ERR_UNKNOWN_OBJECT;
+                break;
+            }
+            sptr<ICompositorConnection> conn = nullptr;
+            CompositorConnParam compositorConnParam = {id, false};
+            CreateCompositorConnection(conn, name, token, compositorConnParam);
+            if (conn == nullptr) {
+                ret = ERR_NULL_OBJECT;
+                break;
+            }
+            if (!reply.WriteRemoteObject(conn->AsObject())) {
+                RS_LOGE("RSRenderServiceConnectionStub::CREATE_COMPOSITOR_CONNECTION Write Object failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_PIXELMAP_BY_PROCESSID): {
             uint64_t pid;
             if (!data.ReadUint64(pid)) {

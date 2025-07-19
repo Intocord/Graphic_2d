@@ -355,11 +355,6 @@ ErrCode RSRenderServiceConnectionProxy::CreateVSyncConnection(sptr<IVSyncConnect
         vsyncConn = nullptr;
         return ERR_INVALID_VALUE;
     }
-    if (!data.WriteUint64(vsyncConnParam.windowNodeId)) {
-        ROSEN_LOGE("CreateVSyncConnection: WriteUint64 windowNodeId err.");
-        vsyncConn = nullptr;
-        return ERR_INVALID_VALUE;
-    }
     option.SetFlags(MessageOption::TF_SYNC);
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_VSYNC_CONNECTION);
     if (!Remote()) {
@@ -378,6 +373,61 @@ ErrCode RSRenderServiceConnectionProxy::CreateVSyncConnection(sptr<IVSyncConnect
         return ERR_INVALID_VALUE;
     }
     vsyncConn = iface_cast<IVSyncConnection>(rObj);
+    return ERR_OK;
+}
+
+ErrCode RSRenderServiceConnectionProxy::CreateCompositorConnection(sptr<ICompositorConnection>& compositorConn,
+                                                              const std::string& name,
+                                                              const sptr<CompositorIConnectionToken>& token,
+                                                              CompositorConnParam compositorConnParam)
+{
+    if (token == nullptr) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateCompositorConnection: token is nullptr.");
+        compositorConn = nullptr;
+        return ERR_INVALID_VALUE;
+    }
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteString(name)) {
+        ROSEN_LOGE("CreateCompositorConnection: WriteString name err.");
+        compositorConn = nullptr;
+        return ERR_INVALID_VALUE;
+    }
+    if (!data.WriteRemoteObject(token->AsObject())) {
+        ROSEN_LOGE("CreateCompositorConnection: WriteRemoteObject token->AsObject() err.");
+        compositorConn = nullptr;
+        return ERR_INVALID_VALUE;
+    }
+    if (!data.WriteUint64(compositorConnParam.id)) {
+        ROSEN_LOGE("CreateCompositorConnection: WriteUint64 id err.");
+        compositorConn = nullptr;
+        return ERR_INVALID_VALUE;
+    }
+    if (!data.WriteUint64(compositorConnParam.windowNodeId)) {
+        ROSEN_LOGE("CreateCompositorConnection: WriteUint64 windowNodeId err.");
+        compositorConn = nullptr;
+        return ERR_INVALID_VALUE;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_COMPOSITOR_CONNECTION);
+    if (!Remote()) {
+        compositorConn = nullptr;
+        return ERR_INVALID_VALUE;
+    }
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        compositorConn = nullptr;
+        return ERR_INVALID_VALUE;
+    }
+
+    sptr<IRemoteObject> rObj = reply.ReadRemoteObject();
+    if (rObj == nullptr) {
+        compositorConn = nullptr;
+        return ERR_INVALID_VALUE;
+    }
+    compositorConn = iface_cast<ICompositorConnection>(rObj);
     return ERR_OK;
 }
 

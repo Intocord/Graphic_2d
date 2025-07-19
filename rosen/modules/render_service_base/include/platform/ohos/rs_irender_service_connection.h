@@ -73,6 +73,11 @@ public:
                                           const std::string& name,
                                           const sptr<VSyncIConnectionToken>& token = nullptr,
                                           VSyncConnParam vsyncConnParam = {0, 0, false}) = 0;
+    
+    virtual ErrCode CreateCompositorConnection(sptr<ICompositorConnection>& compositorConn,
+                                               const std::string& name,
+                                               const sptr<CompositorIConnectionToken>& token,
+                                               CompositorConnParam compositorConnParam) = 0;
 
     virtual ErrCode GetPixelMapByProcessId(std::vector<PixelMapInfo>& pixelMapInfoVector, pid_t pid,
         int32_t& repCode) = 0;

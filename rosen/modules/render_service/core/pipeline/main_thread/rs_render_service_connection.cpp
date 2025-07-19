@@ -563,6 +563,21 @@ ErrCode RSRenderServiceConnection::CreateVSyncConnection(sptr<IVSyncConnection>&
     return ERR_OK;
 }
 
+ErrCode RSRenderServiceConnection::CreateCompositorConnection(sptr<ICompositorConnection>& compositorConn,
+                                                              const std::string& name,
+                                                              const sptr<CompositorIConnectionToken>& token,
+                                                              CompositorConnParam compositorConnParam)
+{
+    sptr<CompositorConnection> conn = new CompositorConnection(name, token->AsObject(), 0);
+    auto ret = compositorConnectionHandle_->AddConnection(conn);
+    if (ret != COMPOSITOR_ERROR_OK) {
+        conn = nullptr;
+        return ERR_INVALID_VALUE;
+    }
+    vsyncConn = conn;
+    return ERR_OK;
+}
+
 ErrCode RSRenderServiceConnection::GetPixelMapByProcessId(
     std::vector<PixelMapInfo>& pixelMapInfoVector, pid_t pid, int32_t& repCode)
 {
