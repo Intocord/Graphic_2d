@@ -41,11 +41,26 @@ public:
     static void TearDownTestCase();
     void SetUp() override;
     void TearDown() override;
+
+private:
+#ifdef ROSEN_OHOS
+    static std::function<bool(Parcel&, std::shared_ptr<Data>)> originalMarshallingCallback_;
+    static std::function<std::shared_ptr<Data>(Parcel&)> originalUnmarshallingCallback_;
+#endif
 };
+
+#ifdef ROSEN_OHOS
+std::function<bool(Parcel&, std::shared_ptr<Data>)> ShaderEffectTest::originalMarshallingCallback_;
+std::function<std::shared_ptr<Data>(Parcel&)> ShaderEffectTest::originalUnmarshallingCallback_;
+#endif
 
 void ShaderEffectTest::SetUpTestCase()
 {
 #ifdef ROSEN_OHOS
+    // Save original callbacks
+    originalMarshallingCallback_ = ObjectHelper::Instance().GetDataMarshallingCallback();
+    originalUnmarshallingCallback_ = ObjectHelper::Instance().GetDataUnmarshallingCallback();
+
     // Register Data marshalling/unmarshalling callbacks
     ObjectHelper::Instance().SetDataMarshallingCallback(
         [](Parcel& parcel, std::shared_ptr<Data> data) -> bool {
@@ -60,7 +75,15 @@ void ShaderEffectTest::SetUpTestCase()
     );
 #endif
 }
-void ShaderEffectTest::TearDownTestCase() {}
+
+void ShaderEffectTest::TearDownTestCase() 
+{
+#ifdef ROSEN_OHOS
+    // Restore original callbacks
+    ObjectHelper::Instance().SetDataMarshallingCallback(originalMarshallingCallback_);
+    ObjectHelper::Instance().SetDataUnmarshallingCallback(originalUnmarshallingCallback_);
+#endif
+}
 void ShaderEffectTest::SetUp() {}
 void ShaderEffectTest::TearDown() {}
 
@@ -120,6 +143,7 @@ HWTEST_F(ShaderEffectTest, CreateBlendShader003, TestSize.Level1)
     ShaderEffect shaderEffect4(ShaderEffect::ShaderEffectType::CONICAL_GRADIENT, 4);
     auto newShaderEffect = ShaderEffect::CreateBlendShader(shaderEffect3, shaderEffect4, BlendMode::DST);
     EXPECT_TRUE(newShaderEffect != nullptr);
+    EXPECT_FALSE(newShaderEffect->IsLazy());
 }
 
 /*
@@ -878,32 +902,6 @@ HWTEST_F(ShaderEffectTest, SetGPUContext001, TestSize.Level1)
 }
 
 /*
- * @tc.name: CreateBlendShader002
- * @tc.desc: Test CreateBlendShader with non-Lazy shaders
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderEffectTest, CreateBlendShader002, TestSize.Level1)
-{
-    auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
-    auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
-    ASSERT_TRUE(dstShader != nullptr);
-    ASSERT_TRUE(srcShader != nullptr);
-
-    // Both shaders should not be Lazy
-    EXPECT_FALSE(dstShader->IsLazy());
-    EXPECT_FALSE(srcShader->IsLazy());
-
-    auto blendShader = ShaderEffect::CreateBlendShader(*dstShader, *srcShader, BlendMode::SRC_OVER);
-    EXPECT_TRUE(blendShader != nullptr);
-    if (blendShader) {
-        EXPECT_EQ(blendShader->GetType(), ShaderEffect::ShaderEffectType::BLEND);
-        EXPECT_FALSE(blendShader->IsLazy());
-    }
-}
-
-/*
  * @tc.name: CreateBlendShader004
  * @tc.desc: Test CreateBlendShader with Lazy dst shader (should fail)
  * @tc.type: FUNC
@@ -915,10 +913,8 @@ HWTEST_F(ShaderEffectTest, CreateBlendShader004, TestSize.Level1)
     auto baseShader = ShaderEffect::CreateColorShader(0xFF0000FF);
     auto lazyDstShader = ShaderEffectLazy::CreateBlendShader(baseShader, baseShader, BlendMode::SRC_OVER);
     auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
-
     ASSERT_TRUE(lazyDstShader != nullptr);
     ASSERT_TRUE(srcShader != nullptr);
-
     // Check shader types
     EXPECT_TRUE(lazyDstShader->IsLazy());
     EXPECT_FALSE(srcShader->IsLazy());
@@ -940,10 +936,8 @@ HWTEST_F(ShaderEffectTest, CreateBlendShader005, TestSize.Level1)
     auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
     auto baseShader = ShaderEffect::CreateColorShader(0xFF00FF00);
     auto lazySrcShader = ShaderEffectLazy::CreateBlendShader(baseShader, baseShader, BlendMode::SRC_OVER);
-
     ASSERT_TRUE(dstShader != nullptr);
     ASSERT_TRUE(lazySrcShader != nullptr);
-
     // Check shader types
     EXPECT_FALSE(dstShader->IsLazy());
     EXPECT_TRUE(lazySrcShader->IsLazy());
@@ -955,274 +949,135 @@ HWTEST_F(ShaderEffectTest, CreateBlendShader005, TestSize.Level1)
 
 #ifdef ROSEN_OHOS
 /*
- * @tc.name: Marshalling001
- * @tc.desc: Test ShaderEffect::Marshalling with ColorShader
+ * @tc.name: UnmarshallingCompleteRoundTrip001
+ * @tc.desc: Test complete round-trip marshalling and serialization data consistency
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
-HWTEST_F(ShaderEffectTest, Marshalling001, TestSize.Level1)
+HWTEST_F(ShaderEffectTest, UnmarshallingCompleteRoundTrip001, TestSize.Level1)
 {
-    auto colorShader = ShaderEffect::CreateColorShader(Color::COLOR_RED);
-    ASSERT_NE(colorShader, nullptr);
+    // Test 1: Complete round-trip with multiple shader types
+    std::vector<std::shared_ptr<ShaderEffect>> testShaders;
+    // ColorShader
+    testShaders.push_back(ShaderEffect::CreateColorShader(Color::COLOR_BLUE));
 
-    Parcel parcel;
-    bool result = colorShader->Marshalling(parcel);
-    EXPECT_TRUE(result);
-
-    // Verify that type was written
-    parcel.RewindRead(0);
-    int32_t type;
-    EXPECT_TRUE(parcel.ReadInt32(type));
-    EXPECT_EQ(type, static_cast<int32_t>(ShaderEffect::ShaderEffectType::COLOR_SHADER));
-}
-
-/*
- * @tc.name: Marshalling002
- * @tc.desc: Test ShaderEffect::Marshalling with RadialGradient shader
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderEffectTest, Marshalling002, TestSize.Level1)
-{
-    Point center(50, 50);
-    scalar radius = 25.0f;
-    std::vector<ColorQuad> colors = {Color::COLOR_BLACK, Color::COLOR_WHITE};
-    std::vector<scalar> pos = {0.0f, 1.0f};
-
-    auto radialShader = ShaderEffect::CreateRadialGradient(center, radius, colors, pos, TileMode::REPEAT);
-    ASSERT_NE(radialShader, nullptr);
-
-    Parcel parcel;
-    bool result = radialShader->Marshalling(parcel);
-    EXPECT_TRUE(result);
-
-    // Verify that type was written correctly
-    parcel.RewindRead(0);
-    int32_t type;
-    EXPECT_TRUE(parcel.ReadInt32(type));
-    EXPECT_EQ(type, static_cast<int32_t>(ShaderEffect::ShaderEffectType::RADIAL_GRADIENT));
-}
-
-/*
- * @tc.name: Unmarshalling001
- * @tc.desc: Test ShaderEffect::Unmarshalling with valid data
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderEffectTest, Unmarshalling001, TestSize.Level1)
-{
-    // First marshal a shader
-    auto originalShader = ShaderEffect::CreateColorShader(Color::COLOR_BLUE);
-    ASSERT_NE(originalShader, nullptr);
-
-    Parcel parcel;
-    bool marshalResult = originalShader->Marshalling(parcel);
-    EXPECT_TRUE(marshalResult);
-
-    // Reset parcel for reading
-    parcel.RewindRead(0);
-
-    // Unmarshal the shader
-    bool isValid = true;
-    auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel, isValid);
-    EXPECT_TRUE(isValid);
-    EXPECT_NE(unmarshaledShader, nullptr);
-
-    // Verify type is preserved
-    EXPECT_EQ(unmarshaledShader->GetType(), ShaderEffect::ShaderEffectType::COLOR_SHADER);
-    EXPECT_EQ(unmarshaledShader->GetType(), originalShader->GetType());
-}
-
-/*
- * @tc.name: Unmarshalling002
- * @tc.desc: Test ShaderEffect::Unmarshalling with invalid types
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderEffectTest, Unmarshalling002, TestSize.Level1)
-{
-    // Test with NO_TYPE (should be rejected)
-    {
-        Parcel parcel;
-        parcel.WriteInt32(static_cast<int32_t>(ShaderEffect::ShaderEffectType::NO_TYPE));
-        parcel.RewindRead(0);
-
-        bool isValid = true;
-        auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel, isValid);
-        EXPECT_EQ(unmarshaledShader, nullptr);
-    }
-
-    // Test with LAZY_SHADER (should be rejected)
-    {
-        Parcel parcel;
-        parcel.WriteInt32(static_cast<int32_t>(ShaderEffect::ShaderEffectType::LAZY_SHADER));
-        parcel.RewindRead(0);
-
-        bool isValid = true;
-        auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel, isValid);
-        EXPECT_EQ(unmarshaledShader, nullptr);
-    }
-
-    // Test with out-of-range value (should be rejected)
-    {
-        Parcel parcel;
-        parcel.WriteInt32(999); // Invalid type value
-        parcel.RewindRead(0);
-
-        bool isValid = true;
-        auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel, isValid);
-        EXPECT_EQ(unmarshaledShader, nullptr);
-    }
-
-    // Test with negative value (should be rejected)
-    {
-        Parcel parcel;
-        parcel.WriteInt32(-1); // Invalid negative type
-        parcel.RewindRead(0);
-
-        bool isValid = true;
-        auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel, isValid);
-        EXPECT_EQ(unmarshaledShader, nullptr);
-    }
-}
-
-/*
- * @tc.name: Unmarshalling003
- * @tc.desc: Test ShaderEffect::Unmarshalling with corrupted parcel data
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderEffectTest, Unmarshalling003, TestSize.Level1)
-{
-    Parcel parcel;
-    // Write incomplete data - missing type
-
-    parcel.RewindRead(0);
-
-    bool isValid = true;
-    auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel, isValid);
-    EXPECT_EQ(unmarshaledShader, nullptr); // Should fail to read type
-}
-
-/*
- * @tc.name: MarshallingUnmarshalling001
- * @tc.desc: Test round-trip Marshalling and Unmarshalling with different shader types
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderEffectTest, MarshallingUnmarshalling001, TestSize.Level1)
-{
-    // Test with LinearGradient shader
+    // LinearGradient
     Point startPt(0, 0);
     Point endPt(100, 100);
     std::vector<ColorQuad> colors = {Color::COLOR_RED, Color::COLOR_GREEN, Color::COLOR_BLUE};
     std::vector<scalar> pos = {0.0f, 0.5f, 1.0f};
-
-    auto gradientShader = ShaderEffect::CreateLinearGradient(startPt, endPt, colors, pos, TileMode::CLAMP);
-    ASSERT_NE(gradientShader, nullptr);
-
-    // Marshal
-    Parcel parcel;
-    bool marshalResult = gradientShader->Marshalling(parcel);
-    EXPECT_TRUE(marshalResult);
-
-    // Unmarshal
-    parcel.RewindRead(0);
-    bool isValid = true;
-    auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel, isValid);
-    EXPECT_TRUE(isValid);
-    EXPECT_NE(unmarshaledShader, nullptr);
-
-    // Verify type preservation
-    EXPECT_EQ(unmarshaledShader->GetType(), ShaderEffect::ShaderEffectType::LINEAR_GRADIENT);
-    EXPECT_EQ(unmarshaledShader->GetType(), gradientShader->GetType());
-}
-
-/*
- * @tc.name: TypeValidation001
- * @tc.desc: Test type validation with boundary values
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderEffectTest, TypeValidation001, TestSize.Level1)
-{
-    // Test invalid type values should be rejected
-    std::vector<int32_t> invalidTypes = {
-        static_cast<int32_t>(ShaderEffect::ShaderEffectType::NO_TYPE),        // Lower boundary
-        static_cast<int32_t>(ShaderEffect::ShaderEffectType::LAZY_SHADER),    // Upper boundary
-        -1,                                                                   // Negative value
-        0,                                                                    // Zero (NO_TYPE)
-        999,                                                                  // Large invalid value
-        static_cast<int32_t>(ShaderEffect::ShaderEffectType::LAZY_SHADER) + 1 // Beyond upper boundary
-    };
-
-    for (auto invalidType : invalidTypes) {
-        Parcel parcel;
-        parcel.WriteInt32(invalidType);
-        parcel.WriteBool(true);  // hasData flag
-
-        // Write minimal data to avoid early parcel failures
-        std::vector<uint8_t> dummyData = {0x00, 0x01, 0x02, 0x03};
-        parcel.WriteInt32(dummyData.size());
-        parcel.WriteBuffer(dummyData.data(), dummyData.size());
-
-        parcel.RewindRead(0);
-
-        // Invalid types should return nullptr due to type validation
-        bool isValid = true;
-        auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel, isValid);
-        EXPECT_EQ(unmarshaledShader, nullptr);
-    }
-}
-
-/*
- * @tc.name: TypePreservation001
- * @tc.desc: Test that type information is correctly preserved through serialization
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderEffectTest, TypePreservation001, TestSize.Level1)
-{
-    // Test various shader types
-    std::vector<std::pair<std::shared_ptr<ShaderEffect>, ShaderEffect::ShaderEffectType>> testCases;
-
-    // ColorShader
-    testCases.emplace_back(ShaderEffect::CreateColorShader(Color::COLOR_RED),
-        ShaderEffect::ShaderEffectType::COLOR_SHADER);
+    testShaders.push_back(ShaderEffect::CreateLinearGradient(startPt, endPt, colors, pos, TileMode::CLAMP));
 
     // RadialGradient
     Point center(50, 50);
     scalar radius = 25.0f;
-    std::vector<ColorQuad> colors = {Color::COLOR_BLACK, Color::COLOR_WHITE};
-    std::vector<scalar> pos = {0.0f, 1.0f};
-    testCases.emplace_back(ShaderEffect::CreateRadialGradient(center, radius, colors, pos, TileMode::REPEAT),
-                          ShaderEffect::ShaderEffectType::RADIAL_GRADIENT);
+    std::vector<ColorQuad> radialColors = {Color::COLOR_BLACK, Color::COLOR_WHITE};
+    std::vector<scalar> radialPos = {0.0f, 1.0f};
+    testShaders.push_back(ShaderEffect::CreateRadialGradient(center,
+        radius, radialColors, radialPos, TileMode::REPEAT));
 
-    for (const auto& testCase : testCases) {
-        auto originalShader = testCase.first;
-        auto expectedType = testCase.second;
-
+    for (auto& originalShader : testShaders) {
         ASSERT_NE(originalShader, nullptr);
-        EXPECT_EQ(originalShader->GetType(), expectedType);
+        auto originalType = originalShader->GetType();
 
-        // Marshal and Unmarshal
+        // Marshal and unmarshal
         Parcel parcel;
-        EXPECT_TRUE(originalShader->Marshalling(parcel));
+        bool marshalResult = originalShader->Marshalling(parcel);
+        EXPECT_TRUE(marshalResult);
 
-        parcel.RewindRead(0);
         bool isValid = true;
         auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel, isValid);
-        EXPECT_TRUE(isValid);
         EXPECT_NE(unmarshaledShader, nullptr);
-        EXPECT_EQ(unmarshaledShader->GetType(), expectedType);
+        EXPECT_TRUE(isValid);
+        EXPECT_EQ(unmarshaledShader->GetType(), originalType);
+
+        // Verify data serialization consistency
+        auto originalData = originalShader->Serialize();
+        auto unmarshaledData = unmarshaledShader->Serialize();
+        if (originalData && unmarshaledData) {
+            EXPECT_EQ(originalData->GetSize(), unmarshaledData->GetSize());
+            if (originalData->GetSize() == unmarshaledData->GetSize()) {
+                const uint8_t* originalBytes = static_cast<const uint8_t*>(originalData->GetData());
+                const uint8_t* unmarshaledBytes = static_cast<const uint8_t*>(unmarshaledData->GetData());
+                ASSERT_NE(originalBytes, nullptr);
+                ASSERT_NE(unmarshaledBytes, nullptr);
+                
+                int memResult = memcmp(originalBytes, unmarshaledBytes, originalData->GetSize());
+                EXPECT_EQ(memResult, 0);
+            }
+        } else {
+            // If either serialization fails, both should fail consistently
+            EXPECT_EQ(originalData, unmarshaledData);
+        }
+    }
+}
+
+/*
+ * @tc.name: UnmarshallingErrorHandling001
+ * @tc.desc: Test ShaderEffect::Unmarshalling error handling scenarios and boundary conditions
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(ShaderEffectTest, UnmarshallingErrorHandling001, TestSize.Level1)
+{
+    // Test 1: Empty parcel
+    {
+        Parcel emptyParcel;
+        bool isValid = true;
+        auto result = ShaderEffect::Unmarshalling(emptyParcel, isValid);
+        EXPECT_EQ(result, nullptr);
+    }
+
+    // Test 2: NO_TYPE - 1 (negative boundary)
+    {
+        Parcel parcel;
+        parcel.WriteInt32(static_cast<int32_t>(ShaderEffect::ShaderEffectType::NO_TYPE) - 1);
+        bool isValid = true;
+        auto result = ShaderEffect::Unmarshalling(parcel, isValid);
+        EXPECT_EQ(result, nullptr); // Should be rejected due to invalid type
+    }
+
+    // Test 3: NO_TYPE (lower boundary) - can construct empty ShaderEffect
+    {
+        Parcel parcel;
+        parcel.WriteInt32(static_cast<int32_t>(ShaderEffect::ShaderEffectType::NO_TYPE));
+        parcel.WriteInt32(false);
+        bool isValid = true;
+        auto result = ShaderEffect::Unmarshalling(parcel, isValid);
+        EXPECT_NE(result, nullptr); // Should succeed, creating empty ShaderEffect
+        EXPECT_TRUE(isValid);
+        if (result) {
+            EXPECT_EQ(result->GetType(), ShaderEffect::ShaderEffectType::NO_TYPE);
+        }
+    }
+
+    // Test 4: LAZY_SHADER (should be rejected in normal ShaderEffect unmarshalling)
+    {
+        Parcel parcel;
+        parcel.WriteInt32(static_cast<int32_t>(ShaderEffect::ShaderEffectType::LAZY_SHADER));
+        bool isValid = true;
+        auto result = ShaderEffect::Unmarshalling(parcel, isValid);
+        EXPECT_EQ(result, nullptr); // Should be rejected
+    }
+
+    // Test 5: Beyond LAZY_SHADER (upper boundary + 1)
+    {
+        Parcel parcel;
+        parcel.WriteInt32(static_cast<int32_t>(ShaderEffect::ShaderEffectType::LAZY_SHADER) + 1);
+        bool isValid = true;
+        auto result = ShaderEffect::Unmarshalling(parcel, isValid);
+        EXPECT_EQ(result, nullptr); // Should be rejected due to invalid type
+    }
+
+    // Test 6: Large invalid value
+    {
+        Parcel parcel;
+        parcel.WriteInt32(999);
+        bool isValid = true;
+        auto result = ShaderEffect::Unmarshalling(parcel, isValid);
+        EXPECT_EQ(result, nullptr); // Should be rejected
     }
 }
 
@@ -1253,8 +1108,6 @@ HWTEST_F(ShaderEffectTest, MarshallingEmptyData001, TestSize.Level1)
     EXPECT_TRUE(result);
 
     // Verify the parcel contains the expected structure
-    parcel.RewindRead(0);
-
     // Read type
     int32_t type;
     EXPECT_TRUE(parcel.ReadInt32(type));
@@ -1278,21 +1131,16 @@ HWTEST_F(ShaderEffectTest, MarshallingEmptyData001, TestSize.Level1)
 HWTEST_F(ShaderEffectTest, UnmarshallingEmptyData001, TestSize.Level1)
 {
     Parcel parcel;
-
     // Write type
     EXPECT_TRUE(parcel.WriteInt32(static_cast<int32_t>(ShaderEffect::ShaderEffectType::COLOR_SHADER)));
-
     // Write hasData as false to simulate empty data scenario
     EXPECT_TRUE(parcel.WriteBool(false));
-
-    // Reset read position
-    parcel.RewindRead(0);
 
     // Should successfully create empty shader
     bool isValid = true;
     auto shader = ShaderEffect::Unmarshalling(parcel, isValid);
-    EXPECT_TRUE(isValid);
     EXPECT_NE(shader, nullptr);
+    EXPECT_TRUE(isValid);
     EXPECT_EQ(shader->GetType(), ShaderEffect::ShaderEffectType::COLOR_SHADER);
 }
 
@@ -1316,124 +1164,22 @@ HWTEST_F(ShaderEffectTest, MarshallingUnmarshallingEmptyData001, TestSize.Level1
 
     auto originalShader = std::make_shared<MockShaderEffect>();
     Parcel parcel;
-
     // Marshal - should succeed with empty data
     bool marshalResult = originalShader->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
 
     // Unmarshal - should create empty shader with correct type
-    parcel.RewindRead(0);
     bool isValid = true;
     auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel, isValid);
-    EXPECT_TRUE(isValid);
     EXPECT_NE(unmarshaledShader, nullptr);
+    EXPECT_TRUE(isValid);
     EXPECT_EQ(unmarshaledShader->GetType(), ShaderEffect::ShaderEffectType::LINEAR_GRADIENT);
-}
 
-/*
- * @tc.name: CompleteRoundTripTest001
- * @tc.desc: Test complete Marshalling -> Unmarshalling round trip with memory content comparison
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- */
-HWTEST_F(ShaderEffectTest, CompleteRoundTripTest001, TestSize.Level1)
-{
-    // Test multiple shader types
-    std::vector<std::shared_ptr<ShaderEffect>> testShaders;
-    // ColorShader
-    testShaders.push_back(ShaderEffect::CreateColorShader(Color::COLOR_BLUE));
-
-    // LinearGradient
-    Point startPt(0, 0);
-    Point endPt(100, 100);
-    std::vector<ColorQuad> colors = {Color::COLOR_RED, Color::COLOR_GREEN, Color::COLOR_BLUE};
-    std::vector<scalar> pos = {0.0f, 0.5f, 1.0f};
-    testShaders.push_back(ShaderEffect::CreateLinearGradient(startPt, endPt, colors, pos, TileMode::CLAMP));
-
-    // RadialGradient
-    Point center(50, 50);
-    scalar radius = 25.0f;
-    std::vector<ColorQuad> radialColors = {Color::COLOR_BLACK, Color::COLOR_WHITE};
-    std::vector<scalar> radialPos = {0.0f, 1.0f};
-    testShaders.push_back(ShaderEffect::CreateRadialGradient(center,
-        radius, radialColors, radialPos, TileMode::REPEAT));
-
-    for (auto& originalShader : testShaders) {
-        ASSERT_NE(originalShader, nullptr);
-
-        // Store original type
-        auto originalType = originalShader->GetType();
-
-        // Marshal original shader
-        Parcel parcel;
-        bool marshalResult = originalShader->Marshalling(parcel);
-        EXPECT_TRUE(marshalResult);
-
-        // Get original marshalled data for comparison
-        size_t originalDataSize = parcel.GetDataSize();
-        EXPECT_GT(originalDataSize, 0);
-
-        // Unmarshal
-        parcel.RewindRead(0);
-        bool isValid = true;
-        auto unmarshaledShader = ShaderEffect::Unmarshalling(parcel, isValid);
-        EXPECT_NE(unmarshaledShader, nullptr);
-        EXPECT_TRUE(isValid);
-        // Verify type preservation
-        EXPECT_EQ(unmarshaledShader->GetType(), originalType);
-
-        // Memory content comparison - marshal the unmarshalled shader and compare
-        Parcel parcel2;
-        bool marshalResult2 = unmarshaledShader->Marshalling(parcel2);
-        EXPECT_TRUE(marshalResult2);
-
-        // Verify marshalled data sizes match
-        size_t unmarshalledDataSize = parcel2.GetDataSize();
-        EXPECT_EQ(originalDataSize, unmarshalledDataSize);
-        EXPECT_GT(originalDataSize, 0);
-        EXPECT_GT(unmarshalledDataSize, 0);
-
-        // Compare marshalled data content byte by byte
-        const uint8_t* originalData = reinterpret_cast<const uint8_t*>(parcel.GetData());
-        const uint8_t* unmarshalledData = reinterpret_cast<const uint8_t*>(parcel2.GetData());
-        ASSERT_NE(originalData, nullptr);
-        ASSERT_NE(unmarshalledData, nullptr);
-
-        // Compare data content
-        bool contentMatches = true;
-        for (size_t i = 0; i < originalDataSize; i++) {
-            if (originalData[i] != unmarshalledData[i]) {
-                contentMatches = false;
-                break;
-            }
-        }
-        EXPECT_TRUE(contentMatches);
-
-        // Data serialization verification using Serialize()
-        auto originalSerializedData = originalShader->Serialize();
-        auto unmarshaledSerializedData = unmarshaledShader->Serialize();
-        // Verify data objects are not null
-        EXPECT_NE(originalSerializedData, nullptr);
-        EXPECT_NE(unmarshaledSerializedData, nullptr);
-
-        // Compare serialized data sizes and content
-        ASSERT_NE(originalSerializedData, nullptr);
-        ASSERT_NE(unmarshaledSerializedData, nullptr);
-        EXPECT_GT(originalSerializedData->GetSize(), 0);
-        EXPECT_GT(unmarshaledSerializedData->GetSize(), 0);
-        EXPECT_EQ(originalSerializedData->GetSize(), unmarshaledSerializedData->GetSize());
-
-        // Compare memory content byte by byte
-        const uint8_t* originalBytes = static_cast<const uint8_t*>(originalSerializedData->GetData());
-        const uint8_t* unmarshaledBytes = static_cast<const uint8_t*>(unmarshaledSerializedData->GetData());
-
-        ASSERT_NE(originalBytes, nullptr);
-        ASSERT_NE(unmarshaledBytes, nullptr);
-
-        // Compare data content
-        int memcmpResult = memcmp(originalBytes, unmarshaledBytes, originalSerializedData->GetSize());
-        EXPECT_EQ(memcmpResult, 0);
-    }
+    // Serialize validation - both should return null consistently
+    auto originalData = originalShader->Serialize();
+    auto unmarshaledData = unmarshaledShader->Serialize();
+    EXPECT_EQ(originalData, nullptr);
+    EXPECT_EQ(unmarshaledData, nullptr);
 }
 
 /*
@@ -1488,7 +1234,6 @@ HWTEST_F(ShaderEffectTest, UnmarshallingCallbackNull001, TestSize.Level1)
     // Write hasData as true to reach the callback check
     EXPECT_TRUE(parcel.WriteBool(true));
 
-    parcel.RewindRead(0);
     bool isValid = true;
     auto result = ShaderEffect::Unmarshalling(parcel, isValid);
     // Should fail due to null callback

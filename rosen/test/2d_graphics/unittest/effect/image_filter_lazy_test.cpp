@@ -15,21 +15,22 @@
 
 #include "gtest/gtest.h"
 
-#include "effect/color_filter.h"
-#include "effect/image_filter.h"
-#include "effect/image_filter_lazy.h"
-#include "effect/blur_image_filter_obj.h"
-#include "effect/shader_effect.h"
-#include "utils/object_helper.h"
-#include "utils/rect.h"
-#include "utils/scalar.h"
-#include "draw/blend_mode.h"
 #include <limits>
-#include "transaction/rs_marshalling_helper.h"
 #ifdef ROSEN_OHOS
 #include <parcel.h>
 #include <message_parcel.h>
 #endif
+
+#include "draw/blend_mode.h"
+#include "effect/blur_image_filter_obj.h"
+#include "effect/color_filter.h"
+#include "effect/image_filter.h"
+#include "effect/image_filter_lazy.h"
+#include "effect/shader_effect.h"
+#include "transaction/rs_marshalling_helper.h"
+#include "utils/object_helper.h"
+#include "utils/rect.h"
+#include "utils/scalar.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -45,34 +46,7 @@ public:
     void TearDown() override;
 };
 
-void ImageFilterLazyTest::SetUpTestCase()
-{
-#ifdef ROSEN_OHOS
-    // Register Data marshalling/unmarshalling callbacks
-    ObjectHelper::Instance().SetDataMarshallingCallback(
-        [](Parcel& parcel, std::shared_ptr<Data> data) -> bool {
-            return OHOS::Rosen::RSMarshallingHelper::Marshalling(parcel, data);
-        });
-
-    ObjectHelper::Instance().SetDataUnmarshallingCallback(
-        [](Parcel& parcel) -> std::shared_ptr<Data> {
-            std::shared_ptr<Data> data = std::make_shared<Data>();
-            return OHOS::Rosen::RSMarshallingHelper::Unmarshalling(parcel, data) ? data : nullptr;
-        });
-
-    // Register BlurImageFilterObj unmarshalling function
-    ObjectHelper::Instance().Register(
-        static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER),
-        static_cast<int32_t>(ImageFilter::FilterType::BLUR),
-        [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<Object> {
-            auto obj = BlurImageFilterObj::CreateForUnmarshalling();
-            if (obj && obj->Unmarshalling(parcel, isValid, depth)) {
-                return std::static_pointer_cast<Object>(obj);
-            }
-            return nullptr;
-        });
-#endif
-}
+void ImageFilterLazyTest::SetUpTestCase() {}
 void ImageFilterLazyTest::TearDownTestCase() {}
 void ImageFilterLazyTest::SetUp() {}
 void ImageFilterLazyTest::TearDown() {}
@@ -86,18 +60,22 @@ void ImageFilterLazyTest::TearDown() {}
  */
 HWTEST_F(ImageFilterLazyTest, CreateBlur001, TestSize.Level1)
 {
-    scalar sigmaX = 2.0f;
-    scalar sigmaY = 3.0f;
-    TileMode tileMode = TileMode::CLAMP;
-
-    auto lazyBlur = ImageFilterLazy::CreateBlur(sigmaX, sigmaY, tileMode, nullptr);
+    auto lazyBlur = ImageFilterLazy::CreateBlur(2.0f, 3.0f, TileMode::CLAMP, nullptr);
     EXPECT_NE(lazyBlur, nullptr);
     EXPECT_TRUE(lazyBlur->IsLazy());
+    EXPECT_EQ(lazyBlur->GetType(), ImageFilter::FilterType::LAZY_IMAGE_FILTER);
+
+    // Verify underlying object type
+    auto imageFilterObj = lazyBlur->GetImageFilterObj();
+    EXPECT_NE(imageFilterObj, nullptr);
+    EXPECT_EQ(imageFilterObj->GetType(), static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER));
+    EXPECT_EQ(imageFilterObj->GetSubType(), static_cast<int32_t>(ImageFilter::FilterType::BLUR));
 
     // Test materialization
     auto materializedFilter = lazyBlur->Materialize();
     EXPECT_NE(materializedFilter, nullptr);
     EXPECT_FALSE(materializedFilter->IsLazy());
+    EXPECT_EQ(materializedFilter->GetType(), ImageFilter::FilterType::BLUR);
 }
 
 /*
@@ -124,8 +102,7 @@ HWTEST_F(ImageFilterLazyTest, CreateColorFilter001, TestSize.Level1)
     EXPECT_FALSE(materializedFilter->IsLazy());
 
     // Test 2: CreateColorFilter with null color filter
-    Rect nullTestCropRect(20.0f, 20.0f, 120.0f, 120.0f);
-    auto nullLazyColorFilter = ImageFilterLazy::CreateColorFilter(nullptr, nullptr, nullTestCropRect);
+    auto nullLazyColorFilter = ImageFilterLazy::CreateColorFilter(nullptr, nullptr, cropRect);
     EXPECT_EQ(nullLazyColorFilter, nullptr);
 }
 

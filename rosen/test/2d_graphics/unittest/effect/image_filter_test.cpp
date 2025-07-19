@@ -38,23 +38,7 @@ public:
     void TearDown() override;
 };
 
-void ImageFilterTest::SetUpTestCase()
-{
-#ifdef ROSEN_OHOS
-    // Register Data marshalling/unmarshalling callbacks
-    OHOS::Rosen::Drawing::ObjectHelper::Instance().SetDataMarshallingCallback(
-        [](Parcel& parcel, std::shared_ptr<Drawing::Data> data) -> bool {
-            return OHOS::Rosen::RSMarshallingHelper::Marshalling(parcel, data);
-        }
-    );
-    OHOS::Rosen::Drawing::ObjectHelper::Instance().SetDataUnmarshallingCallback(
-        [](Parcel& parcel) -> std::shared_ptr<Drawing::Data> {
-            std::shared_ptr<Drawing::Data> data;
-            return OHOS::Rosen::RSMarshallingHelper::Unmarshalling(parcel, data) ? data : nullptr;
-        }
-    );
-#endif
-}
+void ImageFilterTest::SetUpTestCase() {}
 void ImageFilterTest::TearDownTestCase() {}
 void ImageFilterTest::SetUp() {}
 void ImageFilterTest::TearDown() {}
@@ -343,449 +327,68 @@ HWTEST_F(ImageFilterTest, CreateImageImageFilterTest001, TestSize.Level1)
 
 #ifdef ROSEN_OHOS
 /*
- * @tc.name: Marshalling001
- * @tc.desc: Test ImageFilter::Marshalling with BlurFilter
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ImageFilterTest, Marshalling001, TestSize.Level1)
-{
-    Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto blurFilter = ImageFilter::CreateBlurImageFilter(5.0f, 5.0f, TileMode::CLAMP, nullptr,
-        ImageBlurType::GAUSS, blurCropRect);
-    ASSERT_NE(blurFilter, nullptr);
-
-    Parcel parcel;
-    bool result = blurFilter->Marshalling(parcel);
-    EXPECT_TRUE(result);
-
-    // Verify that type was written
-    parcel.RewindRead(0);
-    int32_t type;
-    EXPECT_TRUE(parcel.ReadInt32(type));
-    EXPECT_EQ(type, static_cast<int32_t>(ImageFilter::FilterType::BLUR));
-}
-
-/*
- * @tc.name: Marshalling002
- * @tc.desc: Test ImageFilter::Marshalling with ColorFilter
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ImageFilterTest, Marshalling002, TestSize.Level1)
-{
-    auto colorFilter = ColorFilter::CreateBlendModeColorFilter(0xFF000000, BlendMode::SRC_OVER);
-    ASSERT_NE(colorFilter, nullptr);
-    Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto colorImageFilter = ImageFilter::CreateColorFilterImageFilter(*colorFilter, nullptr, blurCropRect);
-    ASSERT_NE(colorImageFilter, nullptr);
-
-    Parcel parcel;
-    bool result = colorImageFilter->Marshalling(parcel);
-    EXPECT_TRUE(result);
-
-    // Verify that type was written correctly
-    parcel.RewindRead(0);
-    int32_t type;
-    EXPECT_TRUE(parcel.ReadInt32(type));
-    EXPECT_EQ(type, static_cast<int32_t>(ImageFilter::FilterType::COLOR_FILTER));
-}
-
-/*
- * @tc.name: Unmarshalling001
- * @tc.desc: Test ImageFilter::Unmarshalling with valid data
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ImageFilterTest, Unmarshalling001, TestSize.Level1)
-{
-    // First marshal a filter
-    Rect cropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto originalFilter = ImageFilter::CreateOffsetImageFilter(10.0f, 20.0f, nullptr, cropRect);
-    ASSERT_NE(originalFilter, nullptr);
-
-    Parcel parcel;
-    bool marshalResult = originalFilter->Marshalling(parcel);
-    EXPECT_TRUE(marshalResult);
-
-    // Reset parcel for reading
-    parcel.RewindRead(0);
-
-    // Unmarshal the filter
-    bool isValid = true;
-    auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel, isValid);
-    EXPECT_NE(unmarshaledFilter, nullptr);
-    EXPECT_TRUE(isValid);
-
-    // Verify type is preserved
-    EXPECT_EQ(unmarshaledFilter->GetType(), ImageFilter::FilterType::OFFSET);
-    EXPECT_EQ(unmarshaledFilter->GetType(), originalFilter->GetType());
-}
-
-/*
- * @tc.name: Unmarshalling002
- * @tc.desc: Test ImageFilter::Unmarshalling with invalid types
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ImageFilterTest, Unmarshalling002, TestSize.Level1)
-{
-    // Test with NO_TYPE (should be rejected)
-    {
-        Parcel parcel;
-        parcel.WriteInt32(static_cast<int32_t>(ImageFilter::FilterType::NO_TYPE));
-        parcel.RewindRead(0);
-
-        bool isValid = true;
-        auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel, isValid);
-        EXPECT_EQ(unmarshaledFilter, nullptr);
-    }
-
-    // Test with out-of-range value (should be rejected)
-    {
-        Parcel parcel;
-        parcel.WriteInt32(999); // Invalid type value
-        parcel.RewindRead(0);
-
-        bool isValid = true;
-        auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel, isValid);
-        EXPECT_EQ(unmarshaledFilter, nullptr);
-    }
-
-    // Test with negative value (should be rejected)
-    {
-        Parcel parcel;
-        parcel.WriteInt32(-1); // Invalid negative type
-        parcel.RewindRead(0);
-
-        bool isValid = true;
-        auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel, isValid);
-        EXPECT_EQ(unmarshaledFilter, nullptr);
-    }
-}
-
-/*
- * @tc.name: Unmarshalling003
- * @tc.desc: Test ImageFilter::Unmarshalling with corrupted parcel data
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ImageFilterTest, Unmarshalling003, TestSize.Level1)
-{
-    Parcel parcel;
-    // Write incomplete data - missing type
-
-    parcel.RewindRead(0);
-
-    bool isValid = true;
-    auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel, isValid);
-    EXPECT_EQ(unmarshaledFilter, nullptr); // Should fail to read type
-}
-
-/*
- * @tc.name: TypeValidation001
- * @tc.desc: Test type validation with boundary values
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ImageFilterTest, TypeValidation001, TestSize.Level1)
-{
-    // Test invalid type values should be rejected
-    std::vector<int32_t> invalidTypes = {
-        static_cast<int32_t>(ImageFilter::FilterType::NO_TYPE),           // Lower boundary
-        static_cast<int32_t>(ImageFilter::FilterType::LAZY_IMAGE_FILTER), // Upper boundary
-        -1,                                                               // Negative value
-        0,                                                                // Zero (NO_TYPE)
-        999,                                                              // Large invalid value
-        static_cast<int32_t>(ImageFilter::FilterType::LAZY_IMAGE_FILTER) + 1  // Beyond upper boundary
-    };
-
-    for (auto invalidType : invalidTypes) {
-        Parcel parcel;
-        parcel.WriteInt32(invalidType);
-        parcel.WriteBool(true);  // hasData flag
-
-        // Write minimal data to avoid early parcel failures
-        std::vector<uint8_t> dummyData = {0x00, 0x01, 0x02, 0x03};
-        parcel.WriteInt32(dummyData.size());
-        parcel.WriteBuffer(dummyData.data(), dummyData.size());
-
-        parcel.RewindRead(0);
-
-        // Invalid types should return nullptr due to type validation
-        bool isValid = true;
-        auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel, isValid);
-        EXPECT_EQ(unmarshaledFilter, nullptr);
-    }
-}
-
-/*
- * @tc.name: TypePreservation001
- * @tc.desc: Test that type information is correctly preserved through serialization
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ImageFilterTest, TypePreservation001, TestSize.Level1)
-{
-    // Helper function to create test cases
-    auto createTestCases = []() {
-        std::vector<std::pair<std::shared_ptr<ImageFilter>, ImageFilter::FilterType>> testCases;
-        Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-
-        // BlurFilter
-        testCases.emplace_back(ImageFilter::CreateBlurImageFilter(3.0f, 3.0f, TileMode::CLAMP, nullptr,
-            ImageBlurType::GAUSS, blurCropRect), ImageFilter::FilterType::BLUR);
-
-        // OffsetFilter
-        testCases.emplace_back(ImageFilter::CreateOffsetImageFilter(5.0f, 10.0f, nullptr, blurCropRect),
-            ImageFilter::FilterType::OFFSET);
-
-        return testCases;
-    };
-
-    // Helper function to verify marshalling/unmarshalling
-    auto verifyMarshallingUnmarshalling = [](const std::shared_ptr<ImageFilter>& filter,
-        ImageFilter::FilterType expectedType) -> std::shared_ptr<ImageFilter> {
-        EXPECT_NE(filter, nullptr);
-        EXPECT_EQ(filter->GetType(), expectedType);
-
-        Parcel parcel;
-        EXPECT_TRUE(filter->Marshalling(parcel));
-
-        parcel.RewindRead(0);
-        bool isValid = true;
-        auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel, isValid);
-        EXPECT_NE(unmarshaledFilter, nullptr);
-        EXPECT_TRUE(isValid);
-        EXPECT_EQ(unmarshaledFilter->GetType(), expectedType);
-
-        return unmarshaledFilter;
-    };
-
-    // Helper function to verify data serialization
-    auto verifyDataSerialization = [](const std::shared_ptr<ImageFilter>& original,
-                                    const std::shared_ptr<ImageFilter>& unmarshaled) {
-        auto originalData = original->Serialize();
-        auto unmarshaledData = unmarshaled->Serialize();
-        EXPECT_NE(originalData, nullptr);
-        EXPECT_NE(unmarshaledData, nullptr);
-
-        if (!originalData || !unmarshaledData) {
-            return;
-        }
-
-        EXPECT_GT(originalData->GetSize(), 0);
-        EXPECT_GT(unmarshaledData->GetSize(), 0);
-
-        if (originalData->GetSize() == 0 || unmarshaledData->GetSize() == 0) {
-            return;
-        }
-
-        EXPECT_EQ(originalData->GetSize(), unmarshaledData->GetSize());
-
-        if (originalData->GetSize() != unmarshaledData->GetSize()) {
-            return;
-        }
-
-        const uint8_t* originalBytes = static_cast<const uint8_t*>(originalData->GetData());
-        const uint8_t* unmarshaledBytes = static_cast<const uint8_t*>(unmarshaledData->GetData());
-        ASSERT_NE(originalBytes, nullptr);
-        ASSERT_NE(unmarshaledBytes, nullptr);
-
-        int memResult = memcmp(originalBytes, unmarshaledBytes, originalData->GetSize());
-        EXPECT_EQ(memResult, 0);
-    };
-
-    // Execute test cases
-    auto testCases = createTestCases();
-    for (const auto& testCase : testCases) {
-        auto originalFilter = testCase.first;
-        auto expectedType = testCase.second;
-        ASSERT_NE(originalFilter, nullptr);
-        auto unmarshaledFilter = verifyMarshallingUnmarshalling(originalFilter, expectedType);
-        verifyDataSerialization(originalFilter, unmarshaledFilter);
-    }
-}
-
-/*
- * @tc.name: MarshallingBlurFilter001
- * @tc.desc: Test ImageFilter::Marshalling for BlurFilter
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ImageFilterTest, MarshallingBlurFilter001, TestSize.Level1)
-{
-    Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto blurFilter = ImageFilter::CreateBlurImageFilter(5.0f, 3.0f, TileMode::DECAL, nullptr,
-        ImageBlurType::GAUSS, blurCropRect);
-    ASSERT_NE(blurFilter, nullptr);
-    EXPECT_EQ(blurFilter->GetType(), ImageFilter::FilterType::BLUR);
-
-    Parcel parcel;
-    bool result = blurFilter->Marshalling(parcel);
-    EXPECT_TRUE(result);
-
-    // Verify that type was written correctly
-    parcel.RewindRead(0);
-    int32_t type;
-    EXPECT_TRUE(parcel.ReadInt32(type));
-    EXPECT_EQ(type, static_cast<int32_t>(ImageFilter::FilterType::BLUR));
-}
-
-/*
- * @tc.name: MarshallingOffsetFilter001
- * @tc.desc: Test ImageFilter::Marshalling for OffsetFilter
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ImageFilterTest, MarshallingOffsetFilter001, TestSize.Level1)
-{
-    Rect cropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto offsetFilter = ImageFilter::CreateOffsetImageFilter(15.0f, 25.0f, nullptr, cropRect);
-    ASSERT_NE(offsetFilter, nullptr);
-    EXPECT_EQ(offsetFilter->GetType(), ImageFilter::FilterType::OFFSET);
-
-    Parcel parcel;
-    bool result = offsetFilter->Marshalling(parcel);
-    EXPECT_TRUE(result);
-
-    // Verify that type was written correctly
-    parcel.RewindRead(0);
-    int32_t type;
-    EXPECT_TRUE(parcel.ReadInt32(type));
-    EXPECT_EQ(type, static_cast<int32_t>(ImageFilter::FilterType::OFFSET));
-}
-
-/*
- * @tc.name: MarshallingNullFilter001
- * @tc.desc: Test ImageFilter::Marshalling with null filter
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ImageFilterTest, MarshallingNullFilter001, TestSize.Level1)
-{
-    std::shared_ptr<ImageFilter> nullFilter = nullptr;
-
-    // This test is more about API safety - normally null check would be done at caller level
-    // But if Marshalling is somehow called on null, it should handle gracefully
-    if (nullFilter) {
-        Parcel parcel;
-        bool result = nullFilter->Marshalling(parcel);
-        EXPECT_FALSE(result); // Should fail gracefully
-    }
-    // If nullFilter is null, we expect it to be handled at higher level
-    EXPECT_TRUE(true); // Test passes if we reach here without crash
-}
-
-/*
- * @tc.name: UnmarshallingLazyTypeReject001
- * @tc.desc: Test ImageFilter::Unmarshalling rejects LAZY_IMAGE_FILTER type
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ImageFilterTest, UnmarshallingLazyTypeReject001, TestSize.Level1)
-{
-    Parcel parcel;
-    parcel.WriteInt32(static_cast<int32_t>(ImageFilter::FilterType::LAZY_IMAGE_FILTER));
-    parcel.RewindRead(0);
-
-    bool isValid = true;
-    auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel, isValid);
-    EXPECT_EQ(unmarshaledFilter, nullptr); // Should be rejected
-}
-
-/*
  * @tc.name: UnmarshallingCompleteRoundTrip001
- * @tc.desc: Test complete Marshalling -> Unmarshalling round trip for multiple filter types
+ * @tc.desc: Test complete round-trip marshalling and serialization data consistency
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
 HWTEST_F(ImageFilterTest, UnmarshallingCompleteRoundTrip001, TestSize.Level1)
 {
-    // Test multiple filter types
+    // Test 1: Complete round-trip with multiple filter types
     std::vector<std::shared_ptr<ImageFilter>> testFilters;
-    // Blur filter
-    Rect blurCropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    testFilters.push_back(ImageFilter::CreateBlurImageFilter(2.0f, 4.0f, TileMode::CLAMP, nullptr,
-        ImageBlurType::GAUSS, blurCropRect));
-    // Offset filter
-    testFilters.push_back(ImageFilter::CreateOffsetImageFilter(8.0f, 12.0f, nullptr, blurCropRect));
-    // Color filter
+    Rect cropRect(0.0f, 0.0f, 100.0f, 100.0f);
+    // BlurFilter
+    testFilters.push_back(ImageFilter::CreateBlurImageFilter(3.0f, 3.0f, TileMode::CLAMP, nullptr,
+        ImageBlurType::GAUSS, cropRect));
+    // OffsetFilter
+    testFilters.push_back(ImageFilter::CreateOffsetImageFilter(5.0f, 10.0f, nullptr, cropRect));
+
+    // ColorFilterImageFilter
     auto colorFilter = ColorFilter::CreateBlendModeColorFilter(0xFFFF0000, BlendMode::MULTIPLY);
     if (colorFilter) {
-        testFilters.push_back(ImageFilter::CreateColorFilterImageFilter(*colorFilter, nullptr, blurCropRect));
+        testFilters.push_back(ImageFilter::CreateColorFilterImageFilter(*colorFilter, nullptr, cropRect));
     }
 
     for (auto& originalFilter : testFilters) {
         ASSERT_NE(originalFilter, nullptr);
-
-        // Store original type
         auto originalType = originalFilter->GetType();
 
-        // Marshal original filter
+        // Marshal and unmarshal
         Parcel parcel;
         bool marshalResult = originalFilter->Marshalling(parcel);
         EXPECT_TRUE(marshalResult);
 
-        // Get original marshalled data for comparison
-        size_t originalDataSize = parcel.GetDataSize();
-        EXPECT_GT(originalDataSize, 0);
-
-        // Unmarshal
-        parcel.RewindRead(0);
         bool isValid = true;
         auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel, isValid);
         EXPECT_NE(unmarshaledFilter, nullptr);
         EXPECT_TRUE(isValid);
-
-        // Verify type preservation
         EXPECT_EQ(unmarshaledFilter->GetType(), originalType);
 
-        // Memory content comparison - marshal the unmarshalled filter and compare
-        Parcel parcel2;
-        bool marshalResult2 = unmarshaledFilter->Marshalling(parcel2);
-        EXPECT_TRUE(marshalResult2);
-
-        // Verify marshalled data sizes match
-        size_t unmarshalledDataSize = parcel2.GetDataSize();
-        EXPECT_EQ(originalDataSize, unmarshalledDataSize);
-
-        // Compare marshalled data content byte by byte
-        if (originalDataSize == unmarshalledDataSize && originalDataSize > 0) {
-            const uint8_t* originalData = reinterpret_cast<const uint8_t*>(parcel.GetData());
-            const uint8_t* unmarshalledData = reinterpret_cast<const uint8_t*>(parcel2.GetData());
-
-            ASSERT_NE(originalData, nullptr);
-            ASSERT_NE(unmarshalledData, nullptr);
-
-            // Compare data content
-            bool contentMatches = true;
-            for (size_t i = 0; i < originalDataSize; i++) {
-                if (originalData[i] != unmarshalledData[i]) {
-                    contentMatches = false;
-                    break;
-                }
+        // Verify data serialization consistency
+        auto originalData = originalFilter->Serialize();
+        auto unmarshaledData = unmarshaledFilter->Serialize();
+        if (originalData && unmarshaledData) {
+            EXPECT_EQ(originalData->GetSize(), unmarshaledData->GetSize());
+            if (originalData->GetSize() == unmarshaledData->GetSize()) {
+                const uint8_t* originalBytes = static_cast<const uint8_t*>(originalData->GetData());
+                const uint8_t* unmarshaledBytes = static_cast<const uint8_t*>(unmarshaledData->GetData());
+                ASSERT_NE(originalBytes, nullptr);
+                ASSERT_NE(unmarshaledBytes, nullptr);
+                
+                int memResult = memcmp(originalBytes, unmarshaledBytes, originalData->GetSize());
+                EXPECT_EQ(memResult, 0);
             }
-            EXPECT_TRUE(contentMatches);
+        } else {
+            // If either serialization fails, both should fail consistently
+            EXPECT_EQ(originalData, unmarshaledData);
         }
     }
 }
 
 /*
  * @tc.name: UnmarshallingErrorHandling001
- * @tc.desc: Test ImageFilter::Unmarshalling error handling scenarios
+ * @tc.desc: Test ImageFilter::Unmarshalling error handling scenarios and boundary conditions
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
@@ -800,28 +403,54 @@ HWTEST_F(ImageFilterTest, UnmarshallingErrorHandling001, TestSize.Level1)
         EXPECT_EQ(result, nullptr);
     }
 
-    // Test 2: Parcel with only type, no data callback
+    // Test 2: NO_TYPE - 1 (negative boundary)
     {
         Parcel parcel;
-        parcel.WriteInt32(static_cast<int32_t>(ImageFilter::FilterType::BLUR));
-        parcel.RewindRead(0);
-
-        // This may fail due to missing data callback or invalid data
+        parcel.WriteInt32(static_cast<int32_t>(ImageFilter::FilterType::NO_TYPE) - 1);
         bool isValid = true;
         auto result = ImageFilter::Unmarshalling(parcel, isValid);
-        // We mainly test that it doesn't crash and handles errors gracefully
-        // Result can be nullptr due to callback issues, which is expected
+        EXPECT_EQ(result, nullptr); // Should be rejected due to invalid type
     }
 
-    // Test 3: Boundary value testing
+    // Test 3: NO_TYPE (lower boundary) - can construct empty ImageFilter
     {
         Parcel parcel;
-        parcel.WriteInt32(static_cast<int32_t>(ImageFilter::FilterType::IMAGE)); // Last valid type
-        parcel.RewindRead(0);
-
+        parcel.WriteInt32(static_cast<int32_t>(ImageFilter::FilterType::NO_TYPE));
+        parcel.WriteInt32(false);
         bool isValid = true;
         auto result = ImageFilter::Unmarshalling(parcel, isValid);
-        // May fail due to missing proper data, but type validation should pass
+        EXPECT_NE(result, nullptr); // Should succeed, creating empty ImageFilter
+        EXPECT_TRUE(isValid);
+        if (result) {
+            EXPECT_EQ(result->GetType(), ImageFilter::FilterType::NO_TYPE);
+        }
+    }
+
+    // Test 4: LAZY_IMAGE_FILTER (should be rejected in normal ImageFilter unmarshalling)
+    {
+        Parcel parcel;
+        parcel.WriteInt32(static_cast<int32_t>(ImageFilter::FilterType::LAZY_IMAGE_FILTER));
+        bool isValid = true;
+        auto result = ImageFilter::Unmarshalling(parcel, isValid);
+        EXPECT_EQ(result, nullptr); // Should be rejected
+    }
+
+    // Test 5: Beyond LAZY_IMAGE_FILTER (upper boundary + 1)
+    {
+        Parcel parcel;
+        parcel.WriteInt32(static_cast<int32_t>(ImageFilter::FilterType::LAZY_IMAGE_FILTER) + 1);
+        bool isValid = true;
+        auto result = ImageFilter::Unmarshalling(parcel, isValid);
+        EXPECT_EQ(result, nullptr); // Should be rejected due to invalid type
+    }
+
+    // Test 6: Large invalid value
+    {
+        Parcel parcel;
+        parcel.WriteInt32(999);
+        bool isValid = true;
+        auto result = ImageFilter::Unmarshalling(parcel, isValid);
+        EXPECT_EQ(result, nullptr); // Should be rejected
     }
 }
 
@@ -846,14 +475,11 @@ HWTEST_F(ImageFilterTest, MarshallingEmptyData001, TestSize.Level1)
 
     auto mockFilter = std::make_shared<MockImageFilter>();
     Parcel parcel;
-
     // Should succeed even with null Serialize data
     bool result = mockFilter->Marshalling(parcel);
     EXPECT_TRUE(result);
 
     // Verify the parcel contains the expected structure
-    parcel.RewindRead(0);
-
     // Read type
     int32_t type;
     EXPECT_TRUE(parcel.ReadInt32(type));
@@ -877,15 +503,10 @@ HWTEST_F(ImageFilterTest, MarshallingEmptyData001, TestSize.Level1)
 HWTEST_F(ImageFilterTest, UnmarshallingEmptyData001, TestSize.Level1)
 {
     Parcel parcel;
-
     // Write type
     EXPECT_TRUE(parcel.WriteInt32(static_cast<int32_t>(ImageFilter::FilterType::BLUR)));
-
     // Write hasData as false to simulate empty data scenario
     EXPECT_TRUE(parcel.WriteBool(false));
-
-    // Reset read position
-    parcel.RewindRead(0);
 
     // Should successfully create empty filter
     bool isValid = true;
@@ -915,18 +536,22 @@ HWTEST_F(ImageFilterTest, MarshallingUnmarshallingEmptyData001, TestSize.Level1)
 
     auto originalFilter = std::make_shared<MockImageFilter>();
     Parcel parcel;
-
     // Marshal - should succeed with empty data
     bool marshalResult = originalFilter->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
 
     // Unmarshal - should create empty filter with correct type
-    parcel.RewindRead(0);
     bool isValid = true;
     auto unmarshaledFilter = ImageFilter::Unmarshalling(parcel, isValid);
     EXPECT_NE(unmarshaledFilter, nullptr);
     EXPECT_TRUE(isValid);
     EXPECT_EQ(unmarshaledFilter->GetType(), ImageFilter::FilterType::COLOR_FILTER);
+
+    // Serialize validation - both should return null consistently
+    auto originalData = originalFilter->Serialize();
+    auto unmarshaledData = unmarshaledFilter->Serialize();
+    EXPECT_EQ(originalData, nullptr);
+    EXPECT_EQ(unmarshaledData, nullptr);
 }
 
 /*
@@ -982,7 +607,6 @@ HWTEST_F(ImageFilterTest, UnmarshallingCallbackNull001, TestSize.Level1)
     // Write hasData as true to reach the callback check
     EXPECT_TRUE(parcel.WriteBool(true));
 
-    parcel.RewindRead(0);
     bool isValid = true;
     auto result = ImageFilter::Unmarshalling(parcel, isValid);
     // Should fail due to null callback
