@@ -79,6 +79,7 @@ public:
 
 private:
     static bool IsRectValid(NodeId nodeId, const Drawing::Rect& specifiedAreaRect);
+    bool IsStartEndSameNode();
     bool HasEndNodeRect() const;
     bool UpdateStartAndEndNodeRect();
     std::shared_ptr<Drawing::Surface> CreateSurface(const std::unique_ptr<Media::PixelMap>& pixelmap) const;
@@ -91,6 +92,7 @@ private:
     static inline std::atomic<int32_t> captureCount_ = 0;
     RectI startRect_ = {};
     RectI endRect_ = {};
+    bool isStartEndNodeSame_ = false;
 };
 } // namespace Rosen
 } // namespace OHOS
