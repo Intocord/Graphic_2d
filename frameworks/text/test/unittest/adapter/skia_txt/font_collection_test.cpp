@@ -47,7 +47,6 @@ private:
 void OH_Drawing_FontCollectionTest::SetUp()
 {
     OHOS::Rosen::Drawing::Typeface::RegisterCallBackFunc([](auto) { return true; });
-    OHOS::Rosen::Drawing::Typeface::UnRegisterCallBackFunc([](auto) { return true; });
     auto callback = [](const FontCollection* fc, const std::string& family) {
         EXPECT_NE(fc, nullptr);
         EXPECT_FALSE(family.empty());
@@ -455,9 +454,6 @@ HWTEST_F(OH_Drawing_FontCollectionTest, OH_Drawing_FontCollectionTest013, TestSi
     EXPECT_FALSE(fontCollection_->UnloadFont(""));
     EXPECT_TRUE(fontCollection_->UnloadFont("Noto Sans"));
     EXPECT_TRUE(fontCollection_->UnloadFont("Noto Sans Mono"));
-    OHOS::Rosen::Drawing::Typeface::UnRegisterCallBackFunc(nullptr);
-    EXPECT_FALSE(fontCollection_->UnloadFont(""));
-    EXPECT_FALSE(fontCollection_->UnloadFont("Noto Sans"));
 }
 
 /*

@@ -22,6 +22,7 @@
 #include "text/typeface.h"
 #include "utils/text_log.h"
 #include "utils/text_trace.h"
+#include "utils/typeface_map.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -59,19 +60,9 @@ std::shared_ptr<txt::FontCollection> FontCollection::Get()
 
 FontCollection::~FontCollection()
 {
-    if (Drawing::Typeface::GetTypefaceUnRegisterCallBack() == nullptr) {
-        return;
-    }
-
-    std::unique_lock<std::shared_mutex> lock(mutex_);
-    for (const auto& ta : typefaceSet_) {
-        Drawing::Typeface::GetTypefaceUnRegisterCallBack()(ta.GetTypeface());
-    }
-    for (const auto& family : familyNames_) {
-        FontDescriptorMgrInstance.DeleteDynamicTypefaceFromCache(family.second);
-    }
-    typefaceSet_.clear();
-    familyNames_.clear();
+    std::for_each(typefaceSet_.begin(), typefaceSet_.end(), [](const TypefaceWithAlias& ta) {
+        FontDescriptorMgrInstance.DeleteDynamicTypefaceFromCache(ta.GetAlias()); 
+    });
 }
 
 void FontCollection::DisableFallback()
@@ -107,6 +98,7 @@ RegisterError FontCollection::RegisterTypeface(const TypefaceWithAlias& ta)
     TEXT_LOGI("Succeed in registering typeface, family name: %{public}s, hash: %{public}u", ta.GetAlias().c_str(),
         ta.GetHash());
     typefaceSet_.insert(ta);
+    TypefaceMap::InsertTypeface(ta.GetTypeface()->GetUniqueID(), ta.GetTypeface());
     return RegisterError::SUCCESS;
 }
 
@@ -127,7 +119,6 @@ std::shared_ptr<Drawing::Typeface> FontCollection::LoadFont(
         return nullptr;
     }
     FontDescriptorMgrInstance.CacheDynamicTypeface(typeface, ta.GetAlias());
-    familyNames_.emplace(ta.GetHash(), ta.GetAlias());
     fontCollection_->ClearFontFamilyCache();
     return typeface;
 }
@@ -224,8 +215,7 @@ void FontCollection::ClearCaches()
 
 bool FontCollection::UnloadFont(const std::string& familyName)
 {
-    if (Drawing::Typeface::GetTypefaceUnRegisterCallBack() == nullptr ||
-        SPText::DefaultFamilyNameMgr::IsThemeFontFamily(familyName) || familyName.empty()) {
+    if (SPText::DefaultFamilyNameMgr::IsThemeFontFamily(familyName) || familyName.empty()) {
         TEXT_LOGE("Failed to unload font: %{public}s", familyName.c_str());
         return false;
     }
@@ -245,8 +235,6 @@ bool FontCollection::UnloadFont(const std::string& familyName)
             dfmanager_->LoadDynamicFont(familyName, nullptr, 0);
             FontDescriptorMgrInstance.DeleteDynamicTypefaceFromCache(familyName);
             ClearCaches();
-            Drawing::Typeface::GetTypefaceUnRegisterCallBack()(it->GetTypeface());
-            familyNames_.erase(it->GetHash());
             typefaceSet_.erase(it++);
         } else {
             ++it;
