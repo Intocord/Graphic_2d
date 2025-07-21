@@ -67,10 +67,12 @@ void RSFrameRateVote::CheckSurfaceAndUi()
             return;
         }
         uint64_t currentId = lastSurfaceNodeId_.load();
-        std::lock_guard<ffrt::mutex> autoLock(ffrtMutex_);
-        auto votingAddress = surfaceVideoFrameRateVote_.find(currentId);
-        if (votingAddress != surfaceVideoFrameRateVote_.end() && votingAddress->second) {
-            votingAddress->second->ReSetLastRate();
+        {
+            std::lock_guard<ffrt::mutex> autoLock(ffrtMutex_);
+            auto votingAddress = surfaceVideoFrameRateVote_.find(currentId);
+            if (votingAddress != surfaceVideoFrameRateVote_.end() && votingAddress->second) {
+                votingAddress->second->ReSetLastRate();
+            }
         }
         SurfaceVideoVote(currentId, 0);
     }
