@@ -156,6 +156,7 @@ void RSUiCaptureTaskParallel::Capture(NodeId id, sptr<RSISurfaceCaptureCallback>
     } else {
         chosenRect = specifiedAreaRect;
     }
+    captureHandle->IsStartEndSameNode();
     auto taskName = UICAPTURE_TASK_PREFIX + std::to_string(id);
     std::function<void()> captureTask = [captureHandle, id, captureConfig, callback, chosenRect]() -> void {
         RSSystemProperties::SetForceHpsBlurDisabled(true);
@@ -190,7 +191,7 @@ bool RSUiCaptureTaskParallel::CreateResources(const Drawing::Rect& specifiedArea
         return false;
     }
     Drawing::RectF targetRect = specifiedAreaRect;
-    if (HasEndNodeRect()) {
+    if (HasEndNodeRect() && !isStartEndNodeSame_) {
         targetRect = Drawing::Rect(0.f, 0.f, endRect_.width_, endRect_.height_);
     }
 #ifdef RS_ENABLE_VK
@@ -288,7 +289,7 @@ bool RSUiCaptureTaskParallel::Run(sptr<RSISurfaceCaptureCallback> callback, cons
     int32_t rectTop = specifiedAreaRect.GetTop();
     Drawing::scalar xOffset = static_cast<Drawing::scalar>(-1 * rectLeft);
     Drawing::scalar yOffset = static_cast<Drawing::scalar>(-1 * rectTop);
-    if (HasEndNodeRect()) {
+    if (HasEndNodeRect() && !isStartEndNodeSame_) {
         xOffset = captureConfig_.scaleX * (startRect_.left_ - endRect_.left_);
         yOffset = captureConfig_.scaleY * (startRect_.top_ - endRect_.top_);
     }
@@ -306,7 +307,33 @@ bool RSUiCaptureTaskParallel::Run(sptr<RSISurfaceCaptureCallback> callback, cons
         nodeParams->GetFirstLevelNodeId(), nodeParams->GetUifirstRootNodeId());
     RSUniRenderThread::SetCaptureParam(CaptureParam(true, true, false, false, false, false, false, false,
         captureConfig_.uiCaptureInRangeParam.endNodeId));
-    nodeDrawable_->OnCapture(canvas);
+    if (HasEndNodeRect() && !isStartEndNodeSame_) {
+        auto offScreenWidth = nodeParams->GetBounds().GetWidth();
+        auto offScreenHeight = nodeParams->GetBounds().GetHeight();
+        auto originSurface = canvas.GetSurface();
+        if (originSurface == nullptr) {
+            RS_LOGE("RSUiCaptureTaskParallel::Run: originSurface is nullptr");
+            return false;
+        }
+        auto offScreenSurface = originSurface->MakeSurface(offScreenWidth, offScreenHeight);
+        if (offScreenSurface == nullptr) {
+            RS_LOGE("RSUiCaptureTaskParallel::Run: offScreenSurface is nullptr");
+            return false;
+        }
+        RSPaintFilterCanvas offScreenCanvas(offScreenSurface.get());
+        offScreenCanvas.SetDisableFilterCache(true);
+        offScreenCanvas.SetUICapture(true);
+        offScreenCanvas.CopyHDRConfiguration(canvas);
+        offScreenCanvas.CopyConfigurationToOffscreenCanvas(canvas);
+        offScreenCanvas.ResetMatrix();
+        nodeDrawable_->OnCapture(offScreenCanvas);
+        auto image = offScreenSurface->GetImageSnapshot();
+        RS_LOGD("RSUiCaptureTaskParallel::Run: offScreenSurface width: %{public}d, height: %{public}d",
+            offScreenSurface->Width(), offScreenSurface->Height());
+        canvas.DrawImage(*image, 0, 0, Drawing::SamplingOptions());
+    } else {
+        nodeDrawable_->OnCapture(canvas);
+    }
     RSUniRenderThread::ResetCaptureParam();
 #ifdef RS_PROFILER_ENABLED
     // finish capturing if started
@@ -575,6 +602,13 @@ bool RSUiCaptureTaskParallel::UpdateStartAndEndNodeRect()
     endRect_ = endNode->GetRenderProperties().GetBoundsGeometry()->GetAbsRect();
     RS_LOGI("RSUiCaptureTaskParallel::UpdateStartAndEndNodeRect endRect %{public}s", endRect_.ToString().c_str());
     return true;
+}
+
+bool RSUiCaptureTaskParallel::IsStartEndSameNode()
+{
+    isStartEndNodeSame_ = (nodeId_ == captureConfig_.uiCaptureInRangeParam.endNodeId);
+    RS_LOGD("RSUiCaptureTaskParallel::IsStartEndSameNode isStartEndNodeSame_: %{public}d", isStartEndNodeSame_);
+    return isStartEndNodeSame_;
 }
 } // namespace Rosen
 } // namespace OHOS

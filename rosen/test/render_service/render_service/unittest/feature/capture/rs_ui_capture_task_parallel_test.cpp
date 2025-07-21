@@ -582,6 +582,58 @@ HWTEST_F(RSUiCaptureTaskParallelTest, CreateResources003, Function | SmallTest |
 }
 
 /*
+ * @tc.name: CreateResources004
+ * @tc.desc: Test RSUiCaptureTaskParallel::CreateResources
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSUiCaptureTaskParallelTest, CreateResources004, Function | SmallTest | Level2)
+{
+    auto& nodeMap = RSMainThread::Instance()->GetContext().nodeMap;
+
+    NodeId nodeId = 110;
+    RSSurfaceCaptureConfig config;
+    config.uiCaptureInRangeParam.endNodeId = 110;
+    config.uiCaptureInRangeParam.useBeginNodeSize = false;
+    auto renderNode = std::make_shared<RSCanvasRenderNode>(nodeId, std::make_shared<RSContext>(), true);
+    renderNode->renderProperties_.SetBoundsWidth(500.f);
+    renderNode->renderProperties_.SetBoundsHeight(500.f);
+    nodeMap.RegisterRenderNode(renderNode);
+    Drawing::Rect specifiedRect(0.f, 0.f, 0.f, 0.f);
+    auto renderNodeHandle = std::make_shared<RSUiCaptureTaskParallel>(nodeId, config);
+    ASSERT_EQ(renderNodeHandle->CreateResources(specifiedRect), true);
+}
+
+/*
+ * @tc.name: CreateResources005
+ * @tc.desc: Test RSUiCaptureTaskParallel::CreateResources
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSUiCaptureTaskParallelTest, CreateResources005, Function | SmallTest | Level2)
+{
+    auto& nodeMap = RSMainThread::Instance()->GetContext().nodeMap;
+
+    NodeId nodeId = 111;
+    NodeId childNodeId = 1101;
+    auto renderNode = std::make_shared<RSCanvasRenderNode>(nodeId, std::make_shared<RSContext>(), true);
+    renderNode->renderProperties_.SetBoundsWidth(500.f);
+    renderNode->renderProperties_.SetBoundsHeight(500.f);
+    nodeMap.RegisterRenderNode(renderNode);
+    auto childNode = std::make_shared<RSCanvasRenderNode>(childNodeId, std::make_shared<RSContext>(), true);
+    childNode->renderProperties_.SetBoundsWidth(100.f);
+    childNode->renderProperties_.SetBoundsHeight(100.f);
+    nodeMap.RegisterRenderNode(childNode);
+    renderNode->AddChild(childNode, -1);
+    RSSurfaceCaptureConfig config;
+    config.uiCaptureInRangeParam.endNodeId = 1101;
+    config.uiCaptureInRangeParam.useBeginNodeSize = false;
+    Drawing::Rect specifiedRect(0.f, 0.f, 0.f, 0.f);
+    auto renderNodeHandle = std::make_shared<RSUiCaptureTaskParallel>(nodeId, config);
+    ASSERT_EQ(renderNodeHandle->CreateResources(specifiedRect), true);
+}
+
+/*
  * @tc.name: RSUiCaptureTaskParallel_IsRectValid001
  * @tc.desc: Test RSUiCaptureTaskParallel::IsRectValid
  * @tc.type: FUNC
@@ -798,6 +850,94 @@ HWTEST_F(RSUiCaptureTaskParallelTest, CreateClientPixelMap, Function | SmallTest
         EXPECT_EQ(pixelMap->GetWidth(), specifiAreaRect.GetWidth());
         EXPECT_EQ(pixelMap->GetHeight(), specifiAreaRect.GetHeight());
     }
+}
+
+/*
+ * @tc.name: TakeUICaptureInRangeEndRectRun001
+ * @tc.desc: Test TakeUICaptureInRange with same endNode
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSUiCaptureTaskParallelTest, TakeUICaptureInRangeEndRectRun001, Function | SmallTest | Level2)
+{
+    SetUpSurface();
+    std::shared_ptr<RSCanvasNode> canvasNodeChild;
+    canvasNodeChild = RSCanvasNode::Create();
+    canvasNodeChild->SetBounds(0.0f, 0.0f, HALF_BOUNDS_WIDTH, HALF_BOUNDS_HEIGHT);
+    canvasNodeChild->SetFrame(0.0f, 0.0f, HALF_BOUNDS_WIDTH, HALF_BOUNDS_HEIGHT);
+    canvasNodeChild->SetBackgroundColor(Drawing::Color::COLOR_YELLOW);
+    canvasNode_->AddChild(canvasNodeChild, -1);
+
+    auto callback = std::make_shared<CustomizedSurfaceCapture>();
+    bool ret = rsInterfaces_->TakeUICaptureInRange(canvasNode_, canvasNode_, false, callback, 1.f, 1.f, false);
+    ASSERT_EQ(ret, true);
+    canvasNode_->RemoveChild(canvasNodeChild);
+    canvasNodeChild = nullptr;
+}
+
+/*
+ * @tc.name: TakeUICaptureInRangeEndRectRun002
+ * @tc.desc: Test TakeUICaptureInRange with different endNode
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSUiCaptureTaskParallelTest, TakeUICaptureInRangeEndRectRun002, Function | SmallTest | Level2)
+{
+    SetUpSurface();
+    std::shared_ptr<RSCanvasNode> canvasNodeChild;
+    canvasNodeChild = RSCanvasNode::Create();
+    canvasNodeChild->SetBounds(0.0f, 0.0f, HALF_BOUNDS_WIDTH, HALF_BOUNDS_HEIGHT);
+    canvasNodeChild->SetFrame(0.0f, 0.0f, HALF_BOUNDS_WIDTH, HALF_BOUNDS_HEIGHT);
+    canvasNodeChild->SetBackgroundColor(Drawing::Color::COLOR_YELLOW);
+    canvasNode_->AddChild(canvasNodeChild, -1);
+
+    auto callback = std::make_shared<CustomizedSurfaceCapture>();
+    bool ret = rsInterfaces_->TakeUICaptureInRange(canvasNode_, canvasNodeChild, false, callback, 1.f, 1.f, false);
+    ASSERT_EQ(ret, true);
+    canvasNode_->RemoveChild(canvasNodeChild);
+    canvasNodeChild = nullptr;
+}
+
+/*
+ * @tc.name: IsStartEndSameNode001
+ * @tc.desc: Test IsStartEndSameNode with same node id
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSUiCaptureTaskParallelTest, IsStartEndSameNode001, Function | SmallTest | Level2)
+{
+    auto& nodeMap = RSMainThread::Instance()->GetContext().nodeMap;
+    NodeId nodeId = 106;
+    RSSurfaceCaptureConfig config;
+    config.uiCaptureInRangeParam.endNodeId = 106;
+    config.uiCaptureInRangeParam.useBeginNodeSize = false;
+    auto renderNode = std::make_shared<RSCanvasRenderNode>(nodeId, std::make_shared<RSContext>(), true);
+    renderNode->renderProperties_.SetBoundsWidth(500.f);
+    renderNode->renderProperties_.SetBoundsHeight(500.f);
+    nodeMap.RegisterRenderNode(renderNode);
+    auto renderNodeHandle = std::make_shared<RSUiCaptureTaskParallel>(nodeId, config);
+    ASSERT_EQ(renderNodeHandle->IsStartEndSameNode(), true);
+}
+
+/*
+ * @tc.name: IsStartEndSameNode002
+ * @tc.desc: Test IsStartEndSameNode with same node id
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSUiCaptureTaskParallelTest, IsStartEndSameNode002, Function | SmallTest | Level2)
+{
+    auto& nodeMap = RSMainThread::Instance()->GetContext().nodeMap;
+    NodeId nodeId = 107;
+    RSSurfaceCaptureConfig config;
+    config.uiCaptureInRangeParam.endNodeId = 108;
+    config.uiCaptureInRangeParam.useBeginNodeSize = false;
+    auto renderNode = std::make_shared<RSCanvasRenderNode>(nodeId, std::make_shared<RSContext>(), true);
+    renderNode->renderProperties_.SetBoundsWidth(500.f);
+    renderNode->renderProperties_.SetBoundsHeight(500.f);
+    nodeMap.RegisterRenderNode(renderNode);
+    auto renderNodeHandle = std::make_shared<RSUiCaptureTaskParallel>(nodeId, config);
+    ASSERT_EQ(renderNodeHandle->IsStartEndSameNode(), false);
 }
 } // namespace Rosen
 } // namespace OHOS
