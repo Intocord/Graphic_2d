@@ -60,7 +60,7 @@ enum RSNodeCommandType : uint16_t {
     UPDATE_MODIFIER_NG_FILTER_BASE_PTR = 0X0121,
     UPDATE_MODIFIER_NG_SHADER_BASE_PTR = 0X0122,
     UPDATE_MODIFIER_NG_MASK_BASE_PTR = 0X0123,
-
+    UPDATE_MODIFIER_VECTOR_VECTOR2F = 0X0124,
 
     SET_FREEZE = 0x0200,
     SET_DRAW_REGION = 0x0201,
@@ -319,6 +319,10 @@ ADD_COMMAND(RSUpdatePropertyComplexShaderParam,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_COMPLEX_SHADER_PARAM,
         RSNodeCommandHelper::UpdateProperty<std::vector<float>>,
         NodeId, std::vector<float>, PropertyId, PropertyUpdateType))
+ADD_COMMAND(RSUpdatePropertyVectorVector2fParam,
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_VECTOR_VECTOR2F,
+        RSNodeCommandHelper::UpdateProperty<std::vector<Vector2f>>,
+        NodeId, std::vector<Vector2f>, PropertyId, PropertyUpdateType))
 
 ADD_COMMAND(RSSetFreeze,
     ARG(PERMISSION_APP, RS_NODE, SET_FREEZE,

@@ -406,6 +406,12 @@ void RSProperty<std::vector<float>>::UpdateToRender(const std::vector<float>& va
     UPDATE_TO_RENDER(RSUpdatePropertyComplexShaderParam, value, type);
 }
 template<>
+void RSProperty<std::vector<Vector2f>>::UpdateToRender(const std::vector<Vector2f>& value,
+    PropertyUpdateType type) const
+{
+    UPDATE_TO_RENDER(RSUpdatePropertyVectorVector2fParam, value, type);
+}
+template<>
 void RSProperty<int>::UpdateToRender(const int& value, PropertyUpdateType type) const
 {
     UPDATE_TO_RENDER(RSUpdatePropertyInt, value, type);

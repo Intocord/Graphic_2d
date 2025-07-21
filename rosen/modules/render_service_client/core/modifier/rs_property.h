@@ -938,6 +938,9 @@ RSC_EXPORT void RSProperty<float>::UpdateToRender(const float& value, PropertyUp
 template <>
 RSC_EXPORT void RSProperty<std::vector<float>>::UpdateToRender(
     const std::vector<float> &value, PropertyUpdateType type) const;
+template<>
+RSC_EXPORT void RSProperty<std::vector<Vector2f>>::UpdateToRender(const std::vector<Vector2f>& value,
+    PropertyUpdateType type) const;
 template <>
 RSC_EXPORT void RSProperty<int>::UpdateToRender(const int &value, PropertyUpdateType type) const;
 template<>
