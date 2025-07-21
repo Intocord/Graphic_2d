@@ -472,6 +472,8 @@ private:
     NodeId offscreenCanvasNodeId_ = INVALID_NODEID;
 
     int32_t rsScreenNodeChildNum_ = 0;
+
+    RectI screenRect_;
 };
 } // namespace Rosen
 } // namespace OHOS
