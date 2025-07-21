@@ -345,6 +345,7 @@ bool RSSurfaceRenderNodeDrawable::IsHardwareEnabled()
     return false;
 }
 
+
 bool RSSurfaceRenderNodeDrawable::IsHardwareEnabledTopSurface() const
 {
     return surfaceNodeType_ == RSSurfaceNodeType::SELF_DRAWING_WINDOW_NODE &&
