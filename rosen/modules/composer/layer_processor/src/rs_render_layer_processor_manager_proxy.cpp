@@ -29,12 +29,12 @@ void RSRenderLayerProcessorManagerProxy::Start()
     rsRenderLayerProcessorManager_.Start();
 }
 
-void RSRenderLayerProcessorManagerProxy::CreateRenderLayerProcessor(std::shared_ptr<HdiOutput>& output)
+void RSRenderLayerProcessorManagerProxy::CreateRenderLayerProcessor(OutputPtr& output)
 {
     rsRenderLayerProcessorManager_.CreateRenderLayerProcessor(output);
 }
 
-void RSRenderLayerProcessorManagerProxy::DestroyRenderLayerProcessor(std::shared_ptr<HdiOutput>& output)
+void RSRenderLayerProcessorManagerProxy::DestroyRenderLayerProcessor(OutputPtr& output)
 {
     rsRenderLayerProcessorManager_.DestroyRenderLayerProcessor(output);
 }

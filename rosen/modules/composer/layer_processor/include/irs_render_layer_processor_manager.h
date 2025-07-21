@@ -25,8 +25,8 @@ public:
     IRSRenderLayerProcessorManager() = default;
     virtual ~IRSRenderLayerProcessorManager() = default;
     virtual void Start() = 0;
-    virtual void CreateRenderLayerProcessor(std::shared_ptr<HdiOutput>& output) = 0;
-    virtual void DestroyRenderLayerProcessor(std::shared_ptr<HdiOutput>& output) = 0;
+    virtual void CreateRenderLayerProcessor(OutputPtr& output) = 0;
+    virtual void DestroyRenderLayerProcessor(OutputPtr& output) = 0;
     virtual std::shared_ptr<RSRenderLayerProcessor> GetRenderLayerProcessor(ScreenId screenId) = 0;
     virtual void PostTask(const std::function<void()>& task) = 0;
     virtual void PostSyncTask(const std::function<void()>& task) = 0;

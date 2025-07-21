@@ -18,7 +18,7 @@
 
 namespace OHOS {
 namespace Rosen {
-RSRenderLayerProcessor::RSRenderLayerProcessor(std::shared_ptr<HdiOutput> output) : output_(output) {}
+RSRenderLayerProcessor::RSRenderLayerProcessor(OutputPtr output) : output_(output) {}
 
 void RSRenderLayerProcessor::Start()
 {
@@ -27,9 +27,9 @@ void RSRenderLayerProcessor::Start()
     runner_ = AppExecFwk::EventRunner::Create(threadName);
     handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
 
-    PostSyncTask([this]() {
+    ScheduleTask([this]() {
         layerCompositor_ = std::make_shared<RSLayerCompositor>(output_);
-    });
+    }).wait();;
 }
 
 void RSRenderLayerProcessor::PostTask(const std::function<void()>& task)
@@ -53,7 +53,7 @@ void RSRenderLayerProcessor::PostDelayTask(const std::function<void()>& task, in
     }
 }
 
-void RSRenderLayerProcessor::ProcessLayer(ProcessLayerType layerType, NodeId layerId)
+void RSRenderLayerProcessor::ProcessLayerPostTask(ProcessLayerType layerType, NodeId layerId)
 {
     std::function<void()> task = [this, layerType = layerType, layerId = layerId]() {
         switch (layerType) {
@@ -64,7 +64,7 @@ void RSRenderLayerProcessor::ProcessLayer(ProcessLayerType layerType, NodeId lay
                 layerCompositor_->UpdateRenderLayer(layerId);
                 break;
             case DELETE_COMPOSE_LAYER:
-                layerCompositor_->DeletaRenderLayer(layerId);
+                layerCompositor_->DeleteRenderLayer(layerId);
                 break;
             default:
                 break;
@@ -73,7 +73,7 @@ void RSRenderLayerProcessor::ProcessLayer(ProcessLayerType layerType, NodeId lay
     PostTask(task);
 }
 
-void RSRenderLayerProcessor::DoComposeFrame()
+void RSRenderLayerProcessor::DoComposeFramePostTask()
 {
     std::function<void()> task = [this]() {
         layerCompositor_->PrepareComposeFrame();

@@ -25,8 +25,8 @@ public:
     static RSRenderLayerProcessorManager& GetInstance();
 
     void Start() override
-    void CreateRenderLayerProcessor(std::shared_ptr<HdiOutput>& output) override;
-    void DestroyRenderLayerProcessor(std::shared_ptr<HdiOutput>& output) override;
+    void CreateRenderLayerProcessor(OutputPtr& output) override;
+    void DestroyRenderLayerProcessor(OutputPtr& output) override;
     std::shared_ptr<RSRenderLayerProcessor> GetRenderLayerProcessor(ScreenId screenId) override;
     void PostTask(const std::function<void()>& task) override;
     void PostSyncTask(const std::function<void()>& task) override;

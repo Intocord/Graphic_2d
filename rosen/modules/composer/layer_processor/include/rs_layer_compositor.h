@@ -23,13 +23,13 @@ using UniFallbackCallback = std::function<void(const sptr<Surface>& surface, con
     uint32_t screenId)>;
 class RSLayerCompositor {
 public:
-    RSLayerCompositor(std::shared_ptr<HdiOutput> output);
+    RSLayerCompositor(OutputPtr output);
     ~RSLayerCompositor() = default;
 
     // 维护layer
     void AddRenderLayer(NodeId layerId);
     void UpdateRenderLayer(NodeId layerId);
-    void DeletaRenderLayer(NodeId layerId);
+    void DeleteRenderLayer(NodeId layerId);
 
     // 合成
     void PrepareComposeFrame();
@@ -38,7 +38,7 @@ public:
 
     std::shared_ptr<RSLayerCompositorContext> GetLayerCompositorContext();
 private:
-    void init(std::shared_ptr<HdiOutput> output);
+    void init(OutputPtr output);
     void Redraw(const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers, uint32_t screenId);
     void OnPrepareComplete(sptr<Surface>& surface, const PrepareCompleteParam& param, void* data);
     std::shared_ptr<RSLayerCompositorContext> layerCompositorContext_;

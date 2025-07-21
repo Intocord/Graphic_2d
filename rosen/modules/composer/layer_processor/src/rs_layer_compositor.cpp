@@ -18,19 +18,35 @@
 
 namespace OHOS {
 namespace Rosen {
-RSLayerCompositor::RSLayerCompositor(std::shared_ptr<HdiOutput> output)
+RSLayerCompositor::RSLayerCompositor(OutputPtr output)
 {
     init(output);
 }
 
-void RSLayerCompositor::init(std::shared_ptr<HdiOutput> output)
+void RSLayerCompositor::init(OutputPtr output)
 {
     layerCompositorContext_ = std::make_shared<RSlayerCompositorContext>(output);
     redrawCb_ = [this](const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers, uint32_t screenId) {
         return this->Redraw(surface, layers, screenId);
     };
+
+    // 需适配
+    {
+#if defined (RS_ENABLE_VK)
+        // Change vk interface type from UNIRENDER into UNPROTECTED_REDRAW, this is necessary for hardware init.
+        if (RSSystemProperties::IsUseVulkan()) {
+            RsVulkanContext::GetSingleton().SetIsProtected(false);
+        }
+#endif
+    }
     uniRenderEngine = layerCompositorContext_->GetUniRenderEngine();
     uniRenderEngine->Init();
+
+    // 需适配
+    {
+        // posttask for multithread safely release surface and image
+        ContextRegisterPostTask();
+    }
 
     auto onPrepareCompleteFunc = [this](auto& surface, const auto& param, void* data) {
         OnPrepareComplete(surface, param, data);
@@ -54,7 +70,7 @@ void RSLayerCompositor::UpdateRenderLayer(NodeId layerId)
 
 }
 
-void RSLayerCompositor::DeletaRenderLayer(NodeId layerId)
+void RSLayerCompositor::DeleteRenderLayer(NodeId layerId)
 {
 
 }
@@ -79,8 +95,8 @@ std::shared_ptr<RSLayerCompositorContext> RSLayerCompositor::GetLayerCompositorC
     return layerCompositorContext_;
 }
 
-void RSLayerCompositor::Redraw(const sptr<Surface>& surface,
-    const std::vector<LayerInfoPtr>& layers, uint32_t screenId)
+void RSLayerCompositor::Redraw(const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers,
+    uint32_t screenId)
 {
 
 }

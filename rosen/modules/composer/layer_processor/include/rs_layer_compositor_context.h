@@ -22,15 +22,16 @@
 #include "rs_render_layer.h"
 
 namespace OHOS::Rosen {
+using OutputPtr = std::shared_ptr<HdiOutput>;
 class RSLayerCompositorContext {
 public:
-    RSLayerCompositorContext(std::shared_ptr<HdiOutput> output);
+    RSLayerCompositorContext(OutputPtr output);
     ~RSLayerCompositorContext() = default;
     
     // 维护layer
     void AddRenderLayer(NodeId layerId);
     void UpdateRenderLayer(NodeId layerId);
-    void DeletaRenderLayer(NodeId layerId);
+    void DeleteRenderLayer(NodeId layerId);
 
     HdiBackend* GetHdiBackend();
     std::shared_ptr<HgmHardwareUtils> GetHgmHardwareUtils();
@@ -41,7 +42,7 @@ public:
 private:
     std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>> layersMap_;
     HdiBackend* hdiBackend_ = nullptr;
-    std::shared_ptr<HdiOutput> hdiOutput_;
+    OutputPtr hdiOutput_;
     std::shared_ptr<RSBaseRenderEngine> uniRenderEngine_;
     std::shared_ptr<HgmHardwareUtils> hgmHardwareUtils_;
     ScreenId screenId_;

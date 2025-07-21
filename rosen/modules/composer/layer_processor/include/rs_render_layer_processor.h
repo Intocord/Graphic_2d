@@ -29,22 +29,31 @@ enum ProcessLayerType {
     UPDATE_COMPOSE_LAYER,
     DELETE_COMPOSE_LAYER,
 };
+class ScheduledTask;
 class RSRenderLayerProcessor {
 public:
-    RSRenderLayerProcessor(std::shared_ptr<HdiOutput> output);
+    RSRenderLayerProcessor(OutputPtr output);
     ~RSRenderLayerProcessor() = default;
     void Start();
+    std::future<Return> ScheduleTask(Task&& task)
+    {
+        auto [scheduledTask, taskFuture] = Detail::ScheduledTask<Task>::Create(std::forward<Task&&>(task));
+#ifdef RS_ENABLE_GPU
+        PostTask([t(std::move(scheduledTask))]() { t->Run(); });
+#endif
+        return std::move(taskFuture);
+    }
     void PostTask(const std::function<void()>& task);
     void PostSyncTask(const std::function<void()>& task);
     void PostDelayTask(const std::function<void()>& task, int64_t delayTime);
-    void ProcessLayer(ProcessLayerType layerType, NodeId layerId);
-    void DoComposeFrame();
+    void ProcessLayerPostTask(ProcessLayerType layerType, NodeId layerId);
+    void DoComposeFramePostTask();
 
 private:
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
     std::shared_ptr<RSLayerCompositor> layerCompositor_;
-    std::shared_ptr<HdiOutput> output_;
+    OutputPtr output_;
 }
 } // namespace OHOS
 #endif // RS_RENDER_LAYER_PROCESSOR_H

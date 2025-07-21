@@ -35,7 +35,7 @@ void RSRenderLayerProcessorManager::Start()
     });
 }
 
-void RSRenderLayerProcessorManager::CreateRenderLayerProcessor(std::shared_ptr<HdiOutput>& output)
+void RSRenderLayerProcessorManager::CreateRenderLayerProcessor(OutputPtr& output)
 {
     if (output == nullptr) {
         return;
@@ -52,7 +52,7 @@ void RSRenderLayerProcessorManager::CreateRenderLayerProcessor(std::shared_ptr<H
     PostTask(task);
 }
 
-void RSRenderLayerProcessorManager::DestroyRenderLayerProcessor(std::shared_ptr<HdiOutput>& output)
+void RSRenderLayerProcessorManager::DestroyRenderLayerProcessor(OutputPtr& output)
 {
     if (output == nullptr) {
         return;
