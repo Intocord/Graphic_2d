@@ -31,7 +31,7 @@ const std::string VIDEO_VOTE_FLAG = "VOTER_VIDEO";
 constexpr uint64_t DANMU_MAX_INTERVAL_TIME = 50;
 constexpr int32_t VIDEO_VOTE_DELAYS_TIME = 1000 * 1000;
 }
-
+DelayedSingleton<RSFrameRateVote>::GetInstance()->CheckSurfaceAndUi();
 RSFrameRateVote::RSFrameRateVote()
 {
     ffrtQueue_ = std::make_shared<ffrt::queue>("frame_rate_vote_queue");
