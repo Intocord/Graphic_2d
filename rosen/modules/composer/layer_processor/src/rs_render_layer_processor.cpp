@@ -55,24 +55,32 @@ void RSRenderLayerProcessor::PostDelayTask(const std::function<void()>& task, in
 
 void RSRenderLayerProcessor::ProcessLayer(ProcessLayerType layerType, NodeId layerId)
 {
-    switch (layerType) {
-        case ADD_COMPOSE_LAYER:
-            layerCompositor_->AddRenderLayer(layerId);
-            break;
-        case UPDATE_COMPOSE_LAYER:
-            layerCompositor_->UpdateRenderLayer(layerId);
-            break;
-        case DELETE_COMPOSE_LAYER:
-            layerCompositor_->DeletaRenderLayer(layerId);
-            break;
-        default:
-            break;
-    }
+    std::function<void()> task = [this, layerType = layerType, layerId = layerId]() {
+        switch (layerType) {
+            case ADD_COMPOSE_LAYER:
+                layerCompositor_->AddRenderLayer(layerId);
+                break;
+            case UPDATE_COMPOSE_LAYER:
+                layerCompositor_->UpdateRenderLayer(layerId);
+                break;
+            case DELETE_COMPOSE_LAYER:
+                layerCompositor_->DeletaRenderLayer(layerId);
+                break;
+            default:
+                break;
+        }
+    };
+    PostTask(task);
 }
 
 void RSRenderLayerProcessor::DoComposeFrame()
 {
-
+    std::function<void()> task = [this]() {
+        layerCompositor_->PrepareComposeFrame();
+        layerCompositor_->ProceseComposeFrame();
+        layerCompositor_->CompleteComposeFrame();
+    };
+    PostTask(task);
 }
 } // namespace Rosen
 } // namespace OHOSl

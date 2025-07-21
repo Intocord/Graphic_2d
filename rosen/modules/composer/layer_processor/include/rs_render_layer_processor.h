@@ -45,7 +45,6 @@ private:
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
     std::shared_ptr<RSLayerCompositor> layerCompositor_;
     std::shared_ptr<HdiOutput> output_;
-    // std::mutex mutex_;
 }
 } // namespace OHOS
 #endif // RS_RENDER_LAYER_PROCESSOR_H

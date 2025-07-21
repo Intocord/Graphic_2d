@@ -25,6 +25,12 @@ RSLayerCompositorContext::RSLayerCompositorContext(std::shared_ptr<HdiOutput> ou
     threadTid_ = gettid();
 }
 
+void AddRenderLayer(NodeId layerId);
+
+void UpdateRenderLayer(NodeId layerId);
+
+void DeletaRenderLayer(NodeId layerId);
+
 HdiBackend* RSLayerCompositorContext::GetHdiBackend()
 {
     return hdiBackend_;

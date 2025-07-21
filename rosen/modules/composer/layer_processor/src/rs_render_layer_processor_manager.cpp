@@ -98,29 +98,5 @@ void RSRenderLayerProcessorManager::PostDelayTask(const std::function<void()>& t
         handler_->PostTask(task, delayTime, AppExecFwk::EventQueue::Priority::IMMEDIATE);
     }
 }
-
-void RSRenderLayerProcessorManager::PostLayerProcessorTask(const std::function<void()>& task,
-    std::shared_ptr<RSRenderLayerProcessor> layerProcess, bool isSyncTask)
-{
-    if (layerProcess == nullptr) {
-        RS_LOGE("PostLayerProcessorTask failed screenId: %{public}u", screenId);
-        return;
-    }
-    if (isSyncTask) {
-        layerProcess->PostSyncTask(task);
-    } else {
-        layerProcess->PostTask(task);
-    }
-}
-
-void RSRenderLayerProcessorManager::PostLayerProcessorDelayTask(const std::function<void()>& task,
-    std::shared_ptr<RSRenderLayerProcessor> layerProcess, int64_t delayTime)
-{
-    if (layerProcess == nullptr) {
-        RS_LOGE("PostLayerProcessorTask failed screenId: %{public}u", screenId);
-        return;
-    }
-    layerProcess->PostDelayTask(task, delayTime);
-}
 } // namespace Rosen
 } // namespace OHOS

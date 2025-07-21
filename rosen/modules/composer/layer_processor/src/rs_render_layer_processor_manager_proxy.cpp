@@ -58,17 +58,5 @@ void RSRenderLayerProcessorManagerProxy::PostDelayTask(const std::function<void(
 {
     rsRenderLayerProcessorManager_.PostDelayTask(task, delayTime);
 }
-
-void RSRenderLayerProcessorManagerProxy::PostLayerProcessorTask(const std::function<void()>& task,
-    std::shared_ptr<RSRenderLayerProcessor> layerProcess, bool isSyncTask)
-{
-    rsRenderLayerProcessorManager_.PostLayerProcessorTask(task, layerProcess, isSyncTask);
-}
-
-void RSRenderLayerProcessorManagerProxy::PostLayerProcessorDelayTask(const std::function<void()>& task,
-    std::shared_ptr<RSRenderLayerProcessor> layerProcess, int64_t delayTime)
-{
-    rsRenderLayerProcessorManager_.PostLayerProcessorDelayTask(task, layerProcess, isSyncTask);
-}
 } // namespace Rosen
 } // namespace OHOS

@@ -31,10 +31,6 @@ public:
     virtual void PostTask(const std::function<void()>& task) = 0;
     virtual void PostSyncTask(const std::function<void()>& task) = 0;
     virtual void PostDelayTask(const std::function<void()>& task, int64_t delayTime) = 0;
-    virtual void PostLayerProcessorTask(const std::function<void()>& task,
-        std::shared_ptr<RSRenderLayerProcessor> layerProcess, bool isSyncTask) = 0;
-    virtual void PostLayerProcessorDelayTask(const std::function<void()>& task,
-        std::shared_ptr<RSRenderLayerProcessor> layerProcess, int64_t delayTime) = 0;
 }
 } // namespace OHOS
 #endif // IRS_RENDER_LAYER_PROCESSOR_MANAGER_H

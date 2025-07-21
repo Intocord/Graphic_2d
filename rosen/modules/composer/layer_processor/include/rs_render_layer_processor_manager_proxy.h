@@ -31,10 +31,6 @@ public:
     void PostTask(const std::function<void()>& task) override;
     void PostSyncTask(const std::function<void()>& task) override;
     void PostDelayTask(const std::function<void()>& task, int64_t delayTime) override;
-    void PostLayerProcessorTask(const std::function<void()>& task,
-        std::shared_ptr<RSRenderLayerProcessor> layerProcess, bool isSyncTask) override;
-    void PostLayerProcessorDelayTask(const std::function<void()>& task,
-        std::shared_ptr<RSRenderLayerProcessor> layerProcess, int64_t delayTime) override;
 prvate:
     RSRenderLayerProcessorManager& rsRenderLayerProcessorManager_;
 }
