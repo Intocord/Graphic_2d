@@ -20,9 +20,14 @@
 #include "rs_profiler_file.h"
 #include "rs_profiler_log.h"
 #include "rs_profiler_network.h"
+#include "rs_profiler_utils.h"
 
-#include "pipeline/rs_main_thread.h"
-#include "pipeline/rs_render_service.h"
+#include "common/rs_common_def.h"
+#include "pipeline/main_thread/rs_main_thread.h"
+#include "pipeline/main_thread/rs_render_service.h"
+#include "pipeline/rs_context.h"
+#include "pipeline/rs_render_node_gc.h"
+#include "pipeline/rs_root_render_node.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -45,6 +50,10 @@ public:
 
 sptr<RSRenderService> GetAndInitRenderService()
 {
+    MemoryTrack::Instance();
+    MemorySnapshot::Instance();
+    RSRenderNodeGC::Instance();
+
     sptr<RSRenderService> renderService(new RSRenderService());
     if (renderService) {
         renderService->mainThread_ = RSMainThread::Instance();
@@ -139,7 +148,7 @@ bool CheckDrawCmdModifiersEqual(const RSContext& context, const std::vector<std:
         const auto& drawCmdModifiers = patchedNode->GetDrawCmdModifiers();
 
         for (const auto& [modifierType, modifiers] : drawCmdModifiers) {
-            HRPI("TestDoubleReplay: For index %" PRIu64 " and modifierType %{public}hd count in buffer %" PRIu64, index,
+            HRPI("TestDoubleReplay: For index %" PRIu32 " and modifierType %{public}hd count in buffer %" PRIu32, index,
                 modifierType, bufferOfDrawCmdModifiers[index].count(modifierType));
             if (bufferOfDrawCmdModifiers[index].count(modifierType) == 0) {
                 isDrawCmdModifiersEqual = false;
@@ -147,7 +156,7 @@ bool CheckDrawCmdModifiersEqual(const RSContext& context, const std::vector<std:
             }
 
             const auto& currentBufferList = bufferOfDrawCmdModifiers[index].at(modifierType);
-            HRPI("TestDoubleReplay: For modifierType %{public}hd modifiers size %" PRIu64 " buffer size %" PRIu64,
+            HRPI("TestDoubleReplay: For modifierType %{public}hd modifiers size %" PRIu32 " buffer size %" PRIu32,
                 modifierType, modifiers.size(), currentBufferList.size());
             if (currentBufferList.size() != modifiers.size()) {
                 isDrawCmdModifiersEqual = false;
@@ -235,25 +244,6 @@ HWTEST_F(RSProfilerTest, RSTreeTest, testing::ext::TestSize.Level1)
     });
 }
 
-
-/*
- * @tc.name: RSTreeTest
- * @tc.desc: Test SecureScreen
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(RSProfilerTest, SecureScreen, testing::ext::TestSize.Level1)
-{
-    RSProfiler::testing_ = true;
-
-    sptr<RSRenderService> renderService = GetAndInitRenderService();
-
-    EXPECT_NO_THROW({
-        RSProfiler::Init(renderService);
-        EXPECT_FALSE(RSProfiler::IsSecureScreen());
-    });
-}
-
 /*
  * @tc.name: RSDoubleTransformationTest
  * @tc.desc: Test double use of FirstFrameMarshalling & FirstFrameUnmarshalling with test tree
@@ -330,7 +320,7 @@ HWTEST_F(RSProfilerTest, IfNeedToSkipDuringReplay, Function | Reliability | Larg
     void* allocated = malloc(length);
     EXPECT_TRUE(data->BuildFromMalloc(allocated, length));
 
-    auto* buffer = new[std::nothrow] uint8_t[sizeof(MessageParcel) + 1];
+    auto* buffer = new (std::nothrow) uint8_t[sizeof(MessageParcel) + 1];
     MessageParcel* messageParcel = new (buffer + 1) MessageParcel;
 
     EXPECT_TRUE(RSMarshallingHelper::Marshalling(*messageParcel, data));
@@ -427,6 +417,100 @@ HWTEST_F(RSProfilerTest, LogEventVSync, testing::ext::TestSize.Level1)
     EXPECT_NEAR(readCDTime, 1.f, 1e-2);
 
     RSProfiler::SetMode(Mode::NONE);
+}
+
+class RSProfilerTestWithContext : public testing::Test {
+    static sptr<RSRenderService> renderService;
+
+public:
+    static void SetUpTestCase()
+    {
+        renderService = GetAndInitRenderService();
+        RSProfiler::Init(renderService);
+    };
+    static void TearDownTestCase()
+    {
+        renderService = nullptr;
+        RSProfiler::Init(renderService);
+    };
+    void SetUp() override {};
+    void TearDown() override {};
+};
+
+sptr<RSRenderService> RSProfilerTestWithContext::renderService;
+
+void checkTree(std::shared_ptr<RSBaseRenderNode> rootNode, NodeId topNodeId, bool isPatched = false)
+{
+    if (isPatched) {
+        EXPECT_EQ(rootNode->GetId(), Utils::PatchNodeId(0));
+    } else {
+        EXPECT_EQ(rootNode->GetId(), 0);
+    }
+
+    auto children = rootNode->GetChildren();
+    ASSERT_EQ(children->size(), 1);
+    auto screenNode = children->at(0);
+    auto shouldBeId = topNodeId;
+    if (isPatched) {
+        shouldBeId = Utils::PatchNodeId(topNodeId);
+    }
+    EXPECT_EQ(screenNode->GetId(), shouldBeId);
+    children = screenNode->GetChildren();
+    ASSERT_EQ(children->size(), 1);
+    auto displayNode = children->at(0);
+    shouldBeId++;
+    EXPECT_EQ(displayNode->GetId(), shouldBeId);
+}
+
+HWTEST_F(RSProfilerTestWithContext, HiddenSpaceTurnOnOff, Level1)
+{
+    NodeId topNodeId = 12345000;
+    TestTreeBuilder treeBuilder;
+    std::cout << "Preparing to run test..." << std::endl;
+
+    treeBuilder.Build(*RSProfiler::context_, topNodeId, true, true);
+    std::cout << "Builded test tree" << std::endl;
+
+    treeBuilder.Build(*RSProfiler::context_, Utils::PatchNodeId(topNodeId), true, true, true);
+    std::cout << "Builded patched test tree" << std::endl;
+
+    GenerateFullChildrenListForAll(*RSProfiler::context_);
+    std::cout << "Generated children for all" << std::endl;
+
+    checkTree(RSProfiler::context_->GetGlobalRootRenderNode(), topNodeId);
+    std::cout << "Checked test tree first time" << std::endl;
+
+    RSProfiler::HiddenSpaceTurnOn();
+    std::cout << "Enabled HiddenSpace" << std::endl;
+
+    GenerateFullChildrenListForAll(*RSProfiler::context_);
+    std::cout << "Generated children for all" << std::endl;
+
+    checkTree(RSProfiler::context_->GetNodeMap().GetRenderNode(Utils::PatchNodeId(0)), topNodeId, true);
+    std::cout << "Checked test tree second time" << std::endl;
+
+    RSProfiler::HiddenSpaceTurnOff();
+    std::cout << "Disabled HiddenSpace" << std::endl;
+
+    GenerateFullChildrenListForAll(*RSProfiler::context_);
+    std::cout << "Generated children for all" << std::endl;
+
+    checkTree(RSProfiler::context_->GetGlobalRootRenderNode(), topNodeId);
+    std::cout << "Checked test tree third time" << std::endl;
+
+    std::cout << "End of test" << std::endl;
+}
+
+/*
+ * @tc.name: RSTreeTest
+ * @tc.desc: Test SecureScreen
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSProfilerTestWithContext, SecureScreen, testing::ext::TestSize.Level1)
+{
+    RSProfiler::testing_ = true;
+    EXPECT_FALSE(RSProfiler::IsSecureScreen());
 }
 
 } // namespace OHOS::Rosen
