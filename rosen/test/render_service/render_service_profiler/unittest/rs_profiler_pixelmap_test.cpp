@@ -367,7 +367,7 @@ HWTEST_F(RSProfilerPixelMapStorage, AlmostFullStorage, TestSize.Level1)
 
     EXPECT_TRUE(successfulDefaultPullWithFullStorage);
 
-    auto memory = std::make_shared<std::array<uint8_t, HUNDRED>>();
+    auto memory_v2 = std::make_shared<std::array<uint8_t, HUNDRED>>();
 
     PixelMemInfo pixelMemInfo_v2 = { .base = memory_v2->data(),
         .context = nullptr,

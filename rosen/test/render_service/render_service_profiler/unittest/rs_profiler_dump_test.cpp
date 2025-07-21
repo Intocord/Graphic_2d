@@ -358,7 +358,7 @@ HWTEST(RSProfilerDumpTest, DumpNodeDrawCmdModifiersWithCustomDrawCmdList, TestSi
     cmdList->drawOpItems_.emplace_back(opItem1);
     cmdList->drawOpItems_.emplace_back(opItem2);
 
-    std::shared_ptr<RSRenderProperty<Drawing::DrawCmdListPtr>> property =
+    std::shared_ptr<RSRenderProperty<Drawing::DrawCmdListPtr>> property2 =
         std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>(cmdList, 0);
     node->AddModifier(modifier);
 
@@ -368,7 +368,7 @@ HWTEST(RSProfilerDumpTest, DumpNodeDrawCmdModifiersWithCustomDrawCmdList, TestSi
     expected1.append(1, '\0');
     EXPECT_EQ(out1.GetDumpString(), expected1);
 
-    modifier->AttachProperty(ModifierNG::RSPropertyType::TRANSITION_STYLE, property);
+    modifier->AttachProperty(ModifierNG::RSPropertyType::TRANSITION_STYLE, property2);
 
     JsonWriter out2;
     RSProfiler::DumpNodeDrawCmdModifiers(*node, out2);
