@@ -291,11 +291,17 @@ void RSFilterCacheManager::TakeSnapshot(
     }
     std::shared_ptr<Drawing::Image> snapshot;
     auto aibarShaderFilter = filter->GetShaderFilterWithType(RSUIFilterType::AIBAR);
-    if ((aibarShaderFilter != nullptr) && (HveFilter::GetHveFilter().GetSurfaceNodeSize() > 0)) {
-        snapshot = HveFilter::GetHveFilter().SampleLayer(canvas, srcRect);
-    } else {
-        // Take a screenshot
-        snapshot = drawingSurface->GetImageSnapshot(snapshotIBounds, false);
+    {
+        bool useHveFilter = (aibarShaderFilter != nullptr) && (HveFilter::GetHveFilter().GetSurfaceNodeSize() > 0);
+        RS_TRACE_NAME_FMT("RSFilterCacheManager::TakeSnapshot useHveFilter: %d, bound: %s, surface wh: [%d, %d]",
+            useHveFilter, useHveFilter ? srcRect.ToString().c_str() : snapshotIBounds.ToString().c_str(),
+            drawingSurface->Width(), drawingSurface->Height());
+        if (useHveFilter) {
+            snapshot = HveFilter::GetHveFilter().SampleLayer(canvas, srcRect);
+        } else {
+            // Take a screenshot
+            snapshot = drawingSurface->GetImageSnapshot(snapshotIBounds, false);
+        }
     }
     if (snapshot == nullptr) {
         ROSEN_LOGD("RSFilterCacheManager::TakeSnapshot failed to make an image snapshot.");
@@ -343,11 +349,16 @@ void RSFilterCacheManager::GenerateFilteredSnapshot(
     filter->DrawImageRect(offscreenCanvas, cachedSnapshot_->cachedImage_, src, dst, { false, true });
     filter->PostProcess(offscreenCanvas);
 
-    // Update the cache state with the filtered snapshot.
-    auto filteredSnapshot = offscreenSurface->GetImageSnapshot();
-    if (filteredSnapshot == nullptr) {
-        ROSEN_LOGE("RSFilterCacheManager::GenerateFilteredSnapshot failed to get filteredSnapshot.");
-        return;
+    std::shared_ptr<Drawing::Image> filteredSnapshot = nullptr;
+    {
+        RS_TRACE_NAME_FMT("RSFilterCacheManager::GenerateFilteredSnapshot get image snapshot: wh: [%d, %d]",
+            offscreenSurface->Width(), offscreenSurface->Height());
+        // Update the cache state with the filtered snapshot.
+        filteredSnapshot = offscreenSurface->GetImageSnapshot();
+        if (filteredSnapshot == nullptr) {
+            ROSEN_LOGE("RSFilterCacheManager::GenerateFilteredSnapshot failed to get filteredSnapshot.");
+            return;
+        }
     }
     if (RSSystemProperties::GetImageGpuResourceCacheEnable(filteredSnapshot->GetWidth(),
         filteredSnapshot->GetHeight())) {
