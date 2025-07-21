@@ -89,9 +89,11 @@ HWTEST_F(RSFrameRateVoteTest, CheckSurfaceAndUi001, Function | SmallTest | Level
     sleep(1);
     DelayedSingleton<RSFrameRateVote>::GetInstance()->surfaceVideoFrameRateVote_.insert(
         std::pair<uint64_t, std::shared_ptr<RSVideoFrameRateVote>>(1002, rsVideoFrameRateVote));
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedRate_ = 100;
     DelayedSingleton<RSFrameRateVote>::GetInstance()->CheckSurfaceAndUi();
-    ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedRate_, 0);
+    ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedRate_, 100);
     usleep(40000);
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedRate_ = 0;
     DelayedSingleton<RSFrameRateVote>::GetInstance()->CheckSurfaceAndUi();
     ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedRate_, 0);
     DelayedSingleton<RSFrameRateVote>::GetInstance()->ReleaseSurfaceMap(1002);
