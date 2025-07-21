@@ -17,6 +17,7 @@
 #ifndef RS_LAYER_COMPOSITOR_CONTEXT_H
 #define RS_LAYER_COMPOSITOR_CONTEXT_H
 
+#include <atomic>
 #include "hdi_backend.h"
 #include "feature/hyper_graphic_manager/hgm_hardware_utils.h"
 #include "rs_render_layer.h"
@@ -33,11 +34,23 @@ public:
     void UpdateRenderLayer(NodeId layerId);
     void DeleteRenderLayer(NodeId layerId);
 
+    std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>> GetLayersMap();
     HdiBackend* GetHdiBackend();
     std::shared_ptr<HgmHardwareUtils> GetHgmHardwareUtils();
     int32_t GetThreadId();
     int64_t GetDelayTime();
+    void SetDelayTime(int64_t delayTime);
+    RSTimer& GetRSTime();
+    void SetRSTime(RSTimer& rsTimer);
     std::shared_ptr<RSBaseRenderEngine> GetUniRenderEngine();
+    ScreenId GetScreenId();
+    uint32_t GetCurrentRate();
+    void SetCurrentRate();
+    bool GetHasGameScene();
+    void SetHasGameScene(bool hasGameScene);
+    uint32_t GetUnExecuteTaskNum();
+    void IncUnExecuteTaskNum();
+    void SubUnExecuteTaskNum();
 
 private:
     std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>> layersMap_;
@@ -48,6 +61,10 @@ private:
     ScreenId screenId_;
     int64_t delayTime_ = 0;
     int32_t threadTid_ = -1;
+    RSTimer rsTimer_;
+    uint32_t currentRate_ = 0;
+    bool hasGameScene_;
+    std::atomic<uint32_t> unExecuteTaskNum_ = 0;
 }
 } // namespace OHOS
 #endif // RS_LAYER_COMPOSITOR_CONTEXT_H

@@ -18,6 +18,11 @@
 
 namespace OHOS {
 namespace Rosen {
+namespace {
+// Threshold for abnormal time in the hardware pipeline
+constexpr int HARDWARE_TIMEOUT = 800;
+}
+
 RSLayerCompositor::RSLayerCompositor(OutputPtr output)
 {
     init(output);
@@ -77,7 +82,30 @@ void RSLayerCompositor::DeleteRenderLayer(NodeId layerId)
 
 void RSLayerCompositor::PrepareComposeFrame()
 {
-
+    layerCompositorContext_->SetDelayTime(0);
+    std::string threadName = "Hardware_" + std::to_string(layerCompositorContext_->GetScreenId());
+    RSTimer rsTimer(threadName.c_str(), HARDWARE_TIMEOUT);
+    layerCompositorContext_->SetRSTime(rsTimer);
+    // 需适配
+    {
+        LayerComposeCollection::GetInstance().UpdateUniformOrOfflineComposeFrameNumberForDFX(
+            layerCompositorContext_->GetLayersMap()->size());
+    }
+    hgmHardwareUtils_.UpdateRefreshRateParam();
+    RefreshRateParam param = hgmHardwareUtils_.GetRefreshRateParam();
+    // 需适配
+    {
+        auto& hgmCore = OHOS::Rosen::HgmCore::Instance();
+        ScreenId curScreenId = hgmCore.GetActiveScreenId();
+        uint32_t currentRate = hgmCore.GetScreenCurrentRefreshRate(curScreenId);
+        layerCompositorContext_->SetCurrentRate(currentRate);
+        bool hasGameScene = FrameReport::GetInstance().HasGameScene();
+        layerCompositorContext_->SetHasGameScene(hasGameScene);
+#ifdef RES_SCHED_ENABLE
+        ResschedEventListener::GetInstance()->ReportFrameToRSS();
+#endif
+    }
+    
 }
 
 void RSLayerCompositor::ProcessComposeFrame()
@@ -86,6 +114,11 @@ void RSLayerCompositor::ProcessComposeFrame()
 }
 
 void RSLayerCompositor::CompleteComposeFrame()
+{
+
+}
+
+void RSLayerCompositor::UpdateDelayTime(int64_t& delayTime)
 {
 
 }

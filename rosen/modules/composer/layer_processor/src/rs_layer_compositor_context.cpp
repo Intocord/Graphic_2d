@@ -40,6 +40,11 @@ void RSLayerCompositorContext::DeleteRenderLayer(NodeId layerId)
     
 }
 
+std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>> RSLayerCompositorContext::GetLayersMap()
+{
+    return layersMap_;
+}
+
 HdiBackend* RSLayerCompositorContext::GetHdiBackend()
 {
     return hdiBackend_;
@@ -60,9 +65,64 @@ int64_t RSLayerCompositorContext::GetDelayTime()
     return delayTime_;
 }
 
+void RSLayerCompositorContext::SetDelayTime(int64_t delayTime)
+{
+    delayTime_ = delayTime;
+}
+
+RSTimer& RSLayerCompositorContext::GetRSTime()
+{
+    return rsTimer_;
+}
+
+void RSLayerCompositorContext::SetRSTime(RSTimer& rsTimer)
+{
+    rsTimer_ = rsTimer;
+}
+
 std::shared_ptr<RSBaseRenderEngine> RSLayerCompositorContext::GetUniRenderEngine()
 {
     return uniRenderEngine_;
+}
+
+ScreenId RSLayerCompositorContext::GetScreenId()
+{
+    return screenId_;
+}
+
+uint32_t RSLayerCompositorContext::GetCurrentRate()
+{
+    return currentRate_;
+}
+
+void RSLayerCompositorContext::SetCurrentRate(uint32_t currentRate)
+{
+    currentRate_ = currentRate;
+}
+
+bool RSLayerCompositorContext::GetHasGameScene()
+{
+    return hasGameScene_;
+}
+
+void RSLayerCompositorContext::SetHasGameScene(bool hasGameScene)
+{
+    hasGameScene_ = hasGameScene;
+}
+
+uint32_t RSLayerCompositorContext::GetUnExecuteTaskNum()
+{
+    return unExecuteTaskNum_.load();
+}
+
+void RSLayerCompositorContext::IncUnExecuteTaskNum()
+{
+    unExecuteTaskNum_.fetch_add(1);
+}
+
+void RSLayerCompositorContext::SubUnExecuteTaskNum()
+{
+    unExecuteTaskNum_.fetch_sub(1);
 }
 } // namespace Rosen
 } // namespace OHOSl

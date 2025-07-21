@@ -37,6 +37,7 @@ public:
     void CompleteComposeFrame();
 
     std::shared_ptr<RSLayerCompositorContext> GetLayerCompositorContext();
+    void UpdateDelayTime(int64_t& delayTime);
 private:
     void init(OutputPtr output);
     void Redraw(const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers, uint32_t screenId);
