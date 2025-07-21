@@ -3368,6 +3368,20 @@ HWTEST_F(RSRenderNodeTest, GetNeedUseCmdlistDrawRegion, TestSize.Level1)
 }
 
 /*
+ * @tc.name: RepaintBoundary
+ * @tc.desc: Test function RepaintBoundary
+ * @tc.type: FUNC
+ * @tc.require: issueICI6YB
+ */
+HWTEST_F(RSRenderNodeTest, RepaintBoundary, TestSize.Level1)
+{
+    auto node = std::make_shared<RSRenderNode>(1);
+    ASSERT_NE(node, nullptr);
+    renderNode->MarkRepaintBoundary(true);
+    ASSERT_EQ(node->IsRepaintBoundary(), true);
+}
+
+/*
  * @tc.name: UpdateSubTreeParallelNodes
  * @tc.desc: Test function UpdateSubTreeParallelNodes
  * @tc.type: FUNC
