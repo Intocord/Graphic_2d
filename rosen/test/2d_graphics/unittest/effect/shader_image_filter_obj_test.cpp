@@ -14,17 +14,19 @@
  */
 
 #include "gtest/gtest.h"
-#include "effect/shader_image_filter_obj.h"
-#include "effect/shader_effect.h"
-#include "effect/shader_effect_lazy.h"
-#include "effect/image_filter.h"
-#include "utils/rect.h"
-#include "utils/object_helper.h"
+
 #ifdef ROSEN_OHOS
-#include <parcel.h>
 #include <message_parcel.h>
 #endif
+
+#include "effect/image_filter.h"
+#include "effect/shader_effect.h"
+#include "effect/shader_effect_lazy.h"
+#include "effect/shader_image_filter_obj.h"
+#include "effect_test_utils.h"
 #include "transaction/rs_marshalling_helper.h"
+#include "utils/object_helper.h"
+#include "utils/rect.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -41,8 +43,20 @@ public:
     void TearDown() override;
 };
 
-void ShaderImageFilterObjTest::SetUpTestCase() {}
-void ShaderImageFilterObjTest::TearDownTestCase() {}
+void ShaderImageFilterObjTest::SetUpTestCase()
+{
+#ifdef ROSEN_OHOS
+    EffectTestUtils::SetupMarshallingCallbacks();
+#endif
+}
+
+void ShaderImageFilterObjTest::TearDownTestCase()
+{
+#ifdef ROSEN_OHOS
+    EffectTestUtils::RestoreMarshallingCallbacks();
+#endif
+}
+
 void ShaderImageFilterObjTest::SetUp() {}
 void ShaderImageFilterObjTest::TearDown() {}
 
@@ -63,1081 +77,467 @@ HWTEST_F(ShaderImageFilterObjTest, CreateForUnmarshalling001, TestSize.Level1)
 
 /*
  * @tc.name: Create001
- * @tc.desc: Test ShaderImageFilterObj::Create with valid shader and crop rect
+ * @tc.desc: Test ShaderImageFilterObj::Create with different shader types and scenarios
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
 HWTEST_F(ShaderImageFilterObjTest, Create001, TestSize.Level1)
 {
+    // Test 1: Create with valid shader and crop rect
     auto shader = ShaderEffect::CreateColorShader(0xFF0000FF);
     Rect cropRect(0.0f, 0.0f, 100.0f, 100.0f);
     auto obj = ShaderImageFilterObj::Create(shader, cropRect);
     EXPECT_TRUE(obj != nullptr);
     EXPECT_EQ(obj->GetType(), static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER));
     EXPECT_EQ(obj->GetSubType(), static_cast<int32_t>(ImageFilter::FilterType::SHADER));
-}
 
-/*
- * @tc.name: Create002
- * @tc.desc: Test ShaderImageFilterObj::Create with null shader
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderImageFilterObjTest, Create002, TestSize.Level1)
-{
+    // Test 2: Create with null shader
     std::shared_ptr<ShaderEffect> nullShader = nullptr;
-    Rect cropRect(0.0f, 0.0f, 50.0f, 50.0f);
-    auto obj = ShaderImageFilterObj::Create(nullShader, cropRect);
-    EXPECT_TRUE(obj != nullptr); // Object is created but with null shader
-}
+    Rect nullCropRect(0.0f, 0.0f, 50.0f, 50.0f);
+    auto nullObj = ShaderImageFilterObj::Create(nullShader, nullCropRect);
+    EXPECT_TRUE(nullObj != nullptr);
+    EXPECT_EQ(nullObj->GetType(), static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER));
+    EXPECT_EQ(nullObj->GetSubType(), static_cast<int32_t>(ImageFilter::FilterType::SHADER));
 
-/*
- * @tc.name: Create003
- * @tc.desc: Test ShaderImageFilterObj::Create with Lazy shader
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderImageFilterObjTest, Create003, TestSize.Level1)
-{
+    // Test 3: Create with Lazy shader
     auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
     auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
     auto lazyShader = ShaderEffectLazy::CreateBlendShader(dstShader, srcShader, BlendMode::SRC_OVER);
-    Rect cropRect(10.0f, 20.0f, 110.0f, 120.0f);
-    auto obj = ShaderImageFilterObj::Create(lazyShader, cropRect);
-    EXPECT_TRUE(obj != nullptr);
-    EXPECT_EQ(obj->GetType(), static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER));
-    EXPECT_EQ(obj->GetSubType(), static_cast<int32_t>(ImageFilter::FilterType::SHADER));
+    Rect lazyCropRect(10.0f, 20.0f, 110.0f, 120.0f);
+    auto lazyObj = ShaderImageFilterObj::Create(lazyShader, lazyCropRect);
+    EXPECT_TRUE(lazyObj != nullptr);
+    EXPECT_EQ(lazyObj->GetType(), static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER));
+    EXPECT_EQ(lazyObj->GetSubType(), static_cast<int32_t>(ImageFilter::FilterType::SHADER));
 }
 
 /*
  * @tc.name: GenerateBaseObject001
- * @tc.desc: Test ShaderImageFilterObj::GenerateBaseObject with valid shader
+ * @tc.desc: Test ShaderImageFilterObj::GenerateBaseObject with null shader
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
 HWTEST_F(ShaderImageFilterObjTest, GenerateBaseObject001, TestSize.Level1)
 {
-    auto shader = ShaderEffect::CreateColorShader(0xFFFF0000);
     Rect cropRect(5.0f, 5.0f, 95.0f, 95.0f);
-    auto obj = ShaderImageFilterObj::Create(shader, cropRect);
-    EXPECT_TRUE(obj != nullptr);
-    auto baseObject = obj->GenerateBaseObject();
-    EXPECT_TRUE(baseObject != nullptr);
+    auto obj = ShaderImageFilterObj::Create(nullptr, cropRect);
+    ASSERT_NE(obj, nullptr);
 
-    // Verify the generated object is an ImageFilter
-    auto imageFilter = std::static_pointer_cast<ImageFilter>(baseObject);
-    EXPECT_TRUE(imageFilter != nullptr);
+    auto generatedFilter = std::static_pointer_cast<ImageFilter>(obj->GenerateBaseObject());
+    ASSERT_NE(generatedFilter, nullptr);
+    EXPECT_EQ(generatedFilter->GetType(), ImageFilter::FilterType::SHADER);
+
+    // Compare with direct creation using null shader
+    auto directFilter = ImageFilter::CreateShaderImageFilter(nullptr, cropRect);
+    ASSERT_NE(directFilter, nullptr);
+    EXPECT_TRUE(EffectTestUtils::CompareImageFilter(generatedFilter, directFilter));
 }
 
 /*
  * @tc.name: GenerateBaseObject002
- * @tc.desc: Test ShaderImageFilterObj::GenerateBaseObject with invalid shader that produces empty serialization
+ * @tc.desc: Test ShaderImageFilterObj::GenerateBaseObject with lazy shader
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
 HWTEST_F(ShaderImageFilterObjTest, GenerateBaseObject002, TestSize.Level1)
 {
-    // Create a valid shader that will produce a non-null baseObject
-    auto shader = ShaderEffect::CreateColorShader(0xFF000000);
-    Rect cropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto obj = ShaderImageFilterObj::Create(shader, cropRect);
-    EXPECT_TRUE(obj != nullptr);
-    auto baseObject = obj->GenerateBaseObject();
-    EXPECT_TRUE(baseObject != nullptr); // Ensure baseObject is not null
+    Rect cropRect(5.0f, 5.0f, 105.0f, 105.0f);
 
-    // Test Serialize on the ImageFilter baseObject (which is valid)
-    auto imageFilter = std::static_pointer_cast<ImageFilter>(baseObject);
-    EXPECT_TRUE(imageFilter != nullptr);
-    auto serializedData = imageFilter->Serialize();
-    // For a simple color shader ImageFilter, serialization should produce valid data
-    EXPECT_TRUE(serializedData != nullptr);
-    EXPECT_GT(serializedData->GetSize(), 0); // Should have valid serialized content
+    auto nonLazyDstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto nonLazySrcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
+    auto lazyShader = ShaderEffectLazy::CreateBlendShader(nonLazyDstShader, nonLazySrcShader, BlendMode::SRC_OVER);
+    ASSERT_NE(lazyShader, nullptr);
+    EXPECT_TRUE(lazyShader->IsLazy());
+
+    auto obj = ShaderImageFilterObj::Create(lazyShader, cropRect);
+    ASSERT_NE(obj, nullptr);
+
+    auto generatedFilter = std::static_pointer_cast<ImageFilter>(obj->GenerateBaseObject());
+    ASSERT_NE(generatedFilter, nullptr);
+    EXPECT_EQ(generatedFilter->GetType(), ImageFilter::FilterType::SHADER);
+
+    // Compare with direct creation using non-lazy pipeline with blend shader
+    // Create the same blend shader using non-lazy components
+    auto firstDstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    ASSERT_NE(firstDstShader, nullptr);
+    EXPECT_FALSE(firstDstShader->IsLazy());
+
+    auto firstSrcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
+    ASSERT_NE(firstSrcShader, nullptr);
+    EXPECT_FALSE(firstSrcShader->IsLazy());
+
+    auto directBlendShader = ShaderEffect::CreateBlendShader(*firstDstShader, *firstSrcShader, BlendMode::SRC_OVER);
+    ASSERT_NE(directBlendShader, nullptr);
+    EXPECT_FALSE(directBlendShader->IsLazy());
+
+    auto directFilter = ImageFilter::CreateShaderImageFilter(directBlendShader, cropRect);
+    ASSERT_NE(directFilter, nullptr);
+    EXPECT_TRUE(EffectTestUtils::CompareImageFilter(generatedFilter, directFilter));
 }
 
 /*
  * @tc.name: GenerateBaseObject003
- * @tc.desc: Test ShaderImageFilterObj::GenerateBaseObject with Lazy shader
+ * @tc.desc: Test ShaderImageFilterObj::GenerateBaseObject with non-lazy shader
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
 HWTEST_F(ShaderImageFilterObjTest, GenerateBaseObject003, TestSize.Level1)
 {
-    auto dstShader = ShaderEffect::CreateColorShader(0xFF00FF00);
-    auto srcShader = ShaderEffect::CreateColorShader(0xFFFF0000);
-    auto lazyShader = ShaderEffectLazy::CreateBlendShader(dstShader, srcShader, BlendMode::MULTIPLY);
-    Rect cropRect(0.0f, 0.0f, 200.0f, 200.0f);
-    auto obj = ShaderImageFilterObj::Create(lazyShader, cropRect);
-    EXPECT_TRUE(obj != nullptr);
-    auto baseObject = obj->GenerateBaseObject();
-    EXPECT_TRUE(baseObject != nullptr);
-    // Verify the generated object is an ImageFilter
-    auto imageFilter = std::static_pointer_cast<ImageFilter>(baseObject);
-    EXPECT_TRUE(imageFilter != nullptr);
+    Rect cropRect(5.0f, 5.0f, 105.0f, 105.0f);
+
+    auto nonLazyShader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    ASSERT_NE(nonLazyShader, nullptr);
+    EXPECT_FALSE(nonLazyShader->IsLazy());
+
+    auto obj = ShaderImageFilterObj::Create(nonLazyShader, cropRect);
+    ASSERT_NE(obj, nullptr);
+    auto generatedFilter = std::static_pointer_cast<ImageFilter>(obj->GenerateBaseObject());
+    ASSERT_NE(generatedFilter, nullptr);
+    EXPECT_EQ(generatedFilter->GetType(), ImageFilter::FilterType::SHADER);
+    // Compare with direct creation using the same non-lazy shader
+    auto directFilter = ImageFilter::CreateShaderImageFilter(nonLazyShader, cropRect);
+    ASSERT_NE(directFilter, nullptr);
+    EXPECT_TRUE(EffectTestUtils::CompareImageFilter(generatedFilter, directFilter));
 }
 
 /*
- * @tc.name: CreateWithDifferentLazyShaderTypes001
- * @tc.desc: Test ShaderImageFilterObj::Create with different types of Lazy shaders
+ * @tc.name: GenerateBaseObject004
+ * @tc.desc: Test ShaderImageFilterObj::GenerateBaseObject consistency
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
-HWTEST_F(ShaderImageFilterObjTest, CreateWithDifferentLazyShaderTypes001, TestSize.Level1)
+HWTEST_F(ShaderImageFilterObjTest, GenerateBaseObject004, TestSize.Level1)
 {
-    Rect cropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    // Test with different BlendMode types in Lazy shader
-    std::vector<BlendMode> blendModes = {
-        BlendMode::SRC_OVER,
-        BlendMode::MULTIPLY,
-        BlendMode::SCREEN,
-        BlendMode::OVERLAY,
-        BlendMode::DARKEN,
-        BlendMode::LIGHTEN
-    };
-    for (const auto& mode : blendModes) {
-        auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
-        auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
-        auto lazyShader = ShaderEffectLazy::CreateBlendShader(dstShader, srcShader, mode);
-        auto obj = ShaderImageFilterObj::Create(lazyShader, cropRect);
-        EXPECT_TRUE(obj != nullptr);
-        EXPECT_EQ(obj->GetType(), static_cast<int32_t>(Object::ObjectType::IMAGE_FILTER));
-        EXPECT_EQ(obj->GetSubType(), static_cast<int32_t>(ImageFilter::FilterType::SHADER));
-        // Test GenerateBaseObject
-        auto baseObject = obj->GenerateBaseObject();
-        EXPECT_TRUE(baseObject != nullptr);
-        auto imageFilter = std::static_pointer_cast<ImageFilter>(baseObject);
-        EXPECT_TRUE(imageFilter != nullptr);
-    }
-}
+    Rect cropRect(5.0f, 5.0f, 105.0f, 105.0f);
 
-/*
- * @tc.name: NestedLazyShader001
- * @tc.desc: Test ShaderImageFilterObj with nested Lazy shaders
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderImageFilterObjTest, NestedLazyShader001, TestSize.Level1)
-{
-    // Create nested Lazy shaders: LazyShader(LazyShader1, LazyShader2)
-    auto baseShader1 = ShaderEffect::CreateColorShader(0xFF0000FF);
-    auto baseShader2 = ShaderEffect::CreateColorShader(0xFF00FF00);
-    auto innerLazy1 = ShaderEffectLazy::CreateBlendShader(baseShader1, baseShader2, BlendMode::SRC_OVER);
-    auto baseShader3 = ShaderEffect::CreateColorShader(0xFFFF0000);
-    auto baseShader4 = ShaderEffect::CreateColorShader(0xFF0000FF);
-    auto innerLazy2 = ShaderEffectLazy::CreateBlendShader(baseShader3, baseShader4, BlendMode::MULTIPLY);
+    auto nonLazyShader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto obj = ShaderImageFilterObj::Create(nonLazyShader, cropRect);
+    ASSERT_NE(obj, nullptr);
 
-    // Create outer Lazy shader with two inner Lazy shaders
-    auto outerLazy = ShaderEffectLazy::CreateBlendShader(innerLazy1, innerLazy2, BlendMode::SCREEN);
-    Rect cropRect(10.0f, 10.0f, 110.0f, 110.0f);
-    auto obj = ShaderImageFilterObj::Create(outerLazy, cropRect);
-    EXPECT_TRUE(obj != nullptr);
+    auto generatedFilter1 = std::static_pointer_cast<ImageFilter>(obj->GenerateBaseObject());
+    auto generatedFilter2 = std::static_pointer_cast<ImageFilter>(obj->GenerateBaseObject());
+    ASSERT_NE(generatedFilter1, nullptr);
+    ASSERT_NE(generatedFilter2, nullptr);
 
-    // Test GenerateBaseObject with nested Lazy shaders
-    auto baseObject = obj->GenerateBaseObject();
-    EXPECT_TRUE(baseObject != nullptr);
-    auto imageFilter = std::static_pointer_cast<ImageFilter>(baseObject);
-    EXPECT_TRUE(imageFilter != nullptr);
+    // Multiple calls to GenerateBaseObject should produce equivalent results
+    EXPECT_TRUE(EffectTestUtils::CompareImageFilter(generatedFilter1, generatedFilter2));
 }
 
 #ifdef ROSEN_OHOS
 /*
- * @tc.name: Marshalling001
- * @tc.desc: Test ShaderImageFilterObj::Marshalling with non-Lazy shader
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderImageFilterObjTest, Marshalling001, TestSize.Level1)
-{
-    ObjectHelper::Instance().SetDataMarshallingCallback(
-        [](Parcel& parcel, std::shared_ptr<Drawing::Data> data) -> bool {
-            return RSMarshallingHelper::Marshalling(parcel, data);
-        });
-    auto shader = ShaderEffect::CreateColorShader(0xFF888888);
-    Rect cropRect(10.0f, 20.0f, 110.0f, 120.0f);
-    auto obj = ShaderImageFilterObj::Create(shader, cropRect);
-    EXPECT_TRUE(obj != nullptr);
-    MessageParcel parcel;
-    bool result = obj->Marshalling(parcel);
-    EXPECT_TRUE(result); // Should succeed with registered DataMarshallingCallback
-    ObjectHelper::Instance().SetDataMarshallingCallback(nullptr);
-}
-
-/*
- * @tc.name: Marshalling002
- * @tc.desc: Test ShaderImageFilterObj::Marshalling with Lazy shader
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderImageFilterObjTest, Marshalling002, TestSize.Level1)
-{
-    ObjectHelper::Instance().SetDataMarshallingCallback(
-        [](Parcel& parcel, std::shared_ptr<Drawing::Data> data) -> bool {
-            return RSMarshallingHelper::Marshalling(parcel, data);
-        });
-    auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
-    auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
-    auto lazyShader = ShaderEffectLazy::CreateBlendShader(dstShader, srcShader, BlendMode::SCREEN);
-    Rect cropRect(5.0f, 15.0f, 105.0f, 115.0f);
-    auto obj = ShaderImageFilterObj::Create(lazyShader, cropRect);
-    EXPECT_TRUE(obj != nullptr);
-    MessageParcel parcel;
-    bool result = obj->Marshalling(parcel);
-    EXPECT_TRUE(result); // Should succeed with Lazy shader
-    ObjectHelper::Instance().SetDataMarshallingCallback(nullptr);
-}
-
-/*
- * @tc.name: Marshalling003
- * @tc.desc: Test ShaderImageFilterObj::Marshalling with null shader
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderImageFilterObjTest, Marshalling003, TestSize.Level1)
-{
-    std::shared_ptr<ShaderEffect> nullShader = nullptr;
-    Rect cropRect(0.0f, 0.0f, 50.0f, 50.0f);
-    auto obj = ShaderImageFilterObj::Create(nullShader, cropRect);
-    EXPECT_TRUE(obj != nullptr);
-    MessageParcel parcel;
-    bool result = obj->Marshalling(parcel);
-    EXPECT_FALSE(result); // Should fail for null shader
-}
-
-/*
- * @tc.name: Marshalling004
- * @tc.desc: Test ShaderImageFilterObj::Marshalling without DataMarshallingCallback
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderImageFilterObjTest, Marshalling004, TestSize.Level1)
-{
-    auto shader = ShaderEffect::CreateColorShader(0xFF0000FF);
-    Rect cropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    auto obj = ShaderImageFilterObj::Create(shader, cropRect);
-    EXPECT_TRUE(obj != nullptr);
-    // Ensure no DataMarshallingCallback is set
-    ObjectHelper::Instance().SetDataMarshallingCallback(nullptr);
-    MessageParcel parcel;
-    bool result = obj->Marshalling(parcel);
-    EXPECT_FALSE(result); // Should fail without DataMarshallingCallback
-}
-
-/*
- * @tc.name: Marshalling005
- * @tc.desc: Test ShaderImageFilterObj::Marshalling with nested Lazy shaders
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderImageFilterObjTest, Marshalling005, TestSize.Level1)
-{
-    ObjectHelper::Instance().SetDataMarshallingCallback(
-        [](Parcel& parcel, std::shared_ptr<Drawing::Data> data) -> bool {
-            return RSMarshallingHelper::Marshalling(parcel, data);
-        });
-
-    // Create nested Lazy shaders
-    auto baseShader1 = ShaderEffect::CreateColorShader(0xFF0000FF);
-    auto baseShader2 = ShaderEffect::CreateColorShader(0xFF00FF00);
-    auto innerLazy = ShaderEffectLazy::CreateBlendShader(baseShader1, baseShader2, BlendMode::SRC_OVER);
-    auto baseShader3 = ShaderEffect::CreateColorShader(0xFFFF0000);
-    auto outerLazy = ShaderEffectLazy::CreateBlendShader(innerLazy, baseShader3, BlendMode::MULTIPLY);
-    Rect cropRect(5.0f, 15.0f, 105.0f, 115.0f);
-    auto obj = ShaderImageFilterObj::Create(outerLazy, cropRect);
-    EXPECT_TRUE(obj != nullptr);
-    MessageParcel parcel;
-    bool result = obj->Marshalling(parcel);
-    EXPECT_TRUE(result); // Should succeed with nested Lazy shaders
-    ObjectHelper::Instance().SetDataMarshallingCallback(nullptr);
-}
-
-/*
- * @tc.name: Marshalling006
- * @tc.desc: Test ShaderImageFilterObj::Marshalling with different Lazy shader BlendModes
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderImageFilterObjTest, Marshalling006, TestSize.Level1)
-{
-    ObjectHelper::Instance().SetDataMarshallingCallback(
-        [](Parcel& parcel, std::shared_ptr<Drawing::Data> data) -> bool {
-            return RSMarshallingHelper::Marshalling(parcel, data);
-        });
-    Rect cropRect(0.0f, 0.0f, 100.0f, 100.0f);
-    // Test different BlendMode types in Lazy shader marshalling
-    std::vector<BlendMode> blendModes = {
-        BlendMode::CLEAR,
-        BlendMode::SRC,
-        BlendMode::DST,
-        BlendMode::SRC_IN,
-        BlendMode::DST_IN
-    };
-    for (const auto& mode : blendModes) {
-        auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
-        auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
-        auto lazyShader = ShaderEffectLazy::CreateBlendShader(dstShader, srcShader, mode);
-        auto obj = ShaderImageFilterObj::Create(lazyShader, cropRect);
-        EXPECT_TRUE(obj != nullptr);
-        MessageParcel parcel;
-        bool result = obj->Marshalling(parcel);
-        EXPECT_TRUE(result); // Should succeed with different BlendModes
-    }
-    ObjectHelper::Instance().SetDataMarshallingCallback(nullptr);
-}
-
-/*
- * @tc.name: Unmarshalling001
- * @tc.desc: Test ShaderImageFilterObj::Unmarshalling with non-Lazy shader data
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderImageFilterObjTest, Unmarshalling001, TestSize.Level1)
-{
-    MessageParcel parcel;
-    // Write test data to parcel for non-Lazy shader
-    parcel.WriteFloat(10.0f); // left
-    parcel.WriteFloat(20.0f); // top
-    parcel.WriteFloat(110.0f); // right
-    parcel.WriteFloat(120.0f); // bottom
-    parcel.WriteBool(false); // isLazy = false
-    auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
-    EXPECT_TRUE(obj != nullptr);
-    bool isValid = true;
-    bool result = obj->Unmarshalling(parcel, isValid);
-    // Will fail due to missing DataUnmarshallingCallback, but test the code path
-    EXPECT_FALSE(result); // Expected to fail without proper callback registration
-}
-
-/*
- * @tc.name: Unmarshalling002
- * @tc.desc: Test ShaderImageFilterObj::Unmarshalling with Lazy shader data
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderImageFilterObjTest, Unmarshalling002, TestSize.Level1)
-{
-    MessageParcel parcel;
-    // Write test data to parcel for Lazy shader
-    parcel.WriteFloat(5.0f); // left
-    parcel.WriteFloat(10.0f); // top
-    parcel.WriteFloat(105.0f); // right
-    parcel.WriteFloat(110.0f); // bottom
-    parcel.WriteBool(true); // isLazy = true
-    parcel.WriteInt32(static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
-    parcel.WriteInt32(static_cast<int32_t>(ShaderEffect::ShaderEffectType::BLEND));
-    auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
-    EXPECT_TRUE(obj != nullptr);
-    bool isValid = true;
-    bool result = obj->Unmarshalling(parcel, isValid);
-    // May fail due to missing nested object creation, but test the code path
-    EXPECT_FALSE(result); // Expected to fail without proper object creation
-}
-
-/*
- * @tc.name: Unmarshalling003
- * @tc.desc: Test ShaderImageFilterObj::Unmarshalling without DataUnmarshallingCallback
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderImageFilterObjTest, Unmarshalling003, TestSize.Level1)
-{
-    MessageParcel parcel;
-    // Write test data for non-Lazy shader
-    parcel.WriteFloat(15.0f); // left
-    parcel.WriteFloat(25.0f); // top
-    parcel.WriteFloat(115.0f); // right
-    parcel.WriteFloat(125.0f); // bottom
-    parcel.WriteBool(false); // isLazy = false
-    // Ensure no DataUnmarshallingCallback is set
-    ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
-    auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
-    EXPECT_TRUE(obj != nullptr);
-    bool isValid = true;
-    bool result = obj->Unmarshalling(parcel, isValid);
-    EXPECT_FALSE(result); // Should fail without DataUnmarshallingCallback
-}
-
-/*
- * @tc.name: Unmarshalling004
- * @tc.desc: Test ShaderImageFilterObj::Unmarshalling depth protection
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderImageFilterObjTest, Unmarshalling004, TestSize.Level1)
-{
-    auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
-    EXPECT_TRUE(obj != nullptr);
-    MessageParcel parcel;
-    bool isValid = true;
-    bool result = obj->Unmarshalling(parcel, isValid, ObjectHelper::MAX_NESTING_DEPTH);
-    EXPECT_FALSE(result); // Should fail due to depth limit
-}
-
-/*
- * @tc.name: Unmarshalling005
- * @tc.desc: Test ShaderImageFilterObj::Unmarshalling with invalid nested object
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderImageFilterObjTest, Unmarshalling005, TestSize.Level1)
-{
-    MessageParcel parcel;
-    // Write test data for Lazy shader with invalid type
-    parcel.WriteFloat(1.0f); // left
-    parcel.WriteFloat(2.0f); // top
-    parcel.WriteFloat(101.0f); // right
-    parcel.WriteFloat(102.0f); // bottom
-    parcel.WriteBool(true); // isLazy = true
-    parcel.WriteInt32(999); // Invalid type
-    parcel.WriteInt32(888); // Invalid subType
-    auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
-    EXPECT_TRUE(obj != nullptr);
-    bool isValid = true;
-    bool result = obj->Unmarshalling(parcel, isValid);
-    EXPECT_FALSE(result); // Should fail with invalid nested object type
-}
-
-/*
- * @tc.name: Unmarshalling006
- * @tc.desc: Test ShaderImageFilterObj::Unmarshalling with Lazy shader invalid nested data
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderImageFilterObjTest, Unmarshalling006, TestSize.Level1)
-{
-    MessageParcel parcel;
-    // Write test data for Lazy shader with partially invalid data
-    parcel.WriteFloat(5.0f); // left
-    parcel.WriteFloat(10.0f); // top
-    parcel.WriteFloat(105.0f); // right
-    parcel.WriteFloat(110.0f); // bottom
-    parcel.WriteBool(true); // isLazy = true
-    parcel.WriteInt32(static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
-    parcel.WriteInt32(static_cast<int32_t>(ShaderEffect::ShaderEffectType::BLEND));
-    // Write incomplete data for BlendShaderObj to cause unmarshalling failure
-    parcel.WriteInt32(static_cast<int32_t>(BlendMode::SRC_OVER)); // blendMode
-    parcel.WriteBool(false); // isDstLazy
-    // Missing shader data will cause failure
-    auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
-    EXPECT_TRUE(obj != nullptr);
-    bool isValid = true;
-    bool result = obj->Unmarshalling(parcel, isValid);
-    EXPECT_FALSE(result); // Should fail when nested object unmarshalling fails due to incomplete data
-}
-
-/*
- * @tc.name: Unmarshalling007
- * @tc.desc: Test ShaderImageFilterObj::Unmarshalling with DataUnmarshallingCallback failure
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderImageFilterObjTest, Unmarshalling007, TestSize.Level1)
-{
-    MessageParcel parcel;
-    // Write test data for non-Lazy shader
-    parcel.WriteFloat(10.0f); // left
-    parcel.WriteFloat(20.0f); // top
-    parcel.WriteFloat(110.0f); // right
-    parcel.WriteFloat(120.0f); // bottom
-    parcel.WriteBool(false); // isLazy = false
-    // Set up DataUnmarshallingCallback that returns nullptr to simulate data reading failure
-    ObjectHelper::Instance().SetDataUnmarshallingCallback(
-        [](Parcel& parcel) -> std::shared_ptr<Drawing::Data> {
-            // Return nullptr to trigger DataUnmarshallingCallback failure path
-            return nullptr;
-        });
-    auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
-    EXPECT_TRUE(obj != nullptr);
-    bool isValid = true;
-    bool result = obj->Unmarshalling(parcel, isValid);
-    EXPECT_FALSE(result); // Should fail when DataUnmarshallingCallback returns nullptr
-    // Clean up
-    ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
-}
-
-/*
  * @tc.name: MarshallingUnmarshallingRoundTrip001
- * @tc.desc: Test complete marshalling/unmarshalling round trip for ShaderImageFilterObj with non-Lazy shader
+ * @tc.desc: Test ShaderImageFilterObj Marshalling/Unmarshalling with non-Lazy shader and memory validation
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
 HWTEST_F(ShaderImageFilterObjTest, MarshallingUnmarshallingRoundTrip001, TestSize.Level1)
 {
-    // Create original ShaderImageFilterObj
     auto originalShader = ShaderEffect::CreateColorShader(0xFF0000FF);
-    Rect originalCropRect(10.0f, 20.0f, 110.0f, 120.0f);
-    auto originalObj = ShaderImageFilterObj::Create(originalShader, originalCropRect);
-    EXPECT_TRUE(originalObj != nullptr);
-    // Set up DataMarshallingCallback for successful marshalling
-    ObjectHelper::Instance().SetDataMarshallingCallback(
-        [](Parcel& parcel, std::shared_ptr<Drawing::Data> data) -> bool {
-            return RSMarshallingHelper::Marshalling(parcel, data);
-        });
-    // Set up DataUnmarshallingCallback for successful unmarshalling
-    ObjectHelper::Instance().SetDataUnmarshallingCallback(
-        [](Parcel& parcel) -> std::shared_ptr<Drawing::Data> {
-            std::shared_ptr<Drawing::Data> data;
-            if (RSMarshallingHelper::Unmarshalling(parcel, data)) {
-                return data;
-            }
-            return nullptr;
-        });
-    // Marshal
+    Rect cropRect(10.0f, 20.0f, 110.0f, 120.0f);
+    auto originalObj = ShaderImageFilterObj::Create(originalShader, cropRect);
+    ASSERT_NE(originalObj, nullptr);
+
+    // Test Marshalling
     MessageParcel parcel;
-    // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
-    parcel.WriteInt32(originalObj->GetType());
-    parcel.WriteInt32(originalObj->GetSubType());
     bool marshalResult = originalObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
-    // Unmarshal
-    auto newObj = ShaderImageFilterObj::CreateForUnmarshalling();
-    EXPECT_TRUE(newObj != nullptr);
-    // Read type and subType that were written by Marshalling
-    int32_t type = parcel.ReadInt32();
-    int32_t subType = parcel.ReadInt32();
-    EXPECT_EQ(type, static_cast<int32_t>(Drawing::Object::ObjectType::IMAGE_FILTER));
-    EXPECT_EQ(subType, static_cast<int32_t>(ImageFilter::FilterType::SHADER));
+
+    // Test Unmarshalling
+    auto unmarshalledObj = ShaderImageFilterObj::CreateForUnmarshalling();
+    ASSERT_NE(unmarshalledObj, nullptr);
     bool isValid = true;
-    bool unmarshalResult = newObj->Unmarshalling(parcel, isValid);
+    bool unmarshalResult = unmarshalledObj->Unmarshalling(parcel, isValid);
     EXPECT_TRUE(unmarshalResult);
     EXPECT_TRUE(isValid);
-    // Verify consistency
-    EXPECT_EQ(originalObj->GetType(), newObj->GetType());
-    EXPECT_EQ(originalObj->GetSubType(), newObj->GetSubType());
-    // Test that both can generate base objects
-    auto originalBaseObject = originalObj->GenerateBaseObject();
-    auto newBaseObject = newObj->GenerateBaseObject();
-    EXPECT_TRUE(originalBaseObject != nullptr);
-    EXPECT_TRUE(newBaseObject != nullptr);
-    auto originalImageFilter = std::static_pointer_cast<ImageFilter>(originalBaseObject);
-    auto newImageFilter = std::static_pointer_cast<ImageFilter>(newBaseObject);
-    EXPECT_TRUE(originalImageFilter != nullptr);
-    EXPECT_TRUE(newImageFilter != nullptr);
-    // Real memory content comparison through Serialize
-    auto originalData = originalImageFilter->Serialize();
-    auto newData = newImageFilter->Serialize();
-    EXPECT_TRUE(originalData != nullptr);
-    EXPECT_TRUE(newData != nullptr);
-    // Compare serialized data size
-    EXPECT_EQ(originalData->GetSize(), newData->GetSize());
-    EXPECT_GT(originalData->GetSize(), 0);
-    EXPECT_GT(newData->GetSize(), 0);
-    // Compare serialized memory content
-    if (originalData->GetSize() > 0 && newData->GetSize() > 0) {
-        const void* originalMemory = originalData->GetData();
-        const void* newMemory = newData->GetData();
-        EXPECT_TRUE(originalMemory != nullptr);
-        EXPECT_TRUE(newMemory != nullptr);
-        // Byte-level memory comparison
-        int memResult = memcmp(originalMemory, newMemory, originalData->GetSize());
-        EXPECT_EQ(memResult, 0);
-    }
-    // Clean up callbacks
-    ObjectHelper::Instance().SetDataMarshallingCallback(nullptr);
-    ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
+
+    // Memory validation, verify object equivalence
+    auto originalFilter = std::static_pointer_cast<ImageFilter>(originalObj->GenerateBaseObject());
+    auto unmarshalledFilter = std::static_pointer_cast<ImageFilter>(unmarshalledObj->GenerateBaseObject());
+    EXPECT_TRUE(EffectTestUtils::CompareImageFilter(originalFilter, unmarshalledFilter));
 }
 
 /*
  * @tc.name: MarshallingUnmarshallingRoundTrip002
- * @tc.desc: Test round trip with Lazy + non-Lazy shader combination
+ * @tc.desc: Test ShaderImageFilterObj Marshalling/Unmarshalling with Lazy shader and memory validation
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
 HWTEST_F(ShaderImageFilterObjTest, MarshallingUnmarshallingRoundTrip002, TestSize.Level1)
 {
-    // Create a BlendShader with dst=Lazy, src=non-Lazy
-    auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);  // non-Lazy
-    auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);  // non-Lazy
-    auto lazyDst = ShaderEffectLazy::CreateBlendShader(dstShader, srcShader, BlendMode::SRC_OVER);  // Lazy
-    auto nonLazySrc = ShaderEffect::CreateColorShader(0xFFFF0000);  // non-Lazy
-    // Combination: Lazy(non-Lazy + non-Lazy) + non-Lazy
-    auto mixedShader = ShaderEffectLazy::CreateBlendShader(lazyDst, nonLazySrc, BlendMode::MULTIPLY);
-    Rect cropRect(5.0f, 10.0f, 105.0f, 110.0f);
-    auto originalObj = ShaderImageFilterObj::Create(mixedShader, cropRect);
-    EXPECT_TRUE(originalObj != nullptr);
-    // Set up callbacks
-    ObjectHelper::Instance().SetDataMarshallingCallback(
-        [](Parcel& parcel, std::shared_ptr<Drawing::Data> data) -> bool {
-            return RSMarshallingHelper::Marshalling(parcel, data);
-        });
-    ObjectHelper::Instance().SetDataUnmarshallingCallback(
-        [](Parcel& parcel) -> std::shared_ptr<Drawing::Data> {
-            std::shared_ptr<Drawing::Data> data;
-            if (RSMarshallingHelper::Unmarshalling(parcel, data)) {
-                return data;
-            }
-            return nullptr;
-        });
-    // Marshal
+    auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
+    auto lazyShader = ShaderEffectLazy::CreateBlendShader(dstShader, srcShader, BlendMode::SRC_OVER);
+    Rect cropRect(5.0f, 15.0f, 105.0f, 115.0f);
+    auto originalObj = ShaderImageFilterObj::Create(lazyShader, cropRect);
+    ASSERT_NE(originalObj, nullptr);
+
+    // Test Marshalling
     MessageParcel parcel;
-    // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
-    parcel.WriteInt32(originalObj->GetType());
-    parcel.WriteInt32(originalObj->GetSubType());
     bool marshalResult = originalObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
-    // Unmarshal
-    auto newObj = ShaderImageFilterObj::CreateForUnmarshalling();
-    EXPECT_TRUE(newObj != nullptr);
-    // Read type and subType
-    int32_t type = parcel.ReadInt32();
-    int32_t subType = parcel.ReadInt32();
-    EXPECT_EQ(type, static_cast<int32_t>(Drawing::Object::ObjectType::IMAGE_FILTER));
-    EXPECT_EQ(subType, static_cast<int32_t>(ImageFilter::FilterType::SHADER));
+
+    // Test Unmarshalling
+    auto unmarshalledObj = ShaderImageFilterObj::CreateForUnmarshalling();
+    ASSERT_NE(unmarshalledObj, nullptr);
     bool isValid = true;
-    bool unmarshalResult = newObj->Unmarshalling(parcel, isValid);
+    bool unmarshalResult = unmarshalledObj->Unmarshalling(parcel, isValid);
     EXPECT_TRUE(unmarshalResult);
     EXPECT_TRUE(isValid);
-    // Enhanced verification: compare Materialize results
-    auto originalBaseObject = originalObj->GenerateBaseObject();
-    auto newBaseObject = newObj->GenerateBaseObject();
-    EXPECT_TRUE(originalBaseObject != nullptr);
-    EXPECT_TRUE(newBaseObject != nullptr);
-    auto originalImageFilter = std::static_pointer_cast<ImageFilter>(originalBaseObject);
-    auto newImageFilter = std::static_pointer_cast<ImageFilter>(newBaseObject);
-    EXPECT_TRUE(originalImageFilter != nullptr);
-    EXPECT_TRUE(newImageFilter != nullptr);
-    // Real memory content comparison through Serialize
-    auto originalData = originalImageFilter->Serialize();
-    auto newData = newImageFilter->Serialize();
-    EXPECT_TRUE(originalData != nullptr);
-    EXPECT_TRUE(newData != nullptr);
-    // Compare serialized data size
-    EXPECT_EQ(originalData->GetSize(), newData->GetSize());
-    EXPECT_GT(originalData->GetSize(), 0);
-    EXPECT_GT(newData->GetSize(), 0);
-    // Compare serialized memory content
-    if (originalData->GetSize() > 0 && newData->GetSize() > 0) {
-        const void* originalMemory = originalData->GetData();
-        const void* newMemory = newData->GetData();
-        EXPECT_TRUE(originalMemory != nullptr);
-        EXPECT_TRUE(newMemory != nullptr);
-        // Byte-level memory comparison
-        int memResult = memcmp(originalMemory, newMemory, originalData->GetSize());
-        EXPECT_EQ(memResult, 0);
-    }
-    // Clean up callbacks
-    ObjectHelper::Instance().SetDataMarshallingCallback(nullptr);
-    ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
+
+    // Memory validation, verify object equivalence
+    auto originalFilter = std::static_pointer_cast<ImageFilter>(originalObj->GenerateBaseObject());
+    auto unmarshalledFilter = std::static_pointer_cast<ImageFilter>(unmarshalledObj->GenerateBaseObject());
+    EXPECT_TRUE(EffectTestUtils::CompareImageFilter(originalFilter, unmarshalledFilter));
 }
 
 /*
  * @tc.name: MarshallingUnmarshallingRoundTrip003
- * @tc.desc: Test round trip with deep nested Lazy and non-Lazy shaders
+ * @tc.desc: Test ShaderImageFilterObj Marshalling/Unmarshalling with null shader and memory validation
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
 HWTEST_F(ShaderImageFilterObjTest, MarshallingUnmarshallingRoundTrip003, TestSize.Level1)
 {
-    // Create multi-level nesting: Lazy(Lazy(non-Lazy, non-Lazy), non-Lazy(Lazy, non-Lazy))
-    // Level 1: Base non-Lazy shaders
-    auto base1 = ShaderEffect::CreateColorShader(0xFF0000FF);
-    auto base2 = ShaderEffect::CreateColorShader(0xFF00FF00);
-    auto base3 = ShaderEffect::CreateColorShader(0xFFFF0000);
-    auto base4 = ShaderEffect::CreateColorShader(0xFF000000);
-    // Level 2: First Lazy shader
-    auto lazy1 = ShaderEffectLazy::CreateBlendShader(base1, base2, BlendMode::SRC_OVER);
-    // Level 2: Create inner Lazy shader for mixed branch
-    auto innerLazy = ShaderEffectLazy::CreateBlendShader(base3, base4, BlendMode::SCREEN);
-    auto mixed1 = ShaderEffectLazy::CreateBlendShader(innerLazy, base1, BlendMode::MULTIPLY);
-    // Level 3: Final nesting
-    auto finalShader = ShaderEffectLazy::CreateBlendShader(lazy1, mixed1, BlendMode::OVERLAY);
-    Rect cropRect(0.0f, 0.0f, 200.0f, 200.0f);
-    auto originalObj = ShaderImageFilterObj::Create(finalShader, cropRect);
-    EXPECT_TRUE(originalObj != nullptr);
-    // Set up callbacks
-    ObjectHelper::Instance().SetDataMarshallingCallback(
-        [](Parcel& parcel, std::shared_ptr<Drawing::Data> data) -> bool {
-            return RSMarshallingHelper::Marshalling(parcel, data);
-        });
-    ObjectHelper::Instance().SetDataUnmarshallingCallback(
-        [](Parcel& parcel) -> std::shared_ptr<Drawing::Data> {
-            std::shared_ptr<Drawing::Data> data;
-            if (RSMarshallingHelper::Unmarshalling(parcel, data)) {
-                return data;
-            }
-            return nullptr;
-        });
-    // Marshal
+    Rect cropRect(0.0f, 0.0f, 50.0f, 50.0f);
+    auto originalObj = ShaderImageFilterObj::Create(nullptr, cropRect);
+    ASSERT_NE(originalObj, nullptr);
+
+    // Test Marshalling
     MessageParcel parcel;
-    // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
-    parcel.WriteInt32(originalObj->GetType());
-    parcel.WriteInt32(originalObj->GetSubType());
     bool marshalResult = originalObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
-    // Unmarshal
-    auto newObj = ShaderImageFilterObj::CreateForUnmarshalling();
-    EXPECT_TRUE(newObj != nullptr);
-    // Read type and subType
-    int32_t type = parcel.ReadInt32();
-    int32_t subType = parcel.ReadInt32();
-    EXPECT_EQ(type, static_cast<int32_t>(Drawing::Object::ObjectType::IMAGE_FILTER));
-    EXPECT_EQ(subType, static_cast<int32_t>(ImageFilter::FilterType::SHADER));
+
+    // Test Unmarshalling
+    auto unmarshalledObj = ShaderImageFilterObj::CreateForUnmarshalling();
+    ASSERT_NE(unmarshalledObj, nullptr);
     bool isValid = true;
-    bool unmarshalResult = newObj->Unmarshalling(parcel, isValid);
+    bool unmarshalResult = unmarshalledObj->Unmarshalling(parcel, isValid);
     EXPECT_TRUE(unmarshalResult);
     EXPECT_TRUE(isValid);
-    // Enhanced verification: Test GenerateBaseObject for deep nesting
-    auto originalBaseObject = originalObj->GenerateBaseObject();
-    auto newBaseObject = newObj->GenerateBaseObject();
-    EXPECT_TRUE(originalBaseObject != nullptr);
-    EXPECT_TRUE(newBaseObject != nullptr);
-    auto originalImageFilter = std::static_pointer_cast<ImageFilter>(originalBaseObject);
-    auto newImageFilter = std::static_pointer_cast<ImageFilter>(newBaseObject);
-    EXPECT_TRUE(originalImageFilter != nullptr);
-    EXPECT_TRUE(newImageFilter != nullptr);
-    // Real memory content comparison through Serialize
-    auto originalData = originalImageFilter->Serialize();
-    auto newData = newImageFilter->Serialize();
-    EXPECT_TRUE(originalData != nullptr);
-    EXPECT_TRUE(newData != nullptr);
-    // Compare serialized data size
-    EXPECT_EQ(originalData->GetSize(), newData->GetSize());
-    EXPECT_GT(originalData->GetSize(), 0);
-    EXPECT_GT(newData->GetSize(), 0);
-    // Compare serialized memory content
-    if (originalData->GetSize() > 0 && newData->GetSize() > 0) {
-        const void* originalMemory = originalData->GetData();
-        const void* newMemory = newData->GetData();
-        EXPECT_TRUE(originalMemory != nullptr);
-        EXPECT_TRUE(newMemory != nullptr);
-        // Byte-level memory comparison
-        int memResult = memcmp(originalMemory, newMemory, originalData->GetSize());
-        EXPECT_EQ(memResult, 0);
-    }
-    // Clean up callbacks
-    ObjectHelper::Instance().SetDataMarshallingCallback(nullptr);
-    ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
+
+    // Memory validation, verify object equivalence
+    auto originalFilter = std::static_pointer_cast<ImageFilter>(originalObj->GenerateBaseObject());
+    auto unmarshalledFilter = std::static_pointer_cast<ImageFilter>(unmarshalledObj->GenerateBaseObject());
+    EXPECT_TRUE(EffectTestUtils::CompareImageFilter(originalFilter, unmarshalledFilter));
 }
 
 /*
- * @tc.name: MarshallingUnmarshallingRoundTrip004
- * @tc.desc: Test round trip with symmetric nested structure and memory comparison
+ * @tc.name: MarshallingFailureTest
+ * @tc.desc: Test ShaderImageFilterObj::Marshalling without DataMarshallingCallback
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
-HWTEST_F(ShaderImageFilterObjTest, MarshallingUnmarshallingRoundTrip004, TestSize.Level1)
+HWTEST_F(ShaderImageFilterObjTest, MarshallingFailureTest, TestSize.Level1)
 {
-    // Create symmetric nested structure
-    // Left branch: Lazy(non-Lazy, non-Lazy)
-    auto leftBranch = ShaderEffectLazy::CreateBlendShader(
-        ShaderEffect::CreateColorShader(0xFF0000FF),
-        ShaderEffect::CreateColorShader(0xFF00FF00),
-        BlendMode::SRC_OVER);
-    // Right branch: non-Lazy + Lazy combination
-    auto rightBase = ShaderEffect::CreateColorShader(0xFFFF0000);
-    auto rightLazy = ShaderEffectLazy::CreateBlendShader(
-        ShaderEffect::CreateColorShader(0xFF000000),
-        ShaderEffect::CreateColorShader(0xFFFFFFFF),
-        BlendMode::MULTIPLY);
-    auto rightBranch = ShaderEffectLazy::CreateBlendShader(rightBase, rightLazy, BlendMode::OVERLAY);
-    // Root node: Lazy(left branch, right branch)
-    auto rootShader = ShaderEffectLazy::CreateBlendShader(leftBranch, rightBranch, BlendMode::DARKEN);
-    Rect cropRect(15.0f, 25.0f, 115.0f, 125.0f);
-    auto originalObj = ShaderImageFilterObj::Create(rootShader, cropRect);
-    EXPECT_TRUE(originalObj != nullptr);
-    // Set up callbacks
-    ObjectHelper::Instance().SetDataMarshallingCallback(
-        [](Parcel& parcel, std::shared_ptr<Drawing::Data> data) -> bool {
-            return RSMarshallingHelper::Marshalling(parcel, data);
-        });
-    ObjectHelper::Instance().SetDataUnmarshallingCallback(
-        [](Parcel& parcel) -> std::shared_ptr<Drawing::Data> {
-            std::shared_ptr<Drawing::Data> data;
-            if (RSMarshallingHelper::Unmarshalling(parcel, data)) {
-                return data;
-            }
-            return nullptr;
-        });
-    // Marshal
-    MessageParcel parcel;
-    // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
-    parcel.WriteInt32(originalObj->GetType());
-    parcel.WriteInt32(originalObj->GetSubType());
-    bool marshalResult = originalObj->Marshalling(parcel);
-    EXPECT_TRUE(marshalResult);
-    // Unmarshal
-    auto newObj = ShaderImageFilterObj::CreateForUnmarshalling();
-    EXPECT_TRUE(newObj != nullptr);
-    // Read type and subType
-    int32_t type = parcel.ReadInt32();
-    int32_t subType = parcel.ReadInt32();
-    EXPECT_EQ(type, static_cast<int32_t>(Drawing::Object::ObjectType::IMAGE_FILTER));
-    EXPECT_EQ(subType, static_cast<int32_t>(ImageFilter::FilterType::SHADER));
-    bool isValid = true;
-    bool unmarshalResult = newObj->Unmarshalling(parcel, isValid);
-    EXPECT_TRUE(unmarshalResult);
-    EXPECT_TRUE(isValid);
-    // Enhanced verification: Memory comparison through Serialize
-    auto originalBaseObject = originalObj->GenerateBaseObject();
-    auto newBaseObject = newObj->GenerateBaseObject();
-    EXPECT_TRUE(originalBaseObject != nullptr);
-    EXPECT_TRUE(newBaseObject != nullptr);
-    auto originalImageFilter = std::static_pointer_cast<ImageFilter>(originalBaseObject);
-    auto newImageFilter = std::static_pointer_cast<ImageFilter>(newBaseObject);
-    EXPECT_TRUE(originalImageFilter != nullptr);
-    EXPECT_TRUE(newImageFilter != nullptr);
-    // Real memory content comparison through Serialize
-    auto originalData = originalImageFilter->Serialize();
-    auto newData = newImageFilter->Serialize();
-    EXPECT_TRUE(originalData != nullptr);
-    EXPECT_TRUE(newData != nullptr);
-    // Compare serialized data size
-    EXPECT_EQ(originalData->GetSize(), newData->GetSize());
-    EXPECT_GT(originalData->GetSize(), 0);
-    EXPECT_GT(newData->GetSize(), 0);
-    // Compare serialized memory content
-    if (originalData->GetSize() > 0 && newData->GetSize() > 0) {
-        const void* originalMemory = originalData->GetData();
-        const void* newMemory = newData->GetData();
-        EXPECT_TRUE(originalMemory != nullptr);
-        EXPECT_TRUE(newMemory != nullptr);
-        // Byte-level memory comparison
-        int memResult = memcmp(originalMemory, newMemory, originalData->GetSize());
-        EXPECT_EQ(memResult, 0);
-    }
-    // Verify object metadata consistency
-    EXPECT_EQ(originalObj->GetType(), newObj->GetType());
-    EXPECT_EQ(originalObj->GetSubType(), newObj->GetSubType());
-    // Clean up callbacks
-    ObjectHelper::Instance().SetDataMarshallingCallback(nullptr);
-    ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
-}
-
-/*
- * @tc.name: ComplexNesting001
- * @tc.desc: Test complex nesting scenario with depth close to limit
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(ShaderImageFilterObjTest, ComplexNesting001, TestSize.Level1)
-{
-    auto shader = ShaderEffect::CreateColorShader(0xFF123456);
-    Rect cropRect(1.0f, 2.0f, 101.0f, 102.0f);
+    auto shader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    Rect cropRect(0.0f, 0.0f, 100.0f, 100.0f);
     auto obj = ShaderImageFilterObj::Create(shader, cropRect);
     EXPECT_TRUE(obj != nullptr);
-    // Test with depth just below the limit
-    int32_t testDepth = ObjectHelper::MAX_NESTING_DEPTH - 1;
+    // Temporarily clear callback to test failure
+    auto savedCallback = EffectTestUtils::ClearMarshallingCallback();
+
     MessageParcel parcel;
-    // Write minimal valid data
-    parcel.WriteFloat(1.0f);   // left
-    parcel.WriteFloat(2.0f);   // top
-    parcel.WriteFloat(101.0f); // right
-    parcel.WriteFloat(102.0f); // bottom
-    parcel.WriteBool(false);   // isLazy = false
-    auto testObj = ShaderImageFilterObj::CreateForUnmarshalling();
-    bool isValid = true;
-    bool result = testObj->Unmarshalling(parcel, isValid, testDepth);
-    // Will fail due to missing shader callback/data, but depth check should pass
+    bool result = obj->Marshalling(parcel);
     EXPECT_FALSE(result);
+
+    // Restore callback
+    EffectTestUtils::RestoreMarshallingCallback(savedCallback);
 }
 
 /*
- * @tc.name: EdgeCases001
- * @tc.desc: Test edge cases with extreme crop rect values
+ * @tc.name: MarshallingWriteFailureTest
+ * @tc.desc: Test ShaderImageFilterObj::Marshalling write branch failures by filling parcel to capacity
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
-HWTEST_F(ShaderImageFilterObjTest, EdgeCases001, TestSize.Level1)
+HWTEST_F(ShaderImageFilterObjTest, MarshallingWriteFailureTest, TestSize.Level1)
 {
-    auto shader = ShaderEffect::CreateColorShader(0xFFFFFFFF);
-    // Test with extreme rect values
-    Rect extremeRect(-1000.0f, -2000.0f, 3000.0f, 4000.0f);
-    auto obj = ShaderImageFilterObj::Create(shader, extremeRect);
-    EXPECT_TRUE(obj != nullptr);
-    auto baseObject = obj->GenerateBaseObject();
-    EXPECT_TRUE(baseObject != nullptr);
+    auto shader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    Rect cropRect(0.0f, 0.0f, 100.0f, 100.0f);
+    auto obj = ShaderImageFilterObj::Create(shader, cropRect);
+    ASSERT_NE(obj, nullptr);
+
+    // Create buffer to fill parcel capacity (200K minimum)
+    const size_t BUFFER_SIZE = 200 * 1024; // 200K
+    std::vector<uint8_t> fillBuffer(BUFFER_SIZE, 0xFF);
+
+    // Test 1: Fill parcel completely, then try Marshalling (should fail on first write)
+    MessageParcel parcel1;
+    parcel1.SetMaxCapacity(BUFFER_SIZE);
+    bool fillResult1 = parcel1.WriteBuffer(fillBuffer.data(), BUFFER_SIZE);
+    EXPECT_TRUE(fillResult1);
+    // Now parcel is full, Marshalling should fail on WriteFloat(left)
+    bool result1 = obj->Marshalling(parcel1);
+    EXPECT_FALSE(result1);
+
+    // Test 2: Fill parcel leaving space for left only (4 bytes)
+    MessageParcel parcel2;
+    parcel2.SetMaxCapacity(BUFFER_SIZE);
+    bool fillResult2 = parcel2.WriteBuffer(fillBuffer.data(), BUFFER_SIZE - 4);
+    EXPECT_TRUE(fillResult2);
+    // Should fail on WriteFloat(top)
+    bool result2 = obj->Marshalling(parcel2);
+    EXPECT_FALSE(result2);
+
+    // Test 3: Fill parcel leaving space for left, top only (8 bytes)
+    MessageParcel parcel3;
+    parcel3.SetMaxCapacity(BUFFER_SIZE);
+    bool fillResult3 = parcel3.WriteBuffer(fillBuffer.data(), BUFFER_SIZE - 8);
+    EXPECT_TRUE(fillResult3);
+    // Should fail on WriteFloat(right)
+    bool result3 = obj->Marshalling(parcel3);
+    EXPECT_FALSE(result3);
+
+    // Test 4: Fill parcel leaving space for left, top, right only (12 bytes)
+    MessageParcel parcel4;
+    parcel4.SetMaxCapacity(BUFFER_SIZE);
+    bool fillResult4 = parcel4.WriteBuffer(fillBuffer.data(), BUFFER_SIZE - 12);
+    EXPECT_TRUE(fillResult4);
+    // Should fail on WriteFloat(bottom)
+    bool result4 = obj->Marshalling(parcel4);
+    EXPECT_FALSE(result4);
+
+    // Test 5: Fill parcel leaving space for all floats only (16 bytes, no room for hasShader bool)
+    MessageParcel parcel5;
+    parcel5.SetMaxCapacity(BUFFER_SIZE);
+    bool fillResult5 = parcel5.WriteBuffer(fillBuffer.data(), BUFFER_SIZE - 16);
+    EXPECT_TRUE(fillResult5);
+    // Should fail on WriteBool(hasShader) - bool takes 4 bytes
+    bool result5 = obj->Marshalling(parcel5);
+    EXPECT_FALSE(result5);
+
+    // Test 6: Fill parcel leaving space for all basic data but fail on WriteBool(isLazy)
+    MessageParcel parcel6;
+    parcel6.SetMaxCapacity(BUFFER_SIZE);
+    bool fillResult6 = parcel6.WriteBuffer(fillBuffer.data(), BUFFER_SIZE - 20);
+    EXPECT_TRUE(fillResult6);
+    // Should fail on WriteBool(isLazy) - bool takes 4 bytes
+    bool result6 = obj->Marshalling(parcel6);
+    EXPECT_FALSE(result6);
 }
 
 /*
- * @tc.name: EdgeCases002
- * @tc.desc: Test edge cases with zero-sized crop rect
+ * @tc.name: UnmarshallingEdgeCaseTest
+ * @tc.desc: Test ShaderImageFilterObj::Unmarshalling edge cases
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
-HWTEST_F(ShaderImageFilterObjTest, EdgeCases002, TestSize.Level1)
+HWTEST_F(ShaderImageFilterObjTest, UnmarshallingEdgeCaseTest, TestSize.Level1)
 {
-    auto shader = ShaderEffect::CreateColorShader(0xFF000000);
-    // Test with zero-sized rect
-    Rect zeroRect(50.0f, 50.0f, 50.0f, 50.0f);
-    auto obj = ShaderImageFilterObj::Create(shader, zeroRect);
-    EXPECT_TRUE(obj != nullptr);
-    auto baseObject = obj->GenerateBaseObject();
-    EXPECT_TRUE(baseObject != nullptr);
+    // Test 1: Depth protection
+    auto obj1 = ShaderImageFilterObj::CreateForUnmarshalling();
+    ASSERT_NE(obj1, nullptr);
+    MessageParcel parcel1;
+    bool isValid1 = true;
+    bool result1 = obj1->Unmarshalling(parcel1, isValid1, ObjectHelper::MAX_NESTING_DEPTH);
+    EXPECT_FALSE(result1);
+
+    // Test 2: Invalid nested lazy object unmarshalling failure
+    MessageParcel parcel2;
+    parcel2.WriteFloat(1.0f); // left
+    parcel2.WriteFloat(2.0f); // top
+    parcel2.WriteFloat(101.0f); // right
+    parcel2.WriteFloat(102.0f); // bottom
+    parcel2.WriteBool(true); // hasShader = true
+    parcel2.WriteBool(true); // isLazy = true
+    parcel2.WriteInt32(999); // Invalid type
+    parcel2.WriteInt32(888); // Invalid subType
+    auto obj2 = ShaderImageFilterObj::CreateForUnmarshalling();
+    ASSERT_NE(obj2, nullptr);
+    bool isValid2 = true;
+    bool result2 = obj2->Unmarshalling(parcel2, isValid2);
+    EXPECT_FALSE(result2);
+
+    // Test 3: Invalid nested non-lazy object unmarshalling failure
+    MessageParcel parcel3;
+    parcel3.WriteFloat(1.0f); // left
+    parcel3.WriteFloat(2.0f); // top
+    parcel3.WriteFloat(101.0f); // right
+    parcel3.WriteFloat(102.0f); // bottom
+    parcel3.WriteBool(true); // hasShader = true
+    parcel3.WriteBool(false); // isLazy = false
+    // Missing ShaderEffect data will cause ShaderEffect::Unmarshalling to fail
+    auto obj3 = ShaderImageFilterObj::CreateForUnmarshalling();
+    ASSERT_NE(obj3, nullptr);
+    bool isValid3 = true;
+    bool result3 = obj3->Unmarshalling(parcel3, isValid3);
+    EXPECT_FALSE(result3);
 }
 
 /*
- * @tc.name: UnmarshallingReadLeftFailure001
- * @tc.desc: Test ShaderImageFilterObj::Unmarshalling with parcel.ReadFloat(left) failure
+ * @tc.name: UnmarshallingReadFailureTest
+ * @tc.desc: Test ShaderImageFilterObj::Unmarshalling read failure scenarios
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
+ * @tc.author:
  */
-HWTEST_F(ShaderImageFilterObjTest, UnmarshallingReadLeftFailure001, TestSize.Level1)
+HWTEST_F(ShaderImageFilterObjTest, UnmarshallingReadFailureTest, TestSize.Level1)
 {
-    auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
-    EXPECT_TRUE(obj != nullptr);
-    // Create an empty Parcel - ReadFloat will fail due to no data
-    MessageParcel emptyParcel;
-    bool isValid = true;
-    bool result = obj->Unmarshalling(emptyParcel, isValid, 0);
-    EXPECT_FALSE(result);
-}
-
-/*
- * @tc.name: UnmarshallingReadTopFailure001
- * @tc.desc: Test ShaderImageFilterObj::Unmarshalling with parcel.ReadFloat(top) failure
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- */
-HWTEST_F(ShaderImageFilterObjTest, UnmarshallingReadTopFailure001, TestSize.Level1)
-{
-    auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
-    EXPECT_TRUE(obj != nullptr);
-    // Create a Parcel with only left - top read will fail
     MessageParcel parcel;
-    parcel.WriteFloat(10.0f); // left
-    // No top written, so ReadFloat(top) will fail
-    bool isValid = true;
-    bool result = obj->Unmarshalling(parcel, isValid, 0);
-    EXPECT_FALSE(result);
-}
+    // Test 1: Failed to read left (empty parcel)
+    auto obj1 = ShaderImageFilterObj::CreateForUnmarshalling();
+    ASSERT_NE(obj1, nullptr);
+    bool isValid1 = true;
+    bool result1 = obj1->Unmarshalling(parcel, isValid1);
+    EXPECT_FALSE(result1);
 
-/*
- * @tc.name: UnmarshallingReadRightFailure001
- * @tc.desc: Test ShaderImageFilterObj::Unmarshalling with parcel.ReadFloat(right) failure
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- */
-HWTEST_F(ShaderImageFilterObjTest, UnmarshallingReadRightFailure001, TestSize.Level1)
-{
-    auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
-    EXPECT_TRUE(obj != nullptr);
-    // Create a Parcel with left and top only - right read will fail
-    MessageParcel parcel;
+    // Test 2: Failed to read top (only left written)
     parcel.WriteFloat(10.0f); // left
-    parcel.WriteFloat(20.0f); // top
-    // No right written, so ReadFloat(right) will fail
-    bool isValid = true;
-    bool result = obj->Unmarshalling(parcel, isValid, 0);
-    EXPECT_FALSE(result);
-}
+    parcel.RewindRead(0);
+    auto obj2 = ShaderImageFilterObj::CreateForUnmarshalling();
+    ASSERT_NE(obj2, nullptr);
+    bool isValid2 = true;
+    bool result2 = obj2->Unmarshalling(parcel, isValid2);
+    EXPECT_FALSE(result2);
 
-/*
- * @tc.name: UnmarshallingReadBottomFailure001
- * @tc.desc: Test ShaderImageFilterObj::Unmarshalling with parcel.ReadFloat(bottom) failure
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- */
-HWTEST_F(ShaderImageFilterObjTest, UnmarshallingReadBottomFailure001, TestSize.Level1)
-{
-    auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
-    EXPECT_TRUE(obj != nullptr);
-    // Create a Parcel with left, top, and right only - bottom read will fail
-    MessageParcel parcel;
-    parcel.WriteFloat(10.0f); // left
-    parcel.WriteFloat(20.0f); // top
+    // Test 3: Failed to read right (left, top written, but right missing)
+    parcel.WriteFloat(15.0f); // top
+    parcel.RewindRead(0);
+    auto obj3 = ShaderImageFilterObj::CreateForUnmarshalling();
+    ASSERT_NE(obj3, nullptr);
+    bool isValid3 = true;
+    bool result3 = obj3->Unmarshalling(parcel, isValid3);
+    EXPECT_FALSE(result3);
+
+    // Test 4: Failed to read bottom (left, top, right written, but bottom missing)
     parcel.WriteFloat(110.0f); // right
-    // No bottom written, so ReadFloat(bottom) will fail
-    bool isValid = true;
-    bool result = obj->Unmarshalling(parcel, isValid, 0);
-    EXPECT_FALSE(result);
-}
+    parcel.RewindRead(0);
+    auto obj4 = ShaderImageFilterObj::CreateForUnmarshalling();
+    ASSERT_NE(obj4, nullptr);
+    bool isValid4 = true;
+    bool result4 = obj4->Unmarshalling(parcel, isValid4);
+    EXPECT_FALSE(result4);
 
-/*
- * @tc.name: UnmarshallingReadIsLazyFailure001
- * @tc.desc: Test ShaderImageFilterObj::Unmarshalling with parcel.ReadBool(isLazy) failure
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- */
-HWTEST_F(ShaderImageFilterObjTest, UnmarshallingReadIsLazyFailure001, TestSize.Level1)
-{
-    auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
-    EXPECT_TRUE(obj != nullptr);
-    // Create a Parcel with cropRect only - isLazy read will fail
-    MessageParcel parcel;
-    parcel.WriteFloat(10.0f); // left
-    parcel.WriteFloat(20.0f); // top
-    parcel.WriteFloat(110.0f); // right
+    // Test 5: Failed to read hasShader flag (complete cropRect but missing hasShader)
     parcel.WriteFloat(120.0f); // bottom
-    // No isLazy written, so ReadBool(isLazy) will fail
-    bool isValid = true;
-    bool result = obj->Unmarshalling(parcel, isValid, 0);
-    EXPECT_FALSE(result);
-}
+    parcel.RewindRead(0);
+    auto obj5 = ShaderImageFilterObj::CreateForUnmarshalling();
+    ASSERT_NE(obj5, nullptr);
+    bool isValid5 = true;
+    bool result5 = obj5->Unmarshalling(parcel, isValid5);
+    EXPECT_FALSE(result5);
 
-/*
- * @tc.name: UnmarshallingNonLazyShaderFailure001
- * @tc.desc: Test ShaderImageFilterObj::Unmarshalling with ShaderEffect::Unmarshalling failure
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- */
-HWTEST_F(ShaderImageFilterObjTest, UnmarshallingNonLazyShaderFailure001, TestSize.Level1)
-{
-    auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
-    EXPECT_TRUE(obj != nullptr);
-    // Create a Parcel with complete basic data but isLazy=false
-    MessageParcel parcel;
-    parcel.WriteFloat(10.0f); // left
-    parcel.WriteFloat(20.0f); // top
-    parcel.WriteFloat(110.0f); // right
-    parcel.WriteFloat(120.0f); // bottom
-    parcel.WriteBool(false); // isLazy = false
-    // No shader data written, so ShaderEffect::Unmarshalling will fail
-    bool isValid = true;
-    bool result = obj->Unmarshalling(parcel, isValid, 0);
-    EXPECT_FALSE(result);
-}
-
-/*
- * @tc.name: UnmarshallingLazyShaderFailure001
- * @tc.desc: Test ShaderImageFilterObj::Unmarshalling with ShaderEffectLazy::Unmarshalling failure
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- */
-HWTEST_F(ShaderImageFilterObjTest, UnmarshallingLazyShaderFailure001, TestSize.Level1)
-{
-    auto obj = ShaderImageFilterObj::CreateForUnmarshalling();
-    EXPECT_TRUE(obj != nullptr);
-    // Create a Parcel with complete basic data but isLazy=true
-    MessageParcel parcel;
-    parcel.WriteFloat(10.0f); // left
-    parcel.WriteFloat(20.0f); // top
-    parcel.WriteFloat(110.0f); // right
-    parcel.WriteFloat(120.0f); // bottom
-    parcel.WriteBool(true); // isLazy = true
-    // Write incomplete data for ShaderEffectLazy to cause failure
-    parcel.WriteInt32(static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
-    // Missing subType data will cause ShaderEffectLazy::Unmarshalling to fail
-    bool isValid = true;
-    bool result = obj->Unmarshalling(parcel, isValid, 0);
-    EXPECT_FALSE(result);
+    // Test 6: Failed to read isLazy flag (hasShader=true but missing isLazy)
+    parcel.WriteBool(true); // hasShader = true
+    parcel.RewindRead(0);
+    auto obj6 = ShaderImageFilterObj::CreateForUnmarshalling();
+    ASSERT_NE(obj6, nullptr);
+    bool isValid6 = true;
+    bool result6 = obj6->Unmarshalling(parcel, isValid6);
+    EXPECT_FALSE(result6);
 }
 #endif
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

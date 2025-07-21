@@ -26,6 +26,7 @@ ohos_unittest("2d_graphics_effect_test") {
     "color_filter_test.cpp",
     "color_matrix_test.cpp",
     "color_space_test.cpp",
+    "effect_test_utils.cpp",
     "filter_test.cpp",
     "image_filter_lazy_test.cpp",
     "image_filter_test.cpp",
