@@ -511,6 +511,10 @@ private:
     void TriggerOnFinish(const FinishCallbackRet& ret) const;
     void TriggerOnAfterAcquireBuffer(const AfterAcquireBufferRet& ret) const;
     void TriggerTransactionDataCallbackAndErase(uint64_t token, uint64_t timeStamp);
+
+    std::shared_ptr<RSIRenderServiceConnection> GetRenderServiceConnection();
+    std::shared_ptr<RSIRenderProcessConnection> GetRenderProcessConnection();
+
     struct RectHash {
         std::size_t operator()(const Drawing::Rect& rect) const {
             std::size_t h1 = std::hash<Drawing::scalar>()(rect.left_);
