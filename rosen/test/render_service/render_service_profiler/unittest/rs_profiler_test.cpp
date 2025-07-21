@@ -23,8 +23,8 @@
 #include "rs_profiler_utils.h"
 
 #include "common/rs_common_def.h"
-#include "pipeline/rs_main_thread.h"
-#include "pipeline/rs_render_service.h"
+#include "pipeline/main_thread/rs_main_thread.h"
+#include "pipeline/main_thread/rs_render_service.h"
 #include "pipeline/rs_context.h"
 #include "pipeline/rs_render_node_gc.h"
 #include "pipeline/rs_root_render_node.h"
