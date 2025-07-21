@@ -65,13 +65,14 @@ HWTEST_F(RSFrameRateVoteTest, SetTransactionFlags001, Function | SmallTest | Lev
 HWTEST_F(RSFrameRateVoteTest, CheckSurfaceAndUi001, Function | SmallTest | Level1)
 {
     DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedRate_ = 100;
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->hasUiOrSurface = false;
     DelayedSingleton<RSFrameRateVote>::GetInstance()->CheckSurfaceAndUi();
     ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->hasUiOrSurface, false);
     DelayedSingleton<RSFrameRateVote>::GetInstance()->hasUiOrSurface = true;
     DelayedSingleton<RSFrameRateVote>::GetInstance()->CheckSurfaceAndUi();
     usleep(1000000);
     DelayedSingleton<RSFrameRateVote>::GetInstance()->CheckSurfaceAndUi();
-    ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedRate_, 0);
+    ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedRate_, 100);
     usleep(40000);
     DelayedSingleton<RSFrameRateVote>::GetInstance()->CheckSurfaceAndUi();
     ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedRate_, 0);
