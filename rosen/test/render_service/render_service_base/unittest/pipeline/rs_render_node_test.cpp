@@ -2897,6 +2897,36 @@ HWTEST_F(RSRenderNodeTest, UpdateDrawRectAndDirtyRegion001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: UpdateDrawRectAndDirtyRegion003
+ * @tc.desc: test UpdateDrawRectAndDirtyRegion, test innerAbsDrawRect_ in first level cross node
+ * @tc.type: FUNC
+ * @tc.require: issueICAJPW
+ */
+HWTEST_F(RSRenderNodeTest, UpdateDrawRectAndDirtyRegion003, TestSize.Level1)
+{
+    constexpr int surfaceWidth{500};
+    constexpr int surfaceHeight{500};
+    constexpr int defaultLeft{10};
+    constexpr int defaultTop{20};
+    constexpr int defaultWidth{500};
+    constexpr int defaultHeight{600};
+
+    RSDirtyRegionManager rsDirtyManager;
+    rsDirtyManager.SetSurfaceSize(surfaceWidth, surfaceHeight);
+    RectI clipRect(0, 0, surfaceWidth, surfaceHeight);
+    RectI rect(defaultLeft, defaultTop, defaultWidth, defaultHeight);
+    RSRenderNode node(id, context);
+    node.selfDrawRect_ = RectF(defaultLeft, defaultTop, defaultWidth, defaultHeight);
+    node.isFirstLevelCrossNode_ = false;
+    node.UpdateDrawRectAndDirtyRegion(rsDirtyManager, true, clipRect, Drawing::Matrix());
+    EXPECT_EQ(node.innerAbsDrawRect_, rect.IntersectRect(clipRect));
+
+    node.isFirstLevelCrossNode_ = false;
+    node.UpdateDrawRectAndDirtyRegion(rsDirtyManager, true, clipRect, Drawing::Matrix());
+    EXPECT_EQ(node.innerAbsDrawRect_, rect);
+}
+
+/**
  * @tc.name: MarkForceClearFilterCacheWithInvisible
  * @tc.desc: test
  * @tc.type: FUNC
