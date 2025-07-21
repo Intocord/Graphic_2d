@@ -200,7 +200,7 @@ HWTEST_F(RSProfilerPixelMapStorage, PushPullHeapPixelMap, TestSize.Level1)
 
     EXPECT_TRUE(successfulPushMap);
 
-    auto memory = std::make_shared<uint8_t[HUNDRED]>();
+    auto memory = std::make_shared<std::array<uint8_t, HUNDRED>>();
 
     ImageInfo imageInfo;
     PixelMemInfo pixelMemInfo = { .base = memory->data(),
@@ -353,7 +353,7 @@ HWTEST_F(RSProfilerPixelMapStorage, AlmostFullStorage, TestSize.Level1)
 
     EXPECT_FALSE(unsuccessfulPushMap);
 
-    auto memory = std::make_shared<uint8_t[HUNDRED]>();
+    auto memory = std::make_shared<std::array<uint8_t, HUNDRED>>();
 
     ImageInfo imageInfo;
     PixelMemInfo pixelMemInfo = { .base = memory->data(),
@@ -367,7 +367,7 @@ HWTEST_F(RSProfilerPixelMapStorage, AlmostFullStorage, TestSize.Level1)
 
     EXPECT_TRUE(successfulDefaultPullWithFullStorage);
 
-    auto memory_v2 = std::make_shared<uint8_t[HUNDRED]>();
+    auto memory = std::make_shared<std::array<uint8_t, HUNDRED>>();
 
     PixelMemInfo pixelMemInfo_v2 = { .base = memory_v2->data(),
         .context = nullptr,

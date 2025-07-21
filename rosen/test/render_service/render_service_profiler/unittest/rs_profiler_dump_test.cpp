@@ -348,8 +348,9 @@ HWTEST(RSProfilerDumpTest, DumpNodeDrawCmdModifiersWithCustomDrawCmdList, TestSi
 {
     NodeId nodeId = 42;
     auto node = std::make_shared<RSRenderNode>(nodeId++);
+    const auto property = std::make_shared<RSRenderProperty<int>>(1, 0);
     auto modifier =
-        std::make_shared<ModifierNG::RSCustomRenderModifier<ModifierNG::RSModifierType::TRANSITION_STYLE>>();
+        ModifierNG::RSRenderModifier::MakeRenderModifier(ModifierNG::RSModifierType::TRANSITION_STYLE, property);
     Drawing::DrawCmdListPtr cmdList = Drawing::DrawCmdList::CreateFromData(Drawing::CmdListData { "1234", 4 }, true);
 
     auto opItem1 = std::make_shared<Drawing::HybridRenderPixelMapSizeOpItem>(100, 200);

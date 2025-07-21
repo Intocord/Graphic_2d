@@ -300,9 +300,7 @@ ohos_unittest("RSProfilerTelemetryTest") {
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
   ]
 
-  external_deps = [
-    "c_utils:utils",
-  ]
+  external_deps = [ "c_utils:utils" ]
 
   use_exceptions = true
   subsystem_name = "graphic"
@@ -370,7 +368,9 @@ ohos_unittest("RSProfilerDumpTest") {
 
   configs = [
     ":render_test",
+    "$graphic_2d_root/rosen/modules/2d_graphics:export_config",
     "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
   ]
 
   cflags = [
@@ -379,15 +379,13 @@ ohos_unittest("RSProfilerDumpTest") {
   ]
   deps = [
     "$graphic_2d_root/rosen/modules/render_service:librender_service",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
   ]
- 
-  include_dirs =
-      [ "$graphic_2d_root/rosen/modules/render_service_client" ]
 
-  external_deps = [
-    "c_utils:utils",
-  ]
+  include_dirs = [ "$graphic_2d_root/rosen/modules/render_service_client" ]
+
+  external_deps = [ "c_utils:utils" ]
 
   subsystem_name = "graphic"
   part_name = "graphic_2d"
@@ -404,7 +402,7 @@ ohos_unittest("RSProfilerPixelMapTest") {
     ":render_test",
     "$graphic_2d_root/rosen/modules/render_service_base:export_config",
     "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
-]
+  ]
 
   cflags = [
     "-Dprivate=public",
@@ -416,10 +414,11 @@ ohos_unittest("RSProfilerPixelMapTest") {
   ]
 
   external_deps = [
-    "c_utils:utils",                # sptr
-    "graphic_surface:surface",      # SurfaceBuffer
-    "init:libbegetutil",            # system parameters
-    "image_framework:image_native", # ImageInfo, PIXEL_MAP_ERR, PixelMap, PixelMapInfo, AllocatorType
+    "c_utils:utils",  # sptr
+    "graphic_surface:surface",  # SurfaceBuffer
+    "image_framework:image_native",  # ImageInfo, PIXEL_MAP_ERR, PixelMap,
+                                     # PixelMapInfo, AllocatorType
+    "init:libbegetutil",  # system parameters
   ]
  
   subsystem_name = "graphic"
