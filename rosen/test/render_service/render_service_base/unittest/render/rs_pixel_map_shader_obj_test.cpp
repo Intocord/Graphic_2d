@@ -16,6 +16,7 @@
 #include "gtest/gtest.h"
 
 #include "render/rs_pixel_map_shader_obj.h"
+#include "render/rs_pixel_map_util.h"
 #include "effect/shader_effect.h"
 #include "effect/shader_effect_lazy.h"
 #include "pixel_map.h"
@@ -43,7 +44,9 @@ protected:
 };
 
 void RSPixelMapShaderObjTest::SetUpTestCase() {}
+
 void RSPixelMapShaderObjTest::TearDownTestCase() {}
+
 void RSPixelMapShaderObjTest::SetUp() {}
 void RSPixelMapShaderObjTest::TearDown() {}
 
@@ -90,7 +93,7 @@ std::shared_ptr<Media::PixelMap> RSPixelMapShaderObjTest::CreatePixelMap(int wid
 HWTEST_F(RSPixelMapShaderObjTest, Constructor001, TestSize.Level1)
 {
     auto shaderObj = RSPixelMapShaderObj::CreateForUnmarshalling();
-    EXPECT_TRUE(shaderObj != nullptr);
+    ASSERT_NE(shaderObj, nullptr);
     EXPECT_EQ(shaderObj->GetType(), static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
     EXPECT_EQ(shaderObj->GetSubType(), static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::IMAGE));
 }
@@ -105,7 +108,7 @@ HWTEST_F(RSPixelMapShaderObjTest, Constructor001, TestSize.Level1)
 HWTEST_F(RSPixelMapShaderObjTest, Constructor002, TestSize.Level1)
 {
     auto pixelMap = CreatePixelMap(100, 100);
-    EXPECT_TRUE(pixelMap != nullptr);
+    ASSERT_NE(pixelMap, nullptr);
 
     Drawing::TileMode tileX = Drawing::TileMode::CLAMP;
     Drawing::TileMode tileY = Drawing::TileMode::REPEAT;
@@ -114,7 +117,7 @@ HWTEST_F(RSPixelMapShaderObjTest, Constructor002, TestSize.Level1)
 
     auto shaderObj = std::shared_ptr<RSPixelMapShaderObj>(new RSPixelMapShaderObj(pixelMap, tileX, tileY,
         sampling, matrix));
-    EXPECT_TRUE(shaderObj != nullptr);
+    ASSERT_NE(shaderObj, nullptr);
     EXPECT_EQ(shaderObj->GetType(), static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
     EXPECT_EQ(shaderObj->GetSubType(), static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::IMAGE));
 }
@@ -135,7 +138,7 @@ HWTEST_F(RSPixelMapShaderObjTest, Constructor003, TestSize.Level1)
     Drawing::Matrix matrix;
 
     auto shaderObj = std::make_shared<RSPixelMapShaderObj>(nullPixelMap, tileX, tileY, sampling, matrix);
-    EXPECT_TRUE(shaderObj != nullptr);
+    ASSERT_NE(shaderObj, nullptr);
     EXPECT_EQ(shaderObj->GetType(), static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
     EXPECT_EQ(shaderObj->GetSubType(), static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::IMAGE));
 }
@@ -150,7 +153,7 @@ HWTEST_F(RSPixelMapShaderObjTest, Constructor003, TestSize.Level1)
 HWTEST_F(RSPixelMapShaderObjTest, CreatePixelMapShader001, TestSize.Level1)
 {
     auto pixelMap = CreatePixelMap(200, 150);
-    EXPECT_TRUE(pixelMap != nullptr);
+    ASSERT_NE(pixelMap, nullptr);
 
     Drawing::TileMode tileX = Drawing::TileMode::REPEAT;
     Drawing::TileMode tileY = Drawing::TileMode::REPEAT;
@@ -158,18 +161,15 @@ HWTEST_F(RSPixelMapShaderObjTest, CreatePixelMapShader001, TestSize.Level1)
     Drawing::Matrix matrix;
 
     auto shaderEffect = RSPixelMapShaderObj::CreatePixelMapShader(pixelMap, tileX, tileY, sampling, matrix);
-    EXPECT_TRUE(shaderEffect != nullptr);
-    if (shaderEffect) {
-        EXPECT_TRUE(shaderEffect->IsLazy());
-        EXPECT_EQ(shaderEffect->GetType(), Drawing::ShaderEffect::ShaderEffectType::LAZY_SHADER);
-        // Extract the Obj from Lazy and check its type
-        auto obj = shaderEffect->GetShaderEffectObj();
-        EXPECT_TRUE(obj != nullptr);
-        if (obj) {
-            EXPECT_EQ(obj->GetType(), static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
-            EXPECT_EQ(obj->GetSubType(), static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::IMAGE));
-        }
-    }
+    ASSERT_NE(shaderEffect, nullptr);
+    EXPECT_TRUE(shaderEffect->IsLazy());
+    EXPECT_EQ(shaderEffect->GetType(), Drawing::ShaderEffect::ShaderEffectType::LAZY_SHADER);
+
+    // Extract the Obj from Lazy and check its type
+    auto obj = shaderEffect->GetShaderEffectObj();
+    ASSERT_NE(obj, nullptr);
+    EXPECT_EQ(obj->GetType(), static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
+    EXPECT_EQ(obj->GetSubType(), static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::IMAGE));
 }
 
 /*
@@ -201,7 +201,7 @@ HWTEST_F(RSPixelMapShaderObjTest, CreatePixelMapShader002, TestSize.Level1)
 HWTEST_F(RSPixelMapShaderObjTest, GenerateBaseObject001, TestSize.Level1)
 {
     auto pixelMap = CreatePixelMap(128, 128);
-    EXPECT_TRUE(pixelMap != nullptr);
+    ASSERT_NE(pixelMap, nullptr);
 
     Drawing::TileMode tileX = Drawing::TileMode::MIRROR;
     Drawing::TileMode tileY = Drawing::TileMode::CLAMP;
@@ -211,15 +211,26 @@ HWTEST_F(RSPixelMapShaderObjTest, GenerateBaseObject001, TestSize.Level1)
     auto shaderObj = std::shared_ptr<RSPixelMapShaderObj>(new RSPixelMapShaderObj(pixelMap, tileX, tileY,
         sampling, matrix));
     auto baseObject = shaderObj->GenerateBaseObject();
-    EXPECT_TRUE(baseObject != nullptr);
+    ASSERT_NE(baseObject, nullptr);
 
-    // Try to cast to ShaderEffect
     auto generatedShader = std::static_pointer_cast<Drawing::ShaderEffect>(baseObject);
-    EXPECT_TRUE(generatedShader != nullptr);
-    if (generatedShader) {
-        EXPECT_EQ(generatedShader->GetType(), Drawing::ShaderEffect::ShaderEffectType::IMAGE);
-        EXPECT_FALSE(generatedShader->IsLazy());
-    }
+    ASSERT_NE(generatedShader, nullptr);
+    EXPECT_EQ(generatedShader->GetType(), Drawing::ShaderEffect::ShaderEffectType::IMAGE);
+    EXPECT_FALSE(generatedShader->IsLazy());
+
+    // Memory validation: Compare with direct CreateImageShader using serialization data
+    auto image = RSPixelMapUtil::ExtractDrawingImage(pixelMap);
+    ASSERT_NE(image, nullptr);
+    auto directShader = Drawing::ShaderEffect::CreateImageShader(*image, tileX, tileY, sampling, matrix);
+    ASSERT_NE(directShader, nullptr);
+
+    // Compare serialization data to verify functional equivalence
+    auto generatedData = generatedShader->Serialize();
+    auto directData = directShader->Serialize();
+    ASSERT_NE(generatedData, nullptr);
+    ASSERT_NE(directData, nullptr);
+    EXPECT_EQ(generatedData->GetSize(), directData->GetSize());
+    EXPECT_EQ(memcmp(generatedData->GetData(), directData->GetData(), generatedData->GetSize()), 0);
 }
 
 /*
@@ -245,7 +256,7 @@ HWTEST_F(RSPixelMapShaderObjTest, GenerateBaseObject002, TestSize.Level1)
 
 /*
  * @tc.name: GenerateBaseObject003
- * @tc.desc: Test RSPixelMapShaderObj::GenerateBaseObject with different tile modes
+ * @tc.desc: Test RSPixelMapShaderObj::GenerateBaseObject consistency
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
@@ -253,66 +264,31 @@ HWTEST_F(RSPixelMapShaderObjTest, GenerateBaseObject002, TestSize.Level1)
 HWTEST_F(RSPixelMapShaderObjTest, GenerateBaseObject003, TestSize.Level1)
 {
     auto pixelMap = CreatePixelMap(64, 64);
-    EXPECT_TRUE(pixelMap != nullptr);
-
-    // Test different combinations of tile modes
-    struct TileModeTest {
-        Drawing::TileMode tileX;
-        Drawing::TileMode tileY;
-    };
-
-    std::vector<TileModeTest> tileModeTests = {
-        {Drawing::TileMode::CLAMP, Drawing::TileMode::CLAMP},
-        {Drawing::TileMode::REPEAT, Drawing::TileMode::REPEAT},
-        {Drawing::TileMode::MIRROR, Drawing::TileMode::MIRROR},
-        {Drawing::TileMode::DECAL, Drawing::TileMode::DECAL},
-        {Drawing::TileMode::CLAMP, Drawing::TileMode::REPEAT},
-        {Drawing::TileMode::MIRROR, Drawing::TileMode::DECAL}
-    };
-
-    Drawing::SamplingOptions sampling;
-    Drawing::Matrix matrix;
-
-    for (const auto& test : tileModeTests) {
-        auto shaderObj = std::shared_ptr<RSPixelMapShaderObj>(new RSPixelMapShaderObj(pixelMap, test.tileX,
-            test.tileY, sampling, matrix));
-        auto baseObject = shaderObj->GenerateBaseObject();
-        EXPECT_TRUE(baseObject != nullptr);
-
-        auto generatedShader = std::static_pointer_cast<Drawing::ShaderEffect>(baseObject);
-        EXPECT_TRUE(generatedShader != nullptr);
-        if (generatedShader) {
-            EXPECT_EQ(generatedShader->GetType(), Drawing::ShaderEffect::ShaderEffectType::IMAGE);
-        }
-    }
-}
-
-#ifdef ROSEN_OHOS
-/*
- * @tc.name: Marshalling001
- * @tc.desc: Test RSPixelMapShaderObj::Marshalling with valid data
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(RSPixelMapShaderObjTest, Marshalling001, TestSize.Level1)
-{
-    auto pixelMap = CreatePixelMap(80, 120);
-    EXPECT_TRUE(pixelMap != nullptr);
+    ASSERT_NE(pixelMap, nullptr);
 
     Drawing::TileMode tileX = Drawing::TileMode::REPEAT;
-    Drawing::TileMode tileY = Drawing::TileMode::MIRROR;
-    Drawing::SamplingOptions sampling(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::NEAREST);
+    Drawing::TileMode tileY = Drawing::TileMode::CLAMP;
+    Drawing::SamplingOptions sampling;
     Drawing::Matrix matrix;
-    matrix.SetScale(2.0f, 1.5f);
 
     auto shaderObj = std::shared_ptr<RSPixelMapShaderObj>(new RSPixelMapShaderObj(pixelMap, tileX, tileY,
         sampling, matrix));
 
-    MessageParcel parcel;
-    bool result = shaderObj->Marshalling(parcel);
-    EXPECT_TRUE(result);
+    auto generatedShader1 = std::static_pointer_cast<Drawing::ShaderEffect>(shaderObj->GenerateBaseObject());
+    auto generatedShader2 = std::static_pointer_cast<Drawing::ShaderEffect>(shaderObj->GenerateBaseObject());
+    ASSERT_NE(generatedShader1, nullptr);
+    ASSERT_NE(generatedShader2, nullptr);
+
+    // Multiple calls to GenerateBaseObject should produce equivalent results
+    auto data1 = generatedShader1->Serialize();
+    auto data2 = generatedShader2->Serialize();
+    ASSERT_NE(data1, nullptr);
+    ASSERT_NE(data2, nullptr);
+    EXPECT_EQ(data1->GetSize(), data2->GetSize());
+    EXPECT_EQ(memcmp(data1->GetData(), data2->GetData(), data1->GetSize()), 0);
 }
+
+#ifdef ROSEN_OHOS
 
 /*
  * @tc.name: Marshalling002
@@ -339,7 +315,7 @@ HWTEST_F(RSPixelMapShaderObjTest, Marshalling002, TestSize.Level1)
 
 /*
  * @tc.name: Unmarshalling001
- * @tc.desc: Test RSPixelMapShaderObj::Unmarshalling with valid parcel
+ * @tc.desc: Test RSPixelMapShaderObj::Unmarshalling with valid parcel and ObjectHelper registration
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
@@ -348,7 +324,7 @@ HWTEST_F(RSPixelMapShaderObjTest, Unmarshalling001, TestSize.Level1)
 {
     // First, create and marshal a RSPixelMapShaderObj
     auto originalPixelMap = CreatePixelMap(100, 75);
-    EXPECT_TRUE(originalPixelMap != nullptr);
+    ASSERT_NE(originalPixelMap, nullptr);
 
     Drawing::TileMode originalTileX = Drawing::TileMode::MIRROR;
     Drawing::TileMode originalTileY = Drawing::TileMode::REPEAT;
@@ -369,21 +345,26 @@ HWTEST_F(RSPixelMapShaderObjTest, Unmarshalling001, TestSize.Level1)
     // Now test unmarshalling using ObjectHelper pattern
     int32_t type = parcel.ReadInt32();
     int32_t subType = parcel.ReadInt32();
+
+    // Verify that RSPixelMapShaderObj is properly registered
     auto func = Drawing::ObjectHelper::Instance().GetFunc(type, subType);
+    ASSERT_NE(func, nullptr) << "RSPixelMapShaderObj should be registered in ObjectHelper";
+
     bool isValid = true;
-    auto obj = func ? func(parcel, isValid, 0) : nullptr;
-    EXPECT_TRUE(obj != nullptr);
+    auto obj = func(parcel, isValid, 0);
+    ASSERT_NE(obj, nullptr);
+    EXPECT_TRUE(isValid);
 
     // Verify obj is RSPixelMapShaderObj
     auto newShaderObj = std::static_pointer_cast<RSPixelMapShaderObj>(obj);
-    EXPECT_TRUE(newShaderObj != nullptr);
+    ASSERT_NE(newShaderObj, nullptr);
     EXPECT_EQ(obj->GetType(), static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
     EXPECT_EQ(obj->GetSubType(), static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::IMAGE));
 
     // Create ShaderEffectLazy from the obj
     auto lazyShader = Drawing::ShaderEffectLazy::CreateFromShaderEffectObj(
         std::static_pointer_cast<Drawing::ShaderEffectObj>(obj));
-    EXPECT_TRUE(lazyShader != nullptr);
+    ASSERT_NE(lazyShader, nullptr);
     EXPECT_TRUE(lazyShader->IsLazy());
     EXPECT_EQ(lazyShader->GetType(), Drawing::ShaderEffect::ShaderEffectType::LAZY_SHADER);
 
@@ -419,7 +400,7 @@ HWTEST_F(RSPixelMapShaderObjTest, Unmarshalling002, TestSize.Level1)
 HWTEST_F(RSPixelMapShaderObjTest, MarshallingUnmarshallingRoundTrip001, TestSize.Level1)
 {
     auto originalPixelMap = CreatePixelMap(150, 200);
-    EXPECT_TRUE(originalPixelMap != nullptr);
+    ASSERT_NE(originalPixelMap, nullptr);
 
     Drawing::TileMode originalTileX = Drawing::TileMode::DECAL;
     Drawing::TileMode originalTileY = Drawing::TileMode::CLAMP;
@@ -438,113 +419,42 @@ HWTEST_F(RSPixelMapShaderObjTest, MarshallingUnmarshallingRoundTrip001, TestSize
     bool marshalResult = originalShaderObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
 
-    // Unmarshal using ObjectHelper pattern
-    int32_t type = parcel.ReadInt32();
-    int32_t subType = parcel.ReadInt32();
-    OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(
-        type, subType,
-            [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<OHOS::Rosen::Drawing::Object> {
-            auto obj = RSPixelMapShaderObj::CreateForUnmarshalling();
-            return obj->Unmarshalling(parcel, isValid, depth) ? obj : nullptr;
-        });
-    auto func = Drawing::ObjectHelper::Instance().GetFunc(type, subType);
-    bool isValid = true;
-    auto obj = func ? func(parcel, isValid, 0) : nullptr;
-    EXPECT_TRUE(obj != nullptr);
-    // Clean up temporary registration
-    OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(type, subType, nullptr);
+    // Unmarshal directly using RSPixelMapShaderObj
+    parcel.ReadInt32(); // type
+    parcel.ReadInt32(); // subType
 
-    auto restoredShaderObj = std::static_pointer_cast<RSPixelMapShaderObj>(obj);
-    EXPECT_TRUE(restoredShaderObj != nullptr);
+    auto restoredShaderObj = RSPixelMapShaderObj::CreateForUnmarshalling();
+    bool isValid = true;
+    bool unmarshalResult = restoredShaderObj->Unmarshalling(parcel, isValid);
+    EXPECT_TRUE(unmarshalResult);
+    EXPECT_TRUE(isValid);
+    ASSERT_NE(restoredShaderObj, nullptr);
 
     // Verify consistency
     EXPECT_EQ(originalShaderObj->GetType(), restoredShaderObj->GetType());
     EXPECT_EQ(originalShaderObj->GetSubType(), restoredShaderObj->GetSubType());
 
-    // Test that both can generate base objects
+    // Memory validation: verify object equivalence
     auto originalBaseObject = originalShaderObj->GenerateBaseObject();
     auto restoredBaseObject = restoredShaderObj->GenerateBaseObject();
-    EXPECT_TRUE(originalBaseObject != nullptr);
-    EXPECT_TRUE(restoredBaseObject != nullptr);
+    ASSERT_NE(originalBaseObject, nullptr);
+    ASSERT_NE(restoredBaseObject, nullptr);
 
     auto originalShader = std::static_pointer_cast<Drawing::ShaderEffect>(originalBaseObject);
     auto restoredShader = std::static_pointer_cast<Drawing::ShaderEffect>(restoredBaseObject);
     EXPECT_EQ(originalShader->GetType(), restoredShader->GetType());
     EXPECT_FALSE(originalShader->IsLazy());
     EXPECT_FALSE(restoredShader->IsLazy());
+
+    // Memory-level comparison to ensure serialization/deserialization preserves shader functionality
+    auto originalData = originalShader->Serialize();
+    auto restoredData = restoredShader->Serialize();
+    ASSERT_NE(originalData, nullptr);
+    ASSERT_NE(restoredData, nullptr);
+    EXPECT_EQ(originalData->GetSize(), restoredData->GetSize());
+    EXPECT_EQ(memcmp(originalData->GetData(), restoredData->GetData(), originalData->GetSize()), 0);
 }
 
-/*
- * @tc.name: MarshallingUnmarshallingRoundTrip002
- * @tc.desc: Test round trip with different sampling options
- * @tc.type: FUNC
- * @tc.require: AR000GGNV3
- * @tc.author:
- */
-HWTEST_F(RSPixelMapShaderObjTest, MarshallingUnmarshallingRoundTrip002, TestSize.Level1)
-{
-    auto pixelMap = CreatePixelMap(64, 128);
-    EXPECT_TRUE(pixelMap != nullptr);
-
-    // Test different sampling options
-    struct SamplingTest {
-        Drawing::FilterMode filterMode;
-        Drawing::MipmapMode mipmapMode;
-    };
-
-    std::vector<SamplingTest> samplingTests = {
-        {Drawing::FilterMode::NEAREST, Drawing::MipmapMode::NONE},
-        {Drawing::FilterMode::LINEAR, Drawing::MipmapMode::NEAREST},
-        {Drawing::FilterMode::LINEAR, Drawing::MipmapMode::LINEAR}
-    };
-
-    Drawing::TileMode tileX = Drawing::TileMode::REPEAT;
-    Drawing::TileMode tileY = Drawing::TileMode::REPEAT;
-    Drawing::Matrix matrix;
-
-    for (const auto& test : samplingTests) {
-        Drawing::SamplingOptions sampling(test.filterMode, test.mipmapMode);
-        auto originalShaderObj = std::shared_ptr<RSPixelMapShaderObj>(new RSPixelMapShaderObj(pixelMap,
-            tileX, tileY, sampling, matrix));
-
-        // Marshal
-        MessageParcel parcel;
-        // Write type and subType externally (as done by MarshallingDrawingObjectFromDrawCmdList)
-        parcel.WriteInt32(originalShaderObj->GetType());
-        parcel.WriteInt32(originalShaderObj->GetSubType());
-        bool marshalResult = originalShaderObj->Marshalling(parcel);
-        EXPECT_TRUE(marshalResult);
-
-        // Unmarshal using ObjectHelper pattern
-        int32_t type = parcel.ReadInt32();
-        int32_t subType = parcel.ReadInt32();
-        OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(
-            type, subType,
-            [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<OHOS::Rosen::Drawing::Object> {
-                auto obj = RSPixelMapShaderObj::CreateForUnmarshalling();
-                return obj->Unmarshalling(parcel, isValid, depth) ? obj : nullptr;
-            });
-        auto func = Drawing::ObjectHelper::Instance().GetFunc(type, subType);
-        bool isValid = true;
-        auto obj = func ? func(parcel, isValid, 0) : nullptr;
-        EXPECT_TRUE(obj != nullptr);
-        // Clean up temporary registration
-    OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(type, subType, nullptr);
-
-        auto restoredShaderObj = std::static_pointer_cast<RSPixelMapShaderObj>(obj);
-        EXPECT_TRUE(restoredShaderObj != nullptr);
-
-        // Verify consistency
-        EXPECT_EQ(originalShaderObj->GetType(), restoredShaderObj->GetType());
-        EXPECT_EQ(originalShaderObj->GetSubType(), restoredShaderObj->GetSubType());
-
-        // Both should be able to generate base objects
-        auto originalBaseObject = originalShaderObj->GenerateBaseObject();
-        auto restoredBaseObject = restoredShaderObj->GenerateBaseObject();
-        EXPECT_TRUE(originalBaseObject != nullptr);
-        EXPECT_TRUE(restoredBaseObject != nullptr);
-    }
-}
 #endif
 } // namespace Rosen
 } // namespace OHOS

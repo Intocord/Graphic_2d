@@ -480,7 +480,6 @@ HWTEST_F(ColorFilterImageFilterObjTest, MarshallingWriteFailureTest, TestSize.Le
     // Should fail on ColorFilter::Marshalling
     bool result5 = obj->Marshalling(parcel5);
     EXPECT_FALSE(result5);
-
 }
 
 /*
