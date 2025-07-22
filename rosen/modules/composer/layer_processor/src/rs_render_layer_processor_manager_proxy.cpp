@@ -39,11 +39,6 @@ void RSRenderLayerProcessorManagerProxy::DestroyRenderLayerProcessor(OutputPtr& 
     rsRenderLayerProcessorManager_.DestroyRenderLayerProcessor(output);
 }
 
-std::shared_ptr<RSRenderLayerProcessor> RSRenderLayerProcessorManagerProxy::GetRenderLayerProcessor(ScreenId screenId)
-{
-    return rsRenderLayerProcessorManager_.GetRenderLayerProcessor(screenId);
-}
-
 void RSRenderLayerProcessorManagerProxy::PostTask(const std::function<void()>& task)
 {
     rsRenderLayerProcessorManager_.PostTask(task);

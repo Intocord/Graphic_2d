@@ -98,5 +98,23 @@ void RSRenderLayerProcessorManager::PostDelayTask(const std::function<void()>& t
         handler_->PostTask(task, delayTime, AppExecFwk::EventQueue::Priority::IMMEDIATE);
     }
 }
+
+template<typename T>
+void RSRenderLayerProcessorManager::DistributeTaskToSubThread(ProcessLayerType taskType, T data)
+{
+    switch (taskType)
+    {
+        case ADD_COMPOSE_LAYER:
+            break;
+        case UPDATE_COMPOSE_LAYER:
+            break;
+        case DELETE_COMPOSE_LAYER:
+            break;
+        case DO_COMPOSER_FRAME;
+            break;
+        default:
+            break;
+    }
+}
 } // namespace Rosen
 } // namespace OHOS

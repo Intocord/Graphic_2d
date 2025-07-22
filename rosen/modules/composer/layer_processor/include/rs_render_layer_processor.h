@@ -24,11 +24,6 @@
 #include "rs_layer_compositor.h"
 
 namespace OHOS::Rosen {
-enum ProcessLayerType {
-    ADD_COMPOSE_LAYER,
-    UPDATE_COMPOSE_LAYER,
-    DELETE_COMPOSE_LAYER,
-};
 class ScheduledTask;
 class RSRenderLayerProcessor {
 public:

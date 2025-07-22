@@ -17,6 +17,7 @@
 #ifndef RS_RENDER_LAYER_PROCESSOR_MANAGER_H
 #define RS_RENDER_LAYER_PROCESSOR_MANAGER_H
 
+#include "irs_render_layer_processor_manager.h"
 #include "rs_render_layer_processor.h"
 
 namespace OHOS::Rosen {
@@ -24,17 +25,14 @@ class RSRenderLayerProcessorManager : public IRSRenderLayerProcessorManager {
 public:
     static RSRenderLayerProcessorManager& GetInstance();
 
-    void Start() override
+    void Start() override;
     void CreateRenderLayerProcessor(OutputPtr& output) override;
     void DestroyRenderLayerProcessor(OutputPtr& output) override;
-    std::shared_ptr<RSRenderLayerProcessor> GetRenderLayerProcessor(ScreenId screenId) override;
     void PostTask(const std::function<void()>& task) override;
     void PostSyncTask(const std::function<void()>& task) override;
     void PostDelayTask(const std::function<void()>& task, int64_t delayTime) override;
-    void PostLayerProcessorTask(const std::function<void()>& task,
-        std::shared_ptr<RSRenderLayerProcessor> layerProcess, bool isSyncTask) override;
-    void PostLayerProcessorDelayTask(const std::function<void()>& task,
-        std::shared_ptr<RSRenderLayerProcessor> layerProcess, int64_t delayTime) override;
+    template<typename T>
+    void DistributeTaskToSubThread(ProcessLayerType taskType, T data) override;
     void DumpInfo(DfxString& log);
 
 private:

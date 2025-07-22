@@ -75,13 +75,18 @@ void RSRenderLayerProcessor::ProcessLayerPostTask(ProcessLayerType layerType, No
 
 void RSRenderLayerProcessor::DoComposeFramePostTask()
 {
-    layerCompositor_->PrepareComposeFrame();
-    layerCompositor_->DimensionalInfoCollect();
-    std::function<void()> task = [this]() {
-        layerCompositor_->ProceseComposeFrame();
-        layerCompositor_->CompleteComposeFrame();
+    RefreshRateParam param;
+    uint32_t currentRate;
+    bool hasGameScene;
+    ScreenId curScreenId;
+    int64_t delayTime = 0;
+    layerCompositor_->PrepareComposeFrame(param, currentRate, hasGameScene, curScreenId, delayTime);
+
+    std::function<void()> task = [this, param = param, currentRate = currentRate,
+        hasGameScene = hasGameScene, curScreenId = curScreenId]() {
+        layerCompositor_->ProceseComposeFrame(param, currentRate, hasGameScene, curScreenId);
     };
-    PostTask(task);
+    PostDelayTask(task, delayTime);
 }
 } // namespace Rosen
 } // namespace OHOSl

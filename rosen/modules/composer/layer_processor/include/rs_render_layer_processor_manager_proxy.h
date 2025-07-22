@@ -17,20 +17,25 @@
 #ifndef RS_RENDER_LAYER_PROCESSOR_MANAGER_PROXY_H
 #define RS_RENDER_LAYER_PROCESSOR_MANAGER_PROXY_H
 
+#include "irs_render_layer_processor_manager.h"
 #include "rs_render_layer_processor.h"
 
 namespace OHOS::Rosen {
-class RSRenderLayerProcessorManagerProxy {
+class RSRenderLayerProcessorManagerProxy : public IRSRenderLayerProcessorManager {
 public:
     RSRenderLayerProcessorManagerProxy();
     ~RSRenderLayerProcessorManagerProxy() = default;
     void Start() override;
     void CreateRenderLayerProcessor(OutputPtr& output) override;
     void DestroyRenderLayerProcessor(OutputPtr& output) override;
-    std::shared_ptr<RSRenderLayerProcessor> GetRenderLayerProcessor(ScreenId screenId) override;
     void PostTask(const std::function<void()>& task) override;
     void PostSyncTask(const std::function<void()>& task) override;
     void PostDelayTask(const std::function<void()>& task, int64_t delayTime) override;
+    template<typename T>
+    void DistributeTaskToSubThread(ProcessSubThreadTaskType taskType, T data) override
+    {
+        rsRenderLayerProcessorManager_->DistributeTaskToSubThread(taskType, data);
+    }
 prvate:
     RSRenderLayerProcessorManager& rsRenderLayerProcessorManager_;
 }

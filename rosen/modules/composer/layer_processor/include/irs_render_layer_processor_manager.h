@@ -17,9 +17,16 @@
 #ifndef IRS_RENDER_LAYER_PROCESSOR_MANAGER_H
 #define IRS_RENDER_LAYER_PROCESSOR_MANAGER_H
 
-#include "rs_render_layer_processor.h"
+#include <memory>
+#include "hdi_output.h"
 
 namespace OHOS::Rosen {
+enum ProcessSubThreadTaskType {
+    ADD_COMPOSE_LAYER,
+    UPDATE_COMPOSE_LAYER,
+    DELETE_COMPOSE_LAYER,
+    DO_COMPOSER_FRAME,
+};
 class IRSRenderLayerProcessorManager {
 public:
     IRSRenderLayerProcessorManager() = default;
@@ -27,10 +34,11 @@ public:
     virtual void Start() = 0;
     virtual void CreateRenderLayerProcessor(OutputPtr& output) = 0;
     virtual void DestroyRenderLayerProcessor(OutputPtr& output) = 0;
-    virtual std::shared_ptr<RSRenderLayerProcessor> GetRenderLayerProcessor(ScreenId screenId) = 0;
     virtual void PostTask(const std::function<void()>& task) = 0;
     virtual void PostSyncTask(const std::function<void()>& task) = 0;
     virtual void PostDelayTask(const std::function<void()>& task, int64_t delayTime) = 0;
+    template<typename T>
+    virtual void DistributeTaskToSubThread(ProcessSubThreadTaskType taskType, T data) = 0;
 }
 } // namespace OHOS
 #endif // IRS_RENDER_LAYER_PROCESSOR_MANAGER_H

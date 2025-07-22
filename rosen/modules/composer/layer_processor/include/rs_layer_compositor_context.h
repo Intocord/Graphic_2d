@@ -23,7 +23,6 @@
 #include "rs_render_layer.h"
 
 namespace OHOS::Rosen {
-using OutputPtr = std::shared_ptr<HdiOutput>;
 class RSLayerCompositorContext {
 public:
     RSLayerCompositorContext(OutputPtr output);
@@ -39,23 +38,8 @@ public:
     OutputPtr GetOutput();
     std::shared_ptr<HgmHardwareUtils> GetHgmHardwareUtils();
     int32_t GetThreadId();
-    int64_t GetDelayTime();
-    void SetDelayTime(int64_t delayTime);
-    RSTimer& GetRSTime();
-    void SetRSTime(RSTimer& rsTimer);
     std::shared_ptr<RSBaseRenderEngine> GetUniRenderEngine();
     ScreenId GetScreenId();
-    uint32_t GetCurrentRate();
-    void SetCurrentRate();
-    bool GetHasGameScene();
-    void SetHasGameScene(bool hasGameScene);
-    uint32_t GetUnExecuteTaskNum();
-    void IncUnExecuteTaskNum();
-    void SubUnExecuteTaskNum();
-    int64_t GetLastCommitTime();
-    void SetLastCommitTime(int64_t lastCommitTime);
-    void SetHgmCore(HgmCore& hgmCore);
-    HgmCore& GetHgmCore();
 
 private:
     std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>> layersMap_;
@@ -64,14 +48,7 @@ private:
     std::shared_ptr<RSBaseRenderEngine> uniRenderEngine_;
     std::shared_ptr<HgmHardwareUtils> hgmHardwareUtils_;
     ScreenId screenId_;
-    int64_t delayTime_ = 0;
     int32_t threadTid_ = -1;
-    RSTimer rsTimer_;
-    HgmCore& hgmCore_;
-    uint32_t currentRate_ = 0;
-    bool hasGameScene_;
-    std::atomic<uint32_t> unExecuteTaskNum_ = 0;
-    int64_t lastCommitTime_ = 0;
 }
 } // namespace OHOS
 #endif // RS_LAYER_COMPOSITOR_CONTEXT_H
