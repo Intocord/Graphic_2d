@@ -243,9 +243,9 @@ bool RSModifiersDrawThread::TargetCommand(
     return targetCmd;
 }
 
-bool RSModifiersDrawThread::LimitEnableHybridOpCnt(std::unique_ptr<RSTransactionData>& transactionData)
+bool RSModifiersDrawThread::LimitEnableHybridOpCnt(
+    std::unique_ptr<RSTransactionData>& transactionData, uint32_t& enableHybridOpCnt)
 {
-    int enableHybridOpCnt = 0;
     int enableTextHybridOpCnt = 0;
     for (const auto& [nodeId, followType, command] : transactionData->GetPayload()) {
         auto drawCmdList = command == nullptr ? nullptr : command->GetDrawCmdList();
@@ -268,7 +268,7 @@ bool RSModifiersDrawThread::LimitEnableHybridOpCnt(std::unique_ptr<RSTransaction
     }
     RS_OPTIONAL_TRACE_NAME_FMT("LimitEnableHybridOpCnt opCnt=%d, textOpCnt=%d",
         enableHybridOpCnt, enableTextHybridOpCnt);
-    return (enableHybridOpCnt <= HYBRID_MAX_ENABLE_OP_CNT) &&
+    return (enableHybridOpCnt != 0) && (enableHybridOpCnt <= HYBRID_MAX_ENABLE_OP_CNT) &&
         (enableTextHybridOpCnt <= HYBRID_MAX_TEXT_ENABLE_OP_CNT);
 }
 
@@ -290,12 +290,19 @@ std::unique_ptr<RSTransactionData>& RSModifiersDrawThread::ConvertTransaction(
     std::shared_ptr<RSIRenderClient> renderServiceClient,
     bool& isNeedCommit)
 {
-    bool isEnableHybridByOpCnt = LimitEnableHybridOpCnt(transactionData);
+    uint32_t enableHybridOpCnt = 0;
+    bool isEnableHybridByOpCnt = LimitEnableHybridOpCnt(transactionData, enableHybridOpCnt);
     if (!isEnableHybridByOpCnt && RSModifiersDrawThread::GetIsFirstFrame()) {
         renderServiceClient->CommitTransaction(transactionData);
         // still need playback when firstFrame is true
         isNeedCommit = false;
     } else if (!isEnableHybridByOpCnt) {
+        return transactionData;
+    }
+    // In ABILITY_OR_PAGE_SWITCH implicitAnimator scene, return when opCnt is greater than or equal to thread loop num
+    if (RSSystemProperties::GetImplicitAnimatorScene() && enableHybridOpCnt >= DEFAULT_MODIFIERS_DRAW_THREAD_LOOP_NUM) {
+        RSSystemProperties::SetImplicitAnimatorScene(false);
+        RS_OPTIONAL_TRACE_NAME_FMT("return, ABILITY_OR_PAGE_SWITCH implicitAnimator scene, opCnt=%d", enableHybridOpCnt);
         return transactionData;
     }
     static std::unique_ptr<ffrt::queue> queue = std::make_unique<ffrt::queue>(ffrt::queue_concurrent, "ModifiersDraw",
@@ -345,6 +352,7 @@ std::unique_ptr<RSTransactionData>& RSModifiersDrawThread::ConvertTransaction(
         queue->wait(handle);
     }
     RSModifiersDraw::PurgeContextResource();
+    RSSystemProperties::SetImplicitAnimatorScene(false);
 
     return transactionData;
 }
