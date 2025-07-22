@@ -325,6 +325,7 @@ std::shared_ptr<Drawing::ShaderEffect> SymbolRadialGradient::CreateGradientShade
     }
     auto centerPt = centerPt_;
     centerPt.Offset(offset.GetX(), offset.GetY());
+    radius_ = std::max(radius_, 0.0f);
     return Drawing::ShaderEffect::CreateRadialGradient(centerPt, radius_, colors_, positions_, tileMode_);
 }
 } // namespace OHOS::Rosen
