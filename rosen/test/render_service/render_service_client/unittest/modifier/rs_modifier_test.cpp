@@ -26,7 +26,6 @@ using namespace testing;
 using namespace testing::ext;
 
 namespace OHOS::Rosen {
-
 class RSModifierTest : public testing::Test {
 public:
     constexpr static float floatData[] = {
