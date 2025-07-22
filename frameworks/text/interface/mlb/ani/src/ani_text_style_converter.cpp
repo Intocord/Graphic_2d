@@ -92,7 +92,7 @@ void AniTextStyleConverter::ParseDecorationToNative(ani_env* env, ani_object obj
 
 inline void GetPointXFromJsBumber(ani_env* env, ani_object argValue, Drawing::Point& point)
 {
-    ani_double objValue{0};
+    ani_double objValue = 0;
     ani_status ret = env->Object_GetPropertyByName_Double(argValue, "x", &objValue);
     if (ret != ANI_OK) {
         TEXT_LOGE("Param x is invalid, ret %{public}d", ret);
@@ -103,7 +103,7 @@ inline void GetPointXFromJsBumber(ani_env* env, ani_object argValue, Drawing::Po
 
 inline void GetPointYFromJsBumber(ani_env* env, ani_object argValue, Drawing::Point& point)
 {
-    ani_double objValue{0};
+    ani_double objValue = 0;
     ani_status ret = env->Object_GetPropertyByName_Double(argValue, "y", &objValue);
     if (ret != ANI_OK) {
         TEXT_LOGE("Param y is invalid, ret %{public}d", ret);
@@ -185,8 +185,8 @@ void AniTextStyleConverter::ParseFontFeatureToNative(ani_env* env, ani_object ob
                 return "";
             }
 
-            ani_double valueDouble;
-            ret = env->Object_GetPropertyByName_Double(obj, "value", &valueDouble);
+            ani_int valueDouble;
+            ret = env->Object_GetPropertyByName_Int(obj, "value", &valueDouble);
             if (ret != ANI_OK) {
                 TEXT_LOGE("Failed to get value, ret %{public}d", ret);
                 return "";
@@ -333,7 +333,7 @@ ani_object AniTextStyleConverter::ParseFontFeaturesToAni(ani_env* env, const Fon
         env, featureSet, featureSet.size(), [](ani_env* env, const std::pair<std::string, int>& feature) {
             ani_object aniObj = AniTextUtils::CreateAniObject(env, ANI_CLASS_FONT_FEATURE, ":V");
             env->Object_SetPropertyByName_Ref(aniObj, "name", AniTextUtils::CreateAniStringObj(env, feature.first));
-            env->Object_SetPropertyByName_Double(aniObj, "value", feature.second);
+            env->Object_SetPropertyByName_Int(aniObj, "value", feature.second);
             return aniObj;
         });
     return arrayObj;
