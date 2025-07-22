@@ -312,15 +312,25 @@ namespace drawing {
       destroyRegister.register(this, this.cleaner!, unregisterToken);
     }
 
-    constructor() {
+    constructor ctorWithNoArgs() {
       this.constructorNative();
       this.registerCleaner(this.nativeObj);
     };
 
-    constructor(filterMode: FilterMode) {
+    constructor ctorWithFilterMode(filterMode: FilterMode) {
       this.constructorNative(filterMode);
       this.registerCleaner(this.nativeObj);
     };
+
+    /**
+     * Creates a SamplingOptions object.
+     * @type overload
+     * @overload { ctorWithNoArgs, ctorWithFilterMode }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 20
+     * @arkts 1.2
+     */
+    overload constructor { ctorWithNoArgs, ctorWithFilterMode }
 
     /**
      * Constructor for the samplingOptions.
@@ -557,7 +567,7 @@ namespace drawing {
      * @syscap SystemCapability.Graphics.Drawing
      * @since 11
      */
-    static native createBlendModeColorFilter(color: common2D.Color, mode: BlendMode): ColorFilter;
+    static native createBlendModeColorFilterWithColorBlendMode(color: common2D.Color, mode: BlendMode): ColorFilter;
 
     /**
      * Makes a color filter with the give n ARGB color of hexadecimal format and blend mode.
@@ -570,7 +580,18 @@ namespace drawing {
      * @syscap SystemCapability.Graphics.Drawing
      * @since 18
      */
-    static native createBlendModeColorFilter(color: common2D.Color | int, mode: BlendMode): ColorFilter;
+    static native createBlendModeColorFilterWithColorOrNumberBlendMode(color: common2D.Color | int, mode: BlendMode): ColorFilter;
+
+    /**
+     * Creates a ColorFilter object with a given color and blend mode.
+     * @type overload
+     * @overload { createBlendModeColorFilterWithColorBlendMode, createBlendModeColorFilterWithColorOrNumberBlendMode }
+     * @static
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 20
+     * @arkts 1.2
+     */
+    overload createBlendModeColorFilter {createBlendModeColorFilterWithColorBlenMode, createBlendModeColorFilterWithColorOrNumberBlendMode}
   }
 
   /**
@@ -588,15 +609,24 @@ namespace drawing {
       destroyRegister.register(this, this.cleaner!, unregisterToken);
     }
 
-    constructor() {
+    ctorWithNoArgs() {
       this.constructorNative();
       this.registerCleaner(this.nativeObj);
     };
 
-    constructor(pen: Pen) {
+    ctorWithPen(pen: Pen) {
       this.constructorNative(pen);
       this.registerCleaner(this.nativeObj);
     };
+
+    /**
+     * Copies a Pen object to create a new one.
+     * @overload { ctorWithNoArgs, ctorWithPen }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 20
+     * @arkts 1.2
+     */
+    overload constructor { ctorWithNoArgs, ctorWithPen };
 
     /**
      * Constructor for the pen.
@@ -679,15 +709,25 @@ namespace drawing {
       destroyRegister.register(this, this.cleaner!, unregisterToken);
     }
 
-    constructor() {
+    constructor ctorWithNoArgs() {
       this.constructorNative();
       this.registerCleaner(this.nativeObj);
     };
 
-    constructor(brush: Brush) {
+    constructor ctorWithBrush(brush: Brush) {
       this.constructorNative(brush);
       this.registerCleaner(this.nativeObj);
     };
+
+    /**
+     * Copies a Brush object to create a new one.
+     * @type overload
+     * @overload { ctorWithNoArgs, ctorWithBrush }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 20
+     * @arkts 1.2
+     */
+    overload constructor { ctorWithNoArgs, ctorWithBrush };
 
     /**
      * Constructor for the Brush.
@@ -1153,15 +1193,24 @@ namespace drawing {
       destroyRegister.register(this, this.cleaner!, unregisterToken);
     }
 
-    constructor() {
+    constructor ctorWithNoArgs() {
       this.constructorNative();
       this.registerCleaner(this.nativeObj);
     };
 
-    constructor(path: Path) {
+    constructor ctorWithPath(path: Path) {
       this.constructorNative(path);
       this.registerCleaner(this.nativeObj);
     };
+
+    /**
+     * Constructs a copy of an existing path.
+     * @overload { ctorWithNoArgs, ctorWithPath }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 20
+     * @arkts 1.2
+     */
+    overload constructor { ctorWithNoArgs, ctorWithPath }
 
     /**
      * Constructs a path.
