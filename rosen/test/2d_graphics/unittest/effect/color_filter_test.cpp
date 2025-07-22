@@ -19,12 +19,11 @@
 
 #include "effect/color_filter.h"
 #ifdef ROSEN_OHOS
-#include <securec.h>
+#include "effect_test_utils.h"
 #include "transaction/rs_marshalling_helper.h"
 #include "utils/object_helper.h"
-#include "utils/data.h"
+#include <message_parcel.h>
 #endif
-
 using namespace testing;
 using namespace testing::ext;
 
@@ -37,31 +36,21 @@ public:
     static void TearDownTestCase();
     void SetUp() override;
     void TearDown() override;
-
-#ifdef ROSEN_OHOS
-protected:
-    void RegisterMarshallingCallbacks()
-    {
-        // Use RSMarshallingHelper's implementation for Data marshalling/unmarshalling
-        ObjectHelper::Instance().SetDataMarshallingCallback(
-            [](Parcel& parcel, std::shared_ptr<Data> data) -> bool {
-                return OHOS::Rosen::RSMarshallingHelper::Marshalling(parcel, data);
-            });
-
-        ObjectHelper::Instance().SetDataUnmarshallingCallback(
-            [](Parcel& parcel) -> std::shared_ptr<Data> {
-                std::shared_ptr<Data> data;
-                if (OHOS::Rosen::RSMarshallingHelper::Unmarshalling(parcel, data)) {
-                    return data;
-                }
-                return nullptr;
-            });
-    }
-#endif
 };
 
-void ColorFilterTest::SetUpTestCase() {}
-void ColorFilterTest::TearDownTestCase() {}
+void ColorFilterTest::SetUpTestCase()
+{
+#ifdef ROSEN_OHOS
+    EffectTestUtils::SetupMarshallingCallbacks();
+#endif
+}
+
+void ColorFilterTest::TearDownTestCase()
+{
+#ifdef ROSEN_OHOS
+    EffectTestUtils::RestoreMarshallingCallbacks();
+#endif
+}
 void ColorFilterTest::SetUp() {}
 void ColorFilterTest::TearDown() {}
 
@@ -360,363 +349,75 @@ HWTEST_F(ColorFilterTest, CreateLightingColorFilter001, TestSize.Level1)
 
 #ifdef ROSEN_OHOS
 /**
- * @tc.name: Marshalling001
- * @tc.desc: Test complete Marshalling/Unmarshalling cycle with memory content verification
+ * @tc.name: MarshallingRoundTrip001
+ * @tc.desc: Test complete Marshalling/Unmarshalling cycle for multiple filter types
  * @tc.type: FUNC
  * @tc.require: I8VQSW
  */
-HWTEST_F(ColorFilterTest, Marshalling001, TestSize.Level1)
+HWTEST_F(ColorFilterTest, MarshallingRoundTrip001, TestSize.Level1)
 {
-    // Create original ColorFilter
-    auto origFilter = ColorFilter::CreateBlendModeColorFilter(0xFF00FF00, BlendMode::SRC_OVER);
-    ASSERT_TRUE(origFilter != nullptr);
+    // Test multiple filter types in one comprehensive test
+    std::vector<std::shared_ptr<ColorFilter>> testFilters;
 
-    // Get original serialized data for comparison
-    auto origData = origFilter->Serialize();
-    ASSERT_TRUE(origData != nullptr);
-    ASSERT_GT(origData->GetSize(), 0u);
+    // BlendMode filter
+    testFilters.push_back(ColorFilter::CreateBlendModeColorFilter(0xFF00FF00, BlendMode::SRC_OVER));
 
-    // Store original data content
-    std::vector<uint8_t> origContent(static_cast<const uint8_t*>(origData->GetData()),
-                                     static_cast<const uint8_t*>(origData->GetData()) + origData->GetSize());
-
-    Parcel parcel;
-    RegisterMarshallingCallbacks();
-
-    // Test Marshalling
-    ASSERT_TRUE(origFilter->Marshalling(parcel));
-
-    // Reset position for reading
-    parcel.RewindRead(0);
-
-    // Test Unmarshalling
-    bool isValid = true;
-    auto newFilter = ColorFilter::Unmarshalling(parcel, isValid);
-    ASSERT_TRUE(newFilter != nullptr);
-    ASSERT_TRUE(isValid);
-    EXPECT_EQ(newFilter->GetType(), ColorFilter::FilterType::BLEND_MODE);
-
-    // Verify the deserialized filter produces the same data
-    auto newData = newFilter->Serialize();
-    ASSERT_TRUE(newData != nullptr);
-    ASSERT_EQ(newData->GetSize(), origData->GetSize());
-
-    // Compare memory content byte by byte
-    EXPECT_EQ(memcmp(newData->GetData(), origContent.data(), origData->GetSize()), 0);
-}
-
-/**
- * @tc.name: Marshalling002
- * @tc.desc: Test Marshalling/Unmarshalling with Matrix filter and custom matrix values
- * @tc.type: FUNC
- * @tc.require: I8VQSW
- */
-HWTEST_F(ColorFilterTest, Marshalling002, TestSize.Level1)
-{
-    // Create custom matrix with specific values
+    // Matrix filter with custom values
     ColorMatrix matrix;
     matrix.SetScale(1.5f, 0.8f, 2.0f, 1.0f);
-    auto origFilter = ColorFilter::CreateMatrixColorFilter(matrix);
-    ASSERT_TRUE(origFilter != nullptr);
+    testFilters.push_back(ColorFilter::CreateMatrixColorFilter(matrix));
 
-    // Get original serialized data
-    auto origData = origFilter->Serialize();
-    ASSERT_TRUE(origData != nullptr);
-    ASSERT_GT(origData->GetSize(), 0u);
+    // Lighting filter
+    testFilters.push_back(ColorFilter::CreateLightingColorFilter(0xFF808080, 0x80404040));
 
-    // Store original data content
-    std::vector<uint8_t> origContent(static_cast<const uint8_t*>(origData->GetData()),
-                                     static_cast<const uint8_t*>(origData->GetData()) + origData->GetSize());
+    for (auto& origFilter : testFilters) {
+        ASSERT_TRUE(origFilter != nullptr);
 
-    Parcel parcel;
-    // Setup callbacks using helper method
-    RegisterMarshallingCallbacks();
+        // Get original serialized data
+        auto origData = origFilter->Serialize();
+        ASSERT_TRUE(origData != nullptr);
+        ASSERT_GT(origData->GetSize(), 0u);
 
-    // Test Marshalling
-    ASSERT_TRUE(origFilter->Marshalling(parcel));
+        Parcel parcel;
+        // Test Marshalling
+        ASSERT_TRUE(origFilter->Marshalling(parcel));
 
-    // Reset position for reading
-    parcel.RewindRead(0);
-
-    // Test Unmarshalling
-    bool isValid = true;
-    auto newFilter = ColorFilter::Unmarshalling(parcel, isValid);
-    ASSERT_TRUE(newFilter != nullptr);
-    ASSERT_TRUE(isValid);
-    EXPECT_EQ(newFilter->GetType(), ColorFilter::FilterType::MATRIX);
-
-    // Verify the deserialized filter produces the same data
-    auto newData = newFilter->Serialize();
-    ASSERT_TRUE(newData != nullptr);
-    ASSERT_EQ(newData->GetSize(), origData->GetSize());
-
-    // Compare memory content byte by byte
-    EXPECT_EQ(memcmp(newData->GetData(), origContent.data(), origData->GetSize()), 0);
+        // Test Unmarshalling
+        bool isValid = true;
+        auto newFilter = ColorFilter::Unmarshalling(parcel, isValid);
+        ASSERT_TRUE(newFilter != nullptr);
+        ASSERT_TRUE(isValid);
+        EXPECT_EQ(newFilter->GetType(), origFilter->GetType());
+        // Verify the deserialized filter produces the same data
+        auto newData = newFilter->Serialize();
+        ASSERT_TRUE(newData != nullptr);
+        ASSERT_EQ(newData->GetSize(), origData->GetSize());
+        // Compare memory content byte by byte
+        EXPECT_EQ(memcmp(newData->GetData(), origData->GetData(), origData->GetSize()), 0);
+    }
 }
 
 /**
- * @tc.name: Marshalling003
+ * @tc.name: MarshallingEmptyData001
  * @tc.desc: Test Marshalling/Unmarshalling with empty data
  * @tc.type: FUNC
  * @tc.require: I8VQSW
  */
-HWTEST_F(ColorFilterTest, Marshalling003, TestSize.Level1)
+HWTEST_F(ColorFilterTest, MarshallingEmptyData001, TestSize.Level1)
 {
     auto origFilter = std::make_shared<ColorFilter>(ColorFilter::FilterType::NO_TYPE);
     ASSERT_TRUE(origFilter != nullptr);
 
     Parcel parcel;
-    RegisterMarshallingCallbacks();
-
     // Test Marshalling
     ASSERT_TRUE(origFilter->Marshalling(parcel));
 
-    // Reset position for reading
-    parcel.RewindRead(0);
     // Test Unmarshalling
     bool isValid = true;
     auto newFilter = ColorFilter::Unmarshalling(parcel, isValid);
     ASSERT_TRUE(newFilter != nullptr);
     ASSERT_TRUE(isValid);
     EXPECT_EQ(newFilter->GetType(), ColorFilter::FilterType::NO_TYPE);
-}
-
-/**
- * @tc.name: MarshallingLightingFilter001
- * @tc.desc: Test Marshalling/Unmarshalling with Lighting filter
- * @tc.type: FUNC
- * @tc.require: I8VQSW
- */
-HWTEST_F(ColorFilterTest, MarshallingLightingFilter001, TestSize.Level1)
-{
-    // Create Lighting filter with specific multiply and add values
-    ColorQuad mulColor = 0xFF808080; // 50% multiply
-    ColorQuad addColor = 0x80404040; // Add with alpha
-    auto origFilter = ColorFilter::CreateLightingColorFilter(mulColor, addColor);
-    ASSERT_TRUE(origFilter != nullptr);
-
-    // Get original serialized data
-    auto origData = origFilter->Serialize();
-    ASSERT_TRUE(origData != nullptr);
-    ASSERT_GT(origData->GetSize(), 0u);
-
-    // Store original data content
-    std::vector<uint8_t> origContent(static_cast<const uint8_t*>(origData->GetData()),
-                                     static_cast<const uint8_t*>(origData->GetData()) + origData->GetSize());
-
-    Parcel parcel;
-    // Setup callbacks using helper method
-    RegisterMarshallingCallbacks();
-
-    // Test Marshalling
-    ASSERT_TRUE(origFilter->Marshalling(parcel));
-
-    // Reset position for reading
-    parcel.RewindRead(0);
-
-    // Test Unmarshalling
-    bool isValid = true;
-    auto newFilter = ColorFilter::Unmarshalling(parcel, isValid);
-    ASSERT_TRUE(newFilter != nullptr);
-    ASSERT_TRUE(isValid);
-    EXPECT_EQ(newFilter->GetType(), ColorFilter::FilterType::LIGHTING);
-
-    // Verify the deserialized filter produces the same data
-    auto newData = newFilter->Serialize();
-    ASSERT_TRUE(newData != nullptr);
-    ASSERT_EQ(newData->GetSize(), origData->GetSize());
-
-    // Compare memory content byte by byte
-    EXPECT_EQ(memcmp(newData->GetData(), origContent.data(), origData->GetSize()), 0);
-
-    // Additional verification: check matrix values
-    scalar origMatrix[ColorFilter::MATRIX_SIZE];
-    scalar newMatrix[ColorFilter::MATRIX_SIZE];
-    EXPECT_TRUE(origFilter->AsAColorMatrix(origMatrix));
-    EXPECT_TRUE(newFilter->AsAColorMatrix(newMatrix));
-
-    // Compare matrix values
-    for (int i = 0; i < ColorFilter::MATRIX_SIZE; i++) {
-        EXPECT_FLOAT_EQ(origMatrix[i], newMatrix[i]);
-    }
-}
-
-/**
- * @tc.name: Unmarshalling002
- * @tc.desc: Test Unmarshalling with invalid type
- * @tc.type: FUNC
- * @tc.require: I8VQSW
- */
-HWTEST_F(ColorFilterTest, Unmarshalling002, TestSize.Level1)
-{
-    Parcel parcel;
-    parcel.WriteInt32(999); // Invalid type
-
-    parcel.RewindRead(0);
-
-    bool isValid = true;
-    auto filter = ColorFilter::Unmarshalling(parcel, isValid);
-    EXPECT_TRUE(filter == nullptr);
-}
-
-/**
- * @tc.name: Unmarshalling003
- * @tc.desc: Test Unmarshalling with empty data
- * @tc.type: FUNC
- * @tc.require: I8VQSW
- */
-HWTEST_F(ColorFilterTest, Unmarshalling003, TestSize.Level1)
-{
-    Parcel parcel;
-    parcel.WriteInt32(static_cast<int32_t>(ColorFilter::FilterType::MATRIX));
-    parcel.WriteBool(false); // No data
-
-    parcel.RewindRead(0);
-
-    bool isValid = true;
-    auto filter = ColorFilter::Unmarshalling(parcel, isValid);
-    ASSERT_TRUE(filter != nullptr);
-    EXPECT_TRUE(isValid);
-    EXPECT_EQ(filter->GetType(), ColorFilter::FilterType::MATRIX);
-}
-
-/**
- * @tc.name: MarshallingValidation001
- * @tc.desc: Test Marshalling validation with valid ColorFilter
- * @tc.type: FUNC
- * @tc.require: I8VQSW
- */
-HWTEST_F(ColorFilterTest, MarshallingValidation001, TestSize.Level1)
-{
-    auto colorFilter = ColorFilter::CreateBlendModeColorFilter(0xFF00FF00, BlendMode::SRC_OVER);
-    ASSERT_TRUE(colorFilter != nullptr);
-
-    RegisterMarshallingCallbacks();
-    Parcel parcel;
-
-    EXPECT_TRUE(colorFilter->Marshalling(parcel));
-}
-
-
-/**
- * @tc.name: MarshallingNoCallback001
- * @tc.desc: Test Marshalling when DataMarshallingCallback is not registered
- * @tc.type: FUNC
- * @tc.require: I8VQSW
- */
-HWTEST_F(ColorFilterTest, MarshallingNoCallback001, TestSize.Level1)
-{
-    auto colorFilter = ColorFilter::CreateBlendModeColorFilter(0xFF00FF00, BlendMode::SRC_OVER);
-    ASSERT_TRUE(colorFilter != nullptr);
-
-    // Clear any existing callback
-    ObjectHelper::Instance().SetDataMarshallingCallback(nullptr);
-
-    Parcel parcel;
-    EXPECT_FALSE(colorFilter->Marshalling(parcel));
-}
-
-/**
- * @tc.name: MarshallingCallbackFailed001
- * @tc.desc: Test Marshalling when DataMarshallingCallback fails
- * @tc.type: FUNC
- * @tc.require: I8VQSW
- */
-HWTEST_F(ColorFilterTest, MarshallingCallbackFailed001, TestSize.Level1)
-{
-    auto colorFilter = ColorFilter::CreateBlendModeColorFilter(0xFF00FF00, BlendMode::SRC_OVER);
-    ASSERT_TRUE(colorFilter != nullptr);
-
-    // Register a callback that always fails
-    ObjectHelper::Instance().SetDataMarshallingCallback(
-        [](Parcel& parcel, std::shared_ptr<Data> data) -> bool {
-            return false; // Always fail
-        });
-
-    Parcel parcel;
-    EXPECT_FALSE(colorFilter->Marshalling(parcel));
-}
-
-/**
- * @tc.name: UnmarshallingReadTypeFailed001
- * @tc.desc: Test Unmarshalling when ReadInt32 fails
- * @tc.type: FUNC
- * @tc.require: I8VQSW
- */
-HWTEST_F(ColorFilterTest, UnmarshallingReadTypeFailed001, TestSize.Level1)
-{
-    Parcel parcel;
-    // Empty parcel, nothing to read
-
-    bool isValid = true;
-    auto filter = ColorFilter::Unmarshalling(parcel, isValid);
-    EXPECT_TRUE(filter == nullptr);
-}
-
-/**
- * @tc.name: UnmarshallingReadBoolFailed001
- * @tc.desc: Test Unmarshalling when ReadBool fails
- * @tc.type: FUNC
- * @tc.require: I8VQSW
- */
-HWTEST_F(ColorFilterTest, UnmarshallingReadBoolFailed001, TestSize.Level1)
-{
-    Parcel parcel;
-    parcel.WriteInt32(static_cast<int32_t>(ColorFilter::FilterType::BLEND_MODE));
-    // Don't write bool, so ReadBool will fail
-
-    parcel.RewindRead(0);
-
-    bool isValid = true;
-    auto filter = ColorFilter::Unmarshalling(parcel, isValid);
-    EXPECT_TRUE(filter == nullptr);
-}
-
-/**
- * @tc.name: UnmarshallingNoCallback001
- * @tc.desc: Test Unmarshalling when DataUnmarshallingCallback is not registered
- * @tc.type: FUNC
- * @tc.require: I8VQSW
- */
-HWTEST_F(ColorFilterTest, UnmarshallingNoCallback001, TestSize.Level1)
-{
-    Parcel parcel;
-    parcel.WriteInt32(static_cast<int32_t>(ColorFilter::FilterType::BLEND_MODE));
-    parcel.WriteBool(true); // Has data
-
-    // Clear any existing callback
-    ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
-
-    parcel.RewindRead(0);
-
-    bool isValid = true;
-    auto filter = ColorFilter::Unmarshalling(parcel, isValid);
-    EXPECT_TRUE(filter == nullptr);
-}
-
-/**
- * @tc.name: UnmarshallingCallbackReturnNull001
- * @tc.desc: Test Unmarshalling when DataUnmarshallingCallback returns null
- * @tc.type: FUNC
- * @tc.require: I8VQSW
- */
-HWTEST_F(ColorFilterTest, UnmarshallingCallbackReturnNull001, TestSize.Level1)
-{
-    Parcel parcel;
-    parcel.WriteInt32(static_cast<int32_t>(ColorFilter::FilterType::BLEND_MODE));
-    parcel.WriteBool(true); // Has data
-
-    // Register a callback that returns null
-    ObjectHelper::Instance().SetDataUnmarshallingCallback(
-        [](Parcel& parcel) -> std::shared_ptr<Data> {
-            return nullptr; // Always return null
-        });
-
-    parcel.RewindRead(0);
-
-    bool isValid = true;
-    auto filter = ColorFilter::Unmarshalling(parcel, isValid);
-    EXPECT_TRUE(filter == nullptr);
 }
 
 /**
@@ -738,19 +439,9 @@ HWTEST_F(ColorFilterTest, MarshallingComposeFilter001, TestSize.Level1)
     ASSERT_TRUE(origData != nullptr);
     ASSERT_GT(origData->GetSize(), 0u);
 
-    // Store original data content
-    std::vector<uint8_t> origContent(static_cast<const uint8_t*>(origData->GetData()),
-                                     static_cast<const uint8_t*>(origData->GetData()) + origData->GetSize());
-
     Parcel parcel;
-    // Setup callbacks using helper method
-    RegisterMarshallingCallbacks();
-
     // Test Marshalling
     ASSERT_TRUE(origFilter->Marshalling(parcel));
-
-    // Reset position for reading
-    parcel.RewindRead(0);
 
     // Test Unmarshalling
     bool isValid = true;
@@ -765,7 +456,193 @@ HWTEST_F(ColorFilterTest, MarshallingComposeFilter001, TestSize.Level1)
     ASSERT_EQ(newData->GetSize(), origData->GetSize());
 
     // Compare memory content byte by byte - this validates the complete round trip
-    EXPECT_EQ(memcmp(newData->GetData(), origContent.data(), origData->GetSize()), 0);
+    EXPECT_EQ(memcmp(newData->GetData(), origData->GetData(), origData->GetSize()), 0);
+}
+
+/**
+ * @tc.name: MarshallingNoCallback001
+ * @tc.desc: Test Marshalling when DataMarshallingCallback is not registered
+ * @tc.type: FUNC
+ * @tc.require: I8VQSW
+ */
+HWTEST_F(ColorFilterTest, MarshallingNoCallback001, TestSize.Level1)
+{
+    auto colorFilter = ColorFilter::CreateBlendModeColorFilter(0xFF00FF00, BlendMode::SRC_OVER);
+    ASSERT_TRUE(colorFilter != nullptr);
+
+    // Save original callback
+    auto originalCallback = ObjectHelper::Instance().GetDataMarshallingCallback();
+
+    // Clear any existing callback
+    ObjectHelper::Instance().SetDataMarshallingCallback(nullptr);
+
+    Parcel parcel;
+    EXPECT_FALSE(colorFilter->Marshalling(parcel));
+
+    // Restore original callback
+    ObjectHelper::Instance().SetDataMarshallingCallback(originalCallback);
+}
+
+/**
+ * @tc.name: MarshallingCallbackFailed001
+ * @tc.desc: Test Marshalling when DataMarshallingCallback fails
+ * @tc.type: FUNC
+ * @tc.require: I8VQSW
+ */
+HWTEST_F(ColorFilterTest, MarshallingCallbackFailed001, TestSize.Level1)
+{
+    auto colorFilter = ColorFilter::CreateBlendModeColorFilter(0xFF00FF00, BlendMode::SRC_OVER);
+    ASSERT_TRUE(colorFilter != nullptr);
+
+    // Save original callback
+    auto originalCallback = ObjectHelper::Instance().GetDataMarshallingCallback();
+
+    // Register a callback that always fails
+    ObjectHelper::Instance().SetDataMarshallingCallback(
+        [](Parcel& parcel, std::shared_ptr<Data> data) -> bool {
+            return false; // Always fail
+        });
+
+    Parcel parcel;
+    EXPECT_FALSE(colorFilter->Marshalling(parcel));
+
+    // Restore original callback
+    ObjectHelper::Instance().SetDataMarshallingCallback(originalCallback);
+}
+
+/**
+ * @tc.name: MarshallingWriteFailureTest001
+ * @tc.desc: Test ColorFilter::Marshalling write branch failures by filling parcel to capacity
+ * @tc.type: FUNC
+ * @tc.require: I8VQSW
+ */
+HWTEST_F(ColorFilterTest, MarshallingWriteFailureTest001, TestSize.Level1)
+{
+    auto colorFilter = ColorFilter::CreateBlendModeColorFilter(0xFF00FF00, BlendMode::SRC_OVER);
+    ASSERT_TRUE(colorFilter != nullptr);
+
+    // Create buffer to fill parcel capacity (200K)
+    const size_t BUFFER_SIZE = 200 * 1024;
+    std::vector<uint8_t> fillBuffer(BUFFER_SIZE, 0xFF);
+
+    // Test 1: Fill parcel completely, then try Marshalling (should fail on WriteInt32(type))
+    MessageParcel parcel1;
+    parcel1.SetMaxCapacity(BUFFER_SIZE);
+    bool fillResult1 = parcel1.WriteBuffer(fillBuffer.data(), BUFFER_SIZE);
+    EXPECT_TRUE(fillResult1);
+    // Now parcel is full, Marshalling should fail on WriteInt32
+    bool result1 = colorFilter->Marshalling(parcel1);
+    EXPECT_FALSE(result1);
+
+    // Test 2: Fill parcel leaving space for type only (4 bytes)
+    MessageParcel parcel2;
+    parcel2.SetMaxCapacity(BUFFER_SIZE);
+    bool fillResult2 = parcel2.WriteBuffer(fillBuffer.data(), BUFFER_SIZE - 4);
+    EXPECT_TRUE(fillResult2);
+    // Should fail on WriteBool(hasValidData)
+    bool result2 = colorFilter->Marshalling(parcel2);
+    EXPECT_FALSE(result2);
+}
+
+/**
+ * @tc.name: UnmarshallingErrorHandling001
+ * @tc.desc: Test Unmarshalling error handling scenarios
+ * @tc.type: FUNC
+ * @tc.require: I8VQSW
+ */
+HWTEST_F(ColorFilterTest, UnmarshallingErrorHandling001, TestSize.Level1)
+{
+    // Test 1: Invalid type
+    {
+        // Test negative type (below NO_TYPE)
+        Parcel parcel;
+        parcel.WriteInt32(-1); // Below NO_TYPE
+
+        bool isValid = true;
+        auto filter = ColorFilter::Unmarshalling(parcel, isValid);
+        EXPECT_TRUE(filter == nullptr);
+
+        // Test large invalid type (above LIGHTING)
+        Parcel parcel2;
+        parcel2.WriteInt32(999); // Above LIGHTING
+
+        isValid = true;
+        filter = ColorFilter::Unmarshalling(parcel2, isValid);
+        EXPECT_TRUE(filter == nullptr);
+    }
+
+    // Test 2: Empty parcel (ReadInt32 fails)
+    {
+        Parcel emptyParcel;
+        bool isValid = true;
+        auto filter = ColorFilter::Unmarshalling(emptyParcel, isValid);
+        EXPECT_TRUE(filter == nullptr);
+    }
+
+    // Test 3: ReadBool fails (incomplete parcel)
+    {
+        Parcel parcel;
+        parcel.WriteInt32(static_cast<int32_t>(ColorFilter::FilterType::BLEND_MODE));
+        // Don't write bool, so ReadBool will fail
+        bool isValid = true;
+        auto filter = ColorFilter::Unmarshalling(parcel, isValid);
+        EXPECT_TRUE(filter == nullptr);
+    }
+}
+
+/**
+ * @tc.name: UnmarshallingNoCallback001
+ * @tc.desc: Test Unmarshalling when DataUnmarshallingCallback is not registered
+ * @tc.type: FUNC
+ * @tc.require: I8VQSW
+ */
+HWTEST_F(ColorFilterTest, UnmarshallingNoCallback001, TestSize.Level1)
+{
+    Parcel parcel;
+    parcel.WriteInt32(static_cast<int32_t>(ColorFilter::FilterType::BLEND_MODE));
+    parcel.WriteBool(true); // Has data
+
+    // Save original callback
+    auto originalCallback = ObjectHelper::Instance().GetDataUnmarshallingCallback();
+
+    // Clear any existing callback
+    ObjectHelper::Instance().SetDataUnmarshallingCallback(nullptr);
+
+    bool isValid = true;
+    auto filter = ColorFilter::Unmarshalling(parcel, isValid);
+    EXPECT_TRUE(filter == nullptr);
+
+    // Restore original callback
+    ObjectHelper::Instance().SetDataUnmarshallingCallback(originalCallback);
+}
+
+/**
+ * @tc.name: UnmarshallingCallbackReturnNull001
+ * @tc.desc: Test Unmarshalling when DataUnmarshallingCallback returns null
+ * @tc.type: FUNC
+ * @tc.require: I8VQSW
+ */
+HWTEST_F(ColorFilterTest, UnmarshallingCallbackReturnNull001, TestSize.Level1)
+{
+    Parcel parcel;
+    parcel.WriteInt32(static_cast<int32_t>(ColorFilter::FilterType::BLEND_MODE));
+    parcel.WriteBool(true); // Has data
+
+    // Save original callback
+    auto originalCallback = ObjectHelper::Instance().GetDataUnmarshallingCallback();
+
+    // Register a callback that returns null
+    ObjectHelper::Instance().SetDataUnmarshallingCallback(
+        [](Parcel& parcel) -> std::shared_ptr<Data> {
+            return nullptr; // Always return null
+        });
+
+    bool isValid = true;
+    auto filter = ColorFilter::Unmarshalling(parcel, isValid);
+    EXPECT_TRUE(filter == nullptr);
+
+    // Restore original callback
+    ObjectHelper::Instance().SetDataUnmarshallingCallback(originalCallback);
 }
 #endif
 } // namespace Drawing

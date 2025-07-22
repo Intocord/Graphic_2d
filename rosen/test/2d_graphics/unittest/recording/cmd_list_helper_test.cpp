@@ -46,22 +46,7 @@ public:
     void TearDown() override;
 };
 
-void CmdListHelperTest::SetUpTestCase()
-{
-    // Register DataMarshallingCallback for ShaderEffect serialization
-    ObjectHelper::Instance().SetDataMarshallingCallback(
-        [](Parcel& parcel, std::shared_ptr<Drawing::Data> data) -> bool {
-            return RSMarshallingHelper::Marshalling(parcel, data);
-        });
-    ObjectHelper::Instance().SetDataUnmarshallingCallback(
-        [](Parcel& parcel) -> std::shared_ptr<Drawing::Data> {
-            std::shared_ptr<Drawing::Data> data;
-            if (RSMarshallingHelper::Unmarshalling(parcel, data)) {
-                return data;
-            }
-            return nullptr;
-        });
-}
+void CmdListHelperTest::SetUpTestCase() {}
 void CmdListHelperTest::TearDownTestCase() {}
 void CmdListHelperTest::SetUp() {}
 void CmdListHelperTest::TearDown() {}
@@ -772,8 +757,6 @@ HWTEST_F(CmdListHelperTest, ShaderEffectLazyMarshallingRoundTrip001, TestSize.Le
     size_t originalDataSize = parcel.GetDataSize();
     EXPECT_GT(originalDataSize, 0);
 
-    // Reset parcel for reading
-    parcel.RewindRead(0);
     // Deserialize using RSMarshallingHelper
     std::shared_ptr<Drawing::DrawCmdList> deserializedCmdList;
     bool unmarshalResult = RSMarshallingHelper::Unmarshalling(parcel, deserializedCmdList);
@@ -883,7 +866,6 @@ HWTEST_F(CmdListHelperTest, ShaderEffectLazyDataComparison001, TestSize.Level1)
     bool marshalResult = RSMarshallingHelper::Marshalling(parcel, cmdList, 0);
     EXPECT_TRUE(marshalResult);
 
-    parcel.RewindRead(0);
     std::shared_ptr<Drawing::DrawCmdList> deserializedCmdList;
     bool unmarshalResult = RSMarshallingHelper::Unmarshalling(parcel, deserializedCmdList);
     EXPECT_TRUE(unmarshalResult);
@@ -946,7 +928,6 @@ HWTEST_F(CmdListHelperTest, ShaderEffectNestedLazyDataIntegrity001, TestSize.Lev
         MessageParcel parcel;
         EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel, cmdList, 0));
 
-        parcel.RewindRead(0);
         std::shared_ptr<Drawing::DrawCmdList> deserializedCmdList;
         EXPECT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, deserializedCmdList));
 
@@ -1022,7 +1003,6 @@ HWTEST_F(CmdListHelperTest, ShaderEffectLazyBatchDataIntegrity001, TestSize.Leve
     MessageParcel parcel;
     EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel, cmdList, 0));
 
-    parcel.RewindRead(0);
     std::shared_ptr<Drawing::DrawCmdList> deserializedCmdList;
     EXPECT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, deserializedCmdList));
 
@@ -1079,7 +1059,6 @@ HWTEST_F(CmdListHelperTest, ShaderEffectLazyVsNormalMarshalling001, TestSize.Lev
     EXPECT_TRUE(marshalResult);
     EXPECT_GT(parcel.GetDataSize(), 0);
 
-    parcel.RewindRead(0);
     std::shared_ptr<Drawing::DrawCmdList> deserializedCmdList;
     bool unmarshalResult = RSMarshallingHelper::Unmarshalling(parcel, deserializedCmdList);
     EXPECT_TRUE(unmarshalResult);
@@ -1267,9 +1246,6 @@ HWTEST_F(CmdListHelperTest, ImageFilterLazyMarshallingRoundTrip001, TestSize.Lev
     size_t originalDataSize = parcel.GetDataSize();
     EXPECT_GT(originalDataSize, 0);
 
-    // Reset parcel for reading
-    parcel.RewindRead(0);
-
     // Deserialize using RSMarshallingHelper
     std::shared_ptr<Drawing::DrawCmdList> deserializedCmdList;
     bool unmarshalResult = RSMarshallingHelper::Unmarshalling(parcel, deserializedCmdList);
@@ -1374,7 +1350,6 @@ HWTEST_F(CmdListHelperTest, ImageFilterLazyDataComparison001, TestSize.Level1)
     bool marshalResult = RSMarshallingHelper::Marshalling(parcel, cmdList, 0);
     EXPECT_TRUE(marshalResult);
 
-    parcel.RewindRead(0);
     std::shared_ptr<Drawing::DrawCmdList> deserializedCmdList;
     bool unmarshalResult = RSMarshallingHelper::Unmarshalling(parcel, deserializedCmdList);
     EXPECT_TRUE(unmarshalResult);
@@ -1413,7 +1388,6 @@ HWTEST_F(CmdListHelperTest, ImageFilterNestedLazyDataIntegrity001, TestSize.Leve
     // Create nested Lazy ImageFilter
     auto lazyFilter1 = ImageFilterLazy::CreateBlur(2.0f, 2.0f, TileMode::CLAMP, nullptr);
     auto lazyFilter2 = ImageFilterLazy::CreateBlur(4.0f, 4.0f, TileMode::REPEAT, lazyFilter1);
-
     ASSERT_NE(lazyFilter2, nullptr);
 
     // Establish baseline: materialize and serialize original
@@ -1435,7 +1409,6 @@ HWTEST_F(CmdListHelperTest, ImageFilterNestedLazyDataIntegrity001, TestSize.Leve
         MessageParcel parcel;
         EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel, cmdList, 0));
 
-        parcel.RewindRead(0);
         std::shared_ptr<Drawing::DrawCmdList> deserializedCmdList;
         EXPECT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, deserializedCmdList));
 
@@ -1503,7 +1476,6 @@ HWTEST_F(CmdListHelperTest, ImageFilterLazyBatchDataIntegrity001, TestSize.Level
     MessageParcel parcel;
     EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel, cmdList, 0));
 
-    parcel.RewindRead(0);
     std::shared_ptr<Drawing::DrawCmdList> deserializedCmdList;
     EXPECT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, deserializedCmdList));
 
@@ -1558,7 +1530,6 @@ HWTEST_F(CmdListHelperTest, ImageFilterLazyVsNormalMarshalling001, TestSize.Leve
     EXPECT_TRUE(marshalResult);
     EXPECT_GT(parcel.GetDataSize(), 0);
 
-    parcel.RewindRead(0);
     std::shared_ptr<Drawing::DrawCmdList> deserializedCmdList;
     bool unmarshalResult = RSMarshallingHelper::Unmarshalling(parcel, deserializedCmdList);
     EXPECT_TRUE(unmarshalResult);

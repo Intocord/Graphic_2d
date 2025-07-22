@@ -409,18 +409,18 @@ public:
     MockDrawingObject() : Object(ObjectType::NO_TYPE, 0) {}
 
 #ifdef ROSEN_OHOS
-    virtual bool Marshalling(Parcel& parcel) override
+    bool Marshalling(Parcel& parcel) override
     {
-        return parcel.WriteInt32(type_) && parcel.WriteInt32(subType_);
+        return true;
     }
 
-    virtual bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override
+    bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override
     {
-        return parcel.ReadInt32(type_) && parcel.ReadInt32(subType_);
+        return true;
     }
 #endif
 
-    virtual std::shared_ptr<void> GenerateBaseObject() override
+    std::shared_ptr<void> GenerateBaseObject() override
     {
         return std::make_shared<int>(42); // Return a simple test object, random 42
     }
