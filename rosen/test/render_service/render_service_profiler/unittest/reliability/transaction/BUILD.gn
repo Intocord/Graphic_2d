@@ -61,6 +61,15 @@ ohos_unittest("RSMarshallingHelperReliabilityTest") {
     "skia:skia_canvaskit",
   ]
 
+  if (defined(use_rosen_drawing) && use_rosen_drawing) {
+    defines += [ "USE_ROSEN_DRAWING" ]
+    if (rs_enable_gpu) {
+      defines += [ "RS_ENABLE_GPU" ]
+    }
+
+    deps += [ "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics" ]
+  }
+
   if (defined(input_ext_feature_magiccursor) && input_ext_feature_magiccursor) {
     defines = [ "OHOS_BUILD_ENABLE_MAGICCURSOR" ]
   }
