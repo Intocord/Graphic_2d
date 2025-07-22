@@ -31,10 +31,10 @@ ani_status AniColorFilter::AniInit(ani_env *env)
     }
 
     std::array methods = {
-        ani_native_function { "createBlendModeColorFilter", "L@ohos/graphics/common2D/common2D/Color;"
+        ani_native_function { "createBlendModeColorFilterWithColorBlenMode", "L@ohos/graphics/common2D/common2D/Color;"
             "L@ohos/graphics/drawing/drawing/BlendMode;:L@ohos/graphics/drawing/drawing/ColorFilter;",
             reinterpret_cast<void*>(CreateBlendModeColorFilter) },
-        ani_native_function { "createBlendModeColorFilter", "Lstd/core/Object;"
+        ani_native_function { "createBlendModeColorFilterWithColorOrNumberBlendMode", "Lstd/core/Object;"
             "L@ohos/graphics/drawing/drawing/BlendMode;:L@ohos/graphics/drawing/drawing/ColorFilter;",
             reinterpret_cast<void*>(CreateBlendModeColorFilterWithNumber) },
     };

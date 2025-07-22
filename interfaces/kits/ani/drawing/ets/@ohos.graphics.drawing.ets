@@ -312,15 +312,17 @@ namespace drawing {
       destroyRegister.register(this, this.cleaner!, unregisterToken);
     }
 
-    constructor() {
+    constructor ctorWithNoArgs() {
       this.constructorNative();
       this.registerCleaner(this.nativeObj);
     };
 
-    constructor(filterMode: FilterMode) {
+    constructor ctorWithFilterMode(filterMode: FilterMode) {
       this.constructorNative(filterMode);
       this.registerCleaner(this.nativeObj);
     };
+
+    overload constructor {ctorWithNoArgs, ctorWithFilterMode}
 
     /**
      * Constructor for the samplingOptions.
@@ -557,7 +559,7 @@ namespace drawing {
      * @syscap SystemCapability.Graphics.Drawing
      * @since 11
      */
-    static native createBlendModeColorFilter(color: common2D.Color, mode: BlendMode): ColorFilter;
+    static native createBlendModeColorFilterWithColorBlenMode(color: common2D.Color, mode: BlendMode): ColorFilter;
 
     /**
      * Makes a color filter with the give n ARGB color of hexadecimal format and blend mode.
@@ -570,7 +572,9 @@ namespace drawing {
      * @syscap SystemCapability.Graphics.Drawing
      * @since 18
      */
-    static native createBlendModeColorFilter(color: common2D.Color | number, mode: BlendMode): ColorFilter;
+    static native createBlendModeColorFilterWithColorOrNumberBlendMode(color: common2D.Color | number, mode: BlendMode): ColorFilter;
+
+    overload createBlendModeColorFilter {createBlendModeColorFilterWithColorBlenMode, createBlendModeColorFilterWithColorOrNumberBlendMode}
   }
 
   /**
@@ -679,15 +683,17 @@ namespace drawing {
       destroyRegister.register(this, this.cleaner!, unregisterToken);
     }
 
-    constructor() {
+    constructor ctorWithNoArgs() {
       this.constructorNative();
       this.registerCleaner(this.nativeObj);
     };
 
-    constructor(brush: Brush) {
+    constructor ctorWithBrush(brush: Brush) {
       this.constructorNative(brush);
       this.registerCleaner(this.nativeObj);
     };
+
+    overload constructor {ctorWithNoArgs, ctorWithBrush}
 
     /**
      * Constructor for the Brush.
@@ -1141,15 +1147,17 @@ namespace drawing {
       destroyRegister.register(this, this.cleaner!, unregisterToken);
     }
 
-    constructor() {
+    constructor ctorWithNoArgs() {
       this.constructorNative();
       this.registerCleaner(this.nativeObj);
     };
 
-    constructor(path: Path) {
+    constructor ctorWithPath(path: Path) {
       this.constructorNative(path);
       this.registerCleaner(this.nativeObj);
     };
+
+    overload constructor {ctorWithNoArgs, ctorWithPath}
 
     /**
      * Constructs a path.
