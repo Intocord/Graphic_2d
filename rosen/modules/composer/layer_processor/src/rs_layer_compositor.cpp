@@ -13,14 +13,32 @@
  * limitations under the License.
  */
 #include "rs_layer_compositor.h"
+#include <memory>
+#include <unistd.h>
+#include "common/rs_exception_check.h"
+#include "hgm_core.h"
 #include "platform/common/rs_log.h"
 #include "rs_trace.h"
+#include "vsync_sampler.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace {
 // Threshold for abnormal time in the hardware pipeline
 constexpr int HARDWARE_TIMEOUT = 800;
+// The number of exceptions in the hardware pipeline required to achieve render_service reset
+constexpr int HARDWARE_TIMEOUT_ABORT_CNT = 30;
+// The number of exceptions in the hardware pipeline required to report hisysevent
+constexpr int HARDWARE_TIMEOUT_CNT = 15;
+const std::string PROCESS_NAME_FOR_HISYSEVENT = "/system/bin/render_service";
+const std::string HARDWARE_PIPELINE_TIMEOUT = "hardware_pipeline_timeout";
+}
+
+static int64_t SystemTime()
+{
+    timespec t = {};
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return int64_t(t.tv_sec) * 1000000000LL + t.tv_nsec; // 1000000000ns == 1s
 }
 
 RSLayerCompositor::RSLayerCompositor(OutputPtr output)
@@ -100,7 +118,7 @@ void RSLayerCompositor::PrepareComposeFrame(RefreshRateParam& param, uint32_t& c
         layerCompositorContext_->GetLayersMap()->size());
     
     hgmHardwareUtils_.UpdateRefreshRateParam();
-    RefreshRateParam param = hgmHardwareUtils_.GetRefreshRateParam();
+    param = hgmHardwareUtils_.GetRefreshRateParam();
     // 需适配
     auto hgmCore = OHOS::Rosen::HgmCore::Instance();
     curScreenId = hgmCore.GetActiveScreenId();
@@ -119,12 +137,125 @@ void RSLayerCompositor::PrepareComposeFrame(RefreshRateParam& param, uint32_t& c
     delayTime = delayTime_;
 }
 
+void RSLayerCompositor::EndCheck(RSTimer timer)
+{
+    exceptionCheck_.pid_ = getpid();
+    exceptionCheck_.uid_ = getuid();
+    exceptionCheck_.processName_ = PROCESS_NAME_FOR_HISYSEVENT;
+    exceptionCheck_.exceptionPoint_ = HARDWARE_PIPELINE_TIMEOUT;
+
+    if (timer.GetDuration() >= HARDWARE_TIMEOUT) {
+        if (++hardwareCount_ == HARDWARE_TIMEOUT_CNT) {
+            RS_LOGE("Hardware Thread Exception Count[%{public}d]", hardwareCount_);
+            exceptionCheck_.exceptionCnt_ = hardwareCount_;
+            exceptionCheck_.exceptionMoment_ = timer.GetSeconds();
+            exceptionCheck_.UploadRenderExceptionData();
+        }
+    } else {
+        hardwareCount_ = 0;
+    }
+    if (hardwareCount_ == HARDWARE_TIMEOUT_ABORT_CNT) {
+        exceptionCheck_.exceptionCnt_ = hardwareCount_;
+        exceptionCheck_.exceptionMoment_ = timer.GetSeconds();
+        exceptionCheck_.UploadRenderExceptionData();
+        sleep(1); // sleep 1s : abort will kill RS, sleep 1s for hisysevent report.
+        abort(); // The RS process needs to be restarted because 30 consecutive frames in hardware times out.
+    }
+}
+
 void RSLayerCompositor::ProcessComposeFrame(RefreshRateParam param, uint32_t currentRate,
     bool hasGameScene, ScreenId curScreenId)
 {
     std::string threadName = "Hardware_" + std::to_string(layerCompositorContext_->GetScreenId());
     RSTimer rsTimer(threadName.c_str(), HARDWARE_TIMEOUT);
 
+    layerCompositorContext_->
+ifdef HIPERF_TRACE_ENABLE
+    RS_LOGW("hiperf_surface_counter3 %{public}" PRIu64 " ", static_cast<uint64_t>(layers.size()));
+#endif
+    int64_t startTime = GetCurTimeCount();
+    std::string surfaceName = GetSurfaceNameInLayers(layers);
+    RS_LOGD("CommitAndReleaseLayers task execute, %{public}s", surfaceName.c_str());
+    if (output == nullptr || hdiBackend_ == nullptr) {
+        RS_LOGI("CommitAndReleaseLayers task return, %{public}s", surfaceName.c_str());
+        return;
+    }
+    int64_t startTimeNs = 0;
+    int64_t endTimeNs = 0;
+
+    RSFirstFrameNotifier::GetInstance().ExecIfFirstFrameCommit(output->GetScreenId());
+
+    RS_LOGI_IF(DEBUG_COMPOSER, "CommitAndReleaseData hasGameScene is %{public}d %{public}s",
+        hasGameScene, surfaceName.c_str());
+    if (hasGameScene) {
+        startTimeNs = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
+    RS_TRACE_NAME_FMT("CommitLayers rate:%u,now:%" PRIu64 ",vsyncId:%" PRIu64 ",size:%zu,%s",
+        currentRate, param.frameTimestamp, param.vsyncId, layers.size(),
+        GetSurfaceNameInLayersForTrace(layers).c_str());
+    RS_LOGD("CommitLayers rate:%{public}u, now:%{public}" PRIu64 ",vsyncId:%{public}" PRIu64 ", \
+        size:%{public}zu, %{public}s", currentRate, param.frameTimestamp, param.vsyncId, layers.size(),
+        GetSurfaceNameInLayersForTrace(layers).c_str());
+    bool isScreenPoweringOff = false;
+    auto screenManager = CreateOrGetScreenManager();
+    if (screenManager) {
+        isScreenPoweringOff = RSSystemProperties::IsSmallFoldDevice() &&
+            screenManager->IsScreenPoweringOff(output->GetScreenId());
+    }
+
+    bool shouldDropFrame = isScreenPoweringOff || IsDropDirtyFrame(layers, output->GetScreenId());
+    if (!shouldDropFrame) {
+        hgmHardwareUtils_.ExecuteSwitchRefreshRate(output, param.rate);
+        hgmHardwareUtils_.PerformSetActiveMode(
+            output, param.frameTimestamp, param.constraintRelativeTime);
+        AddRefreshRateCount(output);
+    }
+
+    if (RSSystemProperties::IsSuperFoldDisplay() && output->GetScreenId() == 0) {
+        std::vector<LayerInfoPtr> reviseLayers = layers;
+        ChangeLayersForActiveRectOutside(reviseLayers, curScreenId);
+        output->SetLayerInfo(reviseLayers);
+    } else {
+        output->SetLayerInfo(layers);
+    }
+    bool doRepaint = output->IsDeviceValid() && !shouldDropFrame;
+    if (doRepaint) {
+        hdiBackend_->Repaint(output);
+        RecordTimestamp(layers);
+    }
+    output->ReleaseLayers(releaseFence_);
+    RSBaseRenderUtil::DecAcquiredBufferCount();
+    RSUniRenderThread::Instance().NotifyScreenNodeBufferReleased();
+    if (hasGameScene) {
+        endTimeNs = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count();
+        FrameReport::GetInstance().SetLastSwapBufferTime(endTimeNs - startTimeNs);
+    }
+
+    unExecuteTaskNum_--;
+    RS_LOGD_IF(DEBUG_COMPOSER, "CommitAndReleaseData unExecuteTaskNum_:%{public}d,"
+        " HARDWARE_THREAD_TASK_NUM:%{public}d, %{public}s",
+        unExecuteTaskNum_.load(), HARDWARE_THREAD_TASK_NUM, surfaceName.c_str());
+    if (unExecuteTaskNum_ <= HARDWARE_THREAD_TASK_NUM) {
+        RSMainThread::Instance()->NotifyHardwareThreadCanExecuteTask();
+    }
+    RSMainThread::Instance()->SetTaskEndWithTime(SystemTime() - lastActualTime_);
+    lastActualTime_ = param.actualTimestamp;
+    int64_t endTime = GetCurTimeCount();
+    uint64_t frameTime = endTime - startTime;
+    uint32_t missedFrames = frameTime / REFRESH_PERIOD;
+    uint16_t frameRate = currentRate;
+    if (missedFrames >= HARD_JANK_TWO_TIME &&
+        endTime - intervalTimePoints_ > REPORT_LOAD_WARNING_INTERVAL_TIME) {
+        RS_LOGI("CommitAndReleaseLayers report load event frameTime: %{public}" PRIu64
+            " missedFrame: %{public}" PRIu32 " frameRate:%{public}" PRIu16 " %{public}s",
+            frameTime, missedFrames, frameRate, surfaceName.c_str());
+        intervalTimePoints_ = endTime;
+        RS_TRACE_NAME("RSHardwareThread::CommitAndReleaseLayers HiSysEventWrite in RSHardwareThread");
+        RSHiSysEvent::EventWrite(RSEventName::RS_HARDWARE_THREAD_LOAD_WARNING, RSEventType::RS_STATISTIC,
+            "FRAME_RATE", frameRate, "MISSED_FRAMES", missedFrames, "FRAME_TIME", frameTime);
+    }
 
     EndCheck(timer);
 }
@@ -181,6 +312,31 @@ void RSLayerCompositor::CalculateDelayTime(OHOS::Rosen::HgmCore& hgmCore, Refres
         idealPipelineOffset, param.fastComposeTimeStampDiff);
     RS_LOGD_IF(DEBUG_PIPELINE, "CalculateDelayTime period:%{public}" PRId64 " delayTime:%{public}" PRId64 "", period,
         delayTime_);
+}
+
+int32_t RSLayerCompositor::AdaptiveModeStatus(const OutputPtr &output)
+{
+    if (hdiBackend_ == nullptr) {
+        RS_LOGE("AdaptiveModeStatus hdiBackend_ is nullptr");
+        return SupportASStatus::NOT_SUPPORT;
+    }
+
+    // 需适配
+    auto& hgmCore = OHOS::Rosen::HgmCore::Instance();
+
+    // if in game adaptive vsync mode and do direct composition,send layer immediately
+    auto frameRateMgr = hgmCore.GetFrameRateMgr();
+    if (frameRateMgr != nullptr) {
+        int32_t adaptiveStatus = frameRateMgr->AdaptiveStatus();
+        RS_LOGD("CommitAndReleaseLayers send layer adaptiveStatus: %{public}u", adaptiveStatus);
+        if (adaptiveStatus == SupportASStatus::SUPPORT_AS) {
+            return SupportASStatus::SUPPORT_AS;
+        }
+        if (adaptiveStatus == SupportASStatus::GAME_SCENE_SKIP) {
+            return SupportASStatus::GAME_SCENE_SKIP;
+        }
+    }
+    return SupportASStatus::NOT_SUPPORT;
 }
 
 bool RSLayerCompositor::IsDelayRequired(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param,

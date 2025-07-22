@@ -12,44 +12,44 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "rs_render_layer_processor_manager_proxy.h"
+#include "rs_render_layer_processor_manager_agency.h"
 #include "rs_render_layer_processor_manager.h"
 #include "platform/common/rs_log.h"
 #include "rs_trace.h"
 
 namespace OHOS {
 namespace Rosen {
-RSRenderLayerProcessorManagerProxy::RSRenderLayerProcessorManagerProxy()
+RSRenderLayerProcessorManagerAgency::RSRenderLayerProcessorManagerAgency()
 {
     rsRenderLayerProcessorManager_ = RSRenderLayerProcessorManager::GetInstance();
 }
 
-void RSRenderLayerProcessorManagerProxy::Start()
+void RSRenderLayerProcessorManagerAgency::Start()
 {
     rsRenderLayerProcessorManager_.Start();
 }
 
-void RSRenderLayerProcessorManagerProxy::CreateRenderLayerProcessor(OutputPtr& output)
+void RSRenderLayerProcessorManagerAgency::CreateRenderLayerProcessor(OutputPtr& output)
 {
     rsRenderLayerProcessorManager_.CreateRenderLayerProcessor(output);
 }
 
-void RSRenderLayerProcessorManagerProxy::DestroyRenderLayerProcessor(OutputPtr& output)
+void RSRenderLayerProcessorManagerAgency::DestroyRenderLayerProcessor(OutputPtr& output)
 {
     rsRenderLayerProcessorManager_.DestroyRenderLayerProcessor(output);
 }
 
-void RSRenderLayerProcessorManagerProxy::PostTask(const std::function<void()>& task)
+void RSRenderLayerProcessorManagerAgency::PostTask(const std::function<void()>& task)
 {
     rsRenderLayerProcessorManager_.PostTask(task);
 }
 
-void RSRenderLayerProcessorManagerProxy::PostSyncTask(const std::function<void()>& task)
+void RSRenderLayerProcessorManagerAgency::PostSyncTask(const std::function<void()>& task)
 {
     rsRenderLayerProcessorManager_.PostSyncTask(task);
 }
 
-void RSRenderLayerProcessorManagerProxy::PostDelayTask(const std::function<void()>& task, int64_t delayTime)
+void RSRenderLayerProcessorManagerAgency::PostDelayTask(const std::function<void()>& task, int64_t delayTime)
 {
     rsRenderLayerProcessorManager_.PostDelayTask(task, delayTime);
 }

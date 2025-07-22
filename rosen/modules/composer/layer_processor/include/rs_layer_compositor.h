@@ -16,6 +16,7 @@
 #ifndef RS_LAYER_COMPOSITOR_H
 #define RS_LAYER_COMPOSITOR_H
 
+#include <atomic>
 #include "rs_layer_compisitor_context.h"
 
 namespace OHOS::Rosen {
@@ -48,14 +49,19 @@ private:
         const OutputPtr& output, bool hasGameScene);
     void CalculateDelayTime(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param,
         uint32_t currentRate, int64_t currTime);
+    int32_t AdaptiveModeStatus(const OutputPtr &output);
+    void EndCheck(RSTimer timer);
     uint32_t GetUnExecuteTaskNum();
     void IncUnExecuteTaskNum();
     void SubUnExecuteTaskNum();
+
     std::shared_ptr<RSLayerCompositorContext> layerCompositorContext_;
     UniFallbackCallback redrawCb_;
     int64_t delayTime_ = 0;
     int64_t lastCommitTime_ = 0;
     std::atomic<uint32_t> unExecuteTaskNum_ = 0;
+    int hardwareCount_ = 0;
+    ExceptionCheck exceptionCheck_;
 }
 } // namespace OHOS
 #endif // RS_LAYER_COMPOSITOR_H

@@ -17,9 +17,10 @@
 #ifndef RS_LAYER_COMPOSITOR_CONTEXT_H
 #define RS_LAYER_COMPOSITOR_CONTEXT_H
 
-#include <atomic>
 #include "hdi_backend.h"
+#include "hdi_layer.h"
 #include "feature/hyper_graphic_manager/hgm_hardware_utils.h"
+#include "pipeline/render_thread/rs_uni_render_engine.h"
 #include "rs_render_layer.h"
 
 namespace OHOS::Rosen {
@@ -33,7 +34,8 @@ public:
     void UpdateRenderLayer(NodeId layerId);
     void DeleteRenderLayer(NodeId layerId);
 
-    std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>> GetLayersMap();
+    std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>>& GetLayersMap();
+    std::vector<LayerInfoPtr>& GetLayersVec();
     HdiBackend* GetHdiBackend();
     OutputPtr GetOutput();
     std::shared_ptr<HgmHardwareUtils> GetHgmHardwareUtils();
@@ -43,6 +45,7 @@ public:
 
 private:
     std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>> layersMap_;
+    std::vector<LayerInfoPtr> layersVec_;
     HdiBackend* hdiBackend_ = nullptr;
     OutputPtr hdiOutput_;
     std::shared_ptr<RSBaseRenderEngine> uniRenderEngine_;

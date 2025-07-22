@@ -40,9 +40,14 @@ void RSLayerCompositorContext::DeleteRenderLayer(NodeId layerId)
     
 }
 
-std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>> RSLayerCompositorContext::GetLayersMap()
+std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>>& RSLayerCompositorContext::GetLayersMap()
 {
     return layersMap_;
+}
+
+std::vector<LayerInfoPtr> RSLayerCompositorContext::GetLayersVec()
+{
+
 }
 
 HdiBackend* RSLayerCompositorContext::GetHdiBackend()

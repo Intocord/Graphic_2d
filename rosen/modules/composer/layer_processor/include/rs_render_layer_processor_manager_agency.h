@@ -14,17 +14,17 @@
  * limitations under the License.
  */
 
-#ifndef RS_RENDER_LAYER_PROCESSOR_MANAGER_PROXY_H
-#define RS_RENDER_LAYER_PROCESSOR_MANAGER_PROXY_H
+#ifndef RS_RENDER_LAYER_PROCESSOR_MANAGER_AGENCY_H
+#define RS_RENDER_LAYER_PROCESSOR_MANAGER_AGENCY_H
 
 #include "irs_render_layer_processor_manager.h"
 #include "rs_render_layer_processor.h"
 
 namespace OHOS::Rosen {
-class RSRenderLayerProcessorManagerProxy : public IRSRenderLayerProcessorManager {
+class RSRenderLayerProcessorManagerAgency : public IRSRenderLayerProcessorManager {
 public:
-    RSRenderLayerProcessorManagerProxy();
-    ~RSRenderLayerProcessorManagerProxy() = default;
+    RSRenderLayerProcessorManagerAgency();
+    ~RSRenderLayerProcessorManagerAgency() = default;
     void Start() override;
     void CreateRenderLayerProcessor(OutputPtr& output) override;
     void DestroyRenderLayerProcessor(OutputPtr& output) override;
@@ -40,4 +40,4 @@ prvate:
     RSRenderLayerProcessorManager& rsRenderLayerProcessorManager_;
 }
 } // namespace OHOS
-#endif // RS_RENDER_LAYER_PROCESSOR_MANAGER_PROXY_H
+#endif // RS_RENDER_LAYER_PROCESSOR_MANAGER_AGENCY_H
