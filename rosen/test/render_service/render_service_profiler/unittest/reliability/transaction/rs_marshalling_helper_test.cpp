@@ -145,7 +145,8 @@ HWTEST_F(RSMarshallingHelperReliabilityTest, ConsistencyWithMediumPixelMapWithou
  * @tc.type:FUNC
  * @tc.require:
  */
-HWTEST_F(RSMarshallingHelperReliabilityTest, ConsistencyWithBigPixelMapWithoutProfiler, TestSize.Level1 | Reliability)
+HWTEST_F(RSMarshallingHelperReliabilityTest, ConsistencyWithBigPixelMapWithoutProfiler,
+    TestSize.Level1 | Reliability)
 {
     OHOS::system::SetParameter("persist.graphic.profiler.enabled", "0");
 

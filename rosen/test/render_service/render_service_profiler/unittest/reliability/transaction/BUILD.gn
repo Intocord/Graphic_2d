@@ -21,7 +21,7 @@ module_output_path = "graphic_2d/graphic_2d/rosen/modules/render_service_profile
 ##############################  RSMarshallingHelperReliabilityTest  ##################################
 ohos_unittest("RSMarshallingHelperReliabilityTest") {
   module_out_path = module_output_path
-  defines = []
+  defines = [ "RS_PROFILER_ENABLED" ]
   sources = [ "rs_marshalling_helper_test.cpp" ]
 
   cflags = [
@@ -45,6 +45,7 @@ ohos_unittest("RSMarshallingHelperReliabilityTest") {
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
     "$graphic_2d_root/rosen/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
+    "$graphic_2d_root/rosen/modules/render_service_profiler",
   ]
 
   deps = [
