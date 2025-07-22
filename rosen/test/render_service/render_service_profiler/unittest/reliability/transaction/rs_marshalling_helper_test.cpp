@@ -24,6 +24,7 @@
 #include "test_utils.h"
 
 #include "transaction/rs_marshalling_helper.h"
+#include "utils/data.h"
 
 using namespace testing;
 using namespace testing::ext;
