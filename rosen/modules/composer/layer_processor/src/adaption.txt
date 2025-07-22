@@ -1,0 +1,15 @@
+1、vulkancontext单例
+if (RSSystemProperties::IsUseVulkan()) {
+    RsVulkanContext::GetSingleton().SetIsProtected(false);
+}
+
+2、screenmanager初始化
+auto screenManager = CreateOrGetScreenManager();
+if (screenManager == nullptr || !screenManager->Init()) {
+    RS_LOGE("RSHardwareThread CreateOrGetScreenManager or init fail.");
+    return;
+}
+
+3、vulkancontext单例
+// posttask for multithread safely release surface and image
+ContextRegisterPostTask();
