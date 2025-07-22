@@ -204,6 +204,11 @@ public:
     void FreeGpuResources();
 
     /**
+     * @brief                   Free CPU cache in the contetx.
+     */
+    void FreeCpuCache();
+
+    /**
      * @brief                   Deeply clean resources in Relcaim.
      */
     void ReclaimResources();

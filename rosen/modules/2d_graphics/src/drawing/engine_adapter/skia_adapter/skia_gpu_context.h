@@ -88,6 +88,8 @@ public:
 
     void FreeGpuResources() override;
 
+    void FreeCpuCache() override;
+
     void ReclaimResources() override;
 
     void DumpGpuStats(std::string& out) override;

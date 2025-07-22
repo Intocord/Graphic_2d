@@ -140,6 +140,11 @@ void GPUContext::FreeGpuResources()
     impl_->FreeGpuResources();
 }
 
+void GPUContext::FreeCpuCache()
+{
+    impl_->FreeCpuCache();
+}
+
 void GPUContext::ReclaimResources()
 {
     impl_->ReclaimResources();

@@ -37,6 +37,7 @@
 #include "render/rs_image_cache.h"
 #include "render/rs_typeface_cache.h"
 #include "render_context/shader_cache.h"
+#include "rosen_text/font_collection.h"
 #include "rs_frame_report.h"
 #include "transaction/rs_render_service_client.h"
 #include "ui/rs_surface_extractor.h"
@@ -106,6 +107,12 @@ RSRenderThread& RSRenderThread::Instance()
 
 RSRenderThread::RSRenderThread()
 {
+    FontCollection::RegisterUnloadFontFinishCallback([](const FontCollection*, const std::string&) {
+        auto context = RSRenderThread::Instance().GetRenderContext()->GetDrGPUContext();
+        if (context) {
+            context->FreeCpuCache();
+        }
+    });
     mainFunc_ = [&]() {
         uint64_t renderStartTimeStamp = jankDetector_->GetSysTimeNs();
         RS_TRACE_BEGIN("RSRenderThread DrawFrame: " + std::to_string(timestamp_));

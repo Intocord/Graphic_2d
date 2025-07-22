@@ -204,7 +204,7 @@ void FontCollection::ClearThemeFont()
         typefaceSet_.erase(ta);
         dfmanager_->LoadThemeFont("", themeFamily, nullptr, 0);
     }
-    fontCollection_->ClearFontFamilyCache();
+    ClearCaches();
     SPText::DefaultFamilyNameMgr::GetInstance().ModifyThemeFontFamilies(0);
 }
 

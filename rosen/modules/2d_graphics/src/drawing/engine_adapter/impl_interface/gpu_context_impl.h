@@ -71,6 +71,8 @@ public:
 
     virtual void FreeGpuResources() = 0;
 
+    virtual void FreeCpuCache() = 0;
+
     virtual void ReclaimResources() = 0;
 
     virtual void DumpGpuStats(std::string& out) = 0;
