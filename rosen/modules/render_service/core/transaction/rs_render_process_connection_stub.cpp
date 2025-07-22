@@ -359,7 +359,7 @@ int RSRenderProcessConnectionStub::OnRemoteRequest(
     if (std::find(std::cbegin(descriptorCheckList), std::cend(descriptorCheckList), code) !=
         std::cend(descriptorCheckList)) {
         auto token = data.ReadInterfaceToken();
-        if (token != RSIRenderServiceConnection::GetDescriptor()) {
+        if (token != RSIRenderProcessConnection::GetDescriptor()) {
             if (code == static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_PIXEL_MAP_FROM_SURFACE)) {
                 if (!reply.WriteInt32(0)) {
                     RS_LOGE("RSRenderProcessConnectionStub::OnRemoteRequest Write failed.");
@@ -898,7 +898,7 @@ int RSRenderProcessConnectionStub::OnRemoteRequest(
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_REFRESH_INFO): {
             auto token = data.ReadInterfaceToken();
-            if (token != RSIRenderServiceConnection::GetDescriptor()) {
+            if (token != RSIRenderProcessConnection::GetDescriptor()) {
                 ret = ERR_INVALID_STATE;
                 break;
             }
@@ -2790,21 +2790,21 @@ int RSRenderProcessConnectionStub::OnRemoteRequest(
             int32_t pid{0};
             float gpuMemInMB{0.0};
             if (!data.ReadInt32(pid)) {
-                RS_LOGE("RenderServiceConnectionStub::GET_PID_GPU_MEMORY_IN_MB : read data err!");
+                RS_LOGE("RenderProcessConnectionStub::GET_PID_GPU_MEMORY_IN_MB : read data err!");
                 ret = ERR_INVALID_DATA;
                 break;
             }
             ret = GetPidGpuMemoryInMB(pid, gpuMemInMB);
             if (ret != 0) {
-                RS_LOGE("RenderServiceConnectionStub::GET_PID_GPU_MEMORY_IN_MB : read ret err!");
+                RS_LOGE("RenderProcessConnectionStub::GET_PID_GPU_MEMORY_IN_MB : read ret err!");
                 ret = ERR_INVALID_DATA;
                 break;
             }
             if (!reply.WriteFloat(gpuMemInMB)) {
-                RS_LOGE("RenderServiceConnectionStub::GET_PID_GPU_MEMORY_IN_MB write gpuMemInMB err!");
+                RS_LOGE("RenderProcessConnectionStub::GET_PID_GPU_MEMORY_IN_MB write gpuMemInMB err!");
                 ret = ERR_INVALID_REPLY;
             }
-            RS_LOGD("RenderServiceConnectionStub::GET_PID_GPU_MEMORY_IN_MB, ret: %{public}d, gpuMemInMB: %{public}f",
+            RS_LOGD("RenderProcessConnectionStub::GET_PID_GPU_MEMORY_IN_MB, ret: %{public}d, gpuMemInMB: %{public}f",
                 ret, gpuMemInMB);
             break;
         }
@@ -2815,7 +2815,7 @@ int RSRenderProcessConnectionStub::OnRemoteRequest(
             uint64_t reportTime{0};
             if (!data.ReadUint64(uniqueId) || !data.ReadString(surfaceName)
                 || !data.ReadUint32(fps) || !data.ReadUint64(reportTime)) {
-                RS_LOGE("RenderServiceConnectionStub::AVCODEC_VIDEO_START : read data err!");
+                RS_LOGE("RenderProcessConnectionStub::AVCODEC_VIDEO_START : read data err!");
                 ret = ERR_INVALID_DATA;
                 break;
             }

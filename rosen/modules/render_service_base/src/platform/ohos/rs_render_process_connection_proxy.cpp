@@ -37,7 +37,7 @@ static constexpr int MAX_SECURITY_EXEMPTION_LIST_NUMBER = 1024; // securityExemp
 }
 
 RSRenderProcessConnectionProxy::RSRenderProcessConnectionProxy(const sptr<IRemoteObject>& impl)
-    : IRemoteProxy<RSIRenderServiceConnection>(impl)
+    : IRemoteProxy<RSIRenderProcessConnection>(impl)
 {
 }
 
@@ -202,7 +202,7 @@ ErrCode RSRenderProcessConnectionProxy::CreateNode(const RSDisplayNodeConfig& di
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderProcessConnectionProxy::CreateNode: WriteInterfaceToken err.");
         success = false;
         return ERR_INVALID_VALUE;
@@ -371,8 +371,8 @@ ErrCode RSRenderProcessConnectionProxy::CreatePixelMapFromSurface(sptr<Surface> 
         return ERR_INVALID_VALUE;
     }
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
-        ROSEN_LOGE("CreatePixelMapFromSurface: WriteInterfaceToken RSIRenderServiceConnection::GetDescriptor() err.");
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
+        ROSEN_LOGE("CreatePixelMapFromSurface: WriteInterfaceToken RSIRenderProcessConnection::GetDescriptor() err.");
         return ERR_INVALID_VALUE;
     }
     if (!data.WriteRemoteObject(producer->AsObject())) {
@@ -406,7 +406,7 @@ ErrCode RSRenderProcessConnectionProxy::SetFocusAppInfo(const FocusAppInfo& info
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderProcessConnectionProxy::SetFocusAppInfo: WriteInterfaceToken err.");
         repCode = WRITE_PARCEL_ERR;
         return ERR_INVALID_VALUE;
@@ -455,7 +455,7 @@ int32_t RSRenderProcessConnectionProxy::SetVirtualScreenBlackList(ScreenId id, s
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetVirtualScreenBlackList: WriteInterfaceToken GetDescriptor err.");
         return WRITE_PARCEL_ERR;
     }
@@ -487,7 +487,7 @@ ErrCode RSRenderProcessConnectionProxy::SetVirtualScreenTypeBlackList(
     MessageParcel reply;
     MessageOption option(MessageOption::TF_ASYNC);
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetVirtualScreenTypeBlackList: WriteInterfaceToken GetDescriptor err.");
         repCode = WRITE_PARCEL_ERR;
         return ERR_INVALID_VALUE;
@@ -521,7 +521,7 @@ ErrCode RSRenderProcessConnectionProxy::AddVirtualScreenBlackList(
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("AddVirtualScreenBlackList: WriteInterfaceToken GetDescriptor err.");
         repCode = WRITE_PARCEL_ERR;
         return ERR_INVALID_VALUE;
@@ -556,7 +556,7 @@ ErrCode RSRenderProcessConnectionProxy::RemoveVirtualScreenBlackList(
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RemoveVirtualScreenBlackList: WriteInterfaceToken GetDescriptor err.");
         repCode = WRITE_PARCEL_ERR;
         return ERR_INVALID_VALUE;
@@ -596,7 +596,7 @@ int32_t RSRenderProcessConnectionProxy::SetVirtualScreenSecurityExemptionList(
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetVirtualScreenSecurityExemptionList: WriteInterfaceToken GetDescriptor err.");
         return WRITE_PARCEL_ERR;
     }
@@ -632,7 +632,7 @@ int32_t RSRenderProcessConnectionProxy::SetScreenSecurityMask(ScreenId id,
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetScreenSecurityMask: WriteInterfaceToken GetDescriptor err.");
         return WRITE_PARCEL_ERR;
     }
@@ -671,7 +671,7 @@ int32_t RSRenderProcessConnectionProxy::SetMirrorScreenVisibleRect(
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetMirrorScreenVisibleRect: WriteInterfaceToken GetDescriptor err.");
         return WRITE_PARCEL_ERR;
     }
@@ -712,7 +712,7 @@ int32_t RSRenderProcessConnectionProxy::SetCastScreenEnableSkipWindow(ScreenId i
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetCastScreenEnableSkipWindow: WriteInterfaceToken GetDescriptor err.");
         return WRITE_PARCEL_ERR;
     }
@@ -747,7 +747,7 @@ int32_t RSRenderProcessConnectionProxy::SetVirtualScreenSurface(ScreenId id, spt
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetVirtualScreenSurface: WriteInterfaceToken GetDescriptor err.");
         return WRITE_PARCEL_ERR;
     }
@@ -778,7 +778,7 @@ void RSRenderProcessConnectionProxy::RemoveVirtualScreen(ScreenId id)
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RemoveVirtualScreen: WriteInterfaceToken GetDescriptor err.");
         return;
     }
@@ -803,7 +803,7 @@ int32_t RSRenderProcessConnectionProxy::SetPointerColorInversionConfig(float dar
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetPointerColorInversionConfig: WriteInterfaceToken GetDescriptor err.");
         return WRITE_PARCEL_ERR;
     }
@@ -839,7 +839,7 @@ int32_t RSRenderProcessConnectionProxy::SetPointerColorInversionEnabled(bool ena
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetPointerColorInversionEnabled: WriteInterfaceToken GetDescriptor err.");
         return WRITE_PARCEL_ERR;
     }
@@ -870,7 +870,7 @@ int32_t RSRenderProcessConnectionProxy::RegisterPointerLuminanceChangeCallback(
     MessageParcel reply;
     MessageOption option;
  
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RegisterPointerLuminanceChangeCallback: WriteInterfaceToken GetDescriptor err.");
         return WRITE_PARCEL_ERR;
     }
@@ -895,7 +895,7 @@ int32_t RSRenderProcessConnectionProxy::UnRegisterPointerLuminanceChangeCallback
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("UnRegisterPointerLuminanceChangeCallback: WriteInterfaceToken GetDescriptor err.");
         return WRITE_PARCEL_ERR;
     }
@@ -918,7 +918,7 @@ void RSRenderProcessConnectionProxy::SetScreenActiveMode(ScreenId id, uint32_t m
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetScreenActiveMode: WriteInterfaceToken GetDescriptor err.");
         return;
     }
@@ -945,7 +945,7 @@ void RSRenderProcessConnectionProxy::SyncFrameRateRange(FrameRateLinkerId id, co
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SyncFrameRateRange: WriteInterfaceToken GetDescriptor err.");
         return;
     }
@@ -968,7 +968,7 @@ void RSRenderProcessConnectionProxy::SyncFrameRateRange(FrameRateLinkerId id, co
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SYNC_FRAME_RATE_RANGE);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        ROSEN_LOGE("RSRenderServiceProxy sendrequest error : %{public}d", err);
+        ROSEN_LOGE("RSRenderProcessProxy sendrequest error : %{public}d", err);
         return;
     }
 }
@@ -978,7 +978,7 @@ void RSRenderProcessConnectionProxy::UnregisterFrameRateLinker(FrameRateLinkerId
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("UnregisterFrameRateLinker: WriteInterfaceToken GetDescriptor err.");
         return;
     }
@@ -991,7 +991,7 @@ void RSRenderProcessConnectionProxy::UnregisterFrameRateLinker(FrameRateLinkerId
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::UNREGISTER_FRAME_RATE_LINKER);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        ROSEN_LOGE("RSRenderServiceProxy sendrequest error : %{public}d", err);
+        ROSEN_LOGE("RSRenderProcessProxy sendrequest error : %{public}d", err);
         return;
     }
 }
@@ -1002,7 +1002,7 @@ ErrCode RSRenderProcessConnectionProxy::GetRefreshInfo(pid_t pid, std::string& e
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("GetRefreshInfo: WriteInterfaceToken GetDescriptor err.");
         enable = "";
         return ERR_INVALID_VALUE;
@@ -1016,7 +1016,7 @@ ErrCode RSRenderProcessConnectionProxy::GetRefreshInfo(pid_t pid, std::string& e
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_REFRESH_INFO);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        ROSEN_LOGE("RSRenderServiceProxy sendrequest error : %{public}d", err);
+        ROSEN_LOGE("RSRenderProcessProxy sendrequest error : %{public}d", err);
         enable = "";
         return ERR_INVALID_VALUE;
     }
@@ -1034,7 +1034,7 @@ ErrCode RSRenderProcessConnectionProxy::GetRefreshInfoToSP(NodeId id, std::strin
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("GetRefreshInfoToSP: WriteInterfaceToken GetDescriptor err.");
         enable = "";
         return ERR_INVALID_VALUE;
@@ -1048,7 +1048,7 @@ ErrCode RSRenderProcessConnectionProxy::GetRefreshInfoToSP(NodeId id, std::strin
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_REFRESH_INFO_TO_SP);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        ROSEN_LOGE("RSRenderServiceProxy sendrequest error : %{public}d", err);
+        ROSEN_LOGE("RSRenderProcessProxy sendrequest error : %{public}d", err);
         enable = "";
         return ERR_INVALID_VALUE;
     }
@@ -1100,7 +1100,7 @@ int32_t RSRenderProcessConnectionProxy::SetVirtualScreenResolution(ScreenId id, 
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetVirtualScreenResolution: WriteInterfaceToken GetDescriptor err.");
         return WRITE_PARCEL_ERR;
     }
@@ -1137,7 +1137,7 @@ ErrCode RSRenderProcessConnectionProxy::MarkPowerOffNeedProcessOneFrame()
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderProcessConnectionProxy::MarkPowerOffNeedProcessOneFrame: Send Request err.");
         return ERR_INVALID_VALUE;
     }
@@ -1154,7 +1154,7 @@ ErrCode RSRenderProcessConnectionProxy::RepaintEverything()
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderProcessConnectionProxy::RepaintEverything: Send Request err.");
         return ERR_INVALID_VALUE;
     }
@@ -1174,7 +1174,7 @@ ErrCode RSRenderProcessConnectionProxy::ForceRefreshOneFrameWithNextVSync()
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderProcessConnectionProxy::ForceRefreshOneFrameWithNextVSync: Send Request err.");
         return ERR_INVALID_VALUE;
     }
@@ -1194,7 +1194,7 @@ void RSRenderProcessConnectionProxy::DisablePowerOffRenderControl(ScreenId id)
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("DisablePowerOffRenderControl: WriteInterfaceToken GetDescriptor err.");
         return;
     }
@@ -1490,7 +1490,7 @@ RSVirtualScreenResolution RSRenderProcessConnectionProxy::GetVirtualScreenResolu
     MessageOption option;
     RSVirtualScreenResolution virtualScreenResolution;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("GetVirtualScreenResolution: WriteInterfaceToken GetDescriptor err.");
         return virtualScreenResolution;
     }
@@ -1519,7 +1519,7 @@ ErrCode RSRenderProcessConnectionProxy::GetScreenActiveMode(uint64_t id, RSScree
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("GetScreenActiveMode: WriteInterfaceToken GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -1550,7 +1550,7 @@ ErrCode RSRenderProcessConnectionProxy::GetMemoryGraphics(std::vector<MemoryGrap
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("GetMemoryGraphics: WriteInterfaceToken GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -1592,7 +1592,7 @@ ErrCode RSRenderProcessConnectionProxy::GetTotalAppMemSize(float& cpuMemSize, fl
     MessageParcel reply;
     MessageOption option;
     MemoryGraphic memoryGraphic;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("GetTotalAppMemSize: WriteInterfaceToken GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -1616,7 +1616,7 @@ ErrCode RSRenderProcessConnectionProxy::GetMemoryGraphic(int pid, MemoryGraphic&
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("GetMemoryGraphic: WriteInterfaceToken GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -1651,7 +1651,7 @@ ErrCode RSRenderProcessConnectionProxy::RegisterBufferClearListener(
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RegisterBufferClearListener: WriteInterfaceToken GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -1685,7 +1685,7 @@ ErrCode RSRenderProcessConnectionProxy::RegisterBufferAvailableListener(
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RegisterBufferAvailableListener: WriteInterfaceToken GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -1717,7 +1717,7 @@ int32_t RSRenderProcessConnectionProxy::GetScreenHDRCapability(ScreenId id, RSSc
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("GetScreenHDRCapability: WriteInterfaceToken GetDescriptor err.");
         return RS_CONNECTION_ERROR;
     }
@@ -1753,7 +1753,7 @@ ErrCode RSRenderProcessConnectionProxy::GetPixelFormat(ScreenId id, GraphicPixel
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("GetPixelFormat: WriteInterfaceToken GetDescriptor err.");
         resCode = WRITE_PARCEL_ERR;
         return ERR_INVALID_VALUE;
@@ -1791,7 +1791,7 @@ ErrCode RSRenderProcessConnectionProxy::SetPixelFormat(ScreenId id, GraphicPixel
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("GetPixelFormat: WriteInterfaceToken GetDescriptor err.");
         resCode = WRITE_PARCEL_ERR;
         return ERR_INVALID_VALUE;
@@ -1823,7 +1823,7 @@ ErrCode RSRenderProcessConnectionProxy::GetScreenSupportedHDRFormats(
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("GetScreenSupportedHDRFormats: WriteInterfaceToken GetDescriptor err.");
         resCode = RS_CONNECTION_ERROR;
         return ERR_INVALID_VALUE;
@@ -1859,7 +1859,7 @@ ErrCode RSRenderProcessConnectionProxy::GetScreenHDRFormat(ScreenId id, ScreenHD
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("GetScreenHDRFormat: WriteInterfaceToken GetDescriptor err.");
         resCode = RS_CONNECTION_ERROR;
         return ERR_INVALID_VALUE;
@@ -1896,7 +1896,7 @@ ErrCode RSRenderProcessConnectionProxy::SetScreenHDRFormat(ScreenId id, int32_t 
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetScreenHDRFormat: WriteInterfaceToken GetDescriptor err.");
         resCode = RS_CONNECTION_ERROR;
         return ERR_INVALID_VALUE;
@@ -1927,7 +1927,7 @@ ErrCode RSRenderProcessConnectionProxy::GetScreenHDRStatus(ScreenId id, HdrStatu
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderProcessConnectionProxy::GetScreenHDRStatus WriteInterfaceToken GetDescriptor err.");
         return WRITE_PARCEL_ERR;
     }
@@ -1963,7 +1963,7 @@ ErrCode RSRenderProcessConnectionProxy::GetScreenSupportedColorSpaces(
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("GetScreenSupportedColorSpaces: WriteInterfaceToken GetDescriptor err.");
         resCode = RS_CONNECTION_ERROR;
         return ERR_INVALID_VALUE;
@@ -1999,7 +1999,7 @@ ErrCode RSRenderProcessConnectionProxy::GetBitmap(NodeId id, Drawing::Bitmap& bi
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("GetBitmap: WriteInterfaceToken GetDescriptor err.");
         success = false;
         return ERR_INVALID_VALUE;
@@ -2035,7 +2035,7 @@ bool RSRenderProcessConnectionProxy::SetVirtualMirrorScreenCanvasRotation(Screen
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetVirtualMirrorScreenCanvasRotation: WriteInterfaceToken GetDescriptor err.");
         return false;
     }
@@ -2067,7 +2067,7 @@ int32_t RSRenderProcessConnectionProxy::SetVirtualScreenAutoRotation(ScreenId id
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetVirtualScreenAutoRotation: WriteInterfaceToken GetDescriptor err.");
         return RS_CONNECTION_ERROR;
     }
@@ -2099,7 +2099,7 @@ bool RSRenderProcessConnectionProxy::SetVirtualMirrorScreenScaleMode(ScreenId id
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetVirtualMirrorScreenScaleMode: WriteInterfaceToken GetDescriptor err.");
         return false;
     }
@@ -2131,7 +2131,7 @@ ErrCode RSRenderProcessConnectionProxy::SetGlobalDarkColorMode(bool isDark)
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetGlobalDarkColorMode: WriteInterfaceToken GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -2155,7 +2155,7 @@ ErrCode RSRenderProcessConnectionProxy::GetPixelmap(NodeId id, std::shared_ptr<M
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("GetPixelmap: WriteInterfaceToken GetDescriptor err.");
         success = false;
         return ERR_INVALID_VALUE;
@@ -2199,7 +2199,7 @@ bool RSRenderProcessConnectionProxy::RegisterTypeface(uint64_t globalUniqueId,
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RegisterTypeface: WriteInterfaceToken GetDescriptor err.");
         return false;
     }
@@ -2248,7 +2248,7 @@ bool RSRenderProcessConnectionProxy::UnRegisterTypeface(uint64_t globalUniqueId)
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("UnRegisterTypeface: WriteInterfaceToken GetDescriptor err.");
         return false;
     }
@@ -2273,7 +2273,7 @@ ErrCode RSRenderProcessConnectionProxy::SetScreenSkipFrameInterval(uint64_t id, 
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetScreenSkipFrameInterval: WriteInterfaceToken GetDescriptor err.");
         resCode = RS_CONNECTION_ERROR;
         return ERR_INVALID_VALUE;
@@ -2309,7 +2309,7 @@ ErrCode RSRenderProcessConnectionProxy::SetVirtualScreenRefreshRate(
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetVirtualScreenRefreshRate: WriteInterfaceToken GetDescriptor err.");
         retVal = RS_CONNECTION_ERROR;
         return ERR_INVALID_VALUE;
@@ -2353,7 +2353,7 @@ void RSRenderProcessConnectionProxy::SetScreenOffset(ScreenId id, int32_t offSet
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("%{public}s: WriteInterfaceToken GetDescriptor err.", __func__);
         return;
     }
@@ -2374,7 +2374,7 @@ void RSRenderProcessConnectionProxy::SetScreenFrameGravity(ScreenId id, int32_t 
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("%{public}s: WriteInterfaceToken GetDescriptor err.", __func__);
         return;
     }
@@ -2402,7 +2402,7 @@ ErrCode RSRenderProcessConnectionProxy::RegisterOcclusionChangeCallback(
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RegisterOcclusionChangeCallback: WriteInterfaceToken GetDescriptor err.");
         repCode = RS_CONNECTION_ERROR;
         return ERR_INVALID_VALUE;
@@ -2434,7 +2434,7 @@ int32_t RSRenderProcessConnectionProxy::RegisterSurfaceOcclusionChangeCallback(
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RegisterSurfaceOcclusionChangeCallback: WriteInterfaceToken GetDescriptor err.");
         return RS_CONNECTION_ERROR;
     }
@@ -2471,7 +2471,7 @@ int32_t RSRenderProcessConnectionProxy::UnRegisterSurfaceOcclusionChangeCallback
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("UnRegisterSurfaceOcclusionChangeCallback: WriteInterfaceToken GetDescriptor err.");
         return RS_CONNECTION_ERROR;
     }
@@ -2500,7 +2500,7 @@ int32_t RSRenderProcessConnectionProxy::RegisterHgmConfigChangeCallback(sptr<RSI
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RegisterHgmConfigChangeCallback: WriteInterfaceToken GetDescriptor err.");
         return RS_CONNECTION_ERROR;
     }
@@ -2529,7 +2529,7 @@ int32_t RSRenderProcessConnectionProxy::RegisterHgmRefreshRateModeChangeCallback
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RegisterHgmRefreshRateModeChangeCallback: WriteInterfaceToken GetDescriptor err.");
         return RS_CONNECTION_ERROR;
     }
@@ -2558,7 +2558,7 @@ int32_t RSRenderProcessConnectionProxy::RegisterHgmRefreshRateUpdateCallback(
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RegisterHgmRefreshRateUpdateCallback: WriteInterfaceToken GetDescriptor err.");
         return RS_CONNECTION_ERROR;
     }
@@ -2598,7 +2598,7 @@ int32_t RSRenderProcessConnectionProxy::RegisterFirstFrameCommitCallback(
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RegisterFirstFrameCommitCallback: WriteInterfaceToken GetDescriptor err.");
         return RS_CONNECTION_ERROR;
     }
@@ -2635,7 +2635,7 @@ ErrCode RSRenderProcessConnectionProxy::AvcodecVideoStart(
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("AvcodecVideoStart: WriteInterfaceToken GetDescriptor err.");
         return RS_CONNECTION_ERROR;
     }
@@ -2676,7 +2676,7 @@ ErrCode RSRenderProcessConnectionProxy::AvcodecVideoStop(uint64_t uniqueId, std:
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("AvcodecVideoStop: WriteInterfaceToken GetDescriptor err.");
         return RS_CONNECTION_ERROR;
     }
@@ -2714,7 +2714,7 @@ int32_t RSRenderProcessConnectionProxy::RegisterFrameRateLinkerExpectedFpsUpdate
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RegisterFrameRateLinkerExpectedFpsUpdateCallback: WriteInterfaceToken GetDescriptor err.");
         return WRITE_PARCEL_ERR;
     }
@@ -2757,7 +2757,7 @@ ErrCode RSRenderProcessConnectionProxy::SetAppWindowNum(uint32_t num)
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetAppWindowNum: WriteInterfaceToken GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -2782,7 +2782,7 @@ ErrCode RSRenderProcessConnectionProxy::SetSystemAnimatedScenes(
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetSystemAnimatedScenes: WriteInterfaceToken GetDescriptor err.");
         success = false;
         return ERR_INVALID_VALUE;
@@ -2819,7 +2819,7 @@ ErrCode RSRenderProcessConnectionProxy::SetWatermark(const std::string& name,
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetWatermark: WriteInterfaceToken GetDescriptor err.");
         success = false;
         return ERR_INVALID_VALUE;
@@ -2855,7 +2855,7 @@ void RSRenderProcessConnectionProxy::ShowWatermark(const std::shared_ptr<Media::
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("ShowWatermark: WriteInterfaceToken GetDescriptor err.");
         return;
     }
@@ -2882,7 +2882,7 @@ int32_t RSRenderProcessConnectionProxy::ResizeVirtualScreen(ScreenId id, uint32_
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("ResizeVirtualScreen: WriteInterfaceToken GetDescriptor err.");
         return WRITE_PARCEL_ERR;
     }
@@ -2918,7 +2918,7 @@ ErrCode RSRenderProcessConnectionProxy::ReportJankStats()
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("ReportJankStats: WriteInterfaceToken GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -2937,7 +2937,7 @@ ErrCode RSRenderProcessConnectionProxy::ReportEventResponse(DataBaseRs info)
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("ReportEventResponse: WriteInterfaceToken GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -2956,7 +2956,7 @@ ErrCode RSRenderProcessConnectionProxy::ReportEventComplete(DataBaseRs info)
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("ReportEventComplete: WriteInterfaceToken GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -2975,7 +2975,7 @@ ErrCode RSRenderProcessConnectionProxy::ReportEventJankFrame(DataBaseRs info)
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("ReportEventJankFrame: WriteInterfaceToken GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -2994,7 +2994,7 @@ void RSRenderProcessConnectionProxy::ReportRsSceneJankStart(AppInfo info)
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("ReportRsSceneJankStart: WriteInterfaceToken GetDescriptor err.");
         return;
     }
@@ -3012,7 +3012,7 @@ void RSRenderProcessConnectionProxy::ReportRsSceneJankEnd(AppInfo info)
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("ReportRsSceneJankEnd: WriteInterfaceToken GetDescriptor err.");
         return;
     }
@@ -3156,7 +3156,7 @@ ErrCode RSRenderProcessConnectionProxy::ReportGameStateData(GameStateData info)
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("ReportGameStateData: WriteInterfaceToken GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -3176,7 +3176,7 @@ ErrCode RSRenderProcessConnectionProxy::SetHardwareEnabled(NodeId id, bool isEna
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetHardwareEnabled: WriteInterfaceToken GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -3211,7 +3211,7 @@ ErrCode RSRenderProcessConnectionProxy::SetHidePrivacyContent(NodeId id, bool ne
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetHidePrivacyContent: WriteInterfaceToken GetDescriptor err.");
         resCode = static_cast<uint32_t>(RSInterfaceErrorCode::WRITE_PARCEL_ERROR);
         return ERR_INVALID_VALUE;
@@ -3243,7 +3243,7 @@ ErrCode RSRenderProcessConnectionProxy::NotifyLightFactorStatus(int32_t lightFac
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("NotifyLightFactorStatus: WriteInterfaceToken GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -3266,7 +3266,7 @@ void RSRenderProcessConnectionProxy::NotifyPackageEvent(uint32_t listSize, const
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("NotifyPackageEvent: WriteInterfaceToken GetDescriptor err.");
         return;
     }
@@ -3299,7 +3299,7 @@ void RSRenderProcessConnectionProxy::NotifyAppStrategyConfigChangeEvent(const st
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         return;
     }
 
@@ -3335,7 +3335,7 @@ ErrCode RSRenderProcessConnectionProxy::NotifySoftVsyncEvent(uint32_t pid, uint3
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("NotifySoftVsyncEvent: WriteInterfaceToken GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -3363,7 +3363,7 @@ bool RSRenderProcessConnectionProxy::NotifySoftVsyncRateDiscountEvent(uint32_t p
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("NotifySoftVsyncRateDiscountEvent: WriteInterfaceToken GetDescriptor err.");
         return false;
     }
@@ -3400,7 +3400,7 @@ ErrCode RSRenderProcessConnectionProxy::NotifyHgmConfigEvent(const std::string &
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("NotifyHgmConfigEvent: GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -3426,7 +3426,7 @@ ErrCode RSRenderProcessConnectionProxy::NotifyXComponentExpectedFrameRate(
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("NotifyXComponentExpectedFrameRate: GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -3452,7 +3452,7 @@ ErrCode RSRenderProcessConnectionProxy::SetCacheEnabledForRotation(bool isEnable
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetCacheEnabledForRotation: WriteInterfaceToken GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -3488,7 +3488,7 @@ std::vector<ActiveDirtyRegionInfo> RSRenderProcessConnectionProxy::GetActiveDirt
     MessageParcel reply;
     MessageOption option;
     std::vector<ActiveDirtyRegionInfo> activeDirtyRegionInfos;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("GetActiveDirtyRegionInfo: WriteInterfaceToken GetDescriptor err.");
         return activeDirtyRegionInfos;
     }
@@ -3527,7 +3527,7 @@ GlobalDirtyRegionInfo RSRenderProcessConnectionProxy::GetGlobalDirtyRegionInfo()
     MessageParcel reply;
     MessageOption option;
     GlobalDirtyRegionInfo globalDirtyRegionInfo;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("GetGlobalDirtyRegionInfo: WriteInterfaceToken GetDescriptor err.");
         return globalDirtyRegionInfo;
     }
@@ -3556,7 +3556,7 @@ ErrCode RSRenderProcessConnectionProxy::GetHdrOnDuration(int64_t& hdrOnDuration)
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("GetHdrOnDuration: WriteInterfaceToken GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -3576,7 +3576,7 @@ ErrCode RSRenderProcessConnectionProxy::SetVmaCacheStatus(bool flag)
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetVmaCacheStatus: WriteInterfaceToken GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -3602,7 +3602,7 @@ EErrCode RSRenderProcessConnectionProxy::SetTpFeatureConfig(int32_t feature, con
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetTpFeatureConfig: WriteInterfaceToken GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -3637,7 +3637,7 @@ void RSRenderProcessConnectionProxy::SetVirtualScreenUsingStatus(bool isVirtualS
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetVirtualScreenUsingStatus: WriteInterfaceToken GetDescriptor err.");
         return;
     }
@@ -3659,7 +3659,7 @@ ErrCode RSRenderProcessConnectionProxy::SetCurtainScreenUsingStatus(bool isCurta
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetCurtainScreenUsingStatus: WriteInterfaceToken GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -3682,7 +3682,7 @@ ErrCode RSRenderProcessConnectionProxy::DropFrameByPid(const std::vector<int32_t
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("DropFrameByPid: WriteInterfaceToken GetDescriptor err.");
         return ERR_INVALID_VALUE;
     }
@@ -3710,7 +3710,7 @@ int32_t RSRenderProcessConnectionProxy::RegisterUIExtensionCallback(
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RegisterUIExtensionCallback: WriteInterfaceToken GetDescriptor err.");
         return RS_CONNECTION_ERROR;
     }
@@ -3739,7 +3739,7 @@ ErrCode RSRenderProcessConnectionProxy::SetVirtualScreenStatus(ScreenId id,
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetVirtualScreenStatus: WriteInterfaceToken GetDescriptor err.");
         success = false;
         return ERR_INVALID_VALUE;
@@ -3773,7 +3773,7 @@ ErrCode RSRenderProcessConnectionProxy::SetAncoForceDoDirect(bool direct, bool& 
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("SetAncoForceDoDirect: WriteInterfaceToken GetDescriptor err.");
         res = false;
         return ERR_INVALID_VALUE;
@@ -3800,7 +3800,7 @@ void RSRenderProcessConnectionProxy::SetFreeMultiWindowStatus(bool enable)
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderProcessConnectionProxy::SetFreeMultiWindowStatus: write token err.");
         return;
     }
@@ -3825,7 +3825,7 @@ void RSRenderProcessConnectionProxy::RegisterTransactionDataCallback(uint64_t to
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderProcessConnectionProxy::RegisterTransactionDataCallback: write token err.");
         return;
     }
@@ -3864,7 +3864,7 @@ ErrCode RSRenderProcessConnectionProxy::RegisterSurfaceBufferCallback(
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderProcessConnectionProxy::RegisterSurfaceBufferCallback: write token err.");
         return ERR_INVALID_VALUE;
     }
@@ -3897,7 +3897,7 @@ ErrCode RSRenderProcessConnectionProxy::UnregisterSurfaceBufferCallback(pid_t pi
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderProcessConnectionProxy::UnregisterSurfaceBufferCallback: write token err.");
         return ERR_INVALID_VALUE;
     }
@@ -3926,7 +3926,7 @@ ErrCode RSRenderProcessConnectionProxy::SetForceRefresh(const std::string &nodeI
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderProcessConnectionProxy::SetForceRefresh: write token err.");
         return ERR_INVALID_VALUE;
     }
@@ -3947,7 +3947,7 @@ void RSRenderProcessConnectionProxy::SetColorFollow(const std::string &nodeIdStr
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderProcessConnectionProxy::SetColorFollow: write token err.");
         return;
     }
@@ -3967,7 +3967,7 @@ ErrCode RSRenderProcessConnectionProxy::SetWindowContainer(NodeId nodeId, bool v
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderProcessConnectionProxy::SetWindowContainer: write token err.");
         return ERR_INVALID_VALUE;
     }
@@ -4017,7 +4017,7 @@ ErrCode RSRenderProcessConnectionProxy::SetBehindWindowFilterEnabled(bool enable
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderProcessConnectionProxy::SetBehindWindowFilterEnabled WriteInterfaceToken err.");
         return ERR_INVALID_VALUE;
     }
@@ -4040,7 +4040,7 @@ ErrCode RSRenderProcessConnectionProxy::GetBehindWindowFilterEnabled(bool& enabl
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderProcessConnectionProxy::GetBehindWindowFilterEnabled WriteInterfaceToken err.");
         return ERR_INVALID_VALUE;
     }
@@ -4064,7 +4064,7 @@ int32_t RSRenderProcessConnectionProxy::GetPidGpuMemoryInMB(pid_t pid, float &gp
     MessageParcel reply;
     MessageOption option;
 
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         return RS_CONNECTION_ERROR;
     }
 
@@ -4092,7 +4092,7 @@ RetCodeHrpService RSRenderProcessConnectionProxy::ProfilerServiceOpenFile(const 
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderProcessConnectionProxy::ProfilerServiceOpenFile WriteInterfaceToken err.");
         return RET_HRP_SERVICE_ERR_UNKNOWN;
     }
@@ -4131,7 +4131,7 @@ RetCodeHrpService RSRenderProcessConnectionProxy::ProfilerServicePopulateFiles(c
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderProcessConnectionProxy::ProfilerServicePopulateFiles WriteInterfaceToken err.");
         return RET_HRP_SERVICE_ERR_UNKNOWN;
     }
@@ -4181,7 +4181,7 @@ bool RSRenderProcessConnectionProxy::ProfilerIsSecureScreen()
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderProcessConnectionProxy::ProfilerIsSecureScreen WriteInterfaceToken err.");
         return false;
     }
@@ -4205,7 +4205,7 @@ void RSRenderProcessConnectionProxy::ClearUifirstCache(NodeId id)
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIRenderProcessConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderProcessConnectionProxy::ClearUifirstCache: write token err.");
         return;
     }

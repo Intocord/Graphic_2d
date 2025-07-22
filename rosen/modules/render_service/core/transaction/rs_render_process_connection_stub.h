@@ -28,7 +28,7 @@
 
 namespace OHOS {
 namespace Rosen {
-class RSRenderProcessConnectionStub : public IRemoteStub<RSIRenderServiceConnection> {
+class RSRenderProcessConnectionStub : public IRemoteStub<RSIRenderProcessConnection> {
 public:
     RSRenderProcessConnectionStub() = default;
     ~RSRenderProcessConnectionStub() noexcept = default;

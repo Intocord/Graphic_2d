@@ -25,7 +25,7 @@
 
 namespace OHOS {
 namespace Rosen {
-class RSRenderProcessConnectionProxy : public IRemoteProxy<RSIRenderServiceConnection> {
+class RSRenderProcessConnectionProxy : public IRemoteProxy<RSIRenderProcessConnection> {
 public:
     explicit RSRenderProcessConnectionProxy(const sptr<IRemoteObject>& impl);
     virtual ~RSRenderProcessConnectionProxy() noexcept = default;

@@ -54,7 +54,7 @@ namespace Rosen {
 
 class RSIRenderProcessConnection : public IRemoteBroker {
 public:
-    DECLARE_INTERFACE_DESCRIPTOR(u"ohos.rosen.RenderServiceConnection");
+    DECLARE_INTERFACE_DESCRIPTOR(u"ohos.rosen.RenderProcessConnection");
 
     RSIRenderProcessConnection() = default;
     virtual ~RSIRenderProcessConnection() noexcept = default;
