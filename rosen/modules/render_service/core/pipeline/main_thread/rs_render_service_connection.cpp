@@ -80,6 +80,7 @@
 #include "render/rs_typeface_cache.h"
 #include "transaction/rs_unmarshal_thread.h"
 #include "transaction/rs_transaction_data_callback_manager.h"
+#include "graphic_feature_param_manager.h"
 
 #ifdef TP_FEATURE_ENABLE
 #include "screen_manager/touch_screen.h"
@@ -87,6 +88,10 @@
 
 #ifdef RS_ENABLE_VK
 #include "platform/ohos/backend/rs_vulkan_context.h"
+#endif
+
+#if defined(RS_ENABLE_DVSYNC)
+#include "dvsync.h"
 #endif
 
 #undef LOG_TAG
@@ -353,6 +358,9 @@ ErrCode RSRenderServiceConnection::CommitTransaction(std::unique_ptr<RSTransacti
     if (shouldDrop) {
         RS_LOGW("CommitTransaction data droped");
         return ERR_INVALID_VALUE;
+    }
+    if (transactionData && transactionData->GetDVSyncUpdate()) {
+        mainThread_->DVSyncUpdate(transactionData->GetDVSyncTime(), transactionData->GetTimestamp());
     }
     bool isProcessBySingleFrame = mainThread_->IsNeedProcessBySingleFrameComposer(transactionData);
     if (isProcessBySingleFrame) {
@@ -1569,8 +1577,12 @@ ErrCode RSRenderServiceConnection::GetPixelmap(NodeId id, const std::shared_ptr<
         } else if (tid == UNI_RENDER_THREAD_INDEX) {
             renderThread->PostTask(getDrawablePixelmapTask);
         } else {
-            RSTaskDispatcher::GetInstance().PostTask(
-                RSSubThreadManager::Instance()->GetReThreadIndexMap()[tid], getDrawablePixelmapTask, false);
+            auto tidMap = RSSubThreadManager::Instance()->GetReThreadIndexMap();
+            if (auto found = tidMap.find(tid); found != tidMap.end()) {
+                RSTaskDispatcher::GetInstance().PostTask(found->second, getDrawablePixelmapTask, false);
+            } else {
+                renderThread->PostTask(getDrawablePixelmapTask);
+            }
         }
     };
     mainThread_->PostTask(getPixelMapTask);

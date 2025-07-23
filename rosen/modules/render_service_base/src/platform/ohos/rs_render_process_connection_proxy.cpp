@@ -2057,7 +2057,7 @@ bool RSRenderProcessConnectionProxy::SetVirtualMirrorScreenCanvasRotation(Screen
     bool result{false};
     if (!reply.ReadBool(result)) {
         ROSEN_LOGE("RSRenderProcessConnectionProxy::SetVirtualMirrorScreenCanvasRotation Read result failed");
-        return READ_PARCEL_ERR;
+        return false;
     }
     return result;
 }
@@ -2121,7 +2121,7 @@ bool RSRenderProcessConnectionProxy::SetVirtualMirrorScreenScaleMode(ScreenId id
     bool result{false};
     if (!reply.ReadBool(result)) {
         ROSEN_LOGE("RSRenderProcessConnectionProxy::SetVirtualMirrorScreenScaleMode Read result failed");
-        return READ_PARCEL_ERR;
+        return false;
     }
     return result;
 }
@@ -2238,7 +2238,7 @@ bool RSRenderProcessConnectionProxy::RegisterTypeface(uint64_t globalUniqueId,
     bool result{false};
     if (!reply.ReadBool(result)) {
         ROSEN_LOGE("RSRenderProcessConnectionProxy::RegisterTypeface Read result failed");
-        return READ_PARCEL_ERR;
+        return false;
     }
     return result;
 }
