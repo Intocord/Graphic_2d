@@ -1002,6 +1002,35 @@ HWTEST_F(VSyncDistributorTest, InitDVSyncTest001, Function | MediumTest| Level3)
 }
 
 /*
+* Function: SetQosVSyncRateByConnId001
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. test SetQosVSyncRateByConnId
+ */
+HWTEST_F(VSyncDistributorTest, SetQosVSyncRateByConnId001, Function | MediumTest| Level3)
+{
+    uint64_t connId = 1;
+    int32_t rate = 30;
+    auto ret = vsyncDistributor->SetQosVSyncRateByConnId(connId, rate);
+    ASSERT_EQ(ret, VSYNC_ERROR_OK);
+}
+
+/*
+* Function: GetVsyncConnection001
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. test GetVsyncConnection
+ */
+HWTEST_F(VSyncDistributorTest, GetVsyncConnection001, Function | MediumTest| Level3)
+{
+    uint64_t id = -1;
+    auto ret = vsyncDistributor->GetVsyncConnection(id);
+    ASSERT_EQ(ret, nullptr);
+}
+
+/*
 * Function: DVSyncAddConnectionDVSyncDisableVSyncTest001
 * Type: Function
 * Rank: Important(2)

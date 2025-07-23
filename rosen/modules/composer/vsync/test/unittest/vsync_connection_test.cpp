@@ -52,6 +52,28 @@ void VSyncConnectionTest::TearDownTestCase()
     vsyncConnection = nullptr;
 }
 
+class IRemoteObjectMock : public IRemoteObject {
+    // int32_t GetObjectRefCount() {};
+
+    // int SendRequest(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option) {};
+
+    // bool IsProxyObject() {};
+
+    // bool CheckObjectLegality() {};
+
+    // bool AddDeathRecipient(const sptr<DeathRecipient> &recipient) {};
+
+    // bool RemoveDeathRecipient(const sptr<DeathRecipient> &recipient) {};
+
+    // bool Marshalling(Parcel &parcel) {};
+
+    // bool Marshalling(Parcel &parcel, const sptr<IRemoteObject> &object) {};
+
+    // sptr<IRemoteBroker> AsInterface() {};
+
+    // int Dump(int fd, const std::vector<std::u16string> &args) {};
+};
+
 namespace {
 /*
 * Function: RequestNextVSync001
@@ -89,6 +111,36 @@ HWTEST_F(VSyncConnectionTest, RequestNextVSync002, Function | MediumTest| Level3
 HWTEST_F(VSyncConnectionTest, RequestNextVSync003, Function | MediumTest| Level3)
 {
     ASSERT_EQ(VSyncConnectionTest::vsyncConnection->RequestNextVSync("unknown", 0), VSYNC_ERROR_INVALID_ARGUMENTS);
+}
+
+/*
+* Function: OnRemoteDied001
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call OnRemoteDied
+ */
+HWTEST_F(VSyncConnectionTest, OnRemoteDied001, Function | MediumTest| Level3)
+{
+    auto remoteObj = sptr<IRemoteObjectMock>();
+    wptr<IRemoteObjectMock> remoteObjWeakPtr(remoteObj);
+    VSyncConnectionTest::vsyncConnection->vsyncConnDeathRecipient_->OnRemoteDied(remoteObjWeakPtr);
+    ASSERT_NE(remoteObjWeakPtr, nullptr);
+}
+
+/*
+* Function: SetNativeDVSyncSwitch001
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call SetNativeDVSyncSwitch
+ */
+HWTEST_F(VSyncConnectionTest, SetNativeDVSyncSwitch001, Function | MediumTest| Level3)
+{
+    auto remoteObj = sptr<IRemoteObjectMock>();
+    wptr<IRemoteObjectMock> remoteObjWeakPtr(remoteObj);
+    VSyncConnectionTest::vsyncConnection->vsyncConnDeathRecipient_->OnRemoteDied(remoteObjWeakPtr);
+    ASSERT_NE(remoteObjWeakPtr, nullptr);
 }
 
 /*
