@@ -32,9 +32,7 @@ config("native_display_soloist_config") {
 }
 
 ohos_shared_library("libnative_display_soloist") {
-  if (rs_enable_gpu) {
-    sources = [ "native_display_soloist.cpp" ]
-  }
+  sources = [ "native_display_soloist.cpp" ]
 
   include_dirs = [
     "$graphic_2d_root/utils/log",
@@ -53,16 +51,12 @@ ohos_shared_library("libnative_display_soloist") {
 
   deps = [
     "$graphic_2d_root/rosen/modules/hyper_graphic_manager:libhyper_graphic_manager",
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
   ]
 
   innerapi_tags = [ "ndk" ]
 
-  external_deps = [
-    "eventhandler:libeventhandler",
-    "hilog:libhilog",
-  ]
+  external_deps = [ "hilog:libhilog" ]
   public_external_deps = [ "c_utils:utils" ]
 
   part_name = "graphic_2d"

@@ -70,7 +70,8 @@ int32_t PolicyConfigVisitorImpl::GetRefreshRateModeName(int32_t refreshRateModeI
     auto iter = std::find_if(configData_.refreshRateForSettings_.begin(), configData_.refreshRateForSettings_.end(),
         [&](auto nameModeId) {
             return nameModeId.second == refreshRateModeId;
-        });
+        }
+    );
     if (iter != configData_.refreshRateForSettings_.end()) {
         return iter->first;
     }
