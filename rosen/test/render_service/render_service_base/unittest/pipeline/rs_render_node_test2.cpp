@@ -17,8 +17,6 @@
 
 #if defined(MODIFIER_NG)
 #include "modifier_ng/appearance/rs_alpha_render_modifier.h"
-#include "modifier_ng/geometry/rs_bounds_render_modifier.h"
-#include "modifier_ng/geometry/rs_frame_render_modifier.h"
 #include "modifier_ng/geometry/rs_transform_render_modifier.h"
 #endif
 #include "common/rs_obj_abs_geometry.h"
@@ -2529,48 +2527,6 @@ HWTEST_F(RSRenderNodeTest2, FilterModifiersByPidTest, TestSize.Level1)
     EXPECT_FALSE(node->modifiersNG_[transformModifierType].empty());
     node->FilterModifiersByPid(0);
     EXPECT_TRUE(node->modifiersNG_[transformModifierType].empty());
-}
-
-/**
- * @tc.name: AddModifierTest
- * @tc.desc: AddModifier test
- * @tc.type: FUNC
- */
-HWTEST_F(RSRenderNodeTest2, AddModifierTest, TestSize.Level1)
-{
-    auto canvasNode = std::make_shared<RSCanvasRenderNode>(1);
-    std::shared_ptr<ModifierNG::RSAlphaRenderModifier> nullModifier = nullptr;
-    canvasNode->AddModifier(nullModifier);
-    EXPECT_EQ(nullModifier, nullptr);
-    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaRenderModifier>();
-    auto boundsModifier = std::make_shared<ModifierNG::RSBoundsRenderModifier>();
-    auto frameModifier = std::make_shared<ModifierNG::RSFrameRenderModifier>();
-    auto customModifier =
-        std::make_shared<ModifierNG::RSCustomRenderModifier<ModifierNG::RSModifierType::BACKGROUND_STYLE>>();
-    auto frameProperty = std::make_shared<RSRenderProperty<Vector4f>>();
-    frameModifier->AttachProperty(ModifierNG::RSPropertyType::FRAME, frameProperty);
-    canvasNode->AddModifier(alphaModifier);
-    EXPECT_EQ(canvasNode->modifiersNG_[static_cast<uint16_t>(ModifierNG::RSModifierType::ALPHA)].size(), 1);
-    canvasNode->AddModifier(boundsModifier);
-    EXPECT_EQ(canvasNode->modifiersNG_[static_cast<uint16_t>(ModifierNG::RSModifierType::BOUNDS)].size(), 1);
-    canvasNode->AddModifier(frameModifier);
-    EXPECT_EQ(canvasNode->modifiersNG_[static_cast<uint16_t>(ModifierNG::RSModifierType::FRAME)].size(), 1);
-    auto frameModifier2 = std::make_shared<ModifierNG::RSFrameRenderModifier>();
-    canvasNode->AddModifier(frameModifier2);
-    EXPECT_EQ(canvasNode->modifiersNG_[static_cast<uint16_t>(ModifierNG::RSModifierType::FRAME)].size(), 1);
-    canvasNode->AddModifier(boundsModifier);
-    EXPECT_EQ(canvasNode->modifiersNG_[static_cast<uint16_t>(ModifierNG::RSModifierType::BOUNDS)].size(), 1);
-    auto boundsModifier2 = std::make_shared<ModifierNG::RSBoundsRenderModifier>();
-    auto boundsProperty = std::make_shared<RSRenderProperty<Vector4f>>();
-    boundsModifier2->AttachProperty(ModifierNG::RSPropertyType::BOUNDS, boundsProperty);
-    canvasNode->AddModifier(boundsModifier2);
-    auto boundsModifier3 = std::make_shared<ModifierNG::RSBoundsRenderModifier>();
-    auto boundsProperty2 = std::make_shared<RSRenderProperty<Vector4f>>();
-    boundsModifier3->AttachProperty(ModifierNG::RSPropertyType::BOUNDS, boundsProperty2);
-    canvasNode->AddModifier(boundsModifier3);
-    EXPECT_EQ(canvasNode->modifiersNG_[static_cast<uint16_t>(ModifierNG::RSModifierType::BOUNDS)].size(), 1);
-    canvasNode->AddModifier(customModifier);
-    EXPECT_EQ(canvasNode->modifiersNG_[static_cast<uint16_t>(ModifierNG::RSModifierType::BACKGROUND_STYLE)].size(), 1);
 }
 #endif
 } // namespace Rosen

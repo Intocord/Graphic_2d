@@ -1315,9 +1315,6 @@ private:
 
     void ResetAndApplyModifiers();
 
-    bool AddBoundsFrameModifier(const std::shared_ptr<ModifierNG::RSRenderModifier>& newModifier,
-        std::shared_ptr<ModifierNG::RSRenderModifier>& firstModifier, bool isBoundsModifier);
-
     void CalcCmdlistDrawRegionFromOpItem(std::shared_ptr<ModifierNG::RSRenderModifier> modifier);
 
     friend class DrawFuncOpItem;
