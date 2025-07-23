@@ -84,12 +84,14 @@ namespace colorSpaceManager {
   native function createByColorSpace(colorSpaceName: ColorSpace): ColorSpaceManager;
   native function createByColorSpacePrimaries(primaries: ColorSpacePrimaries, gamma: double): ColorSpaceManager;
 
-  export function create(colorSpaceName: ColorSpace) {
+  export function createWithColorSpaceName(colorSpaceName: ColorSpace) {
     return createByColorSpace(colorSpaceName);
   }
-  export function create(primaries: ColorSpacePrimaries, gamma: double) {
+  export function createWithPrimariesGamma(primaries: ColorSpacePrimaries, gamma: double) {
     return createByColorSpacePrimaries(primaries, gamma);
   }
+
+  export overload create { createWithColorSpaceName, createWithPrimariesGamma };
 }
 
 export default colorSpaceManager;
