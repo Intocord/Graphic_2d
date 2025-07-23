@@ -66,14 +66,14 @@ int RSRenderServiceStub::OnRemoteRequest(
             }
 
             auto token = iface_cast<RSIConnectionToken>(remoteObj);
-            auto newConn = CreateConnection(token);
+            auto [newConn, renderConn] = CreateConnection(token);
             if (newConn != nullptr) {
                 if (!reply.WriteBool(true)) {
                     RS_LOGE("RSRenderServiceStub::CREATE_CONNECTION Write failed!");
                     ret = ERR_INVALID_REPLY;
                     break;
                 }
-                if (!reply.WriteRemoteObject(newConn->AsObject())) {
+                if (!reply.WriteRemoteObject(newConn->AsObject()) || !reply.WriteRemoteObject(renderConn->AsObject())) {
                     RS_LOGE("RSRenderServiceStub::CREATE_CONNECTION Write remoteObj failed!");
                     ret = ERR_INVALID_REPLY;
                 }

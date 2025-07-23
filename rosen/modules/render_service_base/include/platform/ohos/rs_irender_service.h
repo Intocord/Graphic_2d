@@ -16,17 +16,14 @@
 #ifndef ROSEN_RENDER_SERVICE_BASE_TRANSACTION_RS_IRENDER_SERVICE_H
 #define ROSEN_RENDER_SERVICE_BASE_TRANSACTION_RS_IRENDER_SERVICE_H
 
+#include "rs_irender_connection_token.h"
 #include "rs_irender_service_connection.h"
+#include "rs_irender_proocess_connection.h"
+#include "rs_irender_compose_connection.h"
+#include "rs_irender_render_connection.h"
 
 namespace OHOS {
 namespace Rosen {
-class RSIConnectionToken : public IRemoteBroker {
-public:
-    DECLARE_INTERFACE_DESCRIPTOR(u"ohos.rosen.RSConnectionToken");
-
-    RSIConnectionToken() = default;
-    virtual ~RSIConnectionToken() noexcept = default;
-};
 
 class RSIRenderService : public IRemoteBroker {
 public:
@@ -35,7 +32,8 @@ public:
     RSIRenderService() = default;
     virtual ~RSIRenderService() noexcept = default;
 
-    virtual sptr<RSIRenderServiceConnection> CreateConnection(const sptr<RSIConnectionToken>& token) = 0;
+    virtual std::pair<sptr<RSIRenderServiceConnection>, sptr<RSIRenderRenderConnection>> CreateConnection(const sptr<RSIConnectionToken>& token) = 0;
+    virtual sptr<RSIRenderComposeConnection> RegisterRenderProcessConnnection(const sptr<RSIRenderProcessConnection>& conn, ScreendId screendId) { return nullptr; }
 };
 } // namespace Rosen
 } // namespace OHOS
