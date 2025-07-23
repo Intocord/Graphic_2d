@@ -18,17 +18,15 @@
 
 namespace OHOS {
 namespace Rosen {
-RSRenderLayerProcessor::RSRenderLayerProcessor(OutputPtr output) : output_(output) {}
-
-void RSRenderLayerProcessor::Start()
+RSRenderLayerProcessor::RSRenderLayerProcessor(std::shared_ptr<HdiOutput>& output)
 {
-    RS_LOGI("Start RSRenderLayerProcessor, screenId : %{public}u", output_->GetScreenId());
-    std::string threadName = "RSRenderLayerProcessor_" + std::to_string(output_->GetScreenId());
+    RS_LOGI("Start RSRenderLayerProcessor, screenId : %{public}u", output->GetScreenId());
+    std::string threadName = "RSRenderLayerProcessor_" + std::to_string(output->GetScreenId());
     runner_ = AppExecFwk::EventRunner::Create(threadName);
     handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
 
-    ScheduleTask([this]() {
-        layerCompositor_ = std::make_shared<RSLayerCompositor>(output_);
+    ScheduleTask([this, output = output]() {
+        layerCompositor_ = std::make_shared<RSLayerCompositor>(output);
     }).wait();;
 }
 

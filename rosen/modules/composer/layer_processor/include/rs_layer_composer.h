@@ -13,25 +13,27 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#ifndef RS_LAYER_COMPOSITOR_H
-#define RS_LAYER_COMPOSITOR_H
+#ifndef RS_LAYER_COMPOSER_H
+#define RS_LAYER_COMPOSER_H
 
 #include <atomic>
-#include "rs_layer_compisitor_context.h"
+#include "feature/hyper_graphic_manager/hgm_hardware_utils.h"
+#include "pipeline/render_thread/rs_uni_render_engine.h"
+#include "rs_layer_compiser_context.h"
 
 namespace OHOS::Rosen {
 using UniFallbackCallback = std::function<void(const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers,
     uint32_t screenId)>;
-using OutputPtr = std::shared_ptr<HdiOutput>;
-class RSLayerCompositor {
+
+class RSLayerComposer {
 public:
-    RSLayerCompositor(OutputPtr output);
-    ~RSLayerCompositor() = default;
+    RSLayerComposer(std::shared_ptr<HdiOutput>& output);
+    ~RSLayerComposer() = default;
 
     // 维护layer
-    void AddRenderLayer(NodeId layerId);
-    void UpdateRenderLayer(NodeId layerId);
-    void DeleteRenderLayer(NodeId layerId);
+    void AddComposerLayer(NodeId layerId);
+    void UpdateComposerLayer(NodeId layerId);
+    void DeleteComposerLayer(NodeId layerId);
 
     // 合成
     void PrepareComposeFrame(RefreshRateParam& param, uint32_t& currentRate, bool& hasGameScene,
@@ -40,22 +42,28 @@ public:
     void CompleteComposeFrame();
 
 private:
-    void init(OutputPtr output);
+    void init(std::shared_ptr<HdiOutput>& output);
     void Redraw(const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers, uint32_t screenId);
     void OnPrepareComplete(sptr<Surface>& surface, const PrepareCompleteParam& param, void* data);
     void UpdateDelayTime(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param,
         uint32_t currentRate, bool hasGameScene);
     bool IsDelayRequired(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param,
-        const OutputPtr& output, bool hasGameScene);
+        const std::shared_ptr<HdiOutput>& output, bool hasGameScene);
     void CalculateDelayTime(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param,
         uint32_t currentRate, int64_t currTime);
-    int32_t AdaptiveModeStatus(const OutputPtr &output);
+    int32_t AdaptiveModeStatus(const std::shared_ptr<HdiOutput>& output);
     void EndCheck(RSTimer timer);
+    int64_t GetCurTimeCount();
+    std::string GetSurfaceNameInLayers(const std::vector<LayerInfoPtr>& layers);
+    std::string GetSurfaceNameInLayersForTrace(const std::vector<LayerInfoPtr>& layers);
+    void ChangeLayersForActiveRectOutside(std::vector<LayerInfoPtr>& layers, ScreenId screenId);
     uint32_t GetUnExecuteTaskNum();
     void IncUnExecuteTaskNum();
     void SubUnExecuteTaskNum();
 
-    std::shared_ptr<RSLayerCompositorContext> layerCompositorContext_;
+    std::shared_ptr<RSLayerComposerContext> layerComposerContext_;
+    std::shared_ptr<RSBaseRenderEngine> uniRenderEngine_;
+    HgmHardwareUtils hgmHardwareUtils_;
     UniFallbackCallback redrawCb_;
     int64_t delayTime_ = 0;
     int64_t lastCommitTime_ = 0;
@@ -64,4 +72,4 @@ private:
     ExceptionCheck exceptionCheck_;
 }
 } // namespace OHOS
-#endif // RS_LAYER_COMPOSITOR_H
+#endif // RS_LAYER_COMPOSER_H

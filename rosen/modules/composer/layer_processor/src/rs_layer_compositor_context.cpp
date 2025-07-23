@@ -16,12 +16,10 @@
 
 namespace OHOS {
 namespace Rosen {
-RSLayerCompositorContext::RSLayerCompositorContext(OutputPtr output) : hdiOutput_(output)
+RSLayerCompositorContext::RSLayerCompositorContext(std::shared_ptr<HdiOutput>& output) : hdiOutput_(output)
 {
     screenId_ = output->GetScreenId();
     hdiBackend_ = HdiBackend::GetInstance();
-    uniRenderEngine_ = std::make_shared<RSUniRenderEngine>();
-    hgmHardwareUtils_ = std::make_shared<HgmHardwareUtils>();
     threadTid_ = gettid();
 }
 
@@ -55,24 +53,14 @@ HdiBackend* RSLayerCompositorContext::GetHdiBackend()
     return hdiBackend_;
 }
 
-OutputPtr RSLayerCompositorContext::GetOutput()
+std::shared_ptr<HdiOutput> RSLayerCompositorContext::GetOutput()
 {
     return hdiOutput_;
-}
-
-std::shared_ptr<HgmHardwareUtils> RSLayerCompositorContext::GetHgmHardwareUtils()
-{
-    return hgmHardwareUtils_;
 }
 
 int32_t RSLayerCompositorContext::GetThreadId()
 {
     return threadTid_;
-}
-
-std::shared_ptr<RSBaseRenderEngine> RSLayerCompositorContext::GetUniRenderEngine()
-{
-    return uniRenderEngine_;
 }
 
 ScreenId RSLayerCompositorContext::GetScreenId()

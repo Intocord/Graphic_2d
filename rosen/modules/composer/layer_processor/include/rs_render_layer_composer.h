@@ -14,22 +14,32 @@
  * limitations under the License.
  */
 
-#ifndef RS_RENDER_LAYER_PROCESSOR_H
-#define RS_RENDER_LAYER_PROCESSOR_H
+#ifndef RS_RENDER_LAYER_COMPOSER_H
+#define RS_RENDER_LAYER_COMPOSER_H
 
 #include <mutex>
 #include "event_handler.h"
-#include "event_handler.h"
-#include "rs_screen_manager.h"
-#include "rs_layer_compositor.h"
+#include "rs_layer_composer.h"
 
 namespace OHOS::Rosen {
-class ScheduledTask;
-class RSRenderLayerProcessor {
+enum ComposerLayerTaskType {
+    ADD_COMPOSER_LAYER,
+    UPDATE_COMPOSER_LAYER,
+    DELETE_COMPOSER_LAYER,
+};
+class RSRenderLayerComposer {
 public:
-    RSRenderLayerProcessor(OutputPtr output);
-    ~RSRenderLayerProcessor() = default;
-    void Start();
+    RSRenderLayerComposer(std::shared_ptr<HdiOutput>& output);
+    ~RSRenderLayerComposer() = default;
+
+    void PostTask(const std::function<void()>& task);
+    void PostSyncTask(const std::function<void()>& task);
+    void PostDelayTask(const std::function<void()>& task, int64_t delayTime);
+
+    void HandleComposerLayer(NodeId layerId, ComposerLayerTaskType eventType);
+    void ComposerFrame();
+
+private:
     std::future<Return> ScheduleTask(Task&& task)
     {
         auto [scheduledTask, taskFuture] = Detail::ScheduledTask<Task>::Create(std::forward<Task&&>(task));
@@ -38,17 +48,9 @@ public:
 #endif
         return std::move(taskFuture);
     }
-    void PostTask(const std::function<void()>& task);
-    void PostSyncTask(const std::function<void()>& task);
-    void PostDelayTask(const std::function<void()>& task, int64_t delayTime);
-    void ProcessLayerPostTask(ProcessLayerType layerType, NodeId layerId);
-    void DoComposeFramePostTask();
-
-private:
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
-    std::shared_ptr<RSLayerCompositor> layerCompositor_;
-    OutputPtr output_;
+    std::shared_ptr<RSLayerComposer> layerComposer_;
 }
 } // namespace OHOS
 #endif // RS_RENDER_LAYER_PROCESSOR_H

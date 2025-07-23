@@ -14,20 +14,19 @@
  * limitations under the License.
  */
 
-#ifndef RS_LAYER_COMPOSITOR_CONTEXT_H
-#define RS_LAYER_COMPOSITOR_CONTEXT_H
+#ifndef RS_LAYER_COMPOSER_CONTEXT_H
+#define RS_LAYER_COMPOSER_CONTEXT_H
 
 #include "hdi_backend.h"
 #include "hdi_layer.h"
-#include "feature/hyper_graphic_manager/hgm_hardware_utils.h"
-#include "pipeline/render_thread/rs_uni_render_engine.h"
+#include "hdi_layer_info.h"
 #include "rs_render_layer.h"
 
 namespace OHOS::Rosen {
-class RSLayerCompositorContext {
+class RSLayerComposerContext {
 public:
-    RSLayerCompositorContext(OutputPtr output);
-    ~RSLayerCompositorContext() = default;
+    RSLayerComposerContext(std::shared_ptr<HdiOutput>& output);
+    ~RSLayerComposerContext() = default;
     
     // 维护layer
     void AddRenderLayer(NodeId layerId);
@@ -37,21 +36,17 @@ public:
     std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>>& GetLayersMap();
     std::vector<LayerInfoPtr>& GetLayersVec();
     HdiBackend* GetHdiBackend();
-    OutputPtr GetOutput();
-    std::shared_ptr<HgmHardwareUtils> GetHgmHardwareUtils();
+    std::shared_ptr<HdiOutput> GetOutput();
     int32_t GetThreadId();
-    std::shared_ptr<RSBaseRenderEngine> GetUniRenderEngine();
     ScreenId GetScreenId();
 
 private:
     std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>> layersMap_;
     std::vector<LayerInfoPtr> layersVec_;
     HdiBackend* hdiBackend_ = nullptr;
-    OutputPtr hdiOutput_;
-    std::shared_ptr<RSBaseRenderEngine> uniRenderEngine_;
-    std::shared_ptr<HgmHardwareUtils> hgmHardwareUtils_;
+    std::shared_ptr<HdiOutput> hdiOutput_;
     ScreenId screenId_;
     int32_t threadTid_ = -1;
 }
 } // namespace OHOS
-#endif // RS_LAYER_COMPOSITOR_CONTEXT_H
+#endif // RS_LAYER_COMPOSER_CONTEXT_H

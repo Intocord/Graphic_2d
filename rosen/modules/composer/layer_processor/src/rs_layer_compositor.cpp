@@ -16,8 +16,12 @@
 #include <memory>
 #include <unistd.h>
 #include "common/rs_exception_check.h"
+#include "common/rs_singleton.h"
+#include "gfx/fps_info/rs_surface_fps_manager.h"
+#include "gfx/first_frame_notifier/rs_first_frame_notifier.h"
 #include "hgm_core.h"
 #include "platform/common/rs_log.h"
+#include "platform/common/rs_system_properties.h"
 #include "rs_trace.h"
 #include "vsync_sampler.h"
 
@@ -41,12 +45,12 @@ static int64_t SystemTime()
     return int64_t(t.tv_sec) * 1000000000LL + t.tv_nsec; // 1000000000ns == 1s
 }
 
-RSLayerCompositor::RSLayerCompositor(OutputPtr output)
+RSLayerCompositor::RSLayerCompositor(std::shared_ptr<HdiOutput>& output)
 {
     init(output);
 }
 
-void RSLayerCompositor::init(OutputPtr output)
+void RSLayerCompositor::init(std::shared_ptr<HdiOutput>& output)
 {
     layerCompositorContext_ = std::make_shared<RSlayerCompositorContext>(output);
     redrawCb_ = [this](const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers, uint32_t screenId) {
@@ -60,9 +64,8 @@ void RSLayerCompositor::init(OutputPtr output)
         RsVulkanContext::GetSingleton().SetIsProtected(false);
     }
 #endif
-
-    uniRenderEngine = layerCompositorContext_->GetUniRenderEngine();
-    uniRenderEngine->Init();
+    uniRenderEngine_ = std::make_shared<RSUniRenderEngine>();
+    uniRenderEngine_->Init();
 
     // 需适配
     // posttask for multithread safely release surface and image
@@ -76,8 +79,7 @@ void RSLayerCompositor::init(OutputPtr output)
     if (hdiBackend != nullptr) {
         hdiBackend->RegPrepareComplete(onPrepareCompleteFunc, this);
     }
-    auto hgmHardwareUtils = layerCompositorContext_->GetHgmHardwareUtils();
-    hgmHardwareUtils->RegisterChangeDssRefreshRateCb();
+    hgmHardwareUtils_.RegisterChangeDssRefreshRateCb();
 }
 
 void RSLayerCompositor::AddRenderLayer(NodeId layerId)
@@ -163,26 +165,145 @@ void RSLayerCompositor::EndCheck(RSTimer timer)
     }
 }
 
+int64_t RSLayerCompositor::GetCurTimeCount()
+{
+    auto curTime = std::chrono::system_clock::now().time_since_epoch();
+    return std::chrono::duration_cast<std::chrono::microseconds>(curTime).count();
+}
+
+std::string RSLayerCompositor::GetSurfaceNameInLayers(const std::vector<LayerInfoPtr>& layers)
+{
+    std::string surfaceName = "SurfaceName: [";
+    bool isFirst = true;
+    for (const auto& layer : layers) {
+        if (layer == nullptr || layer->GetSurface() == nullptr) {
+            continue;
+        }
+        if (isFirst) {
+            surfaceName += layer->GetSurface()->GetName();
+            isFirst = false;
+            continue;
+        }
+        surfaceName += ", " + layer->GetSurface()->GetName();
+    }
+    surfaceName += "]";
+    return surfaceName;
+}
+
+std::string RSLayerCompositor::GetSurfaceNameInLayersForTrace(const std::vector<LayerInfoPtr>& layers)
+{
+    uint32_t count = layers.size();
+    uint32_t max = 0;
+    for (const auto& layer : layers) {
+        if (layer == nullptr || layer->GetSurface() == nullptr) {
+            continue;
+        }
+        count += layer->GetSurface()->GetName().length();
+        if (max < layer->GetZorder()) {
+            max = layer->GetZorder();
+        }
+    }
+    bool exceedLimit = count > MAX_TOTAL_SURFACE_NAME_LENGTH;
+    std::string surfaceName = "Names:";
+    for (const auto& layer : layers) {
+        if (layer == nullptr || layer->GetSurface() == nullptr) {
+            continue;
+        }
+        surfaceName += (exceedLimit ? layer->GetSurface()->GetName().substr(0, MAX_SINGLE_SURFACE_NAME_LENGTH) :
+                                      layer->GetSurface()->GetName()) + ",";
+        surfaceName.append("zorder: ");
+        surfaceName.append(std::to_string(layer->GetZorder()));
+        surfaceName.append(",");
+        if (layer->GetType() == GraphicLayerType::GRAPHIC_LAYER_TYPE_CURSOR && layer->GetZorder() < max) {
+            RS_LOGE("RSHardcursor is not on the top, hardcursor zorder:%{public}d", layer->GetZorder());
+        }
+    }
+
+    return surfaceName;
+}
+
+void RSLayerCompositor::ChangeLayersForActiveRectOutside(std::vector<LayerInfoPtr>& layers, ScreenId screenId)
+{
+#ifdef ROSEN_EMULATOR
+    RS_LOGD("emulator device do not need add layer");
+    return;
+#endif
+    if (!RSSystemProperties::IsSuperFoldDisplay() || layers.size() == 0) {
+        return;
+    }
+
+    // 需适配
+    auto screenManager = CreateOrGetScreenManager();
+    if (!screenManager) {
+        return;
+    }
+    auto screenInfo = screenManager->QueryScreenInfo(screenId);
+    const RectI& reviseRect = screenInfo.reviseRect;
+    if (reviseRect.width_ <= 0 || reviseRect.height_ <= 0) {
+        return;
+    }
+    const RectI& maskRect = screenInfo.maskRect;
+    if (maskRect.width_ > 0 && maskRect.height_ > 0) {
+        auto solidColorLayer = HdiLayerInfo::CreateHdiLayerInfo();
+        solidColorLayer->SetZorder(INT_MAX - 1);
+        solidColorLayer->SetTransform(GraphicTransformType::GRAPHIC_ROTATE_NONE);
+        GraphicIRect dstRect = {maskRect.left_, maskRect.top_, maskRect.width_, maskRect.height_};
+        solidColorLayer->SetLayerSize(dstRect);
+        solidColorLayer->SetIsMaskLayer(true);
+        solidColorLayer->SetCompositionType(GraphicCompositionType::GRAPHIC_COMPOSITION_SOLID_COLOR);
+        bool debugFlag = (system::GetParameter("debug.foldscreen.shaft.color", "0") == "1");
+        if (debugFlag) {
+            solidColorLayer->SetLayerColor({0, 255, 0, 255});
+        } else {
+            solidColorLayer->SetLayerColor({0, 0, 0, 255});
+        }
+        layers.emplace_back(solidColorLayer);
+    }
+    // 需适配
+    using RSRcdManager = RSSingleton<RoundCornerDisplayManager>;
+    for (auto& layerInfo : layers) {
+        auto layerSurface = layerInfo->GetSurface();
+        if (layerSurface != nullptr) {
+            auto rcdlayerInfo = RSRcdManager::GetInstance().GetLayerPair(layerSurface->GetName());
+            if (rcdlayerInfo.second != RoundCornerDisplayManager::RCDLayerType::INVALID) {
+                continue;
+            }
+        }
+        GraphicIRect dstRect = layerInfo->GetLayerSize();
+        GraphicIRect tmpRect = dstRect;
+        int reviseRight = reviseRect.left_ + reviseRect.width_;
+        int reviseBottom = reviseRect.top_ + reviseRect.height_;
+        tmpRect.x = std::clamp(dstRect.x, reviseRect.left_, reviseRight);
+        tmpRect.y = std::clamp(dstRect.y, reviseRect.top_, reviseBottom);
+        tmpRect.w = std::min(tmpRect.x + dstRect.w, reviseRight) - tmpRect.x;
+        tmpRect.h = std::min(tmpRect.y + dstRect.h, reviseBottom) - tmpRect.y;
+        layerInfo->SetLayerSize(tmpRect);
+    }
+}
+
 void RSLayerCompositor::ProcessComposeFrame(RefreshRateParam param, uint32_t currentRate,
     bool hasGameScene, ScreenId curScreenId)
 {
     std::string threadName = "Hardware_" + std::to_string(layerCompositorContext_->GetScreenId());
     RSTimer rsTimer(threadName.c_str(), HARDWARE_TIMEOUT);
 
-    layerCompositorContext_->
+    auto layers = layerCompositorContext_->GetLayersVec();
 ifdef HIPERF_TRACE_ENABLE
     RS_LOGW("hiperf_surface_counter3 %{public}" PRIu64 " ", static_cast<uint64_t>(layers.size()));
 #endif
     int64_t startTime = GetCurTimeCount();
     std::string surfaceName = GetSurfaceNameInLayers(layers);
     RS_LOGD("CommitAndReleaseLayers task execute, %{public}s", surfaceName.c_str());
-    if (output == nullptr || hdiBackend_ == nullptr) {
+    auto output = layerCompositorContext_->GetOutput();
+    auto hdiBackend = layerCompositorContext_->GetHdiBackend();
+    if (output == nullptr || hdiBackend == nullptr) {
         RS_LOGI("CommitAndReleaseLayers task return, %{public}s", surfaceName.c_str());
         return;
     }
     int64_t startTimeNs = 0;
     int64_t endTimeNs = 0;
 
+    // 需适配
     RSFirstFrameNotifier::GetInstance().ExecIfFirstFrameCommit(output->GetScreenId());
 
     RS_LOGI_IF(DEBUG_COMPOSER, "CommitAndReleaseData hasGameScene is %{public}d %{public}s",
@@ -197,20 +318,21 @@ ifdef HIPERF_TRACE_ENABLE
     RS_LOGD("CommitLayers rate:%{public}u, now:%{public}" PRIu64 ",vsyncId:%{public}" PRIu64 ", \
         size:%{public}zu, %{public}s", currentRate, param.frameTimestamp, param.vsyncId, layers.size(),
         GetSurfaceNameInLayersForTrace(layers).c_str());
-    bool isScreenPoweringOff = false;
-    auto screenManager = CreateOrGetScreenManager();
-    if (screenManager) {
-        isScreenPoweringOff = RSSystemProperties::IsSmallFoldDevice() &&
-            screenManager->IsScreenPoweringOff(output->GetScreenId());
-    }
+    
+    // bool isScreenPoweringOff = false;
+    // auto screenManager = CreateOrGetScreenManager();
+    // if (screenManager) {
+    //     isScreenPoweringOff = RSSystemProperties::IsSmallFoldDevice() &&
+    //         screenManager->IsScreenPoweringOff(output->GetScreenId());
+    // }
 
-    bool shouldDropFrame = isScreenPoweringOff || IsDropDirtyFrame(layers, output->GetScreenId());
-    if (!shouldDropFrame) {
-        hgmHardwareUtils_.ExecuteSwitchRefreshRate(output, param.rate);
-        hgmHardwareUtils_.PerformSetActiveMode(
-            output, param.frameTimestamp, param.constraintRelativeTime);
-        AddRefreshRateCount(output);
-    }
+    // bool shouldDropFrame = isScreenPoweringOff || IsDropDirtyFrame(layers, output->GetScreenId());
+    // if (!shouldDropFrame) {
+    //     hgmHardwareUtils_.ExecuteSwitchRefreshRate(output, param.rate);
+    //     hgmHardwareUtils_.PerformSetActiveMode(
+    //         output, param.frameTimestamp, param.constraintRelativeTime);
+    //     AddRefreshRateCount(output);
+    // }
 
     if (RSSystemProperties::IsSuperFoldDisplay() && output->GetScreenId() == 0) {
         std::vector<LayerInfoPtr> reviseLayers = layers;
@@ -225,6 +347,7 @@ ifdef HIPERF_TRACE_ENABLE
         RecordTimestamp(layers);
     }
     output->ReleaseLayers(releaseFence_);
+    // 需适配
     RSBaseRenderUtil::DecAcquiredBufferCount();
     RSUniRenderThread::Instance().NotifyScreenNodeBufferReleased();
     if (hasGameScene) {
@@ -233,11 +356,12 @@ ifdef HIPERF_TRACE_ENABLE
         FrameReport::GetInstance().SetLastSwapBufferTime(endTimeNs - startTimeNs);
     }
 
-    unExecuteTaskNum_--;
+    SubUnExecuteTaskNum();
     RS_LOGD_IF(DEBUG_COMPOSER, "CommitAndReleaseData unExecuteTaskNum_:%{public}d,"
         " HARDWARE_THREAD_TASK_NUM:%{public}d, %{public}s",
-        unExecuteTaskNum_.load(), HARDWARE_THREAD_TASK_NUM, surfaceName.c_str());
-    if (unExecuteTaskNum_ <= HARDWARE_THREAD_TASK_NUM) {
+        GetUnExecuteTaskNum(), HARDWARE_THREAD_TASK_NUM, surfaceName.c_str());
+    // 需适配
+    if (GetUnExecuteTaskNum() <= HARDWARE_THREAD_TASK_NUM) {
         RSMainThread::Instance()->NotifyHardwareThreadCanExecuteTask();
     }
     RSMainThread::Instance()->SetTaskEndWithTime(SystemTime() - lastActualTime_);
@@ -314,7 +438,7 @@ void RSLayerCompositor::CalculateDelayTime(OHOS::Rosen::HgmCore& hgmCore, Refres
         delayTime_);
 }
 
-int32_t RSLayerCompositor::AdaptiveModeStatus(const OutputPtr &output)
+int32_t RSLayerCompositor::AdaptiveModeStatus(const std::shared_ptr<HdiOutput>& output)
 {
     if (hdiBackend_ == nullptr) {
         RS_LOGE("AdaptiveModeStatus hdiBackend_ is nullptr");
@@ -340,7 +464,7 @@ int32_t RSLayerCompositor::AdaptiveModeStatus(const OutputPtr &output)
 }
 
 bool RSLayerCompositor::IsDelayRequired(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param,
-    const OutputPtr& output, bool hasGameScene)
+    const std::shared_ptr<HdiOutput>& output, bool hasGameScene)
 {
     if (param.isForceRefresh) {
         RS_LOGD("CommitAndReleaseLayers in Force Refresh");
