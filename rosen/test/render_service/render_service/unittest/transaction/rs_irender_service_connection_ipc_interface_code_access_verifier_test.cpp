@@ -220,24 +220,6 @@ HWTEST_F(RSIRenderServiceConnectionIpcInterfaceCodeAccessVerifierTest, IsStylusS
 }
 
 /**
- * @tc.name: IsResourceScheduleServiceCallingTest001
- * @tc.desc: test
- * @tc.type: FUNC
- * @tc.require: issue#IAS6LQ
- */
-HWTEST_F(RSIRenderServiceConnectionIpcInterfaceCodeAccessVerifierTest, IsResourceScheduleServiceCallingTest001,
-    testing::ext::TestSize.Level1)
-{
-    auto verifier = std::make_unique<RSIRenderServiceConnectionInterfaceCodeAccessVerifier>();
-    const std::string callingCode = "test";
-#ifdef ENABLE_IPC_SECURITY
-    ASSERT_EQ(verifier->IsResourceScheduleServiceCalling(callingCode), false);
-#else
-    ASSERT_EQ(verifier->IsResourceScheduleServiceCalling(callingCode), true);
-#endif
-}
-
-/**
  * @tc.name: IsCommonVerificationPassedTest001
  * @tc.desc: test
  * @tc.type: FUNC

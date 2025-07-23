@@ -1336,5 +1336,47 @@ HWTEST_F(RSClientTest, ClearUifirstCacheTest, TestSize.Level1)
     NodeId nodeId = 1;
     rsClient->ClearUifirstCache(nodeId);
 }
+
+/**
+ * @tc.name: SetForceRefresh002 Test
+ * @tc.desc: SetForceRefresh002, input true
+ * @tc.type:FUNC
+ * @tc.require: issueICM8XF
+ */
+HWTEST_F(RSClientTest, SetForceRefresh001, TestSize.Level1)
+{
+    ASSERT_NE(rsClient, nullptr);
+    const std::string nodeIdStr = "123456";
+    rsClient->SetForceRefresh(nodeIdStr, true);
+    NativeTokenInfoParams infoInstance = {
+        .dcapsNum = 0,
+        .permsNum = 0,
+        .aclsNum = 0,
+        .dcaps = NULL,
+        .perms = NULL,
+        .acls = NULL,
+        .processName = "stylus_service",
+        .aplStr = "system_core",
+    };
+    auto tokenId = GetAccessTokenId(&infoInstance);
+    SetSelfTokenID(tokenId);
+    setUid(7005);
+    rsClient->SetForceRefresh(nodeIdStr, true);
+    NativeTokenInfoParams infoInstance = {
+        .dcapsNum = 0,
+        .permsNum = 0,
+        .aclsNum = 0,
+        .dcaps = NULL,
+        .perms = NULL,
+        .acls = NULL,
+        .processName = "resource_schedule_service",
+        .aplStr = "system_core",
+    };
+    tokenId = GetAccessTokenId(&infoInstance);
+    SetSelfTokenID(tokenId);
+    setUid(1096);
+    rsClient->SetForceRefresh(nodeIdStr, true);
+}
+
 } // namespace Rosen
 } // namespace OHOS
