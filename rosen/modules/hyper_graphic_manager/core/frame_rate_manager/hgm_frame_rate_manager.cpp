@@ -471,7 +471,6 @@ void HgmFrameRateManager::UpdateSoftVSync(bool followRs)
         needChangeDssRefreshRate = true;
         FrameRateReport();
     }
-
     bool frameRateChanged = softVSyncManager_.CollectFrameRateChange(finalRange,
         rsFrameRateLinker_,
         appFrameRateLinkers_,
@@ -644,7 +643,7 @@ void HgmFrameRateManager::GetStylusVec(const std::shared_ptr<PolicyConfigData>& 
     if (!configData) {
         return;
     }
- 
+
     // refresh rate for stylus pen
     if (configData->supportedModeConfigs_.find(curScreenStrategyId_) == configData->supportedModeConfigs_.end()) {
         return;
@@ -877,7 +876,7 @@ void HgmFrameRateManager::HandleTouchEvent(pid_t pid, int32_t touchStatus, int32
         (touchStatus ==  TOUCH_MOVE || touchStatus ==  TOUCH_BUTTON_DOWN || touchStatus ==  TOUCH_BUTTON_UP)) {
         return;
     }
-    HgmTaskHandleThread::Instance().PostTask([this, pid, touchStatus, touchCnt]() {
+    HgmTaskHandleThread::Instance().PostTask([this, pid, touchStatus, touchCnt] () {
         if (touchStatus ==  TOUCH_MOVE || touchStatus ==  TOUCH_BUTTON_DOWN || touchStatus ==  TOUCH_BUTTON_UP ||
             touchStatus == AXIS_BEGIN || touchStatus == AXIS_UPDATE || touchStatus == AXIS_END) {
             HandlePointerTask(pid, touchStatus, touchCnt);
@@ -1382,11 +1381,11 @@ void HgmFrameRateManager::CleanVote(pid_t pid)
                 case CleanPidCallbackType::GAMES:
                     DeliverRefreshRateVote({"VOTER_GAMES"}, false);
                     break;
-                case CleanPidCallbackType::APP_STRATEGY_CONFIG_EVENT:
-                    HandleAppStrategyConfigEvent(DEFAULT_PID, "", {});
-                    break;
                 case CleanPidCallbackType::PAGE_URL:
                     CleanPageUrlVote(pid);
+                    break;
+                case CleanPidCallbackType::APP_STRATEGY_CONFIG_EVENT:
+                    HandleAppStrategyConfigEvent(DEFAULT_PID, "", {});
                     break;
                 default:
                     break;

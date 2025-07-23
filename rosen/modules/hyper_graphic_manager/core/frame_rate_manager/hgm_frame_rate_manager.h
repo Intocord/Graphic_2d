@@ -74,8 +74,8 @@ enum CleanPidCallbackType : uint32_t {
     TOUCH_EVENT,
     POINTER_EVENT,
     GAMES,
-    APP_STRATEGY_CONFIG_EVENT,
     PAGE_URL,
+    APP_STRATEGY_CONFIG_EVENT,
 };
 
 enum LightFactorStatus : int32_t {
@@ -126,7 +126,7 @@ public:
     void HandleRsFrame();
     bool IsLtpo() const { return isLtpo_; };
     int32_t AdaptiveStatus() const { return isAdaptive_.load(); };
-    // called by RSMainThread
+    // called by RSHardwareThread
     bool IsGameNodeOnTree() const { return isGameNodeOnTree_.load(); };
     void UniProcessDataForLtpo(uint64_t timestamp, std::shared_ptr<RSRenderFrameRateLinker> rsFrameRateLinker,
         const FrameRateLinkerMap& appFrameRateLinkers, const std::map<uint64_t, int>& vRatesMap);
@@ -229,14 +229,14 @@ private:
     void RegisterCoreCallbacksAndInitController(sptr<VSyncController> rsController,
         sptr<VSyncController> appController,
         sptr<VSyncGenerator> vsyncGenerator, sptr<VSyncDistributor> appDistributor);
+    void CheckRefreshRateChange(
+        bool followRs, bool frameRateChanged, uint32_t refreshRate, bool needChangeDssRefreshRate);
     uint32_t UpdateFrameRateWithDelay(uint32_t refreshRate);
     std::string GetGameNodeName() const
     {
         std::lock_guard<std::mutex> lock(pendingMutex_);
         return curGameNodeName_;
     }
-    void CheckRefreshRateChange(
-        bool followRs, bool frameRateChanged, uint32_t refreshRate, bool needChangeDssRefreshRate);
     void SetGameNodeName(std::string nodeName)
     {
         std::lock_guard<std::mutex> lock(pendingMutex_);
