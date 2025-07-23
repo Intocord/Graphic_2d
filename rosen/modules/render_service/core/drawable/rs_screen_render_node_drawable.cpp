@@ -72,6 +72,9 @@
 #include "c/ffrt_cpu_boost.h"
 // xml parser
 #include "graphic_feature_param_manager.h"
+#ifdef SUBTREE_PARALLEL_ENABLE
+#include "rs_parallel_manager.h"
+#endif
 // hpae offline
 #include "feature/hwc/hpae_offline/rs_hpae_offline_processor.h"
 
@@ -305,9 +308,7 @@ void RSScreenRenderNodeDrawable::RenderOverDraw()
     auto paintCanvas = std::make_shared<RSPaintFilterCanvas>(overdrawCanvas.get());
     // traverse all drawable to detect overdraw
     auto params = static_cast<RSScreenRenderParams*>(renderParams_.get());
-    if (!params->GetNeedOffscreen()) {
-        paintCanvas->ConcatMatrix(params->GetMatrix());
-    }
+    paintCanvas->ConcatMatrix(params->GetMatrix());
     RS_TRACE_NAME_FMT("RSScreenRenderNodeDrawable::RenderOverDraw");
     RSRenderNodeDrawable::OnDraw(*paintCanvas);
     // show overdraw result in main display
@@ -359,7 +360,7 @@ bool RSScreenRenderNodeDrawable::CheckScreenNodeSkip(
     }
 
     RS_LOGD("ScreenNode skip");
-    RS_TRACE_NAME("ScreenNode skip");
+    RS_TRACE_NAME("DisplayNode skip");
     GpuDirtyRegionCollection::GetInstance().AddSkipProcessFramesNumberForDFX(RSBaseRenderUtil::GetLastSendingPid());
 #ifdef OHOS_PLATFORM
     RSJankStatsRenderFrameHelper::GetInstance().SetSkipJankAnimatorFrame(true);
@@ -369,10 +370,10 @@ bool RSScreenRenderNodeDrawable::CheckScreenNodeSkip(
     bool hardCursorNeedCommit = (hasHardCursor != hardCursorLastCommitSuccess_);
     auto forceCommitReason = uniParam->GetForceCommitReason();
     bool layersNeedCommit = IsForceCommit(forceCommitReason, params.GetNeedForceUpdateHwcNodes(), hasHardCursor);
-    RS_TRACE_NAME_FMT("ScreenNode skip, forceCommitReason: %d, forceUpdateByHwcNodes %d, "
+    RS_TRACE_NAME_FMT("DisplayNode skip, forceCommitReason: %d, forceUpdateByHwcNodes %d, "
         "byHardCursor: %d", forceCommitReason, params.GetNeedForceUpdateHwcNodes(), hardCursorNeedCommit);
     if (!layersNeedCommit && !hardCursorNeedCommit) {
-        RS_TRACE_NAME("ScreenNodeSkip skip commit");
+        RS_TRACE_NAME("DisplayNodeSkip skip commit");
         return true;
     }
 
@@ -705,8 +706,6 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
                 auto curVisibleRect = Drawing::RectI(rect.x, rect.y, rect.x + rect.w, rect.y + rect.h);
                 RSUniRenderThread::Instance().SetVisibleRect(curVisibleRect);
             }
-            currentBlackList_ = screenManager->GetVirtualScreenBlackList(paramScreenId);
-            RSUniRenderThread::Instance().SetBlackList(currentBlackList_);
             if (params->GetCompositeType() == CompositeType::UNI_RENDER_COMPOSITE) {
                 SetDrawSkipType(DrawSkipType::WIRED_SCREEN_PROJECTION);
                 RSUniRenderThread::Instance().WaitUntilScreenNodeBufferReleased(*this);
@@ -727,8 +726,6 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
                 processor->ProcessScreenSurfaceForRenderThread(*this);
                 HardCursorCreateLayer(processor);
                 processor->PostProcess();
-                lastVisibleRect_ = curVisibleRect_;
-                RSUniRenderThread::Instance().SetVisibleRect(Drawing::RectI());
                 expandRenderFrame_ = nullptr;
                 return;
             }
@@ -831,7 +828,7 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         CheckAndUpdateFilterCacheOcclusion(*params, screenInfo);
     }
     if (isHdrOn) {
-        params->SetNewPixelFormat(RSHdrUtil::GetRGBA1010108Enabled() ?
+        params->SetNewPixelFormat(RSHdrUtil::GetRGBA1010108Enabled() && params->GetExistHWCNode() ?
             GRAPHIC_PIXEL_FMT_RGBA_1010108 : GRAPHIC_PIXEL_FMT_RGBA_1010102);
     }
     // hpae offline: post offline task
@@ -845,13 +842,7 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         return;
     }
 
-    uniParam->SetSLRScaleManager(nullptr);
-    if (screenInfo.isSamplingOn) {
-        auto scaleManager = std::make_shared<RSSLRScaleFunction>(
-            screenInfo.phyWidth, screenInfo.phyHeight, screenInfo.width, screenInfo.height);
-        screenInfo.samplingDistance = scaleManager->GetKernelSize();
-        uniParam->SetSLRScaleManager(scaleManager);
-    }
+    UpdateSlrScale(screenInfo);
     RSDirtyRectsDfx rsDirtyRectsDfx(*this);
     std::vector<RectI> damageRegionrects;
     std::vector<RectI> curFrameVisibleRegionRects;
@@ -893,12 +884,16 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         RSOpincDrawCache::SetScreenRectInfo({0, 0, screenInfo.width, screenInfo.height});
     }
 #endif
+    UpdateSurfaceDrawRegion(curCanvas_, params);
+
     // canvas draw
     {
         {
             RSSkpCaptureDfx capture(curCanvas_);
             Drawing::AutoCanvasRestore acr(*curCanvas_, true);
-
+#ifdef SUBTREE_PARALLEL_ENABLE
+            RSParallelManager::Singleton().Reset(curCanvas_, params, needOffscreen, vsyncRefreshRate);
+#endif
             if (uniParam->IsOpDropped()) {
                 if (uniParam->IsDirtyAlignEnabled()) {
                     RS_TRACE_NAME_FMT("dirty align enabled and no clip operation");
@@ -910,6 +905,8 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             } else {
                 curCanvas_->Clear(Drawing::Color::COLOR_TRANSPARENT);
             }
+            // just used in subTree, used for check whether a new surface need to be created in the subtree thread.
+            curCanvas_->SetWeakSurface(drSurface);
 
             curCanvas_->SetHighContrast(RSUniRenderThread::Instance().IsHighContrastTextModeOn());
             ClearCanvasStencil(*curCanvas_, *params, *uniParam);
@@ -928,6 +925,7 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             DrawCurtainScreen();
             bool displayP3Enable = (params->GetNewColorSpace() == GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
             RSUniRenderUtil::SwitchColorFilter(*curCanvas_, hdrBrightnessRatio, displayP3Enable);
+
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
             // add post filter for TV overlay display conversion
             RSOverlayDisplayManager::Instance().PostProcFilter(*curCanvas_);
@@ -948,7 +946,7 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             }
         }
 
-        if (RSSystemProperties::GetDrawMirrorCacheImageEnabled() && uniParam->HasMirrorDisplay() &&
+        if (RSSystemProperties::GetDrawMirrorCacheImageEnabled() && params->HasMirrorScreen() &&
             curCanvas_->GetSurface() != nullptr) {
             cacheImgForMultiScreenView_ = curCanvas_->GetSurface()->GetImageSnapshot();
         } else {
@@ -961,6 +959,10 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     if (Drawing::PerformanceCaculate::GetDrawingFlushPrint()) {
         RS_LOGI("Drawing Performance Flush start %{public}lld", Drawing::PerformanceCaculate::GetUpTime(false));
     }
+#ifdef SUBTREE_PARALLEL_ENABLE
+    // wait for all sub threads process complete
+    RSParallelManager::Singleton().WaitUntilSubTreeFinish(curCanvas_);
+#endif
     RS_TRACE_BEGIN("RSScreenRenderNodeDrawable Flush");
     RsFrameReport::GetInstance().CheckBeginFlushPoint();
     Drawing::GPUResourceTag::SetCurrentNodeId(GetId());
@@ -1026,6 +1028,18 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 #endif
 }
 
+void RSScreenRenderNodeDrawable::UpdateSlrScale(ScreenInfo& screenInfo)
+{
+    auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
+    uniParam->SetSLRScaleManager(nullptr);
+    if (screenInfo.isSamplingOn && RSSystemProperties::GetSLRScaleEnabled()) {
+        auto scaleManager = std::make_shared<RSSLRScaleFunction>(
+            screenInfo.phyWidth, screenInfo.phyHeight, screenInfo.width, screenInfo.height);
+        screenInfo.samplingDistance = scaleManager->GetKernelSize();
+        uniParam->SetSLRScaleManager(scaleManager);
+    }
+}
+
 void RSScreenRenderNodeDrawable::ClearCanvasStencil(RSPaintFilterCanvas& canvas,
     RSScreenRenderParams& params, RSRenderThreadParams& uniParam)
 {
@@ -1063,6 +1077,21 @@ void RSScreenRenderNodeDrawable::DrawCurtainScreen() const
     }
     RS_TRACE_FUNC();
     curCanvas_->Clear(Drawing::Color::COLOR_BLACK);
+}
+
+void RSScreenRenderNodeDrawable::UpdateSurfaceDrawRegion(std::shared_ptr<RSPaintFilterCanvas>& mainCanvas,
+    RSScreenRenderParams* params)
+{
+    auto& curAllSurfaces = params->GetAllMainAndLeashSurfaceDrawables();
+ 
+    for (auto& renderNodeDrawable : curAllSurfaces) {
+        if (renderNodeDrawable != nullptr &&
+            renderNodeDrawable->GetNodeType() == RSRenderNodeType::SURFACE_NODE) {
+            auto surfaceNodeDrawable =
+                std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(renderNodeDrawable);
+            surfaceNodeDrawable->UpdateSurfaceDirtyRegion(mainCanvas);
+        }
+    }
 }
 
 #ifndef ROSEN_CROSS_PLATFORM

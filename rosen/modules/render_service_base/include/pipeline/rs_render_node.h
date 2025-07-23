@@ -257,7 +257,7 @@ public:
     std::shared_ptr<RSRenderNode> GetFirstChild() const;
     std::list<WeakPtr> GetChildrenList() const;
 
-    void DumpTree(int32_t depth, std::string& ou, bool dumpSingleNode = false) const;
+    void DumpTree(int32_t depth, std::string& out) const;
     void DumpNodeInfo(DfxString& log);
 
     virtual bool HasDisappearingTransition(bool recursive = true) const;
@@ -950,6 +950,15 @@ public:
     void ResetPixelStretchSlot();
     bool CanFuzePixelStretch();
 
+    void ResetRepaintBoundaryInfo();
+    void UpdateRepaintBoundaryInfo(RSRenderNode& node);
+    uint32_t GetRepaintBoundaryWeight();
+
+    void ClearSubtreeParallelNodes();
+    void UpdateSubTreeParallelNodes();
+    void MergeSubtreeParallelNodes(RSRenderNode& childNode);
+    std::unordered_set<NodeId>& GetSubtreeParallelNodes();
+
     void SetNeedUseCmdlistDrawRegion(bool needUseCmdlistDrawRegion);
     bool GetNeedUseCmdlistDrawRegion();
 
@@ -1054,6 +1063,7 @@ protected:
 
 private:
     // mark cross node in physical extended screen model
+    bool isRepaintBoundary_ = false;
     bool isCrossNode_ = false;
     bool isCloneCrossNode_ = false;
     bool isFirstLevelCrossNode_ = false;
@@ -1231,10 +1241,14 @@ private:
     RSDrawable::Vec drawableVec_;
     RSAnimationManager animationManager_;
     RSOpincCache opincCache_;
+    std::unordered_set<NodeId> subtreeParallelNodes_;
+    bool isAllChildRepaintBoundary_ = false;
+    uint32_t repaintBoundaryWeight_ = 0;
 
     std::list<WeakPtr> children_;
     std::set<NodeId> preFirstLevelNodeIdSet_ = {};
     std::list<std::pair<SharedPtr, uint32_t>> disappearingChildren_;
+    std::mutex childrenMutex_;
     friend class RSRenderPropertyBase;
     friend class RSRenderTransition;
 #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
@@ -1261,7 +1275,6 @@ private:
     static std::unordered_map<pid_t, size_t> blurEffectCounter_;
     // The angle at which the node rotates about the Z-axis
     float absRotation_ = 0.f;
-    bool isRepaintBoundary_ = false;
     void UpdateBlurEffectCounter(int deltaCount);
     int GetBlurEffectDrawbleCount();
 

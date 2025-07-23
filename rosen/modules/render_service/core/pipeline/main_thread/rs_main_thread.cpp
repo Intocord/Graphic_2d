@@ -1292,14 +1292,52 @@ void RSMainThread::RequestNextVsyncForCachedCommand(std::string& transactionFlag
 #endif
 }
 
+bool RSMainThread::NeedConsumeMultiCommand(uint32_t& dvsyncPid)
+{
+    bool needUpdateDVSyncTime = rsVSyncDistributor_->NeedUpdateVSyncTime(dvsyncPid);
+    int64_t lastUpdateTime = rsVSyncDistributor_->GetLastUpdateTime();
+    if (needUpdateDVSyncTime) {
+        RS_TRACE_NAME("lastUpdateTime:" + std::to_string(lastUpdateTime));
+        if (lastUpdateTime + static_cast<uint64_t>(rsVSyncDistributor_->GetUiCommandDelayTime()) < timestamp_) {
+            RS_TRACE_NAME("needConsume:true");
+            return true;
+        }
+    }
+    return false;
+}
+
+bool RSMainThread::NeedConsumeDVSyncCommand(uint32_t& endIndex,
+    std::vector<std::unique_ptr<RSTransactionData>>& transactionVec)
+{
+    uint64_t lastTime = 0;
+    for (auto it = transactionVec.begin(); it != transactionVec.end(); ++it) {
+        uint64_t curTime = (*it)->GetTimestamp();
+        if (curTime < lastTime) {
+            endIndex = (*it)->GetIndex();
+            rsVSyncDistributor_->SetVSyncTimeUpdated();
+            RS_TRACE_NAME("isDVSyncConsume:true");
+            return true;
+        }
+        lastTime = curTime;
+    }
+    return false;
+}
+
 void RSMainThread::CheckAndUpdateTransactionIndex(std::shared_ptr<TransactionDataMap>& transactionDataEffective,
     std::string& transactionFlags)
 {
+    uint32_t dvsyncPid = 0;
+    bool needConsume = NeedConsumeMultiCommand(dvsyncPid);
     for (auto& rsTransactionElem: effectiveTransactionDataIndexMap_) {
         auto pid = rsTransactionElem.first;
         auto& lastIndex = rsTransactionElem.second.first;
         auto& transactionVec = rsTransactionElem.second.second;
         auto iter = transactionVec.begin();
+        uint32_t endIndex = 0;
+        bool isDVSyncConsume = false;
+        if (needConsume && pid == dvsyncPid) {
+            isDVSyncConsume = NeedConsumeDVSyncCommand(endIndex, transactionVec);
+        }
         for (; iter != transactionVec.end(); ++iter) {
             if ((*iter) == nullptr) {
                 continue;
@@ -1311,7 +1349,7 @@ void RSMainThread::CheckAndUpdateTransactionIndex(std::shared_ptr<TransactionDat
             RS_PROFILER_REPLAY_FIX_TRINDEX(curIndex, lastIndex);
             if (curIndex == lastIndex + 1) {
                 if ((*iter)->GetTimestamp() + static_cast<uint64_t>(rsVSyncDistributor_->GetUiCommandDelayTime())
-                    >= timestamp_) {
+                    >= timestamp_ && (!isDVSyncConsume || curIndex > endIndex)) {
                     RequestNextVsyncForCachedCommand(transactionFlags, pid, curIndex);
                     break;
                 }
@@ -1604,15 +1642,14 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
                 }
             }
             surfaceHandler->ResetCurrentFrameBufferConsumed();
-            bool needConsume = true;
             bool enableAdaptive = rsVSyncDistributor_->AdaptiveDVSyncEnable(
-                surfaceNode->GetName(), timestamp_, surfaceHandler->GetAvailableBufferCount(), needConsume);
+                surfaceNode->GetName(), timestamp_, surfaceHandler->GetAvailableBufferCount());
             auto parentNode = surfaceNode->GetParent().lock();
             bool needSkip = IsSurfaceConsumerNeedSkip(surfaceHandler->GetConsumer());
             LppVideoHandler::Instance().AddLppSurfaceNode(surfaceNode);
             if (!needSkip && RSBaseRenderUtil::ConsumeAndUpdateBuffer(*surfaceHandler, timestamp_,
-                    IsNeedDropFrameByPid(surfaceHandler->GetNodeId()), enableAdaptive, needConsume,
-                    parentNode ? parentNode->GetId() : 0)) {
+                IsNeedDropFrameByPid(surfaceHandler->GetNodeId()), enableAdaptive,
+                parentNode ? parentNode->GetId() : 0)) {
                 HandleTunnelLayerId(surfaceHandler, surfaceNode);
                 if (!isUniRender_) {
                     this->dividedRenderbufferTimestamps_[surfaceNode->GetId()] =
@@ -2478,14 +2515,6 @@ bool RSMainThread::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNod
         RS_LOGE("DoDirectComposition: ScreenState error!");
         RS_OPTIONAL_TRACE_NAME("hwc debug: disable directComposition by screenState error");
         return false;
-    }
-
-    // children->size() is 1, the extended screen is not supported
-    // there is no visible hwc node or visible hwc nodes don't need update
-    if (children->size() == 1 && (!screenNode->HwcDisplayRecorder().HasVisibleHwcNodes() ||
-                                  !ExistBufferIsVisibleAndUpdate())) {
-        RS_TRACE_NAME_FMT("%s: no hwcNode in visibleRegion", __func__);
-        return true;
     }
 
 #ifdef RS_ENABLE_GPU
@@ -4232,19 +4261,6 @@ void RSMainThread::DumpMem(std::unordered_set<std::u16string>& argSets, std::str
 
     RSUniRenderThread::Instance().DumpVkImageInfo(dumpString);
     RSHardwareThread::Instance().DumpVkImageInfo(dumpString);
-    dumpString.append("---------------RenderServiceTreeDump-Begin---------------\n");
-    const std::shared_ptr<RSBaseRenderNode> rootNode = context_->GetGlobalRootRenderNode();
-    if (rootNode != nullptr) {
-        rootNode->DumpTree(0, dumpString);
-    }
-    const auto& nodeMap = context_->GetNodeMap();
-    nodeMap.TraversalNodes([&dumpString](const std::shared_ptr<RSBaseRenderNode>& node) {
-        if (node == nullptr || !node->IsOnTheTree()) {
-            return;
-        }
-        node->DumpTree(0, dumpString, true);
-    });
-    dumpString.append("---------------RenderServiceTreeDump-End---------------\n");
 #else
     dumpString.append("No GPU in this device");
 #endif
@@ -4852,13 +4868,13 @@ bool RSMainThread::IsSingleDisplay()
     return rootNode->GetChildrenCount() == 1;
 }
 
-// hsc todo
 bool RSMainThread::HasMirrorDisplay() const
 {
     bool hasWiredMirrorDisplay = false;
     bool hasVirtualMirrorDisplay = false;
     const std::shared_ptr<RSBaseRenderNode> rootNode = context_->GetGlobalRootRenderNode();
-    if (rootNode == nullptr || rootNode->GetChildrenCount() <= 1) {
+    bool isSingleNodeOrEmpty = rootNode == nullptr || rootNode->GetChildrenCount() <= 1;
+    if (isSingleNodeOrEmpty) {
         hasWiredMirrorDisplay_.store(false);
         hasVirtualMirrorDisplay_.store(false);
         LppVideoHandler::Instance().SetHasVirtualMirrorDisplay(false);
@@ -4866,7 +4882,8 @@ bool RSMainThread::HasMirrorDisplay() const
     }
 
     for (auto& child : *rootNode->GetSortedChildren()) {
-        if (!child || !child->IsInstanceOf<RSScreenRenderNode>()) {
+        bool isScreenNodeChild = child && child->IsInstanceOf<RSScreenRenderNode>();
+        if (!isScreenNodeChild) {
             continue;
         }
         auto screenNode = child->ReinterpretCastTo<RSScreenRenderNode>();
@@ -5279,6 +5296,11 @@ void RSMainThread::SetBufferInfo(uint64_t id, const std::string &name, uint32_t 
     rsVSyncDistributor_->SetBufferInfo(id, name, queueSize, bufferCount, lastConsumeTime, isUrgent);
 }
 
+void RSMainThread::SetBufferQueueInfo(const std::string &name, int32_t bufferCount, int64_t lastFlushedTimeStamp)
+{
+    rsVSyncDistributor_->SetBufferQueueInfo(name, bufferCount, lastFlushedTimeStamp);
+}
+
 void RSMainThread::SetTaskEndWithTime(int64_t time)
 {
     rsVSyncDistributor_->SetTaskEndWithTime(time);
@@ -5381,6 +5403,19 @@ void RSMainThread::HandleTunnelLayerId(const std::shared_ptr<RSSurfaceHandler>& 
     surfaceNode->SetTunnelLayerId(newTunnelLayerId);
     RS_LOGI("%{public}s lpp surfaceid:%{public}" PRIu64, __func__, newTunnelLayerId);
     RS_TRACE_NAME_FMT("%s lpp surfaceid=%" PRIu64, __func__, newTunnelLayerId);
+}
+
+void RSMainThread::DVSyncUpdate(uint64_t dvsyncTime, uint64_t vsyncTime)
+{
+    rsVSyncDistributor_->DVSyncUpdate(dvsyncTime, vsyncTime);
+}
+
+void RSMainThread::SetForceRsDVsync()
+{
+    if (rsVSyncDistributor_ != nullptr) {
+        RS_TRACE_NAME("RSMainThread::SetForceRsDVsync");
+        rsVSyncDistributor_->ForceRsDVsync();
+    }
 }
 } // namespace Rosen
 } // namespace OHOS
