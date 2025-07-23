@@ -15,19 +15,19 @@
 
 #include "gtest/gtest.h"
 
-#include "image/image.h"
-#include "recording/cmd_list_helper.h"
-#include "recording/draw_cmd.h"
-#include "recording/draw_cmd_list.h"
-#include "utils/vertices.h"
-#include "pixel_map.h"
+#include "draw/brush.h"
 #include "effect/filter.h"
 #include "effect/image_filter_lazy.h"
 #include "effect/shader_effect_lazy.h"
-#include "transaction/rs_marshalling_helper.h"
+#include "image/image.h"
 #include "message_parcel.h"
+#include "pixel_map.h"
+#include "recording/cmd_list_helper.h"
+#include "recording/draw_cmd.h"
+#include "recording/draw_cmd_list.h"
 #include "recording/recording_canvas.h"
-#include "draw/brush.h"
+#include "transaction/rs_marshalling_helper.h"
+#include "utils/vertices.h"
 #include "utils/object_helper.h"
 
 using namespace testing;

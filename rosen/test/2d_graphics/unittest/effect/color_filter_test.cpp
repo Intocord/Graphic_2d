@@ -431,6 +431,8 @@ HWTEST_F(ColorFilterTest, MarshallingComposeFilter001, TestSize.Level1)
     // Create two filters to compose
     auto filter1 = ColorFilter::CreateBlendModeColorFilter(0xFF0000FF, BlendMode::MULTIPLY);
     auto filter2 = ColorFilter::CreateLightingColorFilter(0xFFFFFFFF, 0x00202020);
+    ASSERT_TRUE(filter1 != nullptr);
+    ASSERT_TRUE(filter2 != nullptr);
     auto origFilter = ColorFilter::CreateComposeColorFilter(*filter1, *filter2);
     ASSERT_TRUE(origFilter != nullptr);
 
