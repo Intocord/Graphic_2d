@@ -16,6 +16,7 @@
 #include "vsync_distributor.h"
 #include "vsync_generator.h"
 #include "vsync_controller.h"
+#include "vsync_connection_proxy.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -31,8 +32,54 @@ public:
     static inline sptr<VSyncDistributor> vsyncDistributor = nullptr;
     static inline sptr<VSyncGenerator> vsyncGenerator = nullptr;
     static inline sptr<VSyncConnection> vsyncConnection = nullptr;
+    static inline sptr<VSyncConnectionProxy> vsyncConnectionProxyMock = nullptr;
     static constexpr const int32_t WAIT_SYSTEM_ABILITY_REPORT_DATA_SECONDS = 5;
 };
+
+constexpr int MAX_RETRY = 5;
+    class MockIRemoteObject : public IRemoteObject {
+    public:
+        MockIRemoteObject() : IRemoteObject {u"MockIRemoteObject"}
+        {
+            count_ = 0;
+        }
+
+        ~MockIRemoteObject()
+        {
+        }
+
+        int32_t GetObjectRefCount()
+        {
+            return 0;
+        }
+
+        int SendRequest(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option)
+        {
+            count_++;
+            if (count_ <= MAX_RETRY) {
+                return UNKNOWN_ERROR;
+            }
+            return NO_ERROR;
+        }
+
+        bool AddDeathRecipient(const sptr<DeathRecipient> &recipient)
+        {
+            return true;
+        }
+
+        bool RemoveDeathRecipient(const sptr<DeathRecipient> &recipient)
+        {
+            return true;
+        }
+
+        int Dump(int fd, const std::vector<std::u16string> &args)
+        {
+            return 0;
+        }
+
+        int sendRequestResult_ = 0;
+        int count_ = 0;
+    };
 
 void VSyncConnectionTest::SetUpTestCase()
 {
@@ -40,6 +87,8 @@ void VSyncConnectionTest::SetUpTestCase()
     vsyncController = new VSyncController(vsyncGenerator, 0);
     vsyncDistributor = new VSyncDistributor(vsyncController, "VSyncConnection");
     vsyncConnection = new VSyncConnection(vsyncDistributor, "VSyncConnection");
+    auto vsyncConnectionObjectMock = new MockIRemoteObject();
+    vsyncConnectionProxyMock = new VSyncConnectionProxy(vsyncConnectionObjectMock);
 }
 
 void VSyncConnectionTest::TearDownTestCase()
@@ -50,6 +99,7 @@ void VSyncConnectionTest::TearDownTestCase()
     vsyncGenerator = nullptr;
     vsyncDistributor = nullptr;
     vsyncConnection = nullptr;
+    vsyncConnectionProxyMock = nullptr;
 }
 
 namespace {
@@ -89,6 +139,34 @@ HWTEST_F(VSyncConnectionTest, RequestNextVSync002, Function | MediumTest| Level3
 HWTEST_F(VSyncConnectionTest, RequestNextVSync003, Function | MediumTest| Level3)
 {
     ASSERT_EQ(VSyncConnectionTest::vsyncConnection->RequestNextVSync("unknown", 0), VSYNC_ERROR_INVALID_ARGUMENTS);
+}
+
+/*
+* Function: OnRemoteDied001
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call OnRemoteDied
+ */
+HWTEST_F(VSyncConnectionTest, OnRemoteDied001, Function | MediumTest| Level3)
+{
+    auto remoteObj = sptr<MockIRemoteObject>();
+    wptr<MockIRemoteObject> remoteObjWeakPtr(remoteObj);
+    VSyncConnectionTest::vsyncConnection->vsyncConnDeathRecipient_->OnRemoteDied(remoteObjWeakPtr);
+    ASSERT_NE(remoteObjWeakPtr, nullptr);
+}
+
+/*
+* Function: SetNativeDVSyncSwitch001
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call SetNativeDVSyncSwitch
+ */
+HWTEST_F(VSyncConnectionTest, SetNativeDVSyncSwitch001, Function | MediumTest| Level3)
+{
+    auto res = vsyncConnectionProxyMock->SetNativeDVSyncSwitch(true);
+    ASSERT_EQ(res, NO_ERROR);
 }
 
 /*
