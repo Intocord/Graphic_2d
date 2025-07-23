@@ -14,22 +14,25 @@
  * limitations under the License.
  */
 
-#ifndef RS_RENDER_LAYER_COMPOSER_AGENT_H
-#define RS_RENDER_LAYER_COMPOSER_AGENT_H
+#ifndef RS_RENDER_COMPOSER_THREAD_AGENT_H
+#define RS_RENDER_COMPOSER_THREAD_AGENT_H
 
-#include "rs_render_layer_composer.h"
+#include "rs_render_composer_thread.h"
 
 namespace OHOS::Rosen {
-class RSRenderLayerComposerAgent {
+class RSRenderComposerThreadAgent {
 public:
-    RSRenderLayerComposerAgent(std::shared_ptr<RSRenderLayerComposer> rsRenderLayerComposer);
-    ~RSRenderLayerComposerAgent() = default;
+    RSRenderComposerThreadAgent(std::shared_ptr<RSRenderComposerThread> rsRenderComposerThread);
+    ~RSRenderComposerThreadAgent() = default;
     
-    void HandleComposerLayer(NodeId layerId, ComposerLayerTaskType taskType);
-    void ComposerFrame();
+    // 维护layer
+    void AddComposerLayer();
+    void UpdateComposerLayer();
+    void DeleteComposerLayer();
 
+    void ComposerFrame();
 prvate:
-    std::shared_ptr<RSRenderLayerComposer> rsRenderLayerComposer_;
+    std::shared_ptr<RSRenderComposerThread> rsRenderComposerThread_;
 }
 } // namespace OHOS
-#endif // RS_RENDER_LAYER_COMPOSER_AGENT_H
+#endif // RS_RENDER_COMPOSER_THREAD_AGENT_H

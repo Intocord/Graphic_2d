@@ -12,7 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "rs_layer_compositor.h"
+#include "rs_render_compositor.h"
 #include <memory>
 #include <unistd.h>
 #include "common/rs_exception_check.h"
@@ -45,14 +45,14 @@ static int64_t SystemTime()
     return int64_t(t.tv_sec) * 1000000000LL + t.tv_nsec; // 1000000000ns == 1s
 }
 
-RSLayerCompositor::RSLayerCompositor(std::shared_ptr<HdiOutput>& output)
+RSRenderComposer::RSRenderComposer(std::shared_ptr<HdiOutput>& output)
 {
     init(output);
 }
 
-void RSLayerCompositor::init(std::shared_ptr<HdiOutput>& output)
+void RSRenderComposer::init(std::shared_ptr<HdiOutput>& output)
 {
-    layerCompositorContext_ = std::make_shared<RSlayerCompositorContext>(output);
+    rsRenderComposerContext_ = std::make_shared<RSlayerCompositorContext>(output);
     redrawCb_ = [this](const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers, uint32_t screenId) {
         return this->Redraw(surface, layers, screenId);
     };
@@ -75,49 +75,49 @@ void RSLayerCompositor::init(std::shared_ptr<HdiOutput>& output)
         OnPrepareComplete(surface, param, data);
     };
 
-    auto hdiBackend = layerCompositorContext_->GetHdiBackend();
+    auto hdiBackend = rsRenderComposerContext_->GetHdiBackend();
     if (hdiBackend != nullptr) {
         hdiBackend->RegPrepareComplete(onPrepareCompleteFunc, this);
     }
     hgmHardwareUtils_.RegisterChangeDssRefreshRateCb();
 }
 
-void RSLayerCompositor::AddRenderLayer(NodeId layerId)
+void RSRenderComposer::AddRenderLayer(NodeId layerId)
 {
 
 }
 
-void RSLayerCompositor::UpdateRenderLayer(NodeId layerId)
+void RSRenderComposer::UpdateRenderLayer(NodeId layerId)
 {
 
 }
 
-void RSLayerCompositor::DeleteRenderLayer(NodeId layerId)
+void RSRenderComposer::DeleteRenderLayer(NodeId layerId)
 {
 
 }
 
-uint32_t RSLayerCompositor::GetUnExecuteTaskNum()
+uint32_t RSRenderComposer::GetUnExecuteTaskNum()
 {
     return unExecuteTaskNum_.load();
 }
 
-void RSLayerCompositor::IncUnExecuteTaskNum()
+void RSRenderComposer::IncUnExecuteTaskNum()
 {
     unExecuteTaskNum_.fetch_add(1);
 }
 
-void RSLayerCompositor::SubUnExecuteTaskNum()
+void RSRenderComposer::SubUnExecuteTaskNum()
 {
     unExecuteTaskNum_.fetch_sub(1);
 }
 
-void RSLayerCompositor::PrepareComposeFrame(RefreshRateParam& param, uint32_t& currentRate,
+void RSRenderComposer::PrepareComposeFrame(RefreshRateParam& param, uint32_t& currentRate,
     bool& hasGameScene, ScreenId& curScreenId, int64_t& delayTime)
 {
     // 需适配
     LayerComposeCollection::GetInstance().UpdateUniformOrOfflineComposeFrameNumberForDFX(
-        layerCompositorContext_->GetLayersMap()->size());
+        rsRenderComposerContext_->GetLayersMap().size());
     
     hgmHardwareUtils_.UpdateRefreshRateParam();
     param = hgmHardwareUtils_.GetRefreshRateParam();
@@ -139,7 +139,7 @@ void RSLayerCompositor::PrepareComposeFrame(RefreshRateParam& param, uint32_t& c
     delayTime = delayTime_;
 }
 
-void RSLayerCompositor::EndCheck(RSTimer timer)
+void RSRenderComposer::EndCheck(RSTimer timer)
 {
     exceptionCheck_.pid_ = getpid();
     exceptionCheck_.uid_ = getuid();
@@ -165,13 +165,13 @@ void RSLayerCompositor::EndCheck(RSTimer timer)
     }
 }
 
-int64_t RSLayerCompositor::GetCurTimeCount()
+int64_t RSRenderComposer::GetCurTimeCount()
 {
     auto curTime = std::chrono::system_clock::now().time_since_epoch();
     return std::chrono::duration_cast<std::chrono::microseconds>(curTime).count();
 }
 
-std::string RSLayerCompositor::GetSurfaceNameInLayers(const std::vector<LayerInfoPtr>& layers)
+std::string RSRenderComposer::GetSurfaceNameInLayers(const std::vector<LayerInfoPtr>& layers)
 {
     std::string surfaceName = "SurfaceName: [";
     bool isFirst = true;
@@ -190,7 +190,7 @@ std::string RSLayerCompositor::GetSurfaceNameInLayers(const std::vector<LayerInf
     return surfaceName;
 }
 
-std::string RSLayerCompositor::GetSurfaceNameInLayersForTrace(const std::vector<LayerInfoPtr>& layers)
+std::string RSRenderComposer::GetSurfaceNameInLayersForTrace(const std::vector<LayerInfoPtr>& layers)
 {
     uint32_t count = layers.size();
     uint32_t max = 0;
@@ -222,7 +222,7 @@ std::string RSLayerCompositor::GetSurfaceNameInLayersForTrace(const std::vector<
     return surfaceName;
 }
 
-void RSLayerCompositor::ChangeLayersForActiveRectOutside(std::vector<LayerInfoPtr>& layers, ScreenId screenId)
+void RSRenderComposer::ChangeLayersForActiveRectOutside(std::vector<LayerInfoPtr>& layers, ScreenId screenId)
 {
 #ifdef ROSEN_EMULATOR
     RS_LOGD("emulator device do not need add layer");
@@ -281,21 +281,21 @@ void RSLayerCompositor::ChangeLayersForActiveRectOutside(std::vector<LayerInfoPt
     }
 }
 
-void RSLayerCompositor::ProcessComposeFrame(RefreshRateParam param, uint32_t currentRate,
+void RSRenderComposer::ProcessComposeFrame(RefreshRateParam param, uint32_t currentRate,
     bool hasGameScene, ScreenId curScreenId)
 {
-    std::string threadName = "Hardware_" + std::to_string(layerCompositorContext_->GetScreenId());
+    std::string threadName = "Hardware_" + std::to_string(rsRenderComposerContext_->GetScreenId());
     RSTimer rsTimer(threadName.c_str(), HARDWARE_TIMEOUT);
 
-    auto layers = layerCompositorContext_->GetLayersVec();
+    auto layers = rsRenderComposerContext_->GetLayersVec();
 ifdef HIPERF_TRACE_ENABLE
     RS_LOGW("hiperf_surface_counter3 %{public}" PRIu64 " ", static_cast<uint64_t>(layers.size()));
 #endif
     int64_t startTime = GetCurTimeCount();
     std::string surfaceName = GetSurfaceNameInLayers(layers);
     RS_LOGD("CommitAndReleaseLayers task execute, %{public}s", surfaceName.c_str());
-    auto output = layerCompositorContext_->GetOutput();
-    auto hdiBackend = layerCompositorContext_->GetHdiBackend();
+    auto output = rsRenderComposerContext_->GetOutput();
+    auto hdiBackend = rsRenderComposerContext_->GetHdiBackend();
     if (output == nullptr || hdiBackend == nullptr) {
         RS_LOGI("CommitAndReleaseLayers task return, %{public}s", surfaceName.c_str());
         return;
@@ -384,12 +384,12 @@ ifdef HIPERF_TRACE_ENABLE
     EndCheck(timer);
 }
 
-void RSLayerCompositor::CompleteComposeFrame()
+void RSRenderComposer::CompleteComposeFrame()
 {
 
 }
 
-void RSLayerCompositor::CalculateDelayTime(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param, uint32_t currentRate,
+void RSRenderComposer::CalculateDelayTime(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param, uint32_t currentRate,
     int64_t currTime)
 {
     int64_t frameOffset = 0;
@@ -438,7 +438,7 @@ void RSLayerCompositor::CalculateDelayTime(OHOS::Rosen::HgmCore& hgmCore, Refres
         delayTime_);
 }
 
-int32_t RSLayerCompositor::AdaptiveModeStatus(const std::shared_ptr<HdiOutput>& output)
+int32_t RSRenderComposer::AdaptiveModeStatus(const std::shared_ptr<HdiOutput>& output)
 {
     if (hdiBackend_ == nullptr) {
         RS_LOGE("AdaptiveModeStatus hdiBackend_ is nullptr");
@@ -463,7 +463,7 @@ int32_t RSLayerCompositor::AdaptiveModeStatus(const std::shared_ptr<HdiOutput>& 
     return SupportASStatus::NOT_SUPPORT;
 }
 
-bool RSLayerCompositor::IsDelayRequired(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param,
+bool RSRenderComposer::IsDelayRequired(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param,
     const std::shared_ptr<HdiOutput>& output, bool hasGameScene)
 {
     if (param.isForceRefresh) {
@@ -496,13 +496,13 @@ bool RSLayerCompositor::IsDelayRequired(OHOS::Rosen::HgmCore& hgmCore, RefreshRa
     return true;
 }
 
-void RSLayerCompositor::UpdateDelayTime(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param,
+void RSRenderComposer::UpdateDelayTime(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param,
     uint32_t currentRate, bool hasGameScene)
 {
     delayTime_ = 0;
     RS_LOGI_IF(DEBUG_COMPOSER, "CommitAndReleaseData hgmCore's LtpoEnabled is %{public}d", hgmCore.GetLtpoEnabled());
     int64_t currTime = SystemTime();
-    if (IsDelayRequired(hgmCore, param, layerCompositorContext_->GetOutput(), hasGameScene)) {
+    if (IsDelayRequired(hgmCore, param, rsRenderComposerContext_->GetOutput(), hasGameScene)) {
         CalculateDelayTime(hgmCore, param, currentRate, currTime);
     }
 
@@ -525,13 +525,13 @@ void RSLayerCompositor::UpdateDelayTime(OHOS::Rosen::HgmCore& hgmCore, RefreshRa
     lastCommitTime_ = currTime + delayTime_ * NS_MS_UNIT_CONVERSION;
 }
 
-void RSLayerCompositor::Redraw(const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers,
+void RSRenderComposer::Redraw(const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers,
     uint32_t screenId)
 {
 
 }
 
-void RSLayerCompositor::OnPrepareComplete(sptr<Surface>& surface, const PrepareCompleteParam& param, void* data)
+void RSRenderComposer::OnPrepareComplete(sptr<Surface>& surface, const PrepareCompleteParam& param, void* data)
 {
     // unused data.
     (void)(data);

@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-#ifndef RS_LAYER_COMPOSER_CONTEXT_H
-#define RS_LAYER_COMPOSER_CONTEXT_H
+#ifndef RS_RENDER_COMPOSER_CONTEXT_H
+#define RS_RENDER_COMPOSER_CONTEXT_H
 
 #include "hdi_backend.h"
 #include "hdi_layer.h"
@@ -23,20 +23,20 @@
 #include "rs_render_layer.h"
 
 namespace OHOS::Rosen {
-class RSLayerComposerContext {
+class RSRenderComposerContext {
 public:
-    RSLayerComposerContext(std::shared_ptr<HdiOutput>& output);
-    ~RSLayerComposerContext() = default;
+    RSRenderComposerContext(std::shared_ptr<HdiOutput>& output);
+    ~RSRenderComposerContext() = default;
     
     // 维护layer
-    void AddRenderLayer(NodeId layerId);
-    void UpdateRenderLayer(NodeId layerId);
-    void DeleteRenderLayer(NodeId layerId);
+    void AddRenderLayer();
+    void UpdateRenderLayer();
+    void DeleteRenderLayer();
 
     std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>>& GetLayersMap();
     std::vector<LayerInfoPtr>& GetLayersVec();
     HdiBackend* GetHdiBackend();
-    std::shared_ptr<HdiOutput> GetOutput();
+    std::shared_ptr<HdiOutput>& GetOutput();
     int32_t GetThreadId();
     ScreenId GetScreenId();
 
@@ -49,4 +49,4 @@ private:
     int32_t threadTid_ = -1;
 }
 } // namespace OHOS
-#endif // RS_LAYER_COMPOSER_CONTEXT_H
+#endif // RS_RENDER_COMPOSER_CONTEXT_H

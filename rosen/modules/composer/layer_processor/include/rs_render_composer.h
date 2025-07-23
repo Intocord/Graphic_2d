@@ -13,27 +13,27 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#ifndef RS_LAYER_COMPOSER_H
-#define RS_LAYER_COMPOSER_H
+#ifndef RS_RENDER_COMPOSER_H
+#define RS_RENDER_COMPOSER_H
 
 #include <atomic>
 #include "feature/hyper_graphic_manager/hgm_hardware_utils.h"
 #include "pipeline/render_thread/rs_uni_render_engine.h"
-#include "rs_layer_compiser_context.h"
+#include "rs_render_composer_context.h"
 
 namespace OHOS::Rosen {
 using UniFallbackCallback = std::function<void(const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers,
     uint32_t screenId)>;
 
-class RSLayerComposer {
+class RSRenderComposer {
 public:
-    RSLayerComposer(std::shared_ptr<HdiOutput>& output);
-    ~RSLayerComposer() = default;
+    RSRenderComposer(std::shared_ptr<HdiOutput>& output);
+    ~RSRenderComposer() = default;
 
     // 维护layer
-    void AddComposerLayer(NodeId layerId);
-    void UpdateComposerLayer(NodeId layerId);
-    void DeleteComposerLayer(NodeId layerId);
+    void AddComposerLayer();
+    void UpdateComposerLayer();
+    void DeleteComposerLayer();
 
     // 合成
     void PrepareComposeFrame(RefreshRateParam& param, uint32_t& currentRate, bool& hasGameScene,
@@ -61,7 +61,7 @@ private:
     void IncUnExecuteTaskNum();
     void SubUnExecuteTaskNum();
 
-    std::shared_ptr<RSLayerComposerContext> layerComposerContext_;
+    std::shared_ptr<RSRenderComposerContext> rsRenderComposerContext_;
     std::shared_ptr<RSBaseRenderEngine> uniRenderEngine_;
     HgmHardwareUtils hgmHardwareUtils_;
     UniFallbackCallback redrawCb_;
@@ -72,4 +72,4 @@ private:
     ExceptionCheck exceptionCheck_;
 }
 } // namespace OHOS
-#endif // RS_LAYER_COMPOSER_H
+#endif // RS_RENDER_COMPOSER_H

@@ -18,71 +18,66 @@
 
 namespace OHOS {
 namespace Rosen {
-RSRenderLayerProcessor::RSRenderLayerProcessor(std::shared_ptr<HdiOutput>& output)
+RSRendeComposerThread::RSRendeComposerThread(std::shared_ptr<HdiOutput>& output)
 {
-    RS_LOGI("Start RSRenderLayerProcessor, screenId : %{public}u", output->GetScreenId());
-    std::string threadName = "RSRenderLayerProcessor_" + std::to_string(output->GetScreenId());
+    RS_LOGI("Start RSRendeComposerThread, screenId : %{public}u", output->GetScreenId());
+    std::string threadName = "RSRendeComposerThread_" + std::to_string(output->GetScreenId());
     runner_ = AppExecFwk::EventRunner::Create(threadName);
     handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
 
     ScheduleTask([this, output = output]() {
-        layerCompositor_ = std::make_shared<RSLayerCompositor>(output);
+        rsRenderComposer_ = std::make_shared<RSLayerCompositor>(output);
     }).wait();;
 }
 
-void RSRenderLayerProcessor::PostTask(const std::function<void()>& task)
+void RSRendeComposerThread::PostTask(const std::function<void()>& task)
 {
     if (handler_) {
         handler_->PostTask(task, AppExecFwk::EventQueue::Priority::IMMEDIATE);
     }
 }
 
-void RSRenderLayerProcessor::PostSyncTask(const std::function<void()>& task)
+void RSRendeComposerThread::PostSyncTask(const std::function<void()>& task)
 {
     if (handler_) {
         handler_->PostSyncTask(task, AppExecFwk::EventQueue::Priority::IMMEDIATE);
     }
 }
 
-void RSRenderLayerProcessor::PostDelayTask(const std::function<void()>& task, int64_t delayTime)
+void RSRendeComposerThread::PostDelayTask(const std::function<void()>& task, int64_t delayTime)
 {
     if (handler_) {
         handler_->PostTask(task, delayTime, AppExecFwk::EventQueue::Priority::IMMEDIATE);
     }
 }
 
-void RSRenderLayerProcessor::ProcessLayerPostTask(ProcessLayerType layerType, NodeId layerId)
+void RSRendeComposerThread::AddComposerLayer()
 {
-    std::function<void()> task = [this, layerType = layerType, layerId = layerId]() {
-        switch (layerType) {
-            case ADD_COMPOSE_LAYER:
-                layerCompositor_->AddRenderLayer(layerId);
-                break;
-            case UPDATE_COMPOSE_LAYER:
-                layerCompositor_->UpdateRenderLayer(layerId);
-                break;
-            case DELETE_COMPOSE_LAYER:
-                layerCompositor_->DeleteRenderLayer(layerId);
-                break;
-            default:
-                break;
-        }
-    };
-    PostTask(task);
+
 }
 
-void RSRenderLayerProcessor::DoComposeFramePostTask()
+void RSRendeComposerThread::UpdateComposerLayer()
+{
+
+}
+    
+void RSRendeComposerThread::DeleteComposerLayer()
+{
+
+}
+
+void RSRendeComposerThread::ComposerFrame()
 {
     RefreshRateParam param;
     uint32_t currentRate;
     bool hasGameScene;
     ScreenId curScreenId;
     int64_t delayTime = 0;
-    layerCompositor_->PrepareComposeFrame(param, currentRate, hasGameScene, curScreenId, delayTime);
+    rsRenderComposer_->PrepareComposeFrame(param, currentRate, hasGameScene, curScreenId, delayTime);
 
     std::function<void()> task = [this, param = param, currentRate = currentRate,
         hasGameScene = hasGameScene, curScreenId = curScreenId]() {
-        layerCompositor_->ProceseComposeFrame(param, currentRate, hasGameScene, curScreenId);
+        rsRenderComposer_->ProceseComposeFrame(param, currentRate, hasGameScene, curScreenId);
     };
     PostDelayTask(task, delayTime);
 }

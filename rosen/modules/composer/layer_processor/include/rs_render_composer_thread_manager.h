@@ -14,29 +14,29 @@
  * limitations under the License.
  */
 
-#ifndef RS_RENDER_LAYER_COMPOSER_MANAGER_H
-#define RS_RENDER_LAYER_COMPOSER_MANAGER_H
+#ifndef RS_RENDER_COMPOSER_THREAD_MANAGER_H
+#define RS_RENDER_COMPOSER_THREAD_MANAGER_H
 
-#include "rs_render_layer_composer.h"
+#include "rs_render_composer_thread.h"
 
 namespace OHOS::Rosen {
-class RSRenderLayerComposerManager {
+class RSRenderComposerThreadManager {
 public:
-    RSRenderLayerComposerManager(std::shared_ptr<AppExecFwk::EventHandler>& handler);
-    ~RSRenderLayerComposerManager() = default;
+    RSRenderComposerThreadManager(std::shared_ptr<AppExecFwk::EventHandler>& handler);
+    ~RSRenderComposerThreadManager() = default;
     void OnScreenConnect(std::shared_ptr<HdiOutput>& output);
     void OnScreenDisconnect(std::shared_ptr<HdiOutput>& output);
     void OnScreenChange(std::shared_ptr<HdiOutput>& output); 
     
-    std::shared_ptr<RSRenderLayerComposer> GetRenderLayerComposer(ScreenId screenId);
+    std::shared_ptr<RSRenderComposerThread> GetRSRenderComposerThread(ScreenId screenId);
     void PostTask(const std::function<void()>& task);
     void PostSyncTask(const std::function<void()>& task);
     void PostDelayTask(const std::function<void()>& task, int64_t delayTime);
 
 private:
-    std::unordered_map<ScreenId, std::shared_ptr<RSRenderLayerComposer>> layerComposerMap_;
+    std::unordered_map<ScreenId, std::shared_ptr<RSRenderComposerThread>> rsRenderComposerThreadMap_;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
     std::mutex mutex_;
 }
 } // namespace OHOS
-#endif // RS_RENDER_LAYER_PROCESSOR_MANAGER_H
+#endif // RS_RENDER_COMPOSER_THREAD_MANAGER_H

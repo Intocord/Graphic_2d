@@ -12,58 +12,58 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "rs_layer_conpositor_context.h"
+#include "rs_render_composer_context.h"
 
 namespace OHOS {
 namespace Rosen {
-RSLayerCompositorContext::RSLayerCompositorContext(std::shared_ptr<HdiOutput>& output) : hdiOutput_(output)
+RSRenderComposerContext::RSRenderComposerContext(std::shared_ptr<HdiOutput>& output) : hdiOutput_(output)
 {
-    screenId_ = output->GetScreenId();
     hdiBackend_ = HdiBackend::GetInstance();
+    screenId_ = output->GetScreenId();
     threadTid_ = gettid();
 }
 
-void RSLayerCompositorContext::AddRenderLayer(NodeId layerId)
+void RSRenderComposerContext::AddRenderLayer()
 {
 
 }
 
-void RSLayerCompositorContext::UpdateRenderLayer(NodeId layerId)
+void RSRenderComposerContext::UpdateRenderLayer()
 {
 
 }
 
-void RSLayerCompositorContext::DeleteRenderLayer(NodeId layerId)
+void RSRenderComposerContext::DeleteRenderLayer()
 {
     
 }
 
-std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>>& RSLayerCompositorContext::GetLayersMap()
+std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>>& RSRenderComposerContext::GetLayersMap()
 {
     return layersMap_;
 }
 
-std::vector<LayerInfoPtr> RSLayerCompositorContext::GetLayersVec()
+std::vector<LayerInfoPtr> RSRenderComposerContext::GetLayersVec()
 {
 
 }
 
-HdiBackend* RSLayerCompositorContext::GetHdiBackend()
+HdiBackend* RSRenderComposerContext::GetHdiBackend()
 {
     return hdiBackend_;
 }
 
-std::shared_ptr<HdiOutput> RSLayerCompositorContext::GetOutput()
+std::shared_ptr<HdiOutput>& RSRenderComposerContext::GetOutput()
 {
     return hdiOutput_;
 }
 
-int32_t RSLayerCompositorContext::GetThreadId()
+int32_t RSRenderComposerContext::GetThreadId()
 {
     return threadTid_;
 }
 
-ScreenId RSLayerCompositorContext::GetScreenId()
+ScreenId RSRenderComposerContext::GetScreenId()
 {
     return screenId_;
 }

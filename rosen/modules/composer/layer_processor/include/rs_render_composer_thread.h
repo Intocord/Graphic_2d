@@ -14,31 +14,29 @@
  * limitations under the License.
  */
 
-#ifndef RS_RENDER_LAYER_COMPOSER_H
-#define RS_RENDER_LAYER_COMPOSER_H
+#ifndef RS_RENDER_COMPOSER_THREAD_H
+#define RS_RENDER_COMPOSER_THREAD_H
 
 #include <mutex>
 #include "event_handler.h"
-#include "rs_layer_composer.h"
+#include "rs_render_composer.h"
 
 namespace OHOS::Rosen {
-enum ComposerLayerTaskType {
-    ADD_COMPOSER_LAYER,
-    UPDATE_COMPOSER_LAYER,
-    DELETE_COMPOSER_LAYER,
-};
-class RSRenderLayerComposer {
+class RSRendeComposerThread {
 public:
-    RSRenderLayerComposer(std::shared_ptr<HdiOutput>& output);
-    ~RSRenderLayerComposer() = default;
+    RSRendeComposerThread(std::shared_ptr<HdiOutput>& output);
+    ~RSRendeComposerThread() = default;
 
     void PostTask(const std::function<void()>& task);
     void PostSyncTask(const std::function<void()>& task);
     void PostDelayTask(const std::function<void()>& task, int64_t delayTime);
 
-    void HandleComposerLayer(NodeId layerId, ComposerLayerTaskType eventType);
-    void ComposerFrame();
+    // 维护layer
+    void AddComposerLayer();
+    void UpdateComposerLayer();
+    void DeleteComposerLayer();
 
+    void ComposerFrame();
 private:
     std::future<Return> ScheduleTask(Task&& task)
     {
@@ -50,7 +48,7 @@ private:
     }
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
-    std::shared_ptr<RSLayerComposer> layerComposer_;
+    std::shared_ptr<RSRenderComposer> rsRenderComposer_;
 }
 } // namespace OHOS
-#endif // RS_RENDER_LAYER_PROCESSOR_H
+#endif // RS_RENDER_COMPOSER_THREAD_H
