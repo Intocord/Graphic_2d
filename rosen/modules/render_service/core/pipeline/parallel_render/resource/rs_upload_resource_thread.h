@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2023-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -73,7 +73,7 @@ public:
     void PostSyncTask(const std::function<void()>& task);
     void PostTask(const std::function<void()>& task, const std::string& name);
     void RemoveTask(const std::string& name);
-    void InitRenderContext(RenderContext* context);
+    void InitRenderContext(std::shared_ptr<RenderContext> context);
 
     void OnRenderEnd();
     void OnProcessBegin();
@@ -99,7 +99,6 @@ private:
     RSUploadResourceThread& operator=(const RSUploadResourceThread&&) = delete;
 
     void WaitUntilRenderEnd();
-    void CreateShareEglContext();
 
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
@@ -113,10 +112,7 @@ private:
     static constexpr int CLEAN_VIEW_COUNT = 10;
     static constexpr int IMG_WIDTH_MAX = 300;
     static constexpr int IMG_HEIGHT_MAX = 300;
-    RenderContext* renderContext_ = nullptr;
-#ifdef RS_ENABLE_GL
-    EGLContext eglShareContext_ = EGL_NO_CONTEXT;
-#endif
+    std::shared_ptr<RenderContext> renderContext_ = nullptr;
     std::mutex proxyViewMutex_;
     std::shared_ptr<Drawing::GPUContext> CreateShareGrContext();
     std::shared_ptr<Drawing::GPUContext> grContext_ = nullptr;

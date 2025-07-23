@@ -307,8 +307,8 @@ std::shared_ptr<Drawing::Surface> EffectImageChain::CreateSurface(bool forceCPU)
 #ifdef RS_ENABLE_GPU
     std::shared_ptr<Drawing::GPUContext> context = nullptr;
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
-        auto renderContext = std::make_shared<RenderContext>();
-        renderContext->InitializeEglContext();
+        auto renderContext = RenderContext::Create();
+        renderContext->Init();
         renderContext->SetUpGpuContext();
         context = renderContext->GetSharedDrGPUContext();
     }

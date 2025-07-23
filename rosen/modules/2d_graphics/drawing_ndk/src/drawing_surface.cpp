@@ -21,6 +21,7 @@
 #include "drawing_canvas_utils.h"
 #ifdef RS_ENABLE_GPU
 #include "drawing_surface_utils.h"
+#include "drawing_gpu_context_manager.h"
 #endif
 
 #include "draw/surface.h"
@@ -57,7 +58,11 @@ OH_Drawing_Surface* OH_Drawing_SurfaceCreateFromGpuContext(OH_Drawing_GpuContext
     if (surface == nullptr) {
         return nullptr;
     }
-    DrawingSurfaceUtils::InsertSurface(surface, CastToGpuContext(cGpuContext));
+    auto renderContext = DrawingGpuContextManager::GetInstance().GetRenderContext();
+    if (renderContext == nullptr) {
+        renderContext = RenderContext::Create();
+    }
+    renderContext->InsertSurface(surface, CastToGpuContext(cGpuContext));
     return (OH_Drawing_Surface*)(surface.get());
 #else
     return nullptr;
@@ -75,8 +80,15 @@ OH_Drawing_Surface* OH_Drawing_SurfaceCreateOnScreen(
 
     ImageInfo imageInfo(cImageInfo.width, cImageInfo.height,
         static_cast<ColorType>(cImageInfo.colorType), static_cast<AlphaType>(cImageInfo.alphaType));
-    std::shared_ptr<Drawing::Surface> surface = DrawingSurfaceUtils::CreateFromWindow(
-        CastToGpuContext(cGpuContext), imageInfo, window);
+    
+    auto renderContext = DrawingGpuContextManager::GetInstance().GetRenderContext();
+    if (renderContext == nullptr) {
+        LOGE("get renderContext failed.");
+        return nullptr;
+    }
+    auto context = DrawingGpuContextManager::GetInstance().Find(CastToGpuContext(cGpuContext));
+    std::shared_ptr<Drawing::Surface> surface = renderContext->CreateFromWindow(
+        CastToGpuContext(cGpuContext), imageInfo, window, context);
     if (!surface) {
         LOGE("OH_Drawing_SurfaceCreateOnScreen: create surface failed.");
         return nullptr;
@@ -104,7 +116,13 @@ OH_Drawing_ErrorCode OH_Drawing_SurfaceFlush(OH_Drawing_Surface* cSurface)
         return OH_DRAWING_ERROR_INVALID_PARAMETER;
     }
 
-    DrawingSurfaceUtils::FlushSurface(CastToSurface(cSurface));
+    auto renderContext = DrawingGpuContextManager::GetInstance().GetRenderContext();
+    if (renderContext == nullptr) {
+        LOGE("get renderContext failed.");
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+
+    renderContext->FlushSurface(CastToSurface(cSurface));
     return OH_DRAWING_SUCCESS;
 #else
     return OH_DRAWING_ERROR_INVALID_PARAMETER;
@@ -116,6 +134,9 @@ void OH_Drawing_SurfaceDestroy(OH_Drawing_Surface* cSurface)
     if (cSurface == nullptr) {
         return;
     }
-    
-    DrawingSurfaceUtils::RemoveSurface(CastToSurface(cSurface));
+    auto renderContext = DrawingGpuContextManager::GetInstance().GetRenderContext();
+    if (renderContext == nullptr) {
+        renderContext = RenderContext::Create();
+    }
+    renderContext->RemoveSurface(CastToSurface(cSurface));
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2023-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -101,7 +101,7 @@ bool RSUploadResourceThread::TaskIsValid(int64_t count)
     return true;
 }
 
-void RSUploadResourceThread::InitRenderContext(RenderContext* context)
+void RSUploadResourceThread::InitRenderContext(std::shared_ptr<RenderContext> context)
 {
     renderContext_ = context;
     isTargetPlatform_ = RSSystemProperties::IsPhoneType();
@@ -123,27 +123,6 @@ void RSUploadResourceThread::InitRenderContext(RenderContext* context)
     });
 }
 
-#ifdef RS_ENABLE_GL
-void RSUploadResourceThread::CreateShareEglContext()
-{
-    if (Rosen::RSSystemProperties::GetGpuApiType() == Rosen::GpuApiType::OPENGL) {
-        if (renderContext_ == nullptr) {
-            RS_LOGE("renderContext_ is nullptr.");
-            return;
-        }
-        eglShareContext_ = renderContext_->CreateShareContext();
-        if (eglShareContext_ == EGL_NO_CONTEXT) {
-            RS_LOGE("eglShareContext_ is EGL_NO_CONTEXT");
-            return;
-        }
-        if (!eglMakeCurrent(renderContext_->GetEGLDisplay(), EGL_NO_SURFACE, EGL_NO_SURFACE, eglShareContext_)) {
-            RS_LOGE("eglMakeCurrent failed.");
-            return;
-        }
-    }
-}
-#endif
-
 std::shared_ptr<Drawing::GPUContext> RSUploadResourceThread::GetShareGrContext() const
 {
     return grContext_;
@@ -154,7 +133,7 @@ std::shared_ptr<Drawing::GPUContext> RSUploadResourceThread::CreateShareGrContex
     std::shared_ptr<Drawing::GPUContext> gpuContext = nullptr;
 #ifdef RS_ENABLE_GL
     if (Rosen::RSSystemProperties::GetGpuApiType() == Rosen::GpuApiType::OPENGL) {
-        CreateShareEglContext();
+        renderContext_->CreateShareContext();
         gpuContext = std::make_shared<Drawing::GPUContext>();
         Drawing::GPUContextOptions options;
         auto handler = std::make_shared<MemoryHandler>();
