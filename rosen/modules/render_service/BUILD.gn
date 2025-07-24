@@ -283,7 +283,7 @@ ohos_shared_library("librender_service") {
     ]
     #composer
     sources += [
-      "composer/base/src/rs_render_composer_agnet.cpp",
+      "composer/base/src/rs_render_composer_agent.cpp",
       "composer/base/src/rs_render_composer_context.cpp",
       "composer/base/src/rs_render_composer_manager.cpp",
       "composer/base/src/rs_render_composer.cpp",
@@ -346,6 +346,7 @@ ohos_shared_library("librender_service") {
   }
 
   include_dirs = [
+    "composer/base/include",
     "core",
     "core/feature_cfg",
     "core/feature_cfg/feature_param",

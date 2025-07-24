@@ -31,10 +31,10 @@ void RSRenderComposerContext::DeleteRenderLayer()
     
 }
 
-std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>>& RSRenderComposerContext::GetLayersMap()
-{
-    return layersMap_;
-}
+// std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>>& RSRenderComposerContext::GetLayersMap()
+// {
+//     return layersMap_;
+// }
 
 std::vector<LayerInfoPtr> RSRenderComposerContext::GetLayersVec()
 {

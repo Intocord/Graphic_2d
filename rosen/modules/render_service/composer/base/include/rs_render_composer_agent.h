@@ -31,8 +31,8 @@ public:
     void DeleteComposerLayer();
 
     void ComposerFrame();
-prvate:
+private:
     std::shared_ptr<RSRenderComposer> rsRenderComposer_;
-}
+};
 } // namespace OHOS
 #endif // RS_RENDER_COMPOSER_THREAD_AGENT_H

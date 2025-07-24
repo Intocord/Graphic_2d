@@ -85,6 +85,7 @@ private:
     void IncUnExecuteTaskNum();
     void SubUnExecuteTaskNum();
 
+    template<typename Task, typename Return = std::invoke_result_t<Task>>
     std::future<Return> ScheduleTask(Task&& task)
     {
         auto [scheduledTask, taskFuture] = Detail::ScheduledTask<Task>::Create(std::forward<Task&&>(task));
@@ -110,6 +111,6 @@ private:
     std::atomic<uint32_t> unExecuteTaskNum_ = 0;
     int hardwareCount_ = 0;
     ExceptionCheck exceptionCheck_;
-}
+};
 } // namespace OHOS
 #endif // RS_RENDER_COMPOSER_H

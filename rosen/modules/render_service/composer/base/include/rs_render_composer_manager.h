@@ -37,6 +37,6 @@ private:
     std::unordered_map<ScreenId, std::shared_ptr<RSRenderComposer>> rsRenderComposerMap_;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
     std::mutex mutex_;
-}
+};
 } // namespace OHOS
 #endif // RS_RENDER_COMPOSER_THREAD_MANAGER_H

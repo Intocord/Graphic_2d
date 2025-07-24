@@ -17,9 +17,10 @@
 #ifndef RS_RENDER_COMPOSER_CONTEXT_H
 #define RS_RENDER_COMPOSER_CONTEXT_H
 
+#include "common/rs_common_def.h"
 #include "hdi_layer.h"
 #include "hdi_layer_info.h"
-#include "rs_render_layer.h"
+// #include "rs_render_layer.h"
 
 namespace OHOS::Rosen {
 class RSRenderComposerContext {
@@ -32,12 +33,12 @@ public:
     void UpdateRenderLayer();
     void DeleteRenderLayer();
 
-    std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>>& GetLayersMap();
+    // std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>>& GetLayersMap();
     std::vector<LayerInfoPtr>& GetLayersVec();
 
 private:
     std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>> layersMap_;
     std::vector<LayerInfoPtr> layersVec_;
-}
+};
 } // namespace OHOS
 #endif // RS_RENDER_COMPOSER_CONTEXT_H

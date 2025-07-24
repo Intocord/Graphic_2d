@@ -12,7 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "rs_render_compositor.h"
+#include "rs_render_composer.h"
 
 #include <memory>
 #include <unistd.h>
@@ -207,8 +207,8 @@ void RSRenderComposer::PrepareComposeFrame(RefreshRateParam& param, uint32_t& cu
     bool& hasGameScene, ScreenId& curScreenId, int64_t& delayTime)
 {
     // 需适配
-    LayerComposeCollection::GetInstance().UpdateUniformOrOfflineComposeFrameNumberForDFX(
-        rsRenderComposerContext_->GetLayersMap().size());
+    // LayerComposeCollection::GetInstance().UpdateUniformOrOfflineComposeFrameNumberForDFX(
+    //     rsRenderComposerContext_->GetLayersMap().size());
     
     hgmHardwareUtils_.UpdateRefreshRateParam();
     param = hgmHardwareUtils_.GetRefreshRateParam();
