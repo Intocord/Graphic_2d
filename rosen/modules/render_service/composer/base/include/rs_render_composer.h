@@ -15,14 +15,18 @@
  */
 #ifndef RS_RENDER_COMPOSER_H
 #define RS_RENDER_COMPOSER_H
-
 #include <atomic>
+#include <mutex>
+
 #include "event_handler.h"
 #include "feature/hyper_graphic_manager/hgm_hardware_utils.h"
 #include "hdi_backend.h"
+#include "hgm_core.h"
 #include "pipeline/main_thread/rs_main_thread.h"
-#include "pipeline/render_thread/rs_uni_render_engine.h"
 #include "rs_render_composer_context.h"
+#ifdef RES_SCHED_ENABLE
+#include "vsync_system_ability_listener.h"
+#endif
 
 namespace OHOS::Rosen {
 using UniFallbackCallback = std::function<void(const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers,
@@ -94,6 +98,7 @@ private:
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
     HdiBackend* hdiBackend_ = nullptr;
     OutputPtr hdiOutput_;
+    sptr<SyncFence> releaseFence_ = SyncFence::InvalidFence();
     int32_t threadTid_ = -1;
     ScreenId screenId_;
     std::shared_ptr<RSRenderComposerContext> rsRenderComposerContext_;

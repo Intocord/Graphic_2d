@@ -13,21 +13,88 @@
  * limitations under the License.
  */
 #include "rs_render_compositor.h"
+
 #include <memory>
 #include <unistd.h>
-#include "common/rs_exception_check.h"
-#include "common/rs_singleton.h"
-#include "gfx/fps_info/rs_surface_fps_manager.h"
-#include "gfx/first_frame_notifier/rs_first_frame_notifier.h"
-#include "hgm_core.h"
-#include "platform/common/rs_log.h"
-#include "platform/common/rs_system_properties.h"
+
+#include "frame_report.h"
+#include "hdi_backend.h"
+#include "hgm_frame_rate_manager.h"
+#include "hisysevent.h"
+#include "parameters.h"
+#include "pipeline/hardware_thread/rs_realtime_refresh_rate_manager.h"
 #include "rs_trace.h"
 #include "vsync_sampler.h"
+
+#include "common/rs_exception_check.h"
+#include "common/rs_optional_trace.h"
+#include "common/rs_singleton.h"
+#include "feature/hdr/rs_hdr_util.h"
+#include "feature/round_corner_display/rs_round_corner_display_manager.h"
+#include "pipeline/render_thread/rs_base_render_util.h"
+#include "pipeline/main_thread/rs_main_thread.h"
+#include "pipeline/render_thread/rs_uni_render_engine.h"
+#include "pipeline/render_thread/rs_uni_render_thread.h"
+#include "pipeline/render_thread/rs_uni_render_util.h"
+#include "platform/common/rs_log.h"
+#include "platform/common/rs_system_properties.h"
+#include "platform/ohos/backend/rs_surface_ohos_gl.h"
+#include "platform/ohos/backend/rs_surface_ohos_raster.h"
+#include "screen_manager/rs_screen_manager.h"
+#include "gfx/fps_info/rs_surface_fps_manager.h"
+#include "gfx/first_frame_notifier/rs_first_frame_notifier.h"
+#include "platform/common/rs_hisysevent.h"
+#include "graphic_feature_param_manager.h"
+
+#ifdef RS_ENABLE_EGLIMAGE
+#ifdef USE_M133_SKIA
+#include "src/gpu/ganesh/gl/GrGLDefines.h"
+#else
+#include "src/gpu/gl/GrGLDefines.h"
+#endif
+#endif
+
+#ifdef RS_ENABLE_VK
+#include "platform/ohos/backend/rs_surface_ohos_vulkan.h"
+#include "feature/gpuComposition/rs_vk_image_manager.h"
+#endif
+
+#ifdef RS_ENABLE_EGLIMAGE
+#include "feature/gpuComposition/rs_egl_image_manager.h"
+#endif // RS_ENABLE_EGLIMAGE
+
+#ifdef USE_VIDEO_PROCESSING_ENGINE
+#include "metadata_helper.h"
+#endif
+
+#ifdef RES_SCHED_ENABLE
+#include "system_ability_definition.h"
+#include "if_system_ability_manager.h"
+#include <iservice_registry.h>
+#include "ressched_event_listener.h"
+#endif
+
+#ifdef RS_ENABLE_TV_PQ_METADATA
+#include "feature/tv_metadata/rs_tv_metadata_manager.h"
+#endif
+
+#undef LOG_TAG
+#define LOG_TAG "RSHardwareThread"
 
 namespace OHOS {
 namespace Rosen {
 namespace {
+constexpr uint32_t HARDWARE_THREAD_TASK_NUM = 2;
+constexpr uint32_t HARD_JANK_TWO_TIME = 2;
+constexpr int64_t REFRESH_PERIOD = 16667; // 16667us == 16.667ms
+constexpr int64_t REPORT_LOAD_WARNING_INTERVAL_TIME = 5000000; // 5s == 5000000us
+constexpr int64_t RESERVE_TIME = 1000000; // we reserve 1ms more for the composition
+constexpr int64_t COMMIT_DELTA_TIME = 2; // 2ms
+constexpr int64_t MAX_DELAY_TIME = 100; // 100ms
+constexpr int64_t NS_MS_UNIT_CONVERSION = 1000000;
+constexpr int64_t UNI_RENDER_VSYNC_OFFSET_DELAY_MODE = 3300000; // 3.3ms
+constexpr uint32_t MAX_TOTAL_SURFACE_NAME_LENGTH = 320;
+constexpr uint32_t MAX_SINGLE_SURFACE_NAME_LENGTH = 20;
 // Threshold for abnormal time in the hardware pipeline
 constexpr int HARDWARE_TIMEOUT = 800;
 // The number of exceptions in the hardware pipeline required to achieve render_service reset
