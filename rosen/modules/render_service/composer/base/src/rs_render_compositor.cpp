@@ -116,6 +116,11 @@ void RSRenderComposer::DeleteRenderLayer(NodeId layerId)
 
 }
 
+int32_t RSRenderComposer::GetHardwareThreadTid() const
+{
+    return threadTid_;
+}
+
 uint32_t RSRenderComposer::GetUnExecuteTaskNum()
 {
     return unExecuteTaskNum_.load();
@@ -302,6 +307,7 @@ void RSRenderComposer::ChangeLayersForActiveRectOutside(std::vector<LayerInfoPtr
 
 void RSRenderComposer::AddRefreshRateCount(const OutputPtr& output)
 {
+    // 需适配
     auto screenManager = CreateOrGetScreenManager();
     if (screenManager == nullptr) {
         RS_LOGE("AddRefreshRateCount screenManager is nullptr");
@@ -324,6 +330,65 @@ void RSRenderComposer::AddRefreshRateCount(const OutputPtr& output)
         return;
     }
     frameRateMgr->HandleRsFrame();
+}
+
+void RSHardwareThread::RecordTimestamp(const std::vector<LayerInfoPtr>& layers)
+{
+    uint64_t currentTime = static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count());
+    for (auto& layer : layers) {
+        if (layer == nullptr) {
+            continue;
+        }
+        uint64_t id = layer->GetNodeId();
+        auto& surfaceFpsManager = RSSurfaceFpsManager::GetInstance();
+        if (layer->GetBuffer() == nullptr) {
+            continue;
+        }
+        surfaceFpsManager.RecordPresentTime(id, currentTime, layer->GetBuffer()->GetSeqNum());
+    }
+}
+
+bool RSRenderComposer::IsDropDirtyFrame(const std::vector<LayerInfoPtr>& layerInfos, uint32_t screenId)
+{
+#ifdef ROSEN_EMULATOR
+    RS_LOGD("emulator device do not need drop dirty frame");
+    return false;
+#endif
+    if (!RSSystemProperties::IsSuperFoldDisplay()) {
+        return false;
+    }
+    // 需适配
+    auto screenManager = CreateOrGetScreenManager();
+    if (screenManager == nullptr) {
+        RS_LOGW("%{public}s: screenManager is null", __func__);
+        return false;
+    }
+
+    auto rect = screenManager->QueryScreenInfo(screenId).activeRect;
+    if (rect.IsEmpty()) {
+        RS_LOGW("%{public}s: activeRect is empty", __func__);
+        return false;
+    }
+    GraphicIRect activeRect = {rect.left_, rect.top_, rect.width_, rect.height_};
+    if (layerInfos.empty()) {
+        RS_LOGI("%{public}s: layerInfos is empty", __func__);
+        return false;
+    }
+    for (const auto& info : layerInfos) {
+        if (info == nullptr) {
+            continue;
+        }
+        auto layerSize = info->GetLayerSize();
+        if (info->GetUniRenderFlag() && !(activeRect == layerSize)) {
+            RS_LOGI("%{publkic}s: Drop dirty frame cause activeRect:[%{public}d, %{public}d, %{public}d, %{public}d]" \
+                "layerSize:[%{public}d, %{public}d, %{public}d, %{public}d]", __func__, activeRect.x, activeRect.y,
+                activeRect.w, activeRect.h, layerSize.x, layerSize.y, layerSize.w, layerSize.h);
+            return true;
+        }
+    }
+    return false;
 }
 
 void RSRenderComposer::ProcessComposeFrame(RefreshRateParam param, uint32_t currentRate,
@@ -585,10 +650,242 @@ void RSRenderComposer::UpdateDelayTime(OHOS::Rosen::HgmCore& hgmCore, RefreshRat
     lastCommitTime_ = currTime + delayTime_ * NS_MS_UNIT_CONVERSION;
 }
 
+#ifdef USE_VIDEO_PROCESSING_ENGINE
+GraphicColorGamut RSHardwareThread::ComputeTargetColorGamut(const std::vector<LayerInfoPtr>& layers)
+{
+    using namespace HDI::Display::Graphic::Common::V1_0;
+    GraphicColorGamut colorGamut = GRAPHIC_COLOR_GAMUT_SRGB;
+    for (auto& layer : layers) {
+        if (layer == nullptr) {
+            RS_LOGE("ComputeTargetColorGamut layer is nullptr");
+            continue;
+        }
+        auto buffer = layer->GetBuffer();
+        if (buffer == nullptr) {
+            RS_LOGW("ComputeTargetColorGamut The buffer of layer is nullptr");
+            continue;
+        }
+
+        CM_ColorSpaceInfo colorSpaceInfo;
+        if (MetadataHelper::GetColorSpaceInfo(buffer, colorSpaceInfo) != GSERROR_OK) {
+            RS_LOGD("ComputeTargetColorGamut Get color space failed");
+            continue;
+        }
+
+        if (colorSpaceInfo.primaries != COLORPRIMARIES_SRGB) {
+            RS_LOGD("ComputeTargetColorData fail, primaries is %{public}d",
+                colorSpaceInfo.primaries);
+            colorGamut = GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
+            break;
+        }
+    }
+
+    return colorGamut;
+}
+
+GraphicPixelFormat RSHardwareThread::ComputeTargetPixelFormat(const std::vector<LayerInfoPtr>& layers)
+{
+    using namespace HDI::Display::Graphic::Common::V1_0;
+    GraphicPixelFormat pixelFormat = GRAPHIC_PIXEL_FMT_RGBA_8888;
+    for (auto& layer : layers) {
+        if (layer == nullptr) {
+            continue;
+        }
+        auto buffer = layer->GetBuffer();
+        if (buffer == nullptr) {
+            RS_LOGW("ComputeTargetPixelFormat The buffer of layer is nullptr");
+            continue;
+        }
+
+        auto bufferPixelFormat = buffer->GetFormat();
+        if (bufferPixelFormat == GRAPHIC_PIXEL_FMT_RGBA_1010108) {
+            pixelFormat = GRAPHIC_PIXEL_FMT_RGBA_1010102;
+            if (RSHdrUtil::GetRGBA1010108Enabled()) {
+                pixelFormat = GRAPHIC_PIXEL_FMT_RGBA_1010108;
+                RS_LOGD("ComputeTargetPixelFormat pixelformat is set to GRAPHIC_PIXEL_FMT_RGBA_1010108");
+            }
+            break;
+        }
+        if (bufferPixelFormat == GRAPHIC_PIXEL_FMT_RGBA_1010102 ||
+            bufferPixelFormat == GRAPHIC_PIXEL_FMT_YCBCR_P010 ||
+            bufferPixelFormat == GRAPHIC_PIXEL_FMT_YCRCB_P010) {
+            pixelFormat = GRAPHIC_PIXEL_FMT_RGBA_1010102;
+            RS_LOGD("ComputeTargetPixelFormat pixelformat is set to 1010102 for 10bit buffer");
+        }
+    }
+
+    return pixelFormat;
+}
+
+bool RSHardwareThread::ConvertColorGamutToSpaceType(const GraphicColorGamut& colorGamut,
+    HDI::Display::Graphic::Common::V1_0::CM_ColorSpaceType& colorSpaceType)
+{
+    using namespace HDI::Display::Graphic::Common::V1_0;
+    static const std::map<GraphicColorGamut, CM_ColorSpaceType> RS_TO_COMMON_COLOR_SPACE_TYPE_MAP {
+        {GRAPHIC_COLOR_GAMUT_STANDARD_BT601, CM_BT601_EBU_FULL},
+        {GRAPHIC_COLOR_GAMUT_STANDARD_BT709, CM_BT709_FULL},
+        {GRAPHIC_COLOR_GAMUT_SRGB, CM_SRGB_FULL},
+        {GRAPHIC_COLOR_GAMUT_ADOBE_RGB, CM_ADOBERGB_FULL},
+        {GRAPHIC_COLOR_GAMUT_DISPLAY_P3, CM_P3_FULL},
+        {GRAPHIC_COLOR_GAMUT_BT2020, CM_DISPLAY_BT2020_SRGB},
+        {GRAPHIC_COLOR_GAMUT_BT2100_PQ, CM_BT2020_PQ_FULL},
+        {GRAPHIC_COLOR_GAMUT_BT2100_HLG, CM_BT2020_HLG_FULL},
+        {GRAPHIC_COLOR_GAMUT_DISPLAY_BT2020, CM_DISPLAY_BT2020_SRGB},
+    };
+
+    if (RS_TO_COMMON_COLOR_SPACE_TYPE_MAP.find(colorGamut) == RS_TO_COMMON_COLOR_SPACE_TYPE_MAP.end()) {
+        return false;
+    }
+
+    colorSpaceType = RS_TO_COMMON_COLOR_SPACE_TYPE_MAP.at(colorGamut);
+    return true;
+}
+#endif
+
+void RSHardwareThread::RedrawScreenRCD(RSPaintFilterCanvas& canvas, const std::vector<LayerInfoPtr>& layers)
+{
+    RS_TRACE_NAME("RSHardwareThread::RedrawScreenRCD， threadId: " + std::to_string(screenId_));
+    using RSRcdManager = RSSingleton<RoundCornerDisplayManager>;
+    std::vector<std::pair<NodeId, RoundCornerDisplayManager::RCDLayerType>> rcdLayerInfoList;
+    for (const auto& layer : layers) {
+        if (layer == nullptr) {
+            continue;
+        }
+        if (layer->GetCompositionType() == GraphicCompositionType::GRAPHIC_COMPOSITION_DEVICE ||
+            layer->GetCompositionType() == GraphicCompositionType::GRAPHIC_COMPOSITION_DEVICE_CLEAR ||
+            layer->GetCompositionType() == GraphicCompositionType::GRAPHIC_COMPOSITION_SOLID_COLOR) {
+            continue;
+        }
+        auto layerSurface = layer->GetSurface();
+        if (layerSurface != nullptr) {
+            auto rcdlayerInfo = RSRcdManager::GetInstance().GetLayerPair(layerSurface->GetName());
+            if (rcdlayerInfo.second != RoundCornerDisplayManager::RCDLayerType::INVALID) {
+                rcdLayerInfoList.push_back(rcdlayerInfo);
+                continue;
+            }
+        } else {
+            RS_LOGE("RedrawScreenRCD layerSurface is nullptr");
+            continue;
+        }
+    }
+
+    if (RSRcdManager::GetInstance().GetRcdEnable()) {
+        RSRcdManager::GetInstance().DrawRoundCorner(rcdLayerInfoList, &canvas);
+    }
+}
+
 void RSRenderComposer::Redraw(const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers,
     uint32_t screenId)
 {
+    RS_TRACE_NAME("RSHardwareThread::Redraw, threadId: " + std::to_string(screenId_));
+    // 需适配
+    std::unique_lock<std::mutex> lock(preAllocMutex_, std::try_to_lock);
+    auto screenManager = CreateOrGetScreenManager();
+    if (screenManager == nullptr) {
+        RS_LOGE("Redraw: screenManager is null.");
+        return;
+    }
+    if (surface == nullptr || uniRenderEngine_ == nullptr) {
+        RS_LOGE("Redraw: surface or uniRenderEngine is null.");
+        return;
+    }
+    bool isProtected = false;
 
+    static bool isCCMDrmEnabled = DRMParam::IsDrmEnable();
+    bool isDrmEnabled = RSSystemProperties::GetDrmEnabled() && isCCMDrmEnabled;
+
+#ifdef RS_ENABLE_VK
+    if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
+        RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
+        if (isDrmEnabled) {
+            for (const auto& layer : layers) {
+                if (layer && layer->GetBuffer() && (layer->GetBuffer()->GetUsage() & BUFFER_USAGE_PROTECTED)) {
+                    isProtected = true;
+                    break;
+                }
+            }
+            if (RSSystemProperties::IsUseVulkan()) {
+                RsVulkanContext::GetSingleton().SetIsProtected(isProtected);
+            }
+        } else {
+            RsVulkanContext::GetSingleton().SetIsProtected(false);
+        }
+    }
+#endif
+
+    RS_LOGD("RsDebug Redraw flush frame buffer start");
+    bool forceCPU = RSBaseRenderEngine::NeedForceCPU(layers);
+    auto screenInfo = screenManager->QueryScreenInfo(screenId);
+    std::shared_ptr<Drawing::ColorSpace> drawingColorSpace = nullptr;
+#ifdef USE_VIDEO_PROCESSING_ENGINE
+    GraphicColorGamut colorGamut = ComputeTargetColorGamut(layers);
+    GraphicPixelFormat pixelFormat = ComputeTargetPixelFormat(layers);
+    RS_LOGD("Redraw computed target color gamut: %{public}d,"
+        "pixel format: %{public}d, frame width: %{public}d, frame height: %{public}d",
+        colorGamut, pixelFormat, screenInfo.phyWidth, screenInfo.phyHeight);
+    auto renderFrameConfig = RSBaseRenderUtil::GetFrameBufferRequestConfig(screenInfo,
+        isProtected, colorGamut, pixelFormat);
+    drawingColorSpace = RSBaseRenderEngine::ConvertColorGamutToDrawingColorSpace(colorGamut);
+    // set color space to surface buffer metadata
+    using namespace HDI::Display::Graphic::Common::V1_0;
+    CM_ColorSpaceType colorSpace = CM_SRGB_FULL;
+    if (ConvertColorGamutToSpaceType(colorGamut, colorSpace)) {
+        if (surface->SetUserData("ATTRKEY_COLORSPACE_INFO", std::to_string(colorSpace)) != GSERROR_OK) {
+            RS_LOGD("Redraw set user data failed");
+        }
+    }
+#else
+    auto renderFrameConfig = RSBaseRenderUtil::GetFrameBufferRequestConfig(screenInfo, isProtected);
+#endif
+    // override redraw frame buffer with physical screen resolution.
+    renderFrameConfig.width = static_cast<int32_t>(screenInfo.phyWidth);
+    renderFrameConfig.height = static_cast<int32_t>(screenInfo.phyHeight);
+
+    std::shared_ptr<RSSurfaceOhos> frameBufferSurfaceOhos;
+    auto surfaceId = surface->GetUniqueId();
+    {
+        std::lock_guard<std::mutex> lock(frameBufferSurfaceOhosMapMutex_);
+        if (frameBufferSurfaceOhosMap_.count(surfaceId)) {
+            frameBufferSurfaceOhos = frameBufferSurfaceOhosMap_[surfaceId];
+        } else {
+            frameBufferSurfaceOhos = CreateFrameBufferSurfaceOhos(surface);
+            frameBufferSurfaceOhosMap_[surfaceId] = frameBufferSurfaceOhos;
+        }
+    }
+    FrameContextConfig frameContextConfig = {isProtected, false};
+#ifdef RS_ENABLE_VKQUEUE_PRIORITY
+    frameContextConfig.independentContext = RSSystemProperties::GetVkQueuePriorityEnable();
+#endif
+    std::lock_guard<std::mutex> ohosSurfaceLock(surfaceMutex_);
+    auto renderFrame = uniRenderEngine_->RequestFrame(frameBufferSurfaceOhos, renderFrameConfig,
+        forceCPU, true, frameContextConfig);
+    if (renderFrame == nullptr) {
+        RS_LOGE("RsDebug Redraw failed to request frame.");
+        return;
+    }
+    auto canvas = renderFrame->GetCanvas();
+    if (canvas == nullptr) {
+        RS_LOGE("RsDebug Redraw canvas is nullptr.");
+        return;
+    }
+#ifdef RS_ENABLE_VK
+    if (RSSystemProperties::IsUseVulkan()) {
+        canvas->Clear(Drawing::Color::COLOR_TRANSPARENT);
+    }
+#endif
+
+#ifdef USE_VIDEO_PROCESSING_ENGINE
+    uniRenderEngine_->DrawLayers(*canvas, layers, false, screenInfo, colorGamut);
+#else
+    uniRenderEngine_->DrawLayers(*canvas, layers, false, screenInfo);
+#endif
+    RedrawScreenRCD(*canvas, layers);
+#ifdef RS_ENABLE_TV_PQ_METADATA
+    auto rsSurface = renderFrame->GetSurface();
+    RSTvMetadataManager::Instance().CopyFromLayersToSurface(layers, rsSurface);
+#endif
+    renderFrame->Flush();
+    RS_LOGD("RsDebug Redraw flush frame buffer end");
 }
 
 void RSRenderComposer::OnPrepareComplete(sptr<Surface>& surface, const PrepareCompleteParam& param, void* data)

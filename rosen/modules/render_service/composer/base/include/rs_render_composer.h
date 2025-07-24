@@ -20,13 +20,14 @@
 #include "event_handler.h"
 #include "feature/hyper_graphic_manager/hgm_hardware_utils.h"
 #include "hdi_backend.h"
+#include "pipeline/main_thread/rs_main_thread.h"
 #include "pipeline/render_thread/rs_uni_render_engine.h"
 #include "rs_render_composer_context.h"
 
 namespace OHOS::Rosen {
 using UniFallbackCallback = std::function<void(const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers,
     uint32_t screenId)>;
-
+class ScheduledTask;
 class RSRenderComposer {
 public:
     RSRenderComposer(OutputPtr& output);
@@ -38,6 +39,7 @@ public:
     void DeleteComposerLayer();
 
     void ComposerFrame();
+    int32_t GetHardwareThreadTid() const;
 private:
     void PostTask(const std::function<void()>& task);
     void PostSyncTask(const std::function<void()>& task);
@@ -65,6 +67,16 @@ private:
     std::string GetSurfaceNameInLayersForTrace(const std::vector<LayerInfoPtr>& layers);
     void ChangeLayersForActiveRectOutside(std::vector<LayerInfoPtr>& layers, ScreenId screenId);
     void AddRefreshRateCount(const OutputPtr& output);
+    void RecordTimestamp(const std::vector<LayerInfoPtr>& layers);
+    bool IsDropDirtyFrame(const std::vector<LayerInfoPtr>& layerInfos, uint32_t screenId);
+#ifdef USE_VIDEO_PROCESSING_ENGINE
+    static GraphicColorGamut ComputeTargetColorGamut(const std::vector<LayerInfoPtr>& layers);
+    static GraphicPixelFormat ComputeTargetPixelFormat(const std::vector<LayerInfoPtr>& layers);
+    static bool ConvertColorGamutToSpaceType(const GraphicColorGamut& colorGamut,
+        HDI::Display::Graphic::Common::V1_0::CM_ColorSpaceType& colorSpaceInfo);
+#endif
+    void RedrawScreenRCD(RSPaintFilterCanvas& canvas, const std::vector<LayerInfoPtr>& layers);
+    
     uint32_t GetUnExecuteTaskNum();
     void IncUnExecuteTaskNum();
     void SubUnExecuteTaskNum();
