@@ -55,14 +55,6 @@ public:
         .bottom = 100,
     };
 
-    static inline BlobDataType defaultBlobDataType = {
-        .offset = 0,
-        .length = 0,
-        .capacity = 0,
-        .vaddr = 0,
-        .cacheop = CacheOption::CACHE_NOOP,
-    };
-
     static void SetUpTestCase();
     static void TearDownTestCase();
     void SetUp() override;
@@ -658,18 +650,11 @@ HWTEST(RSUniRenderProcessorTest, GetLayerInfo002, TestSize.Level1)
     auto buffer = SurfaceBuffer::Create();
     auto ret = buffer->Alloc(RSUniRenderProcessorTest::requestConfig);
     ASSERT_EQ(ret, GSERROR_OK);
-
-    std::vector<uint8_t> metaData;
-    BufferSelfDrawingData data = RSUniRenderProcessorTest::defaultSelfDrawingRect;
-    BufferSelfDrawingData *src = &data;
-    BlobDataType test = RSUniRenderProcessorTest::defaultBlobDataType;
-    test.vaddr = reinterpret_cast<uintptr_t>(src);
-
-    ret = MetadataHelper::ConvertMetadataToVec(test, metaData);
-    ASSERT_EQ(ret, GSERROR_OK);
-    ret = buffer->SetMetadata(RSGpuDirtyCollectorConst::ATTRKEY_GPU_DIRTY_REGION, metaData);
-    ASSERT_EQ(ret, GSERROR_OK);
-
+ 
+    auto src = RSGpuDirtyCollector::GpuDirtyRegionCompute(buffer);
+    ASSERT_NE(src, nullptr);
+    (*src) = RSUniRenderProcessorTest::defaultSelfDrawingRect;
+ 
     EXPECT_EQ(params.GetTunnelLayerId(), 1);
     LayerInfoPtr result = renderProcessor->GetLayerInfo(params, buffer, preBuffer, consumer, acquireFence);
     EXPECT_EQ(result->GetType(), GraphicLayerType::GRAPHIC_LAYER_TYPE_TUNNEL);
