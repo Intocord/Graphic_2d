@@ -27,7 +27,7 @@ using UniFallbackCallback = std::function<void(const sptr<Surface>& surface, con
 
 class RSRenderComposer {
 public:
-    RSRenderComposer(std::shared_ptr<HdiOutput>& output);
+    RSRenderComposer(OutputPtr& output);
     ~RSRenderComposer() = default;
 
     // 维护layer
@@ -42,21 +42,22 @@ public:
     void CompleteComposeFrame();
 
 private:
-    void init(std::shared_ptr<HdiOutput>& output);
+    void init(OutputPtr& output);
     void Redraw(const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers, uint32_t screenId);
     void OnPrepareComplete(sptr<Surface>& surface, const PrepareCompleteParam& param, void* data);
     void UpdateDelayTime(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param,
         uint32_t currentRate, bool hasGameScene);
     bool IsDelayRequired(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param,
-        const std::shared_ptr<HdiOutput>& output, bool hasGameScene);
+        const OutputPtr& output, bool hasGameScene);
     void CalculateDelayTime(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param,
         uint32_t currentRate, int64_t currTime);
-    int32_t AdaptiveModeStatus(const std::shared_ptr<HdiOutput>& output);
+    int32_t AdaptiveModeStatus(const OutputPtr& output);
     void EndCheck(RSTimer timer);
     int64_t GetCurTimeCount();
     std::string GetSurfaceNameInLayers(const std::vector<LayerInfoPtr>& layers);
     std::string GetSurfaceNameInLayersForTrace(const std::vector<LayerInfoPtr>& layers);
     void ChangeLayersForActiveRectOutside(std::vector<LayerInfoPtr>& layers, ScreenId screenId);
+    void AddRefreshRateCount(const OutputPtr& output);
     uint32_t GetUnExecuteTaskNum();
     void IncUnExecuteTaskNum();
     void SubUnExecuteTaskNum();

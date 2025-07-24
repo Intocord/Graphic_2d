@@ -25,7 +25,7 @@
 namespace OHOS::Rosen {
 class RSRenderComposerContext {
 public:
-    RSRenderComposerContext(std::shared_ptr<HdiOutput>& output);
+    RSRenderComposerContext(OutputPtr& output);
     ~RSRenderComposerContext() = default;
     
     // 维护layer
@@ -36,7 +36,7 @@ public:
     std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>>& GetLayersMap();
     std::vector<LayerInfoPtr>& GetLayersVec();
     HdiBackend* GetHdiBackend();
-    std::shared_ptr<HdiOutput>& GetOutput();
+    OutputPtr& GetOutput();
     int32_t GetThreadId();
     ScreenId GetScreenId();
 
@@ -44,7 +44,7 @@ private:
     std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>> layersMap_;
     std::vector<LayerInfoPtr> layersVec_;
     HdiBackend* hdiBackend_ = nullptr;
-    std::shared_ptr<HdiOutput> hdiOutput_;
+    OutputPtr hdiOutput_;
     ScreenId screenId_;
     int32_t threadTid_ = -1;
 }

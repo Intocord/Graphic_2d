@@ -69,15 +69,15 @@ void RSRendeComposerThread::DeleteComposerLayer()
 void RSRendeComposerThread::ComposerFrame()
 {
     RefreshRateParam param;
-    uint32_t currentRate;
-    bool hasGameScene;
-    ScreenId curScreenId;
+    uint32_t currentRate = 0;
+    bool hasGameScene = false;
+    ScreenId curScreenId = 0;
     int64_t delayTime = 0;
     rsRenderComposer_->PrepareComposeFrame(param, currentRate, hasGameScene, curScreenId, delayTime);
 
     std::function<void()> task = [this, param = param, currentRate = currentRate,
         hasGameScene = hasGameScene, curScreenId = curScreenId]() {
-        rsRenderComposer_->ProceseComposeFrame(param, currentRate, hasGameScene, curScreenId);
+        rsRenderComposer_->ProcessComposeFrame(param, currentRate, hasGameScene, curScreenId);
     };
     PostDelayTask(task, delayTime);
 }

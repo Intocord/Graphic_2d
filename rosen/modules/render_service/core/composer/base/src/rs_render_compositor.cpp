@@ -281,6 +281,32 @@ void RSRenderComposer::ChangeLayersForActiveRectOutside(std::vector<LayerInfoPtr
     }
 }
 
+void RSRenderComposer::AddRefreshRateCount(const OutputPtr& output)
+{
+    auto screenManager = CreateOrGetScreenManager();
+    if (screenManager == nullptr) {
+        RS_LOGE("AddRefreshRateCount screenManager is nullptr");
+        return;
+    }
+    ScreenId id = screenManager->GetDefaultScreenId();
+    auto& hgmCore = OHOS::Rosen::HgmCore::Instance();
+    uint32_t currentRefreshRate = hgmCore.GetScreenCurrentRefreshRate(id);
+    auto [iter, success] = refreshRateCounts_.try_emplace(currentRefreshRate, 1);
+    if (!success) {
+        iter->second++;
+    }
+    if (output == nullptr) {
+        return;
+    }
+    RSRealtimeRefreshRateManager::Instance().CountRealtimeFrame(output->GetScreenId());
+    auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
+    if (frameRateMgr == nullptr) {
+        RS_LOGE("AddRefreshData fail, frameBufferSurfaceOhos_ is nullptr");
+        return;
+    }
+    frameRateMgr->HandleRsFrame();
+}
+
 void RSRenderComposer::ProcessComposeFrame(RefreshRateParam param, uint32_t currentRate,
     bool hasGameScene, ScreenId curScreenId)
 {
@@ -319,20 +345,21 @@ ifdef HIPERF_TRACE_ENABLE
         size:%{public}zu, %{public}s", currentRate, param.frameTimestamp, param.vsyncId, layers.size(),
         GetSurfaceNameInLayersForTrace(layers).c_str());
     
-    // bool isScreenPoweringOff = false;
-    // auto screenManager = CreateOrGetScreenManager();
-    // if (screenManager) {
-    //     isScreenPoweringOff = RSSystemProperties::IsSmallFoldDevice() &&
-    //         screenManager->IsScreenPoweringOff(output->GetScreenId());
-    // }
+    // 需适配
+    bool isScreenPoweringOff = false;
+    auto screenManager = CreateOrGetScreenManager();
+    if (screenManager) {
+        isScreenPoweringOff = RSSystemProperties::IsSmallFoldDevice() &&
+            screenManager->IsScreenPoweringOff(output->GetScreenId());
+    }
 
-    // bool shouldDropFrame = isScreenPoweringOff || IsDropDirtyFrame(layers, output->GetScreenId());
-    // if (!shouldDropFrame) {
-    //     hgmHardwareUtils_.ExecuteSwitchRefreshRate(output, param.rate);
-    //     hgmHardwareUtils_.PerformSetActiveMode(
-    //         output, param.frameTimestamp, param.constraintRelativeTime);
-    //     AddRefreshRateCount(output);
-    // }
+    bool shouldDropFrame = isScreenPoweringOff || IsDropDirtyFrame(layers, output->GetScreenId());
+    if (!shouldDropFrame) {
+        hgmHardwareUtils_.ExecuteSwitchRefreshRate(output, param.rate);
+        hgmHardwareUtils_.PerformSetActiveMode(
+            output, param.frameTimestamp, param.constraintRelativeTime);
+        AddRefreshRateCount(output);
+    }
 
     if (RSSystemProperties::IsSuperFoldDisplay() && output->GetScreenId() == 0) {
         std::vector<LayerInfoPtr> reviseLayers = layers;

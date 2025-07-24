@@ -14,41 +14,29 @@
  * limitations under the License.
  */
 
-#ifndef RS_RENDER_COMPOSER_THREAD_H
-#define RS_RENDER_COMPOSER_THREAD_H
+#ifndef RS_RENDER_COMPOSER_THREAD_MANAGER_H
+#define RS_RENDER_COMPOSER_THREAD_MANAGER_H
 
-#include <mutex>
-#include "event_handler.h"
-#include "rs_render_composer.h"
+#include "rs_render_composer_thread.h"
 
 namespace OHOS::Rosen {
-class RSRendeComposerThread {
+class RSRenderComposerThreadManager {
 public:
-    RSRendeComposerThread(std::shared_ptr<HdiOutput>& output);
-    ~RSRendeComposerThread() = default;
-
+    RSRenderComposerThreadManager(std::shared_ptr<AppExecFwk::EventHandler>& handler);
+    ~RSRenderComposerThreadManager() = default;
+    void OnScreenConnect(OutputPtr& output);
+    void OnScreenDisconnect(OutputPtr& output);
+    void OnScreenChange(OutputPtr& output); 
+    
+    std::shared_ptr<RSRenderComposerThread> GetRSRenderComposerThread(ScreenId screenId);
     void PostTask(const std::function<void()>& task);
     void PostSyncTask(const std::function<void()>& task);
     void PostDelayTask(const std::function<void()>& task, int64_t delayTime);
 
-    // 维护layer
-    void AddComposerLayer();
-    void UpdateComposerLayer();
-    void DeleteComposerLayer();
-
-    void ComposerFrame();
 private:
-    std::future<Return> ScheduleTask(Task&& task)
-    {
-        auto [scheduledTask, taskFuture] = Detail::ScheduledTask<Task>::Create(std::forward<Task&&>(task));
-#ifdef RS_ENABLE_GPU
-        PostTask([t(std::move(scheduledTask))]() { t->Run(); });
-#endif
-        return std::move(taskFuture);
-    }
-    std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
+    std::unordered_map<ScreenId, std::shared_ptr<RSRenderComposerThread>> rsRenderComposerThreadMap_;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
-    std::shared_ptr<RSRenderComposer> rsRenderComposer_;
+    std::mutex mutex_;
 }
 } // namespace OHOS
-#endif // RS_RENDER_COMPOSER_THREAD_H
+#endif // RS_RENDER_COMPOSER_THREAD_MANAGER_H
