@@ -80,6 +80,11 @@ private:
         HDI::Display::Graphic::Common::V1_0::CM_ColorSpaceType& colorSpaceInfo);
 #endif
     void RedrawScreenRCD(RSPaintFilterCanvas& canvas, const std::vector<LayerInfoPtr>& layers);
+    void ContextRegisterPostTask();
+#ifdef RES_SCHED_ENABLE
+    void SubScribeSystemAbility();
+    sptr<VSyncSystemAbilityListener> saStatusChangeListener_ = nullptr;
+#endif
     
     uint32_t GetUnExecuteTaskNum();
     void IncUnExecuteTaskNum();
@@ -111,6 +116,8 @@ private:
     std::atomic<uint32_t> unExecuteTaskNum_ = 0;
     int hardwareCount_ = 0;
     ExceptionCheck exceptionCheck_;
+    std::map<uint32_t, uint64_t> refreshRateCounts_;
+    int64_t lastActualTime_ = 0;
 };
 } // namespace OHOS
 #endif // RS_RENDER_COMPOSER_H

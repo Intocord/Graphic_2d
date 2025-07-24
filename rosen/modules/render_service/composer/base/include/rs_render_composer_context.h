@@ -37,7 +37,7 @@ public:
     std::vector<LayerInfoPtr>& GetLayersVec();
 
 private:
-    std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>> layersMap_;
+    // std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>> layersMap_;
     std::vector<LayerInfoPtr> layersVec_;
 };
 } // namespace OHOS

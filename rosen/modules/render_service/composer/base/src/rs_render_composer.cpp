@@ -168,17 +168,17 @@ void RSRenderComposer::init(OutputPtr& output)
     }
 }
 
-void RSRenderComposer::AddRenderLayer(NodeId layerId)
+void RSRenderComposer::AddComposerLayer()
 {
 
 }
 
-void RSRenderComposer::UpdateRenderLayer(NodeId layerId)
+void RSRenderComposer::UpdateComposerLayer()
 {
 
 }
 
-void RSRenderComposer::DeleteRenderLayer(NodeId layerId)
+void RSRenderComposer::DeleteComposerLayer()
 {
 
 }
@@ -213,7 +213,7 @@ void RSRenderComposer::PrepareComposeFrame(RefreshRateParam& param, uint32_t& cu
     hgmHardwareUtils_.UpdateRefreshRateParam();
     param = hgmHardwareUtils_.GetRefreshRateParam();
     // 需适配
-    auto hgmCore = OHOS::Rosen::HgmCore::Instance();
+    auto& hgmCore = OHOS::Rosen::HgmCore::Instance();
     curScreenId = hgmCore.GetActiveScreenId();
     currentRate = hgmCore.GetScreenCurrentRefreshRate(curScreenId);
     hasGameScene = FrameReport::GetInstance().HasGameScene();
@@ -399,7 +399,7 @@ void RSRenderComposer::AddRefreshRateCount(const OutputPtr& output)
     frameRateMgr->HandleRsFrame();
 }
 
-void RSHardwareThread::RecordTimestamp(const std::vector<LayerInfoPtr>& layers)
+void RSRenderComposer::RecordTimestamp(const std::vector<LayerInfoPtr>& layers)
 {
     uint64_t currentTime = static_cast<uint64_t>(
         std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -465,7 +465,7 @@ void RSRenderComposer::ProcessComposeFrame(RefreshRateParam param, uint32_t curr
     RSTimer rsTimer(threadName.c_str(), HARDWARE_TIMEOUT);
 
     auto layers = rsRenderComposerContext_->GetLayersVec();
-ifdef HIPERF_TRACE_ENABLE
+#ifdef HIPERF_TRACE_ENABLE
     RS_LOGW("hiperf_surface_counter3 %{public}" PRIu64 " ", static_cast<uint64_t>(layers.size()));
 #endif
     int64_t startTime = GetCurTimeCount();
@@ -519,10 +519,10 @@ ifdef HIPERF_TRACE_ENABLE
     }
     bool doRepaint = hdiOutput_->IsDeviceValid() && !shouldDropFrame;
     if (doRepaint) {
-        hdiBackend_->Repaint(output);
+        hdiBackend_->Repaint(hdiOutput_);
         RecordTimestamp(layers);
     }
-    output->ReleaseLayers(releaseFence_);
+    hdiOutput_->ReleaseLayers(releaseFence_);
     // 需适配
     RSBaseRenderUtil::DecAcquiredBufferCount();
     RSUniRenderThread::Instance().NotifyScreenNodeBufferReleased();
@@ -988,6 +988,47 @@ void RSRenderComposer::PostDelayTask(const std::function<void()>& task, int64_t 
     if (handler_) {
         handler_->PostTask(task, delayTime, AppExecFwk::EventQueue::Priority::IMMEDIATE);
     }
+}
+
+void RSRenderComposer::SubScribeSystemAbility()
+{
+    RS_LOGI("%{public}s", __func__);
+    // 需适配
+    sptr<ISystemAbilityManager> systemAbilityManager =
+        SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
+    if (!systemAbilityManager) {
+        RS_LOGE("%{public}s failed to get system ability manager client", __func__);
+        return;
+    }
+    std::string threadName = "RSHardwareThread";
+    std::string strUid = std::to_string(getuid());
+    std::string strPid = std::to_string(getpid());
+    std::string strTid = std::to_string(gettid());
+
+    saStatusChangeListener_ = new (std::nothrow)VSyncSystemAbilityListener(threadName, strUid, strPid, strTid);
+    int32_t ret = systemAbilityManager->SubscribeSystemAbility(RES_SCHED_SYS_ABILITY_ID, saStatusChangeListener_);
+    if (ret != ERR_OK) {
+        RS_LOGE("%{public}s subscribe system ability %{public}d failed.", __func__, RES_SCHED_SYS_ABILITY_ID);
+        saStatusChangeListener_ = nullptr;
+    }
+}
+
+void RSRenderComposer::ContextRegisterPostTask()
+{
+    // 需适配
+#if defined(RS_ENABLE_VK) && defined(IS_ENABLE_DRM)
+    if (RSSystemProperties::IsUseVulkan()) {
+        RsVulkanContext::GetSingleton().SetIsProtected(true);
+        auto context = RsVulkanContext::GetSingleton().GetDrawingContext();
+        if (context) {
+            context->RegisterPostFunc([this](const std::function<void()>& task) { PostTask(task); });
+        }
+        RsVulkanContext::GetSingleton().SetIsProtected(false);
+        if (context) {
+            context->RegisterPostFunc([this](const std::function<void()>& task) { PostTask(task); });
+        }
+    }
+#endif
 }
 } // namespace Rosen
 } // namespace OHOSl

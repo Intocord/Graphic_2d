@@ -20,10 +20,10 @@
 #include "rs_render_composer.h"
 
 namespace OHOS::Rosen {
-class RSRenderComposerThreadManager {
+class RSRenderComposerManager {
 public:
-    RSRenderComposerThreadManager(std::shared_ptr<AppExecFwk::EventHandler>& handler);
-    ~RSRenderComposerThreadManager() = default;
+    RSRenderComposerManager(std::shared_ptr<AppExecFwk::EventHandler>& handler);
+    ~RSRenderComposerManager() = default;
     void OnScreenConnect(OutputPtr& output);
     void OnScreenDisconnect(OutputPtr& output);
     void OnScreenChange(OutputPtr& output); 
