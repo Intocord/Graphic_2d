@@ -196,6 +196,7 @@ public:
     virtual int32_t RemoveVirtualScreenBlackList(ScreenId id, const std::vector<uint64_t>& blackList) = 0;
     virtual const std::unordered_set<uint64_t> GetVirtualScreenBlackList(ScreenId id) const = 0;
     virtual const std::unordered_set<uint8_t> GetVirtualScreenTypeBlackList(ScreenId id) const = 0;
+    virtual const std::unordered_set<uint64_t> GetCastScreenBlackList() const = 0;
     virtual std::unordered_set<uint64_t> GetAllBlackList() const = 0;
     virtual std::unordered_set<uint64_t> GetAllWhiteList() = 0;
     virtual std::unordered_set<uint64_t> GetBlackListVirtualScreenByNode(uint64_t nodeId) = 0;
@@ -379,6 +380,7 @@ public:
     int32_t RemoveVirtualScreenBlackList(ScreenId id, const std::vector<uint64_t>& blackList) override;
     const std::unordered_set<uint64_t> GetVirtualScreenBlackList(ScreenId id) const override;
     const std::unordered_set<uint8_t> GetVirtualScreenTypeBlackList(ScreenId id) const override;
+    const std::unordered_set<uint64_t> GetCastScreenBlackList() const override;
     std::unordered_set<uint64_t> GetAllBlackList() const override;
     std::unordered_set<uint64_t> GetAllWhiteList() override;
     std::unordered_set<uint64_t> GetBlackListVirtualScreenByNode(uint64_t nodeId) override;

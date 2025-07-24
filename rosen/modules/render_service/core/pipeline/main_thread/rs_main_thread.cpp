@@ -228,6 +228,7 @@ constexpr const char* DEFAULT_SURFACE_NODE_NAME = "DefaultSurfaceNodeName";
 constexpr const char* ENABLE_DEBUG_FMT_TRACE = "sys.graphic.openTestModeTrace";
 constexpr uint64_t ONE_SECOND_TIMESTAMP = 1e9;
 constexpr int SKIP_FIRST_FRAME_DRAWING_NUM = 1;
+constexpr uint32_t MAX_ANIMATED_SCENES_NUM = 65535;
 
 #ifdef RS_ENABLE_GL
 constexpr size_t DEFAULT_SKIA_CACHE_SIZE        = 96 * (1 << 20);
@@ -4677,15 +4678,17 @@ bool RSMainThread::SetSystemAnimatedScenes(SystemAnimatedScenes systemAnimatedSc
             uint64_t curTime = static_cast<uint64_t>(
                 std::chrono::duration_cast<std::chrono::nanoseconds>(
                     std::chrono::steady_clock::now().time_since_epoch()).count());
-            if (systemAnimatedScenes == SystemAnimatedScenes::ENTER_TFS_WINDOW ||
+            if ((systemAnimatedScenes == SystemAnimatedScenes::ENTER_TFS_WINDOW ||
                 systemAnimatedScenes == SystemAnimatedScenes::EXIT_TFU_WINDOW ||
                 systemAnimatedScenes == SystemAnimatedScenes::ENTER_WIND_CLEAR ||
-                systemAnimatedScenes == SystemAnimatedScenes::ENTER_WIND_RECOVER) {
+                systemAnimatedScenes == SystemAnimatedScenes::ENTER_WIND_RECOVER) &&
+                threeFingerScenesList_.size() + 1 < MAX_ANIMATED_SCENES_NUM) {
                 threeFingerScenesList_.push_back(std::make_pair(systemAnimatedScenes, curTime));
             }
             if (systemAnimatedScenes != SystemAnimatedScenes::APPEAR_MISSION_CENTER &&
                 systemAnimatedScenes != SystemAnimatedScenes::ENTER_RECENTS &&
-                systemAnimatedScenes != SystemAnimatedScenes::EXIT_RECENTS) {
+                systemAnimatedScenes != SystemAnimatedScenes::EXIT_RECENTS &&
+                systemAnimatedScenesList_.size() + 1 < MAX_ANIMATED_SCENES_NUM) {
                 // systemAnimatedScenesList_ is only for pc now
                 systemAnimatedScenesList_.push_back(std::make_pair(systemAnimatedScenes, curTime));
             }
