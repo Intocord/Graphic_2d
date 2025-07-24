@@ -20,7 +20,7 @@
 namespace OHOS {
 namespace Rosen {
 #ifndef ROSEN_CROSS_PLATFORM
-BufferSelfDrawingData* RSGpuDirtyCollector::GpuDirtyRegionCompute(const sptr<SurfaceBuffer> &buffer)
+BufferSelfDrawingData* RSGpuDirtyCollector::GetBufferSelfDrawingData(const sptr<SurfaceBuffer> &buffer)
 {
     if (buffer == nullptr) {
         return nullptr;
@@ -41,7 +41,7 @@ bool RSGpuDirtyCollector::DirtyRegionCompute(const sptr<SurfaceBuffer> &buffer, 
     if (buffer == nullptr) {
         return false;
     }
-    auto src = RSGpuDirtyCollector::GpuDirtyRegionCompute(buffer);
+    auto src = RSGpuDirtyCollector::GetBufferSelfDrawingData(buffer);
     if (src == nullptr || !src->curFrameDirtyEnable) {
         return false;
     }
