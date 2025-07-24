@@ -51,7 +51,6 @@ public:
 #endif
         return std::move(taskFuture);
     }
-
     uint32_t GetunExecuteTaskNum();
     void RefreshRateCounts(std::string& dumpString);
     void ClearRefreshRateCounts(std::string& dumpString);
