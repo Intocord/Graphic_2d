@@ -3316,6 +3316,33 @@ HWTEST_F(RSMainThreadUnitTest, SetSystemAnimatedScenes009, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetSystemAnimatedScenes010
+ * @tc.desc: SetSystemAnimatedScenes Test, check size is over max
+ * @tc.type: FUNC
+ * @tc.require: issueI9UNQP
+ */
+HWTEST_F(RSMainThreadUnitTest, SetSystemAnimatedScenes010, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    SystemAnimatedScenes scenes = SystemAnimatedScenes::ENTER_TFS_WINDOW;
+
+    const uint32_t MAX_SCENES_NUM = 0xFFFF;
+    for (auto id = 0; id <= MAX_SCENES_NUM; id++) {
+        mainThread->systemAnimatedScenesList_.emplace_back(
+            std::make_pair(SystemAnimatedScenes::ENTER_MISSION_CENTER, static_cast<uint64_t>(id)));
+    }
+    ASSERT_FALSE(mainThread->SetSystemAnimatedScenes(scenes));
+
+    for (auto id = 0; id <= MAX_SCENES_NUM; id++) {
+        mainThread->threeFingerScenesList_.emplace_back(
+            std::make_pair(SystemAnimatedScenes::ENTER_MISSION_CENTER, static_cast<uint64_t>(id)));
+    }
+    ASSERT_FALSE(mainThread->SetSystemAnimatedScenes(scenes));
+}
+
+
+/**
  * @tc.name: IsDrawingGroupChanged
  * @tc.desc: IsDrawingGroupChanged Test, not Classify By Root
  * @tc.type: FUNC
