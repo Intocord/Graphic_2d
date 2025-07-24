@@ -42,6 +42,8 @@ public:
     void SetUp() override;
     void TearDown() override;
     static inline std::shared_ptr<RSRenderServiceConnectionProxy> proxy;
+    static constexpr uint32_t MAX_BLACK_LIST_NUM = 1024;
+    static constexpr uint32_t MAX_WHITE_LIST_NUM = 1024;
 };
 
 void RSRenderServiceConnectionProxyTest::SetUpTestCase()
@@ -249,6 +251,31 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, CreateVirtualScreen, TestSize.Level
 }
 
 /**
+ * @tc.name: CreateVirtualScreen002 Test
+ * @tc.desc: CreateVirtualScreen002 Test, invalid white list
+ * @tc.type:FUNC
+ * @tc.require: issueICON9P
+ */
+HWTEST_F(RSRenderServiceConnectionProxyTest, CreateVirtualScreen002, TestSize.Level1)
+{
+    std::string name("name");
+    uint32_t width = 1;
+    uint32_t height = 1;
+    sptr<IConsumerSurface> consumer = IConsumerSurface::Create("DisplayNode");
+    sptr<IBufferProducer> producer = consumer->GetProducer();
+    sptr<Surface> surface = Surface::CreateSurfaceAsProducer(producer);
+    ScreenId mirrorId = 1;
+    int32_t flags = 1;
+    std::vector<NodeId> whiteList = {};
+
+    for (auto nodeId = 0; nodeId <= MAX_WHITE_LIST_NUM + 1; nodeId++) {
+        whiteList.push_back(nodeId);
+    }
+    EXPECT_EQ(proxy->CreateVirtualScreen(name, width, height, surface, mirrorId, flags, whiteList),
+        INVALID_SCREEN_ID);
+}
+
+/**
  * @tc.name: SetVirtualScreenSurface Test
  * @tc.desc: SetVirtualScreenSurface Test
  * @tc.type:FUNC
@@ -274,6 +301,12 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, SetVirtualScreenBlackList, TestSize
     ScreenId id = 100;
     std::vector<NodeId> blackListVector({1, 2, 3});
     EXPECT_EQ(proxy->SetVirtualScreenBlackList(id, blackListVector), 0);
+
+    std::vector<uint64_t> blackList = {};
+    for (auto nodeId = 0; nodeId <= MAX_BLACK_LIST_NUM + 1; nodeId++) {
+        blackList.push_back(nodeId);
+    }
+    EXPECT_EQ(proxy->SetVirtualScreenBlackList(id, blackList), 5);
 }
 
 /**
@@ -288,6 +321,12 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, AddVirtualScreenBlackList, TestSize
     std::vector<NodeId> blackListVector({1, 2, 3});
     int32_t repCode = 0;
     EXPECT_EQ(proxy->AddVirtualScreenBlackList(id, blackListVector, repCode), 0);
+
+    std::vector<uint64_t> blackList = {};
+    for (auto nodeId = 0; nodeId <= MAX_BLACK_LIST_NUM + 1; nodeId++) {
+        blackList.push_back(nodeId);
+    }
+    EXPECT_EQ(proxy->AddVirtualScreenBlackList(id, blackList, repCode), 22);
 }
 
 /**
