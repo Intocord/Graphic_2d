@@ -14,10 +14,10 @@
  * limitations under the License.
  */
 
-#ifndef RS_RENDER_COMPOSER_THREAD_MANAGER_H
-#define RS_RENDER_COMPOSER_THREAD_MANAGER_H
+#ifndef RS_RENDER_COMPOSER_MANAGER_H
+#define RS_RENDER_COMPOSER_MANAGER_H
 
-#include "rs_render_composer_thread.h"
+#include "rs_render_composer.h"
 
 namespace OHOS::Rosen {
 class RSRenderComposerThreadManager {
@@ -28,13 +28,13 @@ public:
     void OnScreenDisconnect(OutputPtr& output);
     void OnScreenChange(OutputPtr& output); 
     
-    std::shared_ptr<RSRenderComposerThread> GetRSRenderComposerThread(ScreenId screenId);
+    std::shared_ptr<RSRenderComposer> GetRSRenderComposer(ScreenId screenId);
     void PostTask(const std::function<void()>& task);
     void PostSyncTask(const std::function<void()>& task);
     void PostDelayTask(const std::function<void()>& task, int64_t delayTime);
 
 private:
-    std::unordered_map<ScreenId, std::shared_ptr<RSRenderComposerThread>> rsRenderComposerThreadMap_;
+    std::unordered_map<ScreenId, std::shared_ptr<RSRenderComposer>> rsRenderComposerMap_;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
     std::mutex mutex_;
 }

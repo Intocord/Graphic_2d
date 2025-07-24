@@ -17,7 +17,6 @@
 #ifndef RS_RENDER_COMPOSER_CONTEXT_H
 #define RS_RENDER_COMPOSER_CONTEXT_H
 
-#include "hdi_backend.h"
 #include "hdi_layer.h"
 #include "hdi_layer_info.h"
 #include "rs_render_layer.h"
@@ -25,7 +24,7 @@
 namespace OHOS::Rosen {
 class RSRenderComposerContext {
 public:
-    RSRenderComposerContext(OutputPtr& output);
+    RSRenderComposerContext() = default;
     ~RSRenderComposerContext() = default;
     
     // 维护layer
@@ -35,18 +34,10 @@ public:
 
     std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>>& GetLayersMap();
     std::vector<LayerInfoPtr>& GetLayersVec();
-    HdiBackend* GetHdiBackend();
-    OutputPtr& GetOutput();
-    int32_t GetThreadId();
-    ScreenId GetScreenId();
 
 private:
     std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>> layersMap_;
     std::vector<LayerInfoPtr> layersVec_;
-    HdiBackend* hdiBackend_ = nullptr;
-    OutputPtr hdiOutput_;
-    ScreenId screenId_;
-    int32_t threadTid_ = -1;
 }
 } // namespace OHOS
 #endif // RS_RENDER_COMPOSER_CONTEXT_H

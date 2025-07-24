@@ -12,33 +12,33 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "rs_render_composer_thread_agent.h"
+#include "rs_render_composer_agent.h"
 #include "platform/common/rs_log.h"
 #include "rs_trace.h"
 
 namespace OHOS {
 namespace Rosen {
-RSRenderComposerThreadAgent::RSRenderComposerThreadAgent(std::shared_ptr<RSRenderComposerThread> rsRenderComposerThread) :
-    rsRenderComposerThread_(rsRenderComposerThread) {}
+RSRenderComposerAgent::RSRenderComposerAgent(std::shared_ptr<RSRenderComposer> rsRenderComposer) :
+    rsRenderComposer_(rsRenderComposer) {}
 
-void RSRenderComposerThreadAgent::AddComposerLayer()
+void RSRenderComposerAgent::AddComposerLayer()
 {
-    rsRenderComposerThread_->AddComposerLayer();
-}
-    
-void RSRenderComposerThreadAgent::UpdateComposerLayer()
-{
-    rsRenderComposerThread_->UpdateComposerLayer();
+    rsRenderComposer_->AddComposerLayer();
 }
 
-void RSRenderComposerThreadAgent::DeleteComposerLayer()
+void RSRenderComposerAgent::UpdateComposerLayer()
 {
-    rsRenderComposerThread_->DeleteComposerLayer();
+    rsRenderComposer_->UpdateComposerLayer();
 }
 
-void RSRenderComposerThreadAgent::ComposerFrame()
+void RSRenderComposerAgent::DeleteComposerLayer()
 {
-    rsRenderComposerThread_->ComposerFrame();
+    rsRenderComposer_->DeleteComposerLayer();
+}
+
+void RSRenderComposerAgent::ComposerFrame()
+{
+    rsRenderComposer_->ComposerFrame();
 }
 } // namespace Rosen
 } // namespace OHOS

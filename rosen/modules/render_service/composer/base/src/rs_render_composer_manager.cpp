@@ -12,36 +12,35 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "rs_render_composer_thread_manager.h"
+#include "rs_render_composer_manager.h"
 #include "platform/common/rs_log.h"
 #include "rs_trace.h"
 
 namespace OHOS {
 namespace Rosen {
-RSRenderComposerThreadManager::RSRenderComposerThreadManager(std::shared_ptr<AppExecFwk::EventHandler>& handler) :
+RSRenderComposerManager::RSRenderComposerManager(std::shared_ptr<AppExecFwk::EventHandler>& handler) :
     handler_(handler)
 {
-    RS_LOGI("Create RSRenderComposerThreadManager");
+    RS_LOGI("Create RSRenderComposerManager");
 }
 
-void RSRenderComposerThreadManager::OnScreenConnect(std::shared_ptr<HdiOutput>& output)
+void RSRenderComposerManager::OnScreenConnect(OutputPtr& output)
 {
     if (output == nullptr) {
         return;
     }
     RS_LOGI("OnScreenConnect screenId: %{public}u", output->GetScreenId());
     std::function<void()> task = [this, output = output]() {
-        auto layerProcessor = std::make_shared<RSRenderLayerProcessor>(output);
-        layerProcessor->Start();
+        auto renderComposer = std::make_shared<RSRenderComposer>(output);
         {
             std::lock_guard<std::mutex> lock(mutex_);
-            rsRenderComposerThreadMap_.insert(std::pair(output->GetScreenId(), layerProcessor));
+            rsRenderComposerMap_.insert(std::pair(output->GetScreenId(), renderComposer));
         }
     };
     PostTask(task);
 }
 
-void RSRenderComposerThreadManager::OnScreenDisconnect(std::shared_ptr<HdiOutput>& output)
+void RSRenderComposerManager::OnScreenDisconnect(OutputPtr& output)
 {
     if (output == nullptr) {
         return;
@@ -50,43 +49,43 @@ void RSRenderComposerThreadManager::OnScreenDisconnect(std::shared_ptr<HdiOutput
     std::function<void()> task = [this, output = output]() {
         {
             std::lock_guard<std::mutex> lock(mutex_);
-            rsRenderComposerThreadMap_.erase(output->GetScreenId());
+            rsRenderComposerMap_.erase(output->GetScreenId());
         }
     };
     PostTask(task);
 }
 
-void RSRenderComposerThreadManager::OnScreenChange(std::shared_ptr<HdiOutput>& output)
+void RSRenderComposerManager::OnScreenChange(OutputPtr& output)
 {
     (void)output;
 }
 
-std::shared_ptr<RSRenderComposerThread> RSRenderComposerThreadManager::GetRSRenderComposerThread(ScreenId screenId)
+std::shared_ptr<RSRenderComposer> RSRenderComposerManager::GetRSRenderComposerThread(ScreenId screenId)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    auto iter = rsRenderComposerThreadMap_.find(screenId);
-    if (iter == rsRenderComposerThreadMap_.end()) {
+    auto iter = rsRenderComposerMap_.find(screenId);
+    if (iter == rsRenderComposerMap_.end()) {
         RS_LOGE("Not find screenId: %{public}u", screenId);
         return nullptr;
     }
     return iter->sencond;
 }
 
-void RSRenderComposerThreadManager::PostTask(const std::function<void()>& task)
+void RSRenderComposerManager::PostTask(const std::function<void()>& task)
 {
     if (handler_) {
         handler_->PostTask(task, AppExecFwk::EventQueue::Priority::IMMEDIATE);
     }
 }
 
-void RSRenderComposerThreadManager::PostSyncTask(const std::function<void()>& task)
+void RSRenderComposerManager::PostSyncTask(const std::function<void()>& task)
 {
     if (handler_) {
         handler_->PostSyncTask(task, AppExecFwk::EventQueue::Priority::IMMEDIATE);
     }
 }
 
-void RSRenderComposerThreadManager::PostDelayTask(const std::function<void()>& task, int64_t delayTime)
+void RSRenderComposerManager::PostDelayTask(const std::function<void()>& task, int64_t delayTime)
 {
     if (handler_) {
         handler_->PostTask(task, delayTime, AppExecFwk::EventQueue::Priority::IMMEDIATE);

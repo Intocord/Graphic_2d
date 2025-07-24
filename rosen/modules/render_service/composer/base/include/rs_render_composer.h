@@ -17,7 +17,9 @@
 #define RS_RENDER_COMPOSER_H
 
 #include <atomic>
+#include "event_handler.h"
 #include "feature/hyper_graphic_manager/hgm_hardware_utils.h"
+#include "hdi_backend.h"
 #include "pipeline/render_thread/rs_uni_render_engine.h"
 #include "rs_render_composer_context.h"
 
@@ -35,13 +37,18 @@ public:
     void UpdateComposerLayer();
     void DeleteComposerLayer();
 
+    void ComposerFrame();
+private:
+    void PostTask(const std::function<void()>& task);
+    void PostSyncTask(const std::function<void()>& task);
+    void PostDelayTask(const std::function<void()>& task, int64_t delayTime);
+
     // 合成
     void PrepareComposeFrame(RefreshRateParam& param, uint32_t& currentRate, bool& hasGameScene,
         ScreenId& curScreenId, int64_t& delayTime);
     void ProcessComposeFrame(RefreshRateParam param, uint32_t currentRate, bool hasGameScene, ScreenId curScreenId);
     void CompleteComposeFrame();
 
-private:
     void init(OutputPtr& output);
     void Redraw(const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers, uint32_t screenId);
     void OnPrepareComplete(sptr<Surface>& surface, const PrepareCompleteParam& param, void* data);
@@ -62,6 +69,21 @@ private:
     void IncUnExecuteTaskNum();
     void SubUnExecuteTaskNum();
 
+    std::future<Return> ScheduleTask(Task&& task)
+    {
+        auto [scheduledTask, taskFuture] = Detail::ScheduledTask<Task>::Create(std::forward<Task&&>(task));
+#ifdef RS_ENABLE_GPU
+        PostTask([t(std::move(scheduledTask))]() { t->Run(); });
+#endif
+        return std::move(taskFuture);
+    }
+
+    std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
+    std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
+    HdiBackend* hdiBackend_ = nullptr;
+    OutputPtr hdiOutput_;
+    int32_t threadTid_ = -1;
+    ScreenId screenId_;
     std::shared_ptr<RSRenderComposerContext> rsRenderComposerContext_;
     std::shared_ptr<RSBaseRenderEngine> uniRenderEngine_;
     HgmHardwareUtils hgmHardwareUtils_;

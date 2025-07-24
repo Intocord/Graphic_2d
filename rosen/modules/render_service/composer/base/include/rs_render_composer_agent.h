@@ -14,41 +14,25 @@
  * limitations under the License.
  */
 
-#ifndef RS_RENDER_COMPOSER_THREAD_H
-#define RS_RENDER_COMPOSER_THREAD_H
+#ifndef RS_RENDER_COMPOSER_THREAD_AGENT_H
+#define RS_RENDER_COMPOSER_THREAD_AGENT_H
 
-#include <mutex>
-#include "event_handler.h"
 #include "rs_render_composer.h"
 
 namespace OHOS::Rosen {
-class RSRendeComposerThread {
+class RSRenderComposerAgent {
 public:
-    RSRendeComposerThread(OutputPtr& output);
-    ~RSRendeComposerThread() = default;
-
-    void PostTask(const std::function<void()>& task);
-    void PostSyncTask(const std::function<void()>& task);
-    void PostDelayTask(const std::function<void()>& task, int64_t delayTime);
-
+    RSRenderComposerAgent(std::shared_ptr<RSRenderComposer> rsRenderComposer);
+    ~RSRenderComposerAgent() = default;
+    
     // 维护layer
     void AddComposerLayer();
     void UpdateComposerLayer();
     void DeleteComposerLayer();
 
     void ComposerFrame();
-private:
-    std::future<Return> ScheduleTask(Task&& task)
-    {
-        auto [scheduledTask, taskFuture] = Detail::ScheduledTask<Task>::Create(std::forward<Task&&>(task));
-#ifdef RS_ENABLE_GPU
-        PostTask([t(std::move(scheduledTask))]() { t->Run(); });
-#endif
-        return std::move(taskFuture);
-    }
-    std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
-    std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
+prvate:
     std::shared_ptr<RSRenderComposer> rsRenderComposer_;
 }
 } // namespace OHOS
-#endif // RS_RENDER_COMPOSER_THREAD_H
+#endif // RS_RENDER_COMPOSER_THREAD_AGENT_H

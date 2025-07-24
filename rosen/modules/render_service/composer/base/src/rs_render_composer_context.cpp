@@ -16,13 +16,6 @@
 
 namespace OHOS {
 namespace Rosen {
-RSRenderComposerContext::RSRenderComposerContext(std::shared_ptr<HdiOutput>& output) : hdiOutput_(output)
-{
-    hdiBackend_ = HdiBackend::GetInstance();
-    screenId_ = output->GetScreenId();
-    threadTid_ = gettid();
-}
-
 void RSRenderComposerContext::AddRenderLayer()
 {
 
@@ -46,26 +39,6 @@ std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>>& RSRenderComp
 std::vector<LayerInfoPtr> RSRenderComposerContext::GetLayersVec()
 {
 
-}
-
-HdiBackend* RSRenderComposerContext::GetHdiBackend()
-{
-    return hdiBackend_;
-}
-
-std::shared_ptr<HdiOutput>& RSRenderComposerContext::GetOutput()
-{
-    return hdiOutput_;
-}
-
-int32_t RSRenderComposerContext::GetThreadId()
-{
-    return threadTid_;
-}
-
-ScreenId RSRenderComposerContext::GetScreenId()
-{
-    return screenId_;
 }
 } // namespace Rosen
 } // namespace OHOSl

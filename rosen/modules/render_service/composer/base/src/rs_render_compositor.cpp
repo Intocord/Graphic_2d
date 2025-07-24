@@ -45,41 +45,60 @@ static int64_t SystemTime()
     return int64_t(t.tv_sec) * 1000000000LL + t.tv_nsec; // 1000000000ns == 1s
 }
 
-RSRenderComposer::RSRenderComposer(std::shared_ptr<HdiOutput>& output)
+RSRenderComposer::RSRenderComposer(OutputPtr& output)
 {
     init(output);
 }
 
-void RSRenderComposer::init(std::shared_ptr<HdiOutput>& output)
+void RSRenderComposer::init(OutputPtr& output)
 {
-    rsRenderComposerContext_ = std::make_shared<RSlayerCompositorContext>(output);
+    if (output == nullptr) {
+        RS_LOGE("RSRenderComposer init output is nullptr");
+        return;
+    }
+    hdiBackend_ = HdiBackend::GetInstance();
+    hdiOutput_ = output;
+    screenId_ = hdiOutput_->GetScreenId();
+    RS_LOGI("Start RSRendeComposerThread, screenId : %{public}u", screenId_);
+    std::string threadName = "RSRendeComposerThread_" + std::to_string(screenId_);
+    runner_ = AppExecFwk::EventRunner::Create(threadName);
+    handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
+
     redrawCb_ = [this](const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers, uint32_t screenId) {
         return this->Redraw(surface, layers, screenId);
     };
+    rsRenderComposerContext_ = std::make_shared<RSlayerCompositorContext>();
 
-    // 需适配
+    if (handler_) {
+        ScheduleTask(
+            [this]() {
+                // 需适配
 #if defined (RS_ENABLE_VK)
-    // Change vk interface type from UNIRENDER into UNPROTECTED_REDRAW, this is necessary for hardware init.
-    if (RSSystemProperties::IsUseVulkan()) {
-        RsVulkanContext::GetSingleton().SetIsProtected(false);
-    }
+                // Change vk interface type from UNIRENDER into UNPROTECTED_REDRAW, this is necessary for hardware init.
+                if (RSSystemProperties::IsUseVulkan()) {
+                    RsVulkanContext::GetSingleton().SetIsProtected(false);
+                }
 #endif
-    uniRenderEngine_ = std::make_shared<RSUniRenderEngine>();
-    uniRenderEngine_->Init();
+#ifdef RES_SCHED_ENABLE
+                // 需适配
+                SubScribeSystemAbility();
+#endif
+                uniRenderEngine_ = std::make_shared<RSUniRenderEngine>();
+                uniRenderEngine_->Init();
 
-    // 需适配
-    // posttask for multithread safely release surface and image
-    ContextRegisterPostTask();
-
+                // 需适配
+                // posttask for multithread safely release surface and image
+                ContextRegisterPostTask();
+                threadTid_ = gettid();
+        }).wait();
+    }
     auto onPrepareCompleteFunc = [this](auto& surface, const auto& param, void* data) {
         OnPrepareComplete(surface, param, data);
     };
 
-    auto hdiBackend = rsRenderComposerContext_->GetHdiBackend();
-    if (hdiBackend != nullptr) {
-        hdiBackend->RegPrepareComplete(onPrepareCompleteFunc, this);
+    if (hdiBackend_ != nullptr) {
+        hdiBackend_->RegPrepareComplete(onPrepareCompleteFunc, this);
     }
-    hgmHardwareUtils_.RegisterChangeDssRefreshRateCb();
 }
 
 void RSRenderComposer::AddRenderLayer(NodeId layerId)
@@ -298,7 +317,7 @@ void RSRenderComposer::AddRefreshRateCount(const OutputPtr& output)
     if (output == nullptr) {
         return;
     }
-    RSRealtimeRefreshRateManager::Instance().CountRealtimeFrame(output->GetScreenId());
+    RSRealtimeRefreshRateManager::Instance().CountRealtimeFrame(screenId_);
     auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
     if (frameRateMgr == nullptr) {
         RS_LOGE("AddRefreshData fail, frameBufferSurfaceOhos_ is nullptr");
@@ -310,7 +329,7 @@ void RSRenderComposer::AddRefreshRateCount(const OutputPtr& output)
 void RSRenderComposer::ProcessComposeFrame(RefreshRateParam param, uint32_t currentRate,
     bool hasGameScene, ScreenId curScreenId)
 {
-    std::string threadName = "Hardware_" + std::to_string(rsRenderComposerContext_->GetScreenId());
+    std::string threadName = "Hardware_" + std::to_string(screenId_);
     RSTimer rsTimer(threadName.c_str(), HARDWARE_TIMEOUT);
 
     auto layers = rsRenderComposerContext_->GetLayersVec();
@@ -320,9 +339,7 @@ ifdef HIPERF_TRACE_ENABLE
     int64_t startTime = GetCurTimeCount();
     std::string surfaceName = GetSurfaceNameInLayers(layers);
     RS_LOGD("CommitAndReleaseLayers task execute, %{public}s", surfaceName.c_str());
-    auto output = rsRenderComposerContext_->GetOutput();
-    auto hdiBackend = rsRenderComposerContext_->GetHdiBackend();
-    if (output == nullptr || hdiBackend == nullptr) {
+    if (hdiOutput_ == nullptr || hdiBackend_ == nullptr) {
         RS_LOGI("CommitAndReleaseLayers task return, %{public}s", surfaceName.c_str());
         return;
     }
@@ -330,7 +347,7 @@ ifdef HIPERF_TRACE_ENABLE
     int64_t endTimeNs = 0;
 
     // 需适配
-    RSFirstFrameNotifier::GetInstance().ExecIfFirstFrameCommit(output->GetScreenId());
+    RSFirstFrameNotifier::GetInstance().ExecIfFirstFrameCommit(screenId_);
 
     RS_LOGI_IF(DEBUG_COMPOSER, "CommitAndReleaseData hasGameScene is %{public}d %{public}s",
         hasGameScene, surfaceName.c_str());
@@ -350,25 +367,25 @@ ifdef HIPERF_TRACE_ENABLE
     auto screenManager = CreateOrGetScreenManager();
     if (screenManager) {
         isScreenPoweringOff = RSSystemProperties::IsSmallFoldDevice() &&
-            screenManager->IsScreenPoweringOff(output->GetScreenId());
+            screenManager->IsScreenPoweringOff(screenId_);
     }
 
-    bool shouldDropFrame = isScreenPoweringOff || IsDropDirtyFrame(layers, output->GetScreenId());
+    bool shouldDropFrame = isScreenPoweringOff || IsDropDirtyFrame(layers, screenId_);
     if (!shouldDropFrame) {
-        hgmHardwareUtils_.ExecuteSwitchRefreshRate(output, param.rate);
+        hgmHardwareUtils_.ExecuteSwitchRefreshRate(hdiOutput_, param.rate);
         hgmHardwareUtils_.PerformSetActiveMode(
-            output, param.frameTimestamp, param.constraintRelativeTime);
-        AddRefreshRateCount(output);
+            hdiOutput_, param.frameTimestamp, param.constraintRelativeTime);
+        AddRefreshRateCount(hdiOutput_);
     }
 
-    if (RSSystemProperties::IsSuperFoldDisplay() && output->GetScreenId() == 0) {
+    if (RSSystemProperties::IsSuperFoldDisplay() && screenId_ == 0) {
         std::vector<LayerInfoPtr> reviseLayers = layers;
         ChangeLayersForActiveRectOutside(reviseLayers, curScreenId);
-        output->SetLayerInfo(reviseLayers);
+        hdiOutput_->SetLayerInfo(reviseLayers);
     } else {
-        output->SetLayerInfo(layers);
+        hdiOutput_->SetLayerInfo(layers);
     }
-    bool doRepaint = output->IsDeviceValid() && !shouldDropFrame;
+    bool doRepaint = hdiOutput_->IsDeviceValid() && !shouldDropFrame;
     if (doRepaint) {
         hdiBackend_->Repaint(output);
         RecordTimestamp(layers);
@@ -414,6 +431,22 @@ ifdef HIPERF_TRACE_ENABLE
 void RSRenderComposer::CompleteComposeFrame()
 {
 
+}
+
+void RSRenderComposer::ComposerFrame()
+{
+    RefreshRateParam param;
+    uint32_t currentRate = 0;
+    bool hasGameScene = false;
+    ScreenId curScreenId = 0;
+    int64_t delayTime = 0;
+    PrepareComposeFrame(param, currentRate, hasGameScene, curScreenId, delayTime);
+
+    std::function<void()> task = [this, param = param, currentRate = currentRate,
+        hasGameScene = hasGameScene, curScreenId = curScreenId]() {
+        ProcessComposeFrame(param, currentRate, hasGameScene, curScreenId);
+    };
+    PostDelayTask(task, delayTime);
 }
 
 void RSRenderComposer::CalculateDelayTime(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param, uint32_t currentRate,
@@ -465,7 +498,7 @@ void RSRenderComposer::CalculateDelayTime(OHOS::Rosen::HgmCore& hgmCore, Refresh
         delayTime_);
 }
 
-int32_t RSRenderComposer::AdaptiveModeStatus(const std::shared_ptr<HdiOutput>& output)
+int32_t RSRenderComposer::AdaptiveModeStatus(const OutputPtr& output)
 {
     if (hdiBackend_ == nullptr) {
         RS_LOGE("AdaptiveModeStatus hdiBackend_ is nullptr");
@@ -491,7 +524,7 @@ int32_t RSRenderComposer::AdaptiveModeStatus(const std::shared_ptr<HdiOutput>& o
 }
 
 bool RSRenderComposer::IsDelayRequired(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param,
-    const std::shared_ptr<HdiOutput>& output, bool hasGameScene)
+    const OutputPtr& output, bool hasGameScene)
 {
     if (param.isForceRefresh) {
         RS_LOGD("CommitAndReleaseLayers in Force Refresh");
@@ -529,7 +562,7 @@ void RSRenderComposer::UpdateDelayTime(OHOS::Rosen::HgmCore& hgmCore, RefreshRat
     delayTime_ = 0;
     RS_LOGI_IF(DEBUG_COMPOSER, "CommitAndReleaseData hgmCore's LtpoEnabled is %{public}d", hgmCore.GetLtpoEnabled());
     int64_t currTime = SystemTime();
-    if (IsDelayRequired(hgmCore, param, rsRenderComposerContext_->GetOutput(), hasGameScene)) {
+    if (IsDelayRequired(hgmCore, param, hdiOutput_, hasGameScene)) {
         CalculateDelayTime(hgmCore, param, currentRate, currTime);
     }
 
@@ -569,6 +602,27 @@ void RSRenderComposer::OnPrepareComplete(sptr<Surface>& surface, const PrepareCo
 
     if (redrawCb_ != nullptr) {
         redrawCb_(surface, param.layers, param.screenId);
+    }
+}
+
+void RSRenderComposer::PostTask(const std::function<void()>& task)
+{
+    if (handler_) {
+        handler_->PostTask(task, AppExecFwk::EventQueue::Priority::IMMEDIATE);
+    }
+}
+
+void RSRenderComposer::PostSyncTask(const std::function<void()>& task)
+{
+    if (handler_) {
+        handler_->PostSyncTask(task, AppExecFwk::EventQueue::Priority::IMMEDIATE);
+    }
+}
+
+void RSRenderComposer::PostDelayTask(const std::function<void()>& task, int64_t delayTime)
+{
+    if (handler_) {
+        handler_->PostTask(task, delayTime, AppExecFwk::EventQueue::Priority::IMMEDIATE);
     }
 }
 } // namespace Rosen
