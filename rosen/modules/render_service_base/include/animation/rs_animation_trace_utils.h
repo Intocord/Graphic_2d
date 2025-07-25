@@ -53,9 +53,9 @@ public:
         const int repeat, const std::string& interfaceName, const int32_t frameNodeId, const std::string& frameNodeTag,
         RSUINodeType nodeType) const;
 
-    void AddAnimationFrameTrace(const RSRenderNode* target, const uint64_t animationId, const uint64_t propertyId,
-        const float fraction, const std::shared_ptr<RSRenderPropertyBase>& value, const int64_t time, const int dur,
-        const int repeat) const;
+    void AddAnimationFrameTrace(const RSRenderNode* target, const uint64_t nodeId, const std::string& nodeName,
+        const uint64_t animationId, const uint64_t propertyId, const float fraction,
+        const std::shared_ptr<RSRenderPropertyBase>& value, const int64_t time, const int dur, const int repeat) const;
 
     void AddSpringInitialVelocityTrace(const uint64_t propertyId, const uint64_t animationId,
         const std::shared_ptr<RSRenderPropertyBase>& initialVelocity,
@@ -78,11 +78,13 @@ private:
     std::string GetColorString(const Color& value) const;
 
     static void OnAnimationTraceEnabledChangedCallback(const char* key, const char* value, void* context);
+    static void OnTestModeEnabledChangedCallback(const char* key, const char* value, void* context);
     std::string GetModifierTypeString(RSModifierType type) const;
     std::string GetAnimationTypeString(ImplicitAnimationParamType type) const;
     std::string GetNodeTypeString(RSUINodeType type) const;
 
     static bool isDebugEnabled_;
+    static bool isTestModeEnabled_;
 };
 } // namespace Rosen
 } // namespace OHOS
