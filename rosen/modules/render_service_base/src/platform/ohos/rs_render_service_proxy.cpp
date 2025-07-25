@@ -68,5 +68,41 @@ sptr<RSIRenderServiceConnection> RSRenderServiceProxy::CreateConnection(const sp
 
     return iface_cast<RSIRenderServiceConnection>(remoteObj);
 }
+
+sptr<RSIRenderComposeConnection> RSRenderServiceProxy::RegisterRenderProcessConnection(const sptr<RSIRenderProcessConnection>& conn)
+{
+    if (token == nullptr) {
+        ROSEN_LOGE("RSRenderServiceProxy::CreateConnection(): token is null.");
+        return nullptr;
+    }
+
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    option.SetFlags(MessageOption::TF_SYNC);
+    if (!data.WriteInterfaceToken(RSIRenderService::GetDescriptor())) {
+        ROSEN_LOGE("RSRenderServiceProxy::CreateConnection(): WriteInterfaceToken failed.");
+        return nullptr;
+    }
+    if (!data.WriteRemoteObject(token->AsObject())) {
+        ROSEN_LOGE("RSRenderServiceProxy::CreateConnection(): WriteRemoteObject failed.");
+        return nullptr;
+    }
+
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceInterfaceCode::REGISTER_RENDER_PROCESS_CONNECTION);
+    int32_t err = Remote()->SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("RSRenderServiceProxy::CreateConnection(): SendRequest failed, err is %{public}d.", err);
+        return nullptr;
+    }
+
+    auto remoteObj = reply.ReadRemoteObject();
+    if (remoteObj == nullptr || !remoteObj->IsProxyObject()) {
+        ROSEN_LOGE("RSRenderServiceProxy::CreateConnection(): Reply is not valid.");
+        return nullptr;
+    }
+
+    return iface_cast<RSIRenderComposeConnection>(remoteObj);
+}
 } // namespace Rosen
 } // namespace OHOS

@@ -32,6 +32,7 @@ public:
     virtual ~RSIRenderService() noexcept = default;
 
     virtual sptr<RSIRenderServiceConnection> CreateConnection(const sptr<RSIConnectionToken>& token) = 0;
+    virtual sptr<RSIRenderComposeConnection> RegisterRenderProcessConnection(const sptr<RSIRenderProcessConnection>& token) = 0;
 };
 } // namespace Rosen
 } // namespace OHOS
