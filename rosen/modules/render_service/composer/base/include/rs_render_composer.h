@@ -44,6 +44,7 @@ public:
 
     void ComposerFrame();
     int32_t GetHardwareThreadTid() const;
+    uint32_t GetUnExecuteTaskNum();
 private:
     void PostTask(const std::function<void()>& task);
     void PostSyncTask(const std::function<void()>& task);
@@ -53,7 +54,6 @@ private:
     void PrepareComposeFrame(RefreshRateParam& param, uint32_t& currentRate, bool& hasGameScene,
         ScreenId& curScreenId, int64_t& delayTime);
     void ProcessComposeFrame(RefreshRateParam param, uint32_t currentRate, bool hasGameScene, ScreenId curScreenId);
-    void CompleteComposeFrame();
 
     void init(const OutputPtr& output);
     void Redraw(const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers, uint32_t screenId);
@@ -87,7 +87,6 @@ private:
 #endif
     std::shared_ptr<RSSurfaceOhos> CreateFrameBufferSurfaceOhos(const sptr<Surface>& surface);
     
-    uint32_t GetUnExecuteTaskNum();
     void IncUnExecuteTaskNum();
     void SubUnExecuteTaskNum();
 

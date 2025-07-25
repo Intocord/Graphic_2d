@@ -560,11 +560,6 @@ void RSRenderComposer::ProcessComposeFrame(RefreshRateParam param, uint32_t curr
     EndCheck(rsTimer);
 }
 
-void RSRenderComposer::CompleteComposeFrame()
-{
-
-}
-
 void RSRenderComposer::ComposerFrame()
 {
     RefreshRateParam param;
