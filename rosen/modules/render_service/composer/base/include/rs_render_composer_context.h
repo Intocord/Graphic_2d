@@ -29,9 +29,9 @@ public:
     ~RSRenderComposerContext() = default;
     
     // 维护layer
-    void AddRenderLayer();
-    void UpdateRenderLayer();
-    void DeleteRenderLayer();
+    void AddComposerLayer();
+    void UpdateComposerLayer();
+    void DeleteComposerLayer();
 
     // std::unordered_map<NodeId layerId, std::shared_ptr<RSRenderLayer>>& GetLayersMap();
     std::vector<LayerInfoPtr>& GetLayersVec();

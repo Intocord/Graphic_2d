@@ -16,17 +16,17 @@
 
 namespace OHOS {
 namespace Rosen {
-void RSRenderComposerContext::AddRenderLayer()
+void RSRenderComposerContext::AddComposerLayer()
 {
 
 }
 
-void RSRenderComposerContext::UpdateRenderLayer()
+void RSRenderComposerContext::UpdateComposerLayer()
 {
 
 }
 
-void RSRenderComposerContext::DeleteRenderLayer()
+void RSRenderComposerContext::DeleteComposerLayer()
 {
     
 }
@@ -36,9 +36,9 @@ void RSRenderComposerContext::DeleteRenderLayer()
 //     return layersMap_;
 // }
 
-std::vector<LayerInfoPtr> RSRenderComposerContext::GetLayersVec()
+std::vector<LayerInfoPtr>& RSRenderComposerContext::GetLayersVec()
 {
-
+    return layersVec_;
 }
 } // namespace Rosen
 } // namespace OHOSl

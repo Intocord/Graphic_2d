@@ -112,12 +112,12 @@ static int64_t SystemTime()
     return int64_t(t.tv_sec) * 1000000000LL + t.tv_nsec; // 1000000000ns == 1s
 }
 
-RSRenderComposer::RSRenderComposer(OutputPtr& output)
+RSRenderComposer::RSRenderComposer(const OutputPtr& output)
 {
     init(output);
 }
 
-void RSRenderComposer::init(OutputPtr& output)
+void RSRenderComposer::init(const OutputPtr& output)
 {
     if (output == nullptr) {
         RS_LOGE("RSRenderComposer init output is nullptr");
@@ -126,7 +126,7 @@ void RSRenderComposer::init(OutputPtr& output)
     hdiBackend_ = HdiBackend::GetInstance();
     hdiOutput_ = output;
     screenId_ = hdiOutput_->GetScreenId();
-    RS_LOGI("Start RSRendeComposerThread, screenId : %{public}u", screenId_);
+    RS_LOGI("Start RSRendeComposerThread, screenId : %{public}llu", screenId_);
     std::string threadName = "RSRendeComposerThread_" + std::to_string(screenId_);
     runner_ = AppExecFwk::EventRunner::Create(threadName);
     handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
@@ -134,7 +134,7 @@ void RSRenderComposer::init(OutputPtr& output)
     redrawCb_ = [this](const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers, uint32_t screenId) {
         return this->Redraw(surface, layers, screenId);
     };
-    rsRenderComposerContext_ = std::make_shared<RSlayerCompositorContext>();
+    rsRenderComposerContext_ = std::make_shared<RSRenderComposerContext>();
 
     if (handler_) {
         ScheduleTask(
@@ -557,7 +557,7 @@ void RSRenderComposer::ProcessComposeFrame(RefreshRateParam param, uint32_t curr
             "FRAME_RATE", frameRate, "MISSED_FRAMES", missedFrames, "FRAME_TIME", frameTime);
     }
 
-    EndCheck(timer);
+    EndCheck(rsTimer);
 }
 
 void RSRenderComposer::CompleteComposeFrame()
@@ -718,7 +718,7 @@ void RSRenderComposer::UpdateDelayTime(OHOS::Rosen::HgmCore& hgmCore, RefreshRat
 }
 
 #ifdef USE_VIDEO_PROCESSING_ENGINE
-GraphicColorGamut RSHardwareThread::ComputeTargetColorGamut(const std::vector<LayerInfoPtr>& layers)
+GraphicColorGamut RSRenderComposer::ComputeTargetColorGamut(const std::vector<LayerInfoPtr>& layers)
 {
     using namespace HDI::Display::Graphic::Common::V1_0;
     GraphicColorGamut colorGamut = GRAPHIC_COLOR_GAMUT_SRGB;
@@ -750,7 +750,7 @@ GraphicColorGamut RSHardwareThread::ComputeTargetColorGamut(const std::vector<La
     return colorGamut;
 }
 
-GraphicPixelFormat RSHardwareThread::ComputeTargetPixelFormat(const std::vector<LayerInfoPtr>& layers)
+GraphicPixelFormat RSRenderComposer::ComputeTargetPixelFormat(const std::vector<LayerInfoPtr>& layers)
 {
     using namespace HDI::Display::Graphic::Common::V1_0;
     GraphicPixelFormat pixelFormat = GRAPHIC_PIXEL_FMT_RGBA_8888;
@@ -784,7 +784,7 @@ GraphicPixelFormat RSHardwareThread::ComputeTargetPixelFormat(const std::vector<
     return pixelFormat;
 }
 
-bool RSHardwareThread::ConvertColorGamutToSpaceType(const GraphicColorGamut& colorGamut,
+bool RSRenderComposer::ConvertColorGamutToSpaceType(const GraphicColorGamut& colorGamut,
     HDI::Display::Graphic::Common::V1_0::CM_ColorSpaceType& colorSpaceType)
 {
     using namespace HDI::Display::Graphic::Common::V1_0;
@@ -809,9 +809,9 @@ bool RSHardwareThread::ConvertColorGamutToSpaceType(const GraphicColorGamut& col
 }
 #endif
 
-void RSHardwareThread::RedrawScreenRCD(RSPaintFilterCanvas& canvas, const std::vector<LayerInfoPtr>& layers)
+void RSRenderComposer::RedrawScreenRCD(RSPaintFilterCanvas& canvas, const std::vector<LayerInfoPtr>& layers)
 {
-    RS_TRACE_NAME("RSHardwareThread::RedrawScreenRCD， threadId: " + std::to_string(screenId_));
+    RS_TRACE_NAME("RSHardwareThread::RedrawScreenRCD, threadId: " + std::to_string(screenId_));
     using RSRcdManager = RSSingleton<RoundCornerDisplayManager>;
     std::vector<std::pair<NodeId, RoundCornerDisplayManager::RCDLayerType>> rcdLayerInfoList;
     for (const auto& layer : layers) {
@@ -839,6 +839,24 @@ void RSHardwareThread::RedrawScreenRCD(RSPaintFilterCanvas& canvas, const std::v
     if (RSRcdManager::GetInstance().GetRcdEnable()) {
         RSRcdManager::GetInstance().DrawRoundCorner(rcdLayerInfoList, &canvas);
     }
+}
+
+std::shared_ptr<RSSurfaceOhos> RSRenderComposer::CreateFrameBufferSurfaceOhos(const sptr<Surface>& surface)
+{
+    std::shared_ptr<RSSurfaceOhos> rsSurface = nullptr;
+#if (defined RS_ENABLE_GL) && (defined RS_ENABLE_EGLIMAGE)
+    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
+        rsSurface = std::make_shared<RSSurfaceOhosGl>(surface);
+    }
+#endif
+#if (defined RS_ENABLE_VK)
+    if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
+        RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
+        rsSurface = std::make_shared<RSSurfaceOhosVulkan>(surface);
+    }
+#endif
+    RS_LOGD("Redraw: CreateFrameBufferSurfaceOhos.");
+    return rsSurface;
 }
 
 void RSRenderComposer::Redraw(const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers,
@@ -1031,4 +1049,4 @@ void RSRenderComposer::ContextRegisterPostTask()
 #endif
 }
 } // namespace Rosen
-} // namespace OHOSl
+} // namespace OHOS

@@ -34,7 +34,7 @@ using UniFallbackCallback = std::function<void(const sptr<Surface>& surface, con
 class ScheduledTask;
 class RSRenderComposer {
 public:
-    RSRenderComposer(OutputPtr& output);
+    RSRenderComposer(const OutputPtr& output);
     ~RSRenderComposer() = default;
 
     // 维护layer
@@ -55,7 +55,7 @@ private:
     void ProcessComposeFrame(RefreshRateParam param, uint32_t currentRate, bool hasGameScene, ScreenId curScreenId);
     void CompleteComposeFrame();
 
-    void init(OutputPtr& output);
+    void init(const OutputPtr& output);
     void Redraw(const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers, uint32_t screenId);
     void OnPrepareComplete(sptr<Surface>& surface, const PrepareCompleteParam& param, void* data);
     void UpdateDelayTime(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param,
@@ -85,6 +85,7 @@ private:
     void SubScribeSystemAbility();
     sptr<VSyncSystemAbilityListener> saStatusChangeListener_ = nullptr;
 #endif
+    std::shared_ptr<RSSurfaceOhos> CreateFrameBufferSurfaceOhos(const sptr<Surface>& surface);
     
     uint32_t GetUnExecuteTaskNum();
     void IncUnExecuteTaskNum();
@@ -111,6 +112,10 @@ private:
     std::shared_ptr<RSBaseRenderEngine> uniRenderEngine_;
     HgmHardwareUtils hgmHardwareUtils_;
     UniFallbackCallback redrawCb_;
+    std::mutex preAllocMutex_;
+    std::mutex surfaceMutex_;
+    std::mutex frameBufferSurfaceOhosMapMutex_;
+    std::unordered_map<uint64_t, std::shared_ptr<RSSurfaceOhos>> frameBufferSurfaceOhosMap_;
     int64_t delayTime_ = 0;
     int64_t lastCommitTime_ = 0;
     std::atomic<uint32_t> unExecuteTaskNum_ = 0;
@@ -118,6 +123,7 @@ private:
     ExceptionCheck exceptionCheck_;
     std::map<uint32_t, uint64_t> refreshRateCounts_;
     int64_t lastActualTime_ = 0;
+    int64_t intervalTimePoints_ = 0;
 };
 } // namespace OHOS
 #endif // RS_RENDER_COMPOSER_H

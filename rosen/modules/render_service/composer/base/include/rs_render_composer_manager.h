@@ -24,9 +24,9 @@ class RSRenderComposerManager {
 public:
     RSRenderComposerManager(std::shared_ptr<AppExecFwk::EventHandler>& handler);
     ~RSRenderComposerManager() = default;
-    void OnScreenConnect(OutputPtr& output);
-    void OnScreenDisconnect(OutputPtr& output);
-    void OnScreenChange(OutputPtr& output); 
+    void OnScreenConnect(const OutputPtr& output);
+    void OnScreenDisconnect(const OutputPtr& output);
+    void OnScreenChange(const OutputPtr& output);
     
     std::shared_ptr<RSRenderComposer> GetRSRenderComposer(ScreenId screenId);
     void PostTask(const std::function<void()>& task);
