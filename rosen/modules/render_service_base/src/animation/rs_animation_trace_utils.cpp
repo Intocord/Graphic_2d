@@ -27,14 +27,19 @@ namespace OHOS {
 namespace Rosen {
 namespace {
 constexpr const char* ANIMATION_TRACE_ENABLE_NAME = "persist.rosen.animationtrace.enabled";
+constexpr const char* GRAPHIC_TEST_MODE_TRACE_NAME = "sys.graphic.openTestModeTrace";
 }
 bool RSAnimationTraceUtils::isDebugEnabled_ = false;
+bool RSAnimationTraceUtils::isTestModeEnabled_ = false;
 
 RSAnimationTraceUtils::RSAnimationTraceUtils()
 {
     isDebugEnabled_ = RSSystemProperties::GetAnimationTraceEnabled();
+    isTestModeEnabled_ = RSSystemProperties::GetDebugTraceEnabled();
     RSSystemProperties::WatchSystemProperty(
         ANIMATION_TRACE_ENABLE_NAME, OnAnimationTraceEnabledChangedCallback, nullptr);
+    RSSystemProperties::WatchSystemProperty(
+        GRAPHIC_TEST_MODE_TRACE_NAME, OnTestModeEnabledChangedCallback, nullptr);
 }
 
 void RSAnimationTraceUtils::OnAnimationTraceEnabledChangedCallback(const char* key, const char* value, void* context)
@@ -43,6 +48,14 @@ void RSAnimationTraceUtils::OnAnimationTraceEnabledChangedCallback(const char* k
         return;
     }
     isDebugEnabled_ = (std::string_view(value) == "1");
+}
+
+void RSAnimationTraceUtils::OnTestModeEnabledChangedCallback(const char* key, const char* value, void* context)
+{
+    if (strcmp(key, GRAPHIC_TEST_MODE_TRACE_NAME) != 0) {
+        return;
+    }
+    isTestModeEnabled_ = (std::string_view(value) == "1");
 }
 
 std::string RSAnimationTraceUtils::GetColorString(const Color& value) const
@@ -112,14 +125,14 @@ std::string RSAnimationTraceUtils::ParseRenderPropertyValue(const std::shared_pt
 
 void RSAnimationTraceUtils::AddAnimationNameTrace(const std::string& str) const
 {
-    if (isDebugEnabled_) {
+    if (isDebugEnabled_ || isTestModeEnabled_) {
         RS_TRACE_NAME(str.c_str());
     }
 }
 
 void RSAnimationTraceUtils::AddAnimationCancelTrace(const uint64_t nodeId, const uint64_t propertyId) const
 {
-    if (isDebugEnabled_) {
+    if (isDebugEnabled_ || isTestModeEnabled_) {
         RS_TRACE_NAME_FMT("CancelAnimationByProperty node[%llu] pro[%llu]", nodeId, propertyId);
     }
 }
@@ -127,7 +140,7 @@ void RSAnimationTraceUtils::AddAnimationCancelTrace(const uint64_t nodeId, const
 void RSAnimationTraceUtils::AddChangeAnimationValueTrace(
     const uint64_t propertyId, const std::shared_ptr<RSRenderPropertyBase>& endValue) const
 {
-    if (isDebugEnabled_) {
+    if (isDebugEnabled_ || isTestModeEnabled_) {
         auto endStr = ParseRenderPropertyValue(endValue);
         RS_TRACE_NAME_FMT("animation value be changed pro[%llu] endValue[%s]", propertyId, endStr.c_str());
     }
@@ -136,7 +149,7 @@ void RSAnimationTraceUtils::AddChangeAnimationValueTrace(
 void RSAnimationTraceUtils::AddAnimationFinishTrace(
     const std::string info, const uint64_t nodeId, const uint64_t animationId, bool isAddLogInfo) const
 {
-    if (isDebugEnabled_ || OHOS::Rosen::RSSystemProperties::GetDebugFmtTraceEnabled()) {
+    if (isDebugEnabled_ || isTestModeEnabled_) {
         RS_TRACE_NAME_FMT("%s node[%llu] animate[%llu]", info.c_str(), nodeId, animationId);
         if (isAddLogInfo) {
             ROSEN_LOGI("%{public}s node[%{public}" PRIu64 "] animate[%{public}" PRIu64 "]",
@@ -204,7 +217,7 @@ std::string RSAnimationTraceUtils::GetNodeTypeString(RSUINodeType type) const
 void RSAnimationTraceUtils::AddAnimationCallFinishTrace(
     const uint64_t nodeId, const uint64_t animationId, RSModifierType type, bool isAddLogInfo) const
 {
-    if (!isDebugEnabled_ && !OHOS::Rosen::RSSystemProperties::GetDebugFmtTraceEnabled()) {
+    if (!isDebugEnabled_ && !isTestModeEnabled_) {
         return;
     }
     RS_TRACE_NAME_FMT("Animation Call FinishCallback node[%llu] animate[%llu] propertyType[%s]", nodeId, animationId,
@@ -219,7 +232,7 @@ void RSAnimationTraceUtils::AddAnimationCallFinishTrace(
 void RSAnimationTraceUtils::AddAnimationCallFinishTrace(
     const uint64_t nodeId, const uint64_t animationId, ModifierNG::RSPropertyType propertyType, bool isAddLogInfo) const
 {
-    if (!isDebugEnabled_ && !OHOS::Rosen::RSSystemProperties::GetDebugFmtTraceEnabled()) {
+    if (!isDebugEnabled_ && !isTestModeEnabled_) {
         return;
     }
     auto propertyTypeStr = ModifierNG::RSModifierTypeString::GetPropertyTypeString(propertyType);
@@ -239,7 +252,7 @@ void RSAnimationTraceUtils::AddAnimationCreateTrace(const uint64_t nodeId, const
     const int repeat, const std::string& interfaceName, const int32_t frameNodeId, const std::string& frameNodeTag,
     RSUINodeType nodeType) const
 {
-    if (!isDebugEnabled_) {
+    if (!isDebugEnabled_ && !isTestModeEnabled_) {
         return;
     }
 
@@ -285,7 +298,7 @@ void RSAnimationTraceUtils::AddAnimationCreateTrace(const uint64_t nodeId, const
     const int repeat, const std::string& interfaceName, const int32_t frameNodeId, const std::string& frameNodeTag,
     RSUINodeType nodeType) const
 {
-    if (!isDebugEnabled_) {
+    if (!isDebugEnabled_ && !isTestModeEnabled_) {
         return;
     }
 
@@ -324,23 +337,18 @@ void RSAnimationTraceUtils::AddAnimationCreateTrace(const uint64_t nodeId, const
     RS_TRACE_NAME_FMT("%s", propertyOss.str().c_str());
 }
 
-void RSAnimationTraceUtils::AddAnimationFrameTrace(const RSRenderNode* target, const uint64_t animationId,
-    const uint64_t propertyId, const float fraction, const std::shared_ptr<RSRenderPropertyBase>& value,
-    const int64_t time, const int dur, const int repeat) const
+void RSAnimationTraceUtils::AddAnimationFrameTrace(const RSRenderNode* target, const uint64_t nodeId,
+    const std::string& nodeName, const uint64_t animationId, const uint64_t propertyId, const float fraction,
+    const std::shared_ptr<RSRenderPropertyBase>& value, const int64_t time, const int dur, const int repeat) const
 {
-    if (!isDebugEnabled_ && !OHOS::Rosen::RSSystemProperties::GetDebugFmtTraceEnabled()) {
+    if (!isDebugEnabled_ && !isTestModeEnabled_) {
         return;
     }
 
     auto propertyValue = ParseRenderPropertyValue(value);
-    uint64_t nodeId = 0;
-    std::string nodeName = "";
-    bool isOnTheTree = false;
-    if (target != nullptr) {
-        nodeId = target->GetId();
-        nodeName = target->GetNodeName();
-        isOnTheTree = target->IsOnTheTree();
-    }
+    // If it's a UI animation, target is always nullptr. Check if nodeId is not 0. If yes, the animation stays on the
+    // node tree by default.
+    bool isOnTheTree = target ? target->IsOnTheTree() : (nodeId != 0);
 
     std::ostringstream oss;
     oss << "frame animation node[" << nodeId << "]";
@@ -371,7 +379,7 @@ void RSAnimationTraceUtils::AddSpringInitialVelocityTrace(const uint64_t propert
     const std::shared_ptr<RSRenderPropertyBase>& initialVelocity,
     const std::shared_ptr<RSRenderPropertyBase>& value) const
 {
-    if (isDebugEnabled_) {
+    if (isDebugEnabled_ || isTestModeEnabled_) {
         auto propertyValue = ParseRenderPropertyValue(initialVelocity);
         RS_TRACE_NAME_FMT("spring pro[%llu] animate[%llu], initialVelocity[%s]",
             propertyId, animationId, propertyValue.c_str());

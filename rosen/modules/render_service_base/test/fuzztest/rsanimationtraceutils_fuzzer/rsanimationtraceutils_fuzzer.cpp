@@ -105,7 +105,7 @@ namespace OHOS {
             animationType, modifierType, startValue, endValue, animationDelay, animationDur, repeat, interfaceName,
             frameNodeId, frameNodeTag, nodeType);
         RSAnimationTraceUtils::GetInstance().AddAnimationFrameTrace(
-            node.get(), animationId, propertyId, fraction, value, time, animationDur, repeat);
+            node.get(), nodeId, nodeName, animationId, propertyId, fraction, value, time, animationDur, repeat);
         RSAnimationTraceUtils::GetInstance().AddSpringInitialVelocityTrace(
             propertyId, animationId, initialVelocity, value);
         RSAnimationTraceUtils::GetInstance().AddAnimationCancelTrace(nodeId, propertyId);
@@ -137,6 +137,7 @@ namespace OHOS {
         const std::string key = GetStringFromData(STR_LEN);
         const std::string value1 = GetStringFromData(STR_LEN);
         RSAnimationTraceUtils::OnAnimationTraceEnabledChangedCallback(key.c_str(), value1.c_str(), nullptr);
+        RSAnimationTraceUtils::OnTestModeEnabledChangedCallback(key.c_str(), value1.c_str(), nullptr);
         RSAnimationTraceUtils::GetInstance().GetModifierTypeString(modifierType);
         RSAnimationTraceUtils::GetInstance().GetAnimationTypeString(animationType);
         RSAnimationTraceUtils::GetInstance().GetNodeTypeString(nodeType);
