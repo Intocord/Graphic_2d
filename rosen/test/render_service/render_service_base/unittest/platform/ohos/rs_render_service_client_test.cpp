@@ -1343,7 +1343,7 @@ HWTEST_F(RSClientTest, ClearUifirstCacheTest, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issueICM8XF
  */
-HWTEST_F(RSClientTest, SetForceRefresh001, TestSize.Level1)
+HWTEST_F(RSClientTest, SetForceRefresh002, TestSize.Level1)
 {
     ASSERT_NE(rsClient, nullptr);
     const std::string nodeIdStr = "123456";
