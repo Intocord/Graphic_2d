@@ -42,20 +42,6 @@ namespace OHOS {
 namespace Rosen {
 #ifdef RS_SUBSCRIBE_SENSOR_ENABLE
 namespace {
-constexpr float ANGLE_MIN_VAL = 0.0F;
-constexpr float ANGLE_MAX_VAL = 180.0F;
-constexpr int32_t SENSOR_SUCCESS = 0;
-constexpr int32_t POSTURE_INTERVAL = 4000000;
-constexpr uint16_t SENSOR_EVENT_FIRST_DATA = 0;
-constexpr float HALF_FOLDED_MAX_THRESHOLD = 140.0F;
-constexpr float OPEN_HALF_FOLDED_MIN_THRESHOLD = 25.0F;
-constexpr uint32_t WAIT_FOR_ACTIVE_SCREEN_ID_TIMEOUT = 1000;
-constexpr uint32_t WAIT_FOR_STATUS_TASK_TIMEOUT = 1000; // 1000ms
-constexpr uint32_t MAX_VIRTUAL_SCREEN_NUM = 64;
-constexpr uint32_t MAX_VIRTUAL_SCREEN_WIDTH = 65536;
-constexpr uint32_t MAX_VIRTUAL_SCREEN_HEIGHT = 65536;
-constexpr uint32_t MAX_VIRTUAL_SCREEN_REFRESH_RATE = 120;
-constexpr uint32_t ORIGINAL_FOLD_SCREEN_AMOUNT = 2;
 const std::string FORCE_REFRESH_ONE_FRAME_TASK_NAME = "ForceRefreshOneFrameIfNoRNV";
 void SensorPostureDataCallback(SensorEvent* event)
 {
