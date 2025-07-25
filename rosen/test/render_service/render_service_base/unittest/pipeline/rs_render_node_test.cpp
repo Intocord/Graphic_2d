@@ -3367,6 +3367,7 @@ HWTEST_F(RSRenderNodeTest, GetNeedUseCmdlistDrawRegion, TestSize.Level1)
     ASSERT_EQ(node->GetNeedUseCmdlistDrawRegion(), true);
 }
 
+#ifdef SUBTREE_PARALLEL_ENABLE
 /*
  * @tc.name: UpdateSubTreeParallelNodes
  * @tc.desc: Test function UpdateSubTreeParallelNodes
@@ -3406,5 +3407,6 @@ HWTEST_F(RSRenderNodeTest, UpdateSubTreeParallelNodesTest, TestSize.Level1)
     renderNode->drawingCacheType_ = RSDrawingCacheType::TARGETED_CACHE;
     renderNode->UpdateSubTreeParallelNodes();
 }
+#endif
 } // namespace Rosen
 } // namespace OHOS
