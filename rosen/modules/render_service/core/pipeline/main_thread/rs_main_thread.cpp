@@ -439,7 +439,9 @@ void RSMainThread::TraverseCanvasDrawingNodesNotOnTree()
     });
 }
 
-void RSMainThread::Init()
+void RSMainThread::Init(std::shared_ptr<AppExecFwk::EventRunner> runner,
+                        std::shared_ptr<AppExecFwk::EventHandler> handler,
+                        std::shared_ptr<VSyncReceiver> receiver)
 {
     mainLoop_ = [&]() {
         RS_PROFILER_ON_FRAME_BEGIN(timestamp_);
@@ -601,8 +603,8 @@ void RSMainThread::Init()
     }
 
     RS_LOGI("thread init");
-    runner_ = AppExecFwk::EventRunner::Create(false);
-    handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
+    runner_ = runner;
+    handler_ = handler;
     uint32_t timeForWatchDog = WATCHDOG_TIMEVAL;
     int ret = HiviewDFX::Watchdog::GetInstance().AddThread("RenderService", handler_, timeForWatchDog);
     if (ret != 0) {
@@ -613,11 +615,12 @@ void RSMainThread::Init()
 #endif
     InitRSEventDetector();
     RS_LOGI("VSync init");
-    sptr<VSyncIConnectionToken> token = new IRemoteStub<VSyncIConnectionToken>();
-    sptr<VSyncConnection> conn = new VSyncConnection(rsVSyncDistributor_, "rs", token->AsObject());
-    conn->id_ = hgmContext_.GetRSFrameRateLinker()->GetId();
-    rsVSyncDistributor_->AddConnection(conn);
-    receiver_ = std::make_shared<VSyncReceiver>(conn, token->AsObject(), handler_, "rs");
+    // sptr<VSyncIConnectionToken> token = new IRemoteStub<VSyncIConnectionToken>();
+    // sptr<VSyncConnection> conn = new VSyncConnection(rsVSyncDistributor_, "rs", token->AsObject());
+    // conn->id_ = hgmContext_.GetRSFrameRateLinker()->GetId();
+    // rsVSyncDistributor_->AddConnection(conn);
+    // receiver_ = std::make_shared<VSyncReceiver>(conn, token->AsObject(), handler_, "rs");
+    receiver_ = receiver;
     receiver_->Init();
     if (!isUniRender_) {
         renderEngine_ = std::make_shared<RSRenderEngine>();
@@ -633,7 +636,7 @@ void RSMainThread::Init()
     auto GCNotifyTaskProxy = [](bool isEnable) {
         RSRenderNodeGC::Instance().SetGCTaskEnable(isEnable);
     };
-    conn->SetGCNotifyTask(GCNotifyTaskProxy);
+    // conn->SetGCNotifyTask(GCNotifyTaskProxy);
     RSScreenRenderNode::SetReleaseTask([](ScreenId id) {
         auto screenManager = CreateOrGetScreenManager();
         if (screenManager == nullptr) {

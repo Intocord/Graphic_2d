@@ -94,7 +94,9 @@ class RSMainThread {
 public:
     static RSMainThread* Instance();
 
-    void Init();
+    void Init(std::shared_ptr<AppExecFwk::EventRunner> runner,
+              std::shared_ptr<AppExecFwk::EventHandler> handler,
+              std::shared_ptr<VSyncReceiver> receiver);
     void Start();
     bool IsNeedProcessBySingleFrameComposer(std::unique_ptr<RSTransactionData>& rsTransactionData);
     void UpdateFocusNodeId(NodeId focusNodeId);

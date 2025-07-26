@@ -27,9 +27,10 @@
 #include "hgm_core.h"
 #include "memory/rs_memory_manager.h"
 #include "parameter.h"
-#include "rs_main_thread.h"
+#include "../../pipeline/main_thread/rs_main_thread.h"
 #include "rs_profiler.h"
-#include "rs_render_service_connection.h"
+#include "../../pipeline/main_thread/rs_render_service_connection.h"
+#include "../../pipeline/render_process/rs_render_compose_connection.h"
 #include "vsync_generator.h"
 #include "rs_trace.h"
 #include "ge_mesa_blur_shader_filter.h"
@@ -80,6 +81,90 @@ RSRenderService::RSRenderService() {}
 
 RSRenderService::~RSRenderService() noexcept {}
 
+void RSRenderService::ParseXml()
+{
+    // 多屏xml解析
+    return;
+}
+
+bool RSRenderService::Init_V2()
+{
+    // 读取xml，确认渲染模式
+    RS_LOGI("fangqiyuan mainProcess init");
+    auto isMultiProcess = false;
+    ParseXml();
+    {
+        // TODO: 读取多进程xml
+
+        // 读取xml
+        RSUniRenderJudgement::InitUniRenderConfig();
+        // feature param parse
+        GraphicFeatureParamManager::GetInstance().Init();
+        // need called after GraphicFeatureParamManager::GetInstance().Init();
+        FilterCCMInit();
+    }
+
+    CoreComponentsInit();
+    {
+        // screenManager实例化
+        screenManager_ = CreateOrGetScreenManager();
+
+        // 初始化vSync
+        vsyncGenerator_ = CreateVSyncGenerator();
+        // The offset needs to be set
+        int64_t offset = 0;
+        if (!HgmCore::Instance().GetLtpoEnabled()) {
+            if (RSUniRenderJudgement::GetUniRenderEnabledType() == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
+                offset = HgmCore::Instance().IsDelayMode() ? UNI_RENDER_VSYNC_OFFSET_DELAY_MODE : UNI_RENDER_VSYNC_OFFSET;
+            }
+            rsVSyncController_ = new VSyncController(vsyncGenerator_, offset);
+            appVSyncController_ = new VSyncController(vsyncGenerator_, offset);
+        } else {
+            rsVSyncController_ = new VSyncController(vsyncGenerator_, 0);
+            appVSyncController_ = new VSyncController(vsyncGenerator_, 0);
+            vsyncGenerator_->SetVSyncMode(VSYNC_MODE_LTPO);
+        }
+        DVSyncFeatureParam dvsyncParam;
+        InitDVSyncParams(dvsyncParam);
+        rsVSyncDistributor_ = new VSyncDistributor(rsVSyncController_, "rs", dvsyncParam);
+        appVSyncDistributor_ = new VSyncDistributor(appVSyncController_, "app", dvsyncParam);
+
+        vsyncGenerator_->SetRSDistributor(rsVSyncDistributor_);
+        vsyncGenerator_->SetAppDistributor(appVSyncDistributor_);
+
+        // renderProcessServiceManager创建
+        renderProcessManager_ = new RSRenderProcessManager(screenManager_);
+
+        // TODO: screenManager_初始化
+
+        // 初始化runner_, handler_
+        runner_ = AppExecFwk::EventRunner::Create(false);
+        handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
+    }
+
+    // 单进程模式拉起管线
+    bool isSuccess = false;
+    if (!isMultiProcess) {
+        isSucess = Init();
+    }
+
+    if (!isSuccess) {
+        return false;
+    }
+
+    // 注册RS到SA Mgr
+    if (!SAMgrRegister()) {
+        return false;
+    }
+
+    return true;
+}
+
+bool RSRenderService::CoreComponentsInit()
+{
+    return true;
+}
+
 bool RSRenderService::Init()
 {
     system::SetParameter(BOOTEVENT_RENDER_SERVICE_READY.c_str(), "false");
@@ -101,19 +186,11 @@ if (Drawing::SystemProperties::IsUseVulkan()) {
 }
 #endif
     RSMainThread::Instance();
-    RSUniRenderJudgement::InitUniRenderConfig();
-
-    // feature param parse
-    GraphicFeatureParamManager::GetInstance().Init();
-
-    // need called after GraphicFeatureParamManager::GetInstance().Init();
-    FilterCCMInit();
 
     // load optimization params init
     LoadOptParams loadOptParams;
     InitLoadOptParams(loadOptParams);
 
-    screenManager_ = CreateOrGetScreenManager();
     if (screenManager_ != nullptr) {
         screenManager_->InitLoadOptParams(loadOptParams.loadOptParamsForScreen);
     }
@@ -131,28 +208,12 @@ if (Drawing::SystemProperties::IsUseVulkan()) {
 #endif
     }
 
-    auto generator = CreateVSyncGenerator();
-
-    // The offset needs to be set
-    int64_t offset = 0;
-    if (!HgmCore::Instance().GetLtpoEnabled()) {
-        if (RSUniRenderJudgement::GetUniRenderEnabledType() == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-            offset = HgmCore::Instance().IsDelayMode() ? UNI_RENDER_VSYNC_OFFSET_DELAY_MODE : UNI_RENDER_VSYNC_OFFSET;
-        }
-        rsVSyncController_ = new VSyncController(generator, offset);
-        appVSyncController_ = new VSyncController(generator, offset);
-    } else {
-        rsVSyncController_ = new VSyncController(generator, 0);
-        appVSyncController_ = new VSyncController(generator, 0);
-        generator->SetVSyncMode(VSYNC_MODE_LTPO);
-    }
-    DVSyncFeatureParam dvsyncParam;
-    InitDVSyncParams(dvsyncParam);
-    rsVSyncDistributor_ = new VSyncDistributor(rsVSyncController_, "rs", dvsyncParam);
-    appVSyncDistributor_ = new VSyncDistributor(appVSyncController_, "app", dvsyncParam);
-
-    generator->SetRSDistributor(rsVSyncDistributor_);
-    generator->SetAppDistributor(appVSyncDistributor_);
+    // receiver_
+    sptr<VSyncIConnectionToken> token = new IRemoteStub<VSyncIConnectionToken>();
+    sptr<VSyncConnection> conn = new VSyncConnection(rsVSyncDistributor_, "rs", token->AsObject());
+    conn->id_ = hgmContext_.GetRSFrameRateLinker()->GetId();
+    rsVSyncDistributor_->AddConnection(conn);
+    receiver_ = std::make_shared<VSyncReceiver>(conn, token->AsObject(), handler_, "rs");
 
     mainThread_ = RSMainThread::Instance();
     if (mainThread_ == nullptr) {
@@ -161,26 +222,13 @@ if (Drawing::SystemProperties::IsUseVulkan()) {
     mainThread_->rsVSyncDistributor_ = rsVSyncDistributor_;
     mainThread_->rsVSyncController_ = rsVSyncController_;
     mainThread_->appVSyncController_ = appVSyncController_;
-    mainThread_->vsyncGenerator_ = generator;
+    mainThread_->vsyncGenerator_ = vsyncGenerator_;
     mainThread_->SetAppVSyncDistributor(appVSyncDistributor_);
-    mainThread_->Init();
+    mainThread_->Init(runner_, handler_, receiver_);
     mainThread_->PostTask([]() {
         system::SetParameter(BOOTEVENT_RENDER_SERVICE_READY.c_str(), "true");
         RS_LOGI("Set boot render service started true");
         }, "BOOTEVENT_RENDER_SERVICE_READY", 0, AppExecFwk::EventQueue::Priority::VIP);
-
-    // Wait samgr ready for up to 5 second to ensure adding service to samgr.
-    int status = WaitParameter("bootevent.samgr.ready", "true", 5);
-    if (status != 0) {
-        RS_LOGE("wait SAMGR error, return value [%d].", status);
-    }
-
-    auto samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
-    if (samgr == nullptr) {
-        RS_LOGE("GetSystemAbilityManager fail.");
-        return false;
-    }
-    samgr->AddSystemAbility(RENDER_SERVICE, this);
 
     RSGfxDumpInit(); // Gfx Init
 
@@ -191,6 +239,56 @@ if (Drawing::SystemProperties::IsUseVulkan()) {
 #endif
  
     return true;
+}
+
+bool RSRenderService::SAMgrRegister()
+{
+    // Wait samgr ready for up to 5 second to ensure adding service to samgr.
+    int status = WaitParameter("bootevent.samgr.ready", "true", 5);
+    if (status != 0) {
+        RS_LOGE("wait SAMGR error, return value [%d].", status);
+        return false;
+    }
+
+    auto samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
+    if (samgr == nullptr) {
+        RS_LOGE("GetSystemAbilityManager fail.");
+        return false;
+    }
+    samgr->AddSystemAbility(RENDER_SERVICE, this);
+    return true;
+}
+
+sptr<RSIRenderComposeConnection> RSRenderService::RegisterRenderProcessConnection(const sptr<RSIRenderProcessConnection>& conn, ScreenId screenId)
+{
+    if (!conn) {
+        RS_LOGE("%{public}s: conn is null.", __func__);
+        return nullptr;
+    }
+
+    auto pid = renderProcessManager_->GetRenderProcessPid(screenId);
+    renderProcessManager_->SetRenderProcessConnectionProxy(pid, conn);
+
+    // TODO: 添加死亡监听
+
+    auto renderComposeConnection = sptr<RSRenderComposeConnection>::MakeSptr(*this, rsVSyncDistributor_);
+    return renderComposeConnection;
+}
+
+sptr<RSIRenderRenderConnection> RSRenderService::CreateRenderConnection(const sptr<RSIConnectionToken>& token, ScreenId screenId)
+{
+    if (!mainThread_ || !token) {
+        RS_LOGE("%{public}s: mainThread or token is nullptr");
+        return nullptr;
+    }
+    pid_t remotePid = renderProcessManager_->GetRenderProcessPid(screenId);
+
+    auto tokenObj = token->AsObject();
+    sptr<RSIRenderRenderConnection> renderConn = nullptr;
+    sptr<RSIRenderProcessConnection> renderProcess = renderProcessManager_->GetRenderProcessConnectionProxy(remotePid);
+    renderConn = renderProcess->CreateRenderConnection(token, remotePid);
+
+    return renderConn;
 }
 
 void RSRenderService::InitDVSyncParams(DVSyncFeatureParam &dvsyncParam)
@@ -227,19 +325,18 @@ void RSRenderService::InitLoadOptParams(LoadOptParams& loadOptParams)
 
 void RSRenderService::Run()
 {
-    if (!mainThread_) {
-        RS_LOGE("Run failed, mainThread is nullptr");
-        return;
+    // 消息队列死循环
+    if (runner_) {
+        RS_LOGI("fqy %{public}s: MainProcess Run", __func__);
+        runner_->Run();
     }
-    RS_LOGE("Run");
-    mainThread_->Start();
 }
 
-sptr<RSIRenderServiceConnection> RSRenderService::CreateConnection(const sptr<RSIConnectionToken>& token)
+std::pair<sptr<RSIRenderServiceConnection>, sptr<RSIRenderRenderConnection>> RSRenderService::CreateConnection(const sptr<RSIConnectionToken>& token)
 {
     if (!mainThread_ || !token) {
-        RS_LOGE("CreateConnection failed, mainThread or token is nullptr");
-        return nullptr;
+        RS_LOGE("%{public}s: CreateConnection failed, mainThread or token is nullptr", __func__);
+        return std::make_pair(nullptr, nullptr);
     }
     pid_t remotePid = GetCallingPid();
     RS_PROFILER_ON_CREATE_CONNECTION(remotePid);
@@ -247,6 +344,11 @@ sptr<RSIRenderServiceConnection> RSRenderService::CreateConnection(const sptr<RS
     auto tokenObj = token->AsObject();
     sptr<RSIRenderServiceConnection> newConn(
         new RSRenderServiceConnection(remotePid, this, mainThread_, screenManager_, tokenObj, appVSyncDistributor_));
+
+    // TODO: 需要获取screenId信息
+    // ScreenId screenId = screenManager_->GetScreenId(pid);
+    ScreenId screenId = 0;
+    auto renderConn = CreateRenderConnection(token, screenId);
 
     sptr<RSIRenderServiceConnection> tmp;
     std::unique_lock<std::mutex> lock(mutex_);
@@ -258,7 +360,7 @@ sptr<RSIRenderServiceConnection> RSRenderService::CreateConnection(const sptr<RS
     connections_[tokenObj] = newConn;
     lock.unlock();
     mainThread_->AddTransactionDataPidInfo(remotePid);
-    return newConn;
+    return std::make_pair(newConn, renderConn);
 }
 
 void RSRenderService::RemoveConnection(sptr<IRemoteObject> token)
