@@ -1729,5 +1729,13 @@ void RSUniRenderUtil::SwitchColorFilterWithP3(RSPaintFilterCanvas& canvas,
     canvas.DrawImage(*offscreenImage, 0.f, 0.f, Drawing::SamplingOptions());
 }
 
+void RSUniRenderUtil::DrawCurtainScreen(RSPaintFilterCanvas& canvas)
+{
+    if (!RSUniRenderThread::Instance().IsCurtainScreenOn()) {
+        return;
+    }
+    RS_TRACE_FUNC();
+    canvas.Clear(Drawing::Color::COLOR_BLACK);
+}
 } // namespace Rosen
 } // namespace OHOS
