@@ -47,7 +47,6 @@ public:
     static void SaveNewDrawingContext(int tid, std::shared_ptr<Drawing::GPUContext> drawingContext);
 private:
     std::shared_ptr<RsVulkanInterface> vulkanInterface_;
-    static std::map<int, std::shared_ptr<Drawing::GPUContext>> drawingContextMap_;
     static std::mutex drawingContextMutex_;
 };
 }
