@@ -24,8 +24,12 @@
 #include "animation/rs_animation_common.h"
 #include "animation/rs_value_estimator.h"
 #include "common/rs_macros.h"
-#include "modifier/rs_render_property.h"
+
+#if defined(MODIFIER_NG)
 #include "modifier_ng/rs_render_modifier_ng.h"
+#else
+#include "modifier/rs_render_property.h"
+#endif
 
 namespace OHOS {
 namespace Rosen {
@@ -33,8 +37,12 @@ class RSB_EXPORT RSRenderTransitionEffect : public Parcelable {
 public:
     RSRenderTransitionEffect() = default;
     virtual ~RSRenderTransitionEffect() = default;
-    const std::shared_ptr<RSRenderModifier>& GetModifier();
+
+#if defined(MODIFIER_NG)
     const std::shared_ptr<ModifierNG::RSRenderModifier>& GetModifierNG();
+#else
+    const std::shared_ptr<RSRenderModifier>& GetModifier();
+#endif
     virtual void UpdateFraction(float fraction) const = 0;
 
     bool Marshalling(Parcel& parcel) const override
@@ -43,10 +51,13 @@ public:
     }
     [[nodiscard]] static RSRenderTransitionEffect* Unmarshalling(Parcel& parcel);
 private:
-    std::shared_ptr<RSRenderModifier> modifier_;
+#if defined(MODIFIER_NG)
     std::shared_ptr<ModifierNG::RSRenderModifier> modifierNG_;
-    virtual const std::shared_ptr<RSRenderModifier> CreateModifier() = 0;
     virtual const std::shared_ptr<ModifierNG::RSRenderModifier> CreateModifierNG() = 0;
+#else
+    std::shared_ptr<RSRenderModifier> modifier_;
+    virtual const std::shared_ptr<RSRenderModifier> CreateModifier() = 0;
+#endif
 };
 
 class RSB_EXPORT RSTransitionFade : public RSRenderTransitionEffect {
@@ -60,8 +71,12 @@ public:
 private:
     float alpha_ { 0.0 };
     std::shared_ptr<RSRenderAnimatableProperty<float>> property_;
-    const std::shared_ptr<RSRenderModifier> CreateModifier() override;
+
+#if defined(MODIFIER_NG)
     const std::shared_ptr<ModifierNG::RSRenderModifier> CreateModifierNG() override;
+#else
+    const std::shared_ptr<RSRenderModifier> CreateModifier() override;
+#endif
 };
 
 class RSB_EXPORT RSTransitionScale : public RSRenderTransitionEffect {
@@ -79,8 +94,11 @@ private:
     float scaleY_ { 0.0 };
     float scaleZ_ { 0.0 };
     std::shared_ptr<RSRenderAnimatableProperty<Vector2<float>>> property_;
-    const std::shared_ptr<RSRenderModifier> CreateModifier() override;
+#if defined(MODIFIER_NG)
     const std::shared_ptr<ModifierNG::RSRenderModifier> CreateModifierNG() override;
+#else
+    const std::shared_ptr<RSRenderModifier> CreateModifier() override;
+#endif
 };
 
 class RSB_EXPORT RSTransitionTranslate : public RSRenderTransitionEffect {
@@ -98,8 +116,11 @@ private:
     float translateY_ { 0.0 };
     float translateZ_ { 0.0 };
     std::shared_ptr<RSRenderAnimatableProperty<Vector2<float>>> property_;
-    const std::shared_ptr<RSRenderModifier> CreateModifier() override;
+#if defined(MODIFIER_NG)
     const std::shared_ptr<ModifierNG::RSRenderModifier> CreateModifierNG() override;
+#else
+    const std::shared_ptr<RSRenderModifier> CreateModifier() override;
+#endif
 };
 
 class RSB_EXPORT RSTransitionRotate : public RSRenderTransitionEffect {
@@ -117,8 +138,11 @@ private:
     float dz_ { 0.0 };
     float radian_ { 0.0 };
     std::shared_ptr<RSRenderAnimatableProperty<Quaternion>> property_;
-    const std::shared_ptr<RSRenderModifier> CreateModifier() override;
+#if defined(MODIFIER_NG)
     const std::shared_ptr<ModifierNG::RSRenderModifier> CreateModifierNG() override;
+#else
+    const std::shared_ptr<RSRenderModifier> CreateModifier() override;
+#endif
 };
 
 class RSTransitionCustom : public RSRenderTransitionEffect {
@@ -140,15 +164,17 @@ public:
     }
 
 private:
-    const std::shared_ptr<RSRenderModifier> CreateModifier() override
-    {
-        return nullptr;
-    }
-
+#if defined(MODIFIER_NG)
     const std::shared_ptr<ModifierNG::RSRenderModifier> CreateModifierNG() override
     {
         return nullptr;
     }
+#else
+    const std::shared_ptr<RSRenderModifier> CreateModifier() override
+    {
+        return nullptr;
+    }
+#endif
 
     void InitValueEstimator()
     {
