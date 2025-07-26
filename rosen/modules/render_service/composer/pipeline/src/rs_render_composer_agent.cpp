@@ -6,33 +6,24 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * 
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+#include "rs_render_composer_agent.h"
+#include "platform/common/rs_log.h"
+#include "rs_trace.h"
 
-#ifndef RS_RENDER_COMPOSER_THREAD_AGENT_H
-#define RS_RENDER_COMPOSER_THREAD_AGENT_H
+namespace OHOS {
+namespace Rosen {
+RSRenderComposerAgent::RSRenderComposerAgent(std::shared_ptr<RSRenderComposer> rsRenderComposer) :
+    rsRenderComposer_(rsRenderComposer) {}
 
-#include "rs_render_composer.h"
-
-namespace OHOS::Rosen {
-class RSRenderComposerAgent {
-public:
-    RSRenderComposerAgent(std::shared_ptr<RSRenderComposer> rsRenderComposer);
-    ~RSRenderComposerAgent() = default;
-    
-    // 维护layer
-    void AddComposerLayer();
-    void UpdateComposerLayer();
-    void DeleteComposerLayer();
-
-    void ComposerFrame();
-private:
-    std::shared_ptr<RSRenderComposer> rsRenderComposer_;
-};
+void RSRenderComposerAgent::UpdateLayersAndComposerFrame()
+{
+    rsRenderComposer_->UpdateLayersAndComposerFrame();
+}
+} // namespace Rosen
 } // namespace OHOS
-#endif // RS_RENDER_COMPOSER_THREAD_AGENT_H

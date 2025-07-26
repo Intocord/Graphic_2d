@@ -37,18 +37,17 @@ public:
     RSRenderComposer(const OutputPtr& output);
     ~RSRenderComposer() = default;
 
+    void UpdateLayersAndComposerFrame();
+    int32_t GetHardwareThreadTid() const;
+    uint32_t GetUnExecuteTaskNum();
+    void PostTask(const std::function<void()>& task);
+    void PostSyncTask(const std::function<void()>& task);
+    void PostDelayTask(const std::function<void()>& task, int64_t delayTime);
+private:
     // 维护layer
     void AddComposerLayer();
     void UpdateComposerLayer();
     void DeleteComposerLayer();
-
-    void ComposerFrame();
-    int32_t GetHardwareThreadTid() const;
-    uint32_t GetUnExecuteTaskNum();
-private:
-    void PostTask(const std::function<void()>& task);
-    void PostSyncTask(const std::function<void()>& task);
-    void PostDelayTask(const std::function<void()>& task, int64_t delayTime);
 
     // 合成
     void PrepareComposeFrame(RefreshRateParam& param, uint32_t& currentRate, bool& hasGameScene,

@@ -126,7 +126,7 @@ void RSRenderComposer::init(const OutputPtr& output)
     hdiBackend_ = HdiBackend::GetInstance();
     hdiOutput_ = output;
     screenId_ = hdiOutput_->GetScreenId();
-    RS_LOGI("Start RSRendeComposerThread, screenId : %{public}llu", screenId_);
+    RS_LOGI("Start RSRendeComposerThread, screenId : %{public}" PRIu64, screenId_);
     std::string threadName = "RSRendeComposerThread_" + std::to_string(screenId_);
     runner_ = AppExecFwk::EventRunner::Create(threadName);
     handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
@@ -166,21 +166,6 @@ void RSRenderComposer::init(const OutputPtr& output)
     if (hdiBackend_ != nullptr) {
         hdiBackend_->RegPrepareComplete(onPrepareCompleteFunc, this);
     }
-}
-
-void RSRenderComposer::AddComposerLayer()
-{
-
-}
-
-void RSRenderComposer::UpdateComposerLayer()
-{
-
-}
-
-void RSRenderComposer::DeleteComposerLayer()
-{
-
 }
 
 int32_t RSRenderComposer::GetHardwareThreadTid() const
@@ -560,7 +545,7 @@ void RSRenderComposer::ProcessComposeFrame(RefreshRateParam param, uint32_t curr
     EndCheck(rsTimer);
 }
 
-void RSRenderComposer::ComposerFrame()
+void RSRenderComposer::UpdateLayersAndComposerFrame()
 {
     RefreshRateParam param;
     uint32_t currentRate = 0;
@@ -571,6 +556,20 @@ void RSRenderComposer::ComposerFrame()
 
     std::function<void()> task = [this, param = param, currentRate = currentRate,
         hasGameScene = hasGameScene, curScreenId = curScreenId]() {
+        // switch ()
+        // {
+        //     case :
+        //         AddComposerLayer();
+        //         break;
+        //     case :
+        //         UpdateComposerLayer();
+        //         break;
+        //     case :
+        //         DeleteComposerLayer();
+        //         break;
+        //     default:
+        //         return;
+        // }
         ProcessComposeFrame(param, currentRate, hasGameScene, curScreenId);
     };
     PostDelayTask(task, delayTime);
