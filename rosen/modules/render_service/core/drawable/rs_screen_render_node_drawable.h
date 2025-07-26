@@ -127,6 +127,7 @@ public:
 
 private:
     explicit RSScreenRenderNodeDrawable(std::shared_ptr<const RSRenderNode>&& node);
+    bool PreCheckScreenNodeSkip(const std::unique_ptr<RSRenderThreadParams>& uniParam, RSScreenRenderParams& params);
     bool CheckScreenNodeSkip(RSScreenRenderParams& params, std::shared_ptr<RSProcessor> processor);
     void ClearCanvasStencil(RSPaintFilterCanvas& canvas, RSScreenRenderParams& params,
          RSRenderThreadParams& uniParam);

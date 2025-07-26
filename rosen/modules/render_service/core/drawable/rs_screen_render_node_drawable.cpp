@@ -342,24 +342,55 @@ static inline bool IsForceCommit(uint32_t forceCommitReason, bool needForceUpdat
            ((forceCommitReason & ForceCommitReason::FORCED_BY_POINTER_WINDOW) && !hasHardCursor);
 }
 
+bool RSScreenRenderNodeDrawable::PreCheckScreenNodeSkip(
+    const std::unique_ptr<RSRenderThreadParams>& uniParam, RSScreenRenderParams& params)
+{
+    bool hasChildCrossNode = params.HasChildCrossNode();
+    bool isMirrorScreen = params.IsMirrorScreen();
+    CrossNodeOffScreenRenderDebugType crossNodeOffScreenStatus = uniParam->GetCrossNodeOffScreenStatus();
+    if (hasChildCrossNode && !isMirrorScreen &&
+        crossNodeOffScreenStatus != CrossNodeOffScreenRenderDebugType::DISABLED) {
+        RS_OPTIONAL_TRACE_NAME_FMT("rs debug: PreCheckScreenNodeSkip hasChildCrossNode: %d, "
+            "isMirrorScreen: %d, crossNodeOffScreenStatus: %d", hasChildCrossNode, isMirrorScreen,
+            static_cast<int32_t>(crossNodeOffScreenStatus));
+        return false;
+    }
+    bool isCurrentFrameDirty = GetSyncDirtyManager()->IsCurrentFrameDirty();
+    if(isCurrentFrameDirty){
+        RS_OPTIONAL_TRACE_NAME("rs debug: PreCheckScreenNodeSkip current frame is dirty");
+        return false;
+    }
+    bool mainAndLeashSurfaceDirty = params.GetMainAndLeashSurfaceDirty();
+    if (mainAndLeashSurfaceDirty) {
+        RS_OPTIONAL_TRACE_NAME("rs debug: PreCheckScreenNodeSkip main and leash surface is dirty");
+        return false;
+    }
+    bool hasForceUpdateNode = RSUifirstManager::Instance().HasForceUpdateNode();
+    if (hasForceUpdateNode) {
+        RS_OPTIONAL_TRACE_NAME("rs debug: PreCheckScreenNodeSkip has force update node");
+        return false;
+    }
+    bool hasDirtyFlag = RSMainThread::Instance()->GetDirtyFlag();
+    if (hasDirtyFlag) {
+        RS_OPTIONAL_TRACE_NAME("rs debug: PreCheckScreenNodeSkip has dirty flag");
+        return false;
+    }
+    bool isHDRStatusChanged = params.IsHDRStatusChanged();
+    if (isHDRStatusChanged) {
+        RS_OPTIONAL_TRACE_NAME("rs debug: PreCheckScreenNodeSkip isHDRStatusChanged");
+        RS_LOGD("RSScreenRenderNodeDrawable::CheckScreenNodeSkip IsHDRStatusChanged");
+        return false;
+    }
+    return true;
+}
+
 bool RSScreenRenderNodeDrawable::CheckScreenNodeSkip(
     RSScreenRenderParams& params, std::shared_ptr<RSProcessor> processor)
 {
     auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
-    if (params.HasChildCrossNode() && !params.IsMirrorScreen() &&
-        uniParam->GetCrossNodeOffScreenStatus() != CrossNodeOffScreenRenderDebugType::DISABLED) {
+    if(!PreCheckScreenNodeSkip(uniParam, params)) {
         return false;
     }
-    if (GetSyncDirtyManager()->IsCurrentFrameDirty() ||
-        (params.GetMainAndLeashSurfaceDirty() || RSUifirstManager::Instance().HasForceUpdateNode()) ||
-        RSMainThread::Instance()->GetDirtyFlag()) {
-        return false;
-    }
-    if (params.IsHDRStatusChanged()) {
-        RS_LOGD("RSScreenRenderNodeDrawable::CheckScreenNodeSkip IsHDRStatusChanged");
-        return false;
-    }
-
     RS_LOGD("ScreenNode skip");
     RS_TRACE_NAME("DisplayNode skip");
     GpuDirtyRegionCollection::GetInstance().AddSkipProcessFramesNumberForDFX(RSBaseRenderUtil::GetLastSendingPid());
