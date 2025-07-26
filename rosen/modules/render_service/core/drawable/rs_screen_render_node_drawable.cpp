@@ -786,7 +786,7 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             }
             uniParam->SetOpDropped(isOpDropped);
         }
-        DrawCurtainScreen();
+        RSUniRenderUtil::DrawCurtainScreen(*curCanvas_);
         processor->PostProcess();
         SetDrawSkipType(DrawSkipType::MIRROR_DRAWABLE_SKIP);
         return;
@@ -925,7 +925,7 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             }
             rsDirtyRectsDfx.OnDraw(*curCanvas_);
             curCanvas_->Restore();
-            DrawCurtainScreen();
+            RSUniRenderUtil::DrawCurtainScreen(*curCanvas_);
             bool displayP3Enable = (params->GetNewColorSpace() == GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
             RSUniRenderUtil::SwitchColorFilter(*curCanvas_, hdrBrightnessRatio, displayP3Enable);
 
@@ -1071,15 +1071,6 @@ void RSScreenRenderNodeDrawable::ClearCanvasStencil(RSPaintFilterCanvas& canvas,
             "stencilVal: %zu", rect.GetLeft(), rect.GetTop(), rect.GetWidth(), rect.GetHeight(), stencilVal);
         canvas.ClearStencil(rect, static_cast<uint32_t>(stencilVal));
     }
-}
-
-void RSScreenRenderNodeDrawable::DrawCurtainScreen() const
-{
-    if (!RSUniRenderThread::Instance().IsCurtainScreenOn() || !curCanvas_) {
-        return;
-    }
-    RS_TRACE_FUNC();
-    curCanvas_->Clear(Drawing::Color::COLOR_BLACK);
 }
 
 void RSScreenRenderNodeDrawable::UpdateSurfaceDrawRegion(std::shared_ptr<RSPaintFilterCanvas>& mainCanvas,

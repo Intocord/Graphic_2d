@@ -170,32 +170,6 @@ HWTEST_F(RSScreenRenderNodeDrawableTest, CreateDisplayRenderNodeDrawable, TestSi
 }
 
 /**
- * @tc.name: DrawCurtainScreen
- * @tc.desc: Test DrawCurtainScreen
- * @tc.type: FUNC
- * @tc.require: #I9NVOG
- */
-HWTEST_F(RSScreenRenderNodeDrawableTest, DrawCurtainScreen, TestSize.Level1)
-{
-    ASSERT_NE(screenDrawable_, nullptr);
-    auto& rtThread = RSUniRenderThread::Instance();
-    if (!rtThread.GetRSRenderThreadParams()) {
-        RSRenderThreadParamsManager::Instance().renderThreadParams_ = std::make_unique<RSRenderThreadParams>();
-    }
-    screenDrawable_->DrawCurtainScreen();
-    EXPECT_FALSE(RSUniRenderThread::Instance().IsCurtainScreenOn());
-
-    auto params = std::make_unique<RSRenderThreadParams>();
-    params->isCurtainScreenOn_ = true;
-    RSUniRenderThread::Instance().Sync(std::move(params));
-    screenDrawable_->DrawCurtainScreen();
-    EXPECT_TRUE(RSUniRenderThread::Instance().IsCurtainScreenOn());
-    params = std::make_unique<RSRenderThreadParams>();
-    params->isCurtainScreenOn_ = false;
-    RSUniRenderThread::Instance().Sync(std::move(params));
-}
-
-/**
  * @tc.name: RequestFrame
  * @tc.desc: Test RequestFrame
  * @tc.type: FUNC
@@ -1860,52 +1834,6 @@ HWTEST_F(RSScreenRenderNodeDrawableTest, SkipFrame_DefaultStrategy, TestSize.Lev
 
     bool result = screenDrawable_->SkipFrame(60, screenInfo);
     EXPECT_FALSE(result);
-}
-
-/**
- * @tc.name: DrawCurtainScreen_Off
- * @tc.desc: Test DrawCurtainScreen_Off
- * @tc.type: FUNC
- * @tc.require: issueIAGR5V
- */
-HWTEST_F(RSScreenRenderNodeDrawableTest, DrawCurtainScreen_Off, TestSize.Level1)
-{
-    ASSERT_NE(screenDrawable_, nullptr);
-
-    // Ensure curtain screen is off
-    auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
-    if (!uniParam) {
-        RSUniRenderThread::Instance().Sync(std::make_unique<RSRenderThreadParams>());
-    }
-
-    if (uniParam) {
-        uniParam->isCurtainScreenOn_ = false;
-    }
-    screenDrawable_->DrawCurtainScreen();
-
-    if (uniParam) {
-        uniParam->isCurtainScreenOn_ = true;
-    }
-    screenDrawable_->DrawCurtainScreen();
-}
-
-/**
- * @tc.name: SkipFrameBy_RefreshRate
- * @tc.desc: Test SkipFrameBy_RefreshRate
- * @tc.type: FUNC
- * @tc.require: issueIAGR5V
- */
-HWTEST_F(RSScreenRenderNodeDrawableTest, DrawCurtainScreen_NullCanvas, TestSize.Level1)
-{
-    ASSERT_NE(screenDrawable_, nullptr);
-
-    screenDrawable_->curCanvas_ = nullptr;
-    screenDrawable_->DrawCurtainScreen();
-
-    // create cavans without surface
-    auto drawingCanvas = std::make_unique<Drawing::Canvas>(100, 100);
-    screenDrawable_->curCanvas_ = std::make_shared<RSPaintFilterCanvas>(drawingCanvas.get());
-    screenDrawable_->DrawCurtainScreen();
 }
 
 /**

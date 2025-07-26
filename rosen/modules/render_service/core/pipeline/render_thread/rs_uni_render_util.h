@@ -139,6 +139,7 @@ public:
         Drawing::Canvas& canvas, RSScreenRenderParams& params);
     static void SwitchColorFilter(RSPaintFilterCanvas& canvas, float hdrBrightnessRatio = 1.f,
         bool displayP3Enable = false);
+    static void DrawCurtainScreen(RSPaintFilterCanvas& canvas);
 
 private:
     static void SetSrcRect(BufferDrawParam& params, const sptr<SurfaceBuffer>& buffer);

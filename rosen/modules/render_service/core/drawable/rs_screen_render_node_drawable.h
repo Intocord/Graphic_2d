@@ -131,7 +131,6 @@ private:
     void ClearCanvasStencil(RSPaintFilterCanvas& canvas, RSScreenRenderParams& params,
          RSRenderThreadParams& uniParam);
     std::unique_ptr<RSRenderFrame> RequestFrame(RSScreenRenderParams& params, std::shared_ptr<RSProcessor> processor);
-    void DrawCurtainScreen() const;
     void RemoveClearMemoryTask() const;
     void PostClearMemoryTask() const;
     void SetScreenNodeSkipFlag(RSRenderThreadParams& uniParam, bool flag);
