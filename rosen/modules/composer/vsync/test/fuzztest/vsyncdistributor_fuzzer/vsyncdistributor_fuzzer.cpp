@@ -66,6 +66,14 @@ namespace OHOS {
     */
     std::string GetStringFromData(int strlen)
     {
+        if (strlen <= 0) {
+            return "";
+        } else if (strlen == 1) {
+            char tmpStr[2];
+            tmpStr[0] = GetData<char>();
+            tmpStr[1] = '\0';
+            return std::string(tmpStr);
+        }
         char cstr[strlen];
         cstr[strlen - 1] = '\0';
         for (int i = 0; i < strlen - 1; i++) {
