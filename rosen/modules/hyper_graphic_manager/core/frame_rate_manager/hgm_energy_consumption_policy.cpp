@@ -286,7 +286,7 @@ void HgmEnergyConsumptionPolicy::SetVideoCallSceneInfo(const EventInfo &eventInf
         videoCallPid_.store(DEFAULT_PID);
         videoCallMaxFrameRate_ = 0;
         isEnableVideoCall_.store(false);
-        isVideoCallVsyncChange_.store(false);
+        isVideoCallVsyncChange_.store(true);
     }
     if (eventInfo.eventStatus) {
         auto [vsyncName, pid, _] = HgmMultiAppStrategy::AnalyzePkgParam(eventInfo.description);
