@@ -2363,7 +2363,7 @@ void RSUniRenderVisitor::UpdateSurfaceDirtyAndGlobalDirty()
             surfaceNode->GetVisibleRegion().IsIntersectWith(dirtyManager->GetCurrentFrameDirtyRegion());
         if (isSurfaceNodeDirty) {
             RS_OPTIONAL_TRACE_NAME_FMT("rs debug: UpdateSurfaceDirtyAndGlobalDirty isSurfaceNodeDirty "
-                "surfaceNode: name[%s], id[%llu]," surfaceNode->GetName().c_str(), surfaceNode->GetId());
+                "surfaceNode: name[%s], id[%llu]", surfaceNode->GetName().c_str(), surfaceNode->GetId());
         }
         hasMainAndLeashSurfaceDirty |= isSurfaceNodeDirty;
     });
