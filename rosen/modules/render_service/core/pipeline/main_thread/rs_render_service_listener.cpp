@@ -20,7 +20,7 @@
 #include "pipeline/main_thread/rs_main_thread.h"
 #include "frame_report.h"
 #include "sync_fence.h"
-#include "rs_trace.h"
+#include "common/rs_optional_trace.h"
 #include "screen_manager/rs_screen_manager.h"
 #include "pipeline/hardware_thread/rs_hardware_thread.h"
 namespace OHOS {
@@ -42,7 +42,8 @@ void RSRenderServiceListener::OnBufferAvailable()
     RS_LOGD("RsDebug RSRenderServiceListener::OnBufferAvailable node id:%{public}" PRIu64, node->GetId());
     auto surfaceHandler = node->GetMutableRSSurfaceHandler();
     surfaceHandler->IncreaseAvailableBuffer();
-    if (auto consumer = surfaceHandler->GetConsumer()) {
+    auto consumer = surfaceHandler->GetConsumer();
+    if (consumer) {
         uint64_t uniqueId = consumer->GetUniqueId();
         bool isActiveGame = FrameReport::GetInstance().IsActiveGameWithUniqueId(uniqueId);
         if (isActiveGame) {
@@ -62,20 +63,11 @@ void RSRenderServiceListener::OnBufferAvailable()
             " RT buffer available", node->GetId());
         node->NotifyRTBufferAvailable(node->GetIsTextureExportNode());
     }
-    if (node->IsLayerTop()) {
-        // Ensure that the compose task is completed within single frame
-        RSMainThread::Instance()->ForceRefreshForUni();
-        return;
-    }
-    if ((node->GetAncoFlags() & static_cast<uint32_t>(AncoFlags::FORCE_REFRESH)) != 0) {
-        node->SetAncoFlags(node->GetAncoFlags() & (~static_cast<uint32_t>(AncoFlags::FORCE_REFRESH)));
-        RS_TRACE_NAME_FMT("AncoForceRefresh id %lld", node->GetId());
-        RS_LOGD("AncoForceRefresh id %{public}" PRIu64 "", node->GetId());
-        RSMainThread::Instance()->ForceRefreshForUni();
+    if (ForceRefresh(node)) {
         return;
     }
 
-    if (auto consumer = surfaceHandler->GetConsumer()) {
+    if (consumer) {
         bool supportFastCompose = false;
         GSError ret =  consumer->GetBufferSupportFastCompose(supportFastCompose);
         if (ret == GSERROR_OK && supportFastCompose) {
@@ -89,29 +81,32 @@ void RSRenderServiceListener::OnBufferAvailable()
             }
         }
     }
-    if (RSMainThread::Instance()->CheckAdaptiveCompose()) {
-        return;
-    }
     SetBufferInfoAndRequest(node, surfaceHandler, surfaceHandler->GetConsumer());
 }
 
-void RSRenderServiceListener::SetBufferInfoAndRequest(std::shared_ptr<RSSurfaceRenderNode> &node,
-    std::shared_ptr<RSSurfaceHandler> &surfaceHandler, const sptr<IConsumerSurface> &consumer)
+void RSRenderServiceListener::SetBufferInfoAndRequest(const std::shared_ptr<RSSurfaceRenderNode> &node,
+    const std::shared_ptr<RSSurfaceHandler> &surfaceHandler, const sptr<IConsumerSurface> &consumer)
 {
     uint64_t id = 0;
     int64_t lastConsumeTime = 0;
     uint32_t queueSize = 0;
+    int64_t lastFlushedTimeStamp = 0;
     if (consumer != nullptr) {
         consumer->GetLastConsumeTime(lastConsumeTime);
+        consumer->GetLastFlushedDesiredPresentTimeStamp(lastFlushedTimeStamp);
         id = consumer->GetUniqueId();
         queueSize = consumer->GetQueueSize();
     }
     int32_t bufferCount = surfaceHandler->GetAvailableBufferCount();
     std::string name = node->GetName();
-    RSMainThread::Instance()->SetBufferInfo(id, name, queueSize, bufferCount, lastConsumeTime);
-    int64_t desiredPresentTimestamp = 0;
-    RSMainThread::Instance()->GetFrontBufferDesiredPresentTimeStamp(consumer, desiredPresentTimestamp);
-    RSMainThread::Instance()->RequestNextVSync("selfdrawing", 0, desiredPresentTimestamp);
+    RSMainThread::Instance()->SetBufferQueueInfo(name, bufferCount, lastFlushedTimeStamp);
+    if (RSMainThread::Instance()->CheckAdaptiveCompose()) {
+        RSMainThread::Instance()->SetBufferInfo(id, name, queueSize, bufferCount, lastConsumeTime, true);
+        RSMainThread::Instance()->RequestNextVSync("UrgentSelfdrawing");
+    } else {
+        RSMainThread::Instance()->SetBufferInfo(id, name, queueSize, bufferCount, lastConsumeTime, false);
+        RSMainThread::Instance()->RequestNextVSync("selfdrawing");
+    }
 }
 
 void RSRenderServiceListener::OnTunnelHandleChange()
@@ -240,10 +235,29 @@ void RSRenderServiceListener::OnTransformChange()
         RS_LOGD("RsDebug RSRenderServiceListener::OnTransformChange node id:%{public}" PRIu64, node->GetId());
         node->SetContentDirty();
         node->SetDoDirectComposition(false);
+        RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name %s, id %" PRIu64 " disable directComposition by transformChange",
+            node->GetName().c_str(), node->GetId());
         if (node->GetRSSurfaceHandler() != nullptr) {
             node->GetRSSurfaceHandler()->SetBufferTransformTypeChanged(true);
         }
     });
+}
+
+bool RSRenderServiceListener::ForceRefresh(std::shared_ptr<RSSurfaceRenderNode> &node)
+{
+    if (node->IsLayerTop() && node->IsTopLayerForceRefresh()) {
+        // Ensure that ......
+        RSMainThread::Instance()->ForceRefreshForUni();
+        return true;
+    }
+    if ((node->GetAncoFlags() & static_cast<uint32_t>(AncoFlags::FORCE_REFRESH)) != 0) {
+        node->SetAncoFlags(node->GetAncoFlags() & (~static_cast<uint32_t>(AncoFlags::FORCE_REFRESH)));
+        RS_TRACE_NAME_FMT("AncoForceRefresh id %lld", node->GetId());
+        RS_LOGD("AncoForceRefresh id %{public}" PRIu64 "", node->GetId());
+        RSMainThread::Instance()->ForceRefreshForUni();
+        return true;
+    }
+    return false;
 }
 } // namespace Rosen
 } // namespace OHOS

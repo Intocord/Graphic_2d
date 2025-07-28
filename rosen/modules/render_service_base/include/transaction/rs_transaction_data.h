@@ -102,7 +102,6 @@ public:
         return pid_;
     }
 
-#ifdef RS_ENABLE_VK
     void SetSendingTid(pid_t tid)
     {
         tid_ = tid;
@@ -112,7 +111,6 @@ public:
     {
         return tid_;
     }
-#endif
 
     void SetIndex(uint64_t index)
     {
@@ -187,9 +185,30 @@ public:
     bool IsCallingPidValid(pid_t callingPid, const RSRenderNodeMap& nodeMap) const;
     void DumpCommand(std::string& dumpString);
 
+    void SetDVSyncUpdate(bool dvsyncTimeUpdate)
+    {
+        dvsyncTimeUpdate_ = dvsyncTimeUpdate;
+    }
+
+    bool GetDVSyncUpdate() const
+    {
+        return dvsyncTimeUpdate_;
+    }
+
+    void SetDVSyncTime(uint64_t dvsyncTime)
+    {
+        dvsyncTime_ = dvsyncTime;
+    }
+
+    uint64_t GetDVSyncTime() const
+    {
+        return dvsyncTime_;
+    }
+
 private:
     void AddCommand(std::unique_ptr<RSCommand>& command, NodeId nodeId, FollowType followType);
     void AddCommand(std::unique_ptr<RSCommand>&& command, NodeId nodeId, FollowType followType);
+    void MoveCommandByNodeId(std::unique_ptr<RSTransactionData>& transactionData, NodeId nodeId);
 
     bool UnmarshallingCommand(Parcel& parcel);
 
@@ -198,12 +217,11 @@ private:
 
     std::vector<std::tuple<NodeId, FollowType, std::unique_ptr<RSCommand>>> payload_ = {};
     uint64_t timestamp_ = 0;
+    uint64_t token_ = 0;
     std::string abilityName_;
     pid_t pid_ = 0;
-#ifdef RS_ENABLE_VK
     // only use for hybrid render client, no need to marshalling
     pid_t tid_ = 0;
-#endif
     uint64_t index_ = 0;
     mutable size_t marshallingIndex_ = 0;
     bool needSync_ { false };
@@ -216,6 +234,8 @@ private:
     static std::function<void(uint64_t, int, int)> alarmLogFunc;
     mutable std::mutex commandMutex_;
     std::vector<uint32_t> commandOffsets_;
+    bool dvsyncTimeUpdate_ = false;
+    uint64_t dvsyncTime_ = 0;
 
     friend class RSTransactionProxy;
     friend class RSTransactionHandler;

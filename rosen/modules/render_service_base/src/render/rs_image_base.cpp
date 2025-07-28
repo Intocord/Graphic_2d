@@ -23,6 +23,9 @@
 #include "render/rs_resource_manager.h"
 #endif
 #include "common/rs_common_def.h"
+#ifdef RS_MEMORY_INFO_MANAGER
+#include "feature/memory_info_manager/rs_memory_info_manager.h"
+#endif
 #include "platform/common/rs_log.h"
 #include "pipeline/rs_task_dispatcher.h"
 #include "pipeline/sk_resource_manager.h"
@@ -33,7 +36,9 @@
 #include "rs_trace.h"
 #include "sandbox_utils.h"
 #include "rs_profiler.h"
-#include "utils/graphic_coretrace.h"
+#ifdef SUBTREE_PARALLEL_ENABLE
+#include "rs_parallel_misc.h"
+#endif
 
 #if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
 #include "native_buffer_inner.h"
@@ -43,6 +48,9 @@
 #endif
 namespace OHOS::Rosen {
 namespace {
+#if defined(ROSEN_OHOS) && (defined(RS_ENABLE_VK) || defined(RS_ENABLE_GL))
+constexpr uint8_t ASTC_HEADER_SIZE = 16;
+#endif
 #ifdef ROSEN_OHOS
 bool PixelMapCanBePurge(std::shared_ptr<Media::PixelMap>& pixelMap)
 {
@@ -68,9 +76,9 @@ RSImageBase::~RSImageBase()
             }
         }
 #if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
-    if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
-        RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
-        RSTaskDispatcher::GetInstance().PostTask(tid_, [nativeWindowBuffer = nativeWindowBuffer_,
+    if (RSSystemProperties::IsUseVulkan()) {
+        pid_t targetTid = RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR ? 0 : tid_;
+        RSTaskDispatcher::GetInstance().PostTask(targetTid, [nativeWindowBuffer = nativeWindowBuffer_,
             cleanupHelper = cleanUpHelper_]() {
             if (nativeWindowBuffer != nullptr) {
                 DestroyNativeWindowBuffer(nativeWindowBuffer);
@@ -119,15 +127,17 @@ Drawing::ColorType GetColorTypeWithVKFormat(VkFormat vkFormat)
 void RSImageBase::DrawImage(Drawing::Canvas& canvas, const Drawing::SamplingOptions& samplingOptions,
     Drawing::SrcRectConstraint constraint)
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        RS_RSIMAGEBASE_DRAWIMAGE);
 #ifdef ROSEN_OHOS
     auto pixelMapUseCountGuard = PixelMapUseCountGuard(pixelMap_, IsPurgeable());
     DePurge();
 #endif
 #if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
-    if (pixelMap_ && pixelMap_->GetAllocatorType() == Media::AllocatorType::DMA_ALLOC) {
+    if (pixelMap_ && pixelMap_->GetAllocatorType() == Media::AllocatorType::DMA_ALLOC && !pixelMap_->IsAstc()) {
         BindPixelMapToDrawingImage(canvas);
+    }
+    if (pixelMap_ && pixelMap_->IsAstc()) {
+        SetCompressedDataForASTC();
+        UploadGpu(canvas);
     }
 #endif
     if (!image_) {
@@ -290,6 +300,9 @@ void RSImageBase::UpdateNodeIdToPicture(NodeId nodeId)
 void RSImageBase::Purge()
 {
 #ifdef ROSEN_OHOS
+#ifdef RS_MEMORY_INFO_MANAGER
+    RSMemoryInfoManager::SetImageMemoryInfo(pixelMap_);
+#endif
     if (canPurgeShareMemFlag_ != CanPurgeFlag::ENABLED ||
         uniqueId_ <= 0 || !pixelMap_ || pixelMap_->IsUnMap()) {
         return;
@@ -318,6 +331,9 @@ void RSImageBase::Purge()
 void RSImageBase::DePurge()
 {
 #ifdef ROSEN_OHOS
+#ifdef RS_MEMORY_INFO_MANAGER
+    RSMemoryInfoManager::SetImageMemoryInfo(pixelMap_);
+#endif
     if (canPurgeShareMemFlag_ != CanPurgeFlag::ENABLED ||
         uniqueId_ <= 0 || !pixelMap_ || !pixelMap_->IsUnMap()) {
         return;
@@ -401,11 +417,10 @@ static bool UnmarshallingAndCachePixelMap(Parcel& parcel, std::shared_ptr<Media:
 
 static bool UnmarshallingIdAndRect(Parcel& parcel, uint64_t& uniqueId, RectF& srcRect, RectF& dstRect)
 {
-    if (!RSMarshallingHelper::Unmarshalling(parcel, uniqueId)) {
+    if (!RSMarshallingHelper::UnmarshallingPidPlusId(parcel, uniqueId)) {
         RS_LOGE("RSImage::Unmarshalling uniqueId fail");
         return false;
     }
-    RS_PROFILER_PATCH_NODE_ID(parcel, uniqueId);
     if (!RSMarshallingHelper::Unmarshalling(parcel, srcRect)) {
         RS_LOGE("RSImage::Unmarshalling srcRect fail");
         return false;
@@ -517,14 +532,22 @@ void RSImageBase::ConvertPixelMapToDrawingImage(bool paraUpload)
 #endif
     if (!image_ && pixelMap_ && !pixelMap_->IsAstc() && !isYUVImage_) {
 #if defined(ROSEN_OHOS)
-            image_ = RSImageCache::Instance().GetRenderDrawingImageCacheByPixelMapId(uniqueId_, tid);
+            if (RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
+                image_ = RSImageCache::Instance().GetRenderDrawingImageCacheByPixelMapId(uniqueId_);
+            } else {
+                image_ = RSImageCache::Instance().GetRenderDrawingImageCacheByPixelMapId(uniqueId_, gettid());
+            }
 #else
             image_ = RSImageCache::Instance().GetRenderDrawingImageCacheByPixelMapId(uniqueId_);
 #endif
         if (!image_) {
             image_ = RSPixelMapUtil::ExtractDrawingImage(pixelMap_);
 #if defined(ROSEN_OHOS)
-            RSImageCache::Instance().CacheRenderDrawingImageByPixelMapId(uniqueId_, image_, tid);
+            if (RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
+                RSImageCache::Instance().CacheRenderDrawingImageByPixelMapId(uniqueId_, image_);
+            } else {
+                RSImageCache::Instance().CacheRenderDrawingImageByPixelMapId(uniqueId_, image_, gettid());
+            }
 #else
             RSImageCache::Instance().CacheRenderDrawingImageByPixelMapId(uniqueId_, image_);
 #endif
@@ -548,12 +571,20 @@ void RSImageBase::GenUniqueId(uint32_t id)
 }
 
 #if defined(ROSEN_OHOS) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
-void RSImageBase::ProcessYUVImage(std::shared_ptr<Drawing::GPUContext> gpuContext)
+void RSImageBase::ProcessYUVImage(std::shared_ptr<Drawing::GPUContext> gpuContext, Drawing::Canvas& canvas)
 {
     if (!gpuContext) {
         return;
     }
-    auto cache = RSImageCache::Instance().GetRenderDrawingImageCacheByPixelMapId(uniqueId_, gettid());
+
+    std::shared_ptr<Drawing::Image> cache;
+    pid_t threadId = gettid();
+#ifdef SUBTREE_PARALLEL_ENABLE
+    // Adapt to the subtree feature to ensure the correct thread ID(TID) is set.
+    RSParallelMisc::AdaptSubTreeThreadId(canvas, threadId);
+#endif
+    cache = RSImageCache::Instance().GetRenderDrawingImageCacheByPixelMapId(uniqueId_, threadId);
+
     std::lock_guard<std::mutex> lock(mutex_);
     if (cache) {
         image_ = cache;
@@ -564,13 +595,61 @@ void RSImageBase::ProcessYUVImage(std::shared_ptr<Drawing::GPUContext> gpuContex
     if (image) {
         image_ = image;
         SKResourceManager::Instance().HoldResource(image);
-        RSImageCache::Instance().CacheRenderDrawingImageByPixelMapId(uniqueId_, image, gettid());
+        RSImageCache::Instance().CacheRenderDrawingImageByPixelMapId(uniqueId_, image, threadId);
     } else {
         RS_LOGE("make yuv image %{public}d (%{public}d, %{public}d) failed",
             (int)uniqueId_, (int)srcRect_.width_, (int)srcRect_.height_);
     }
 }
 #endif
+
+void RSImageBase::SetCompressData(const std::shared_ptr<Drawing::Data> compressData)
+{
+#if defined(ROSEN_OHOS) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
+    isDrawn_ = false;
+    compressData_ = compressData;
+    canPurgeShareMemFlag_ = CanPurgeFlag::DISABLED;
+#endif
+}
+
+#if defined(ROSEN_OHOS) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
+bool RSImageBase::SetCompressedDataForASTC()
+{
+    if (!pixelMap_ || !pixelMap_->GetFd() || !pixelMap_->IsAstc()) {
+        RS_LOGE("%{public}s fail, pixelMap_ is invalid", __func__);
+        return false;
+    }
+    std::shared_ptr<Drawing::Data> fileData = std::make_shared<Drawing::Data>();
+#if defined(RS_ENABLE_VK)
+    if (pixelMap_->GetAllocatorType() == Media::AllocatorType::DMA_ALLOC &&
+        (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
+        RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR)) {
+        sptr<SurfaceBuffer> surfaceBuf(reinterpret_cast<SurfaceBuffer *>(pixelMap_->GetFd()));
+        nativeWindowBuffer_ = CreateNativeWindowBufferFromSurfaceBuffer(&surfaceBuf);
+        OH_NativeBuffer* nativeBuffer = OH_NativeBufferFromNativeWindowBuffer(nativeWindowBuffer_);
+        if (nativeBuffer == nullptr || !fileData->BuildFromOHNativeBuffer(nativeBuffer, pixelMap_->GetCapacity())) {
+            RS_LOGE("%{public}s data BuildFromOHNativeBuffer fail", __func__);
+            return false;
+        }
+    } else {
+#endif // RS_ENABLE_VK
+#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
+        const void* data = pixelMap_->GetPixels();
+        if (pixelMap_->GetCapacity() > ASTC_HEADER_SIZE &&
+            (data == nullptr || !fileData->BuildWithoutCopy(
+                reinterpret_cast<const void *>(reinterpret_cast<const char *>(data) + ASTC_HEADER_SIZE),
+                pixelMap_->GetCapacity() - ASTC_HEADER_SIZE))) {
+            RS_LOGE("%{public}s data BuildWithoutCopy fail", __func__);
+            return false;
+        }
+#endif // RS_ENABLE_GL || RS_ENABLE_VK
+#if defined(RS_ENABLE_VK)
+    }
+#endif // RS_ENABLE_VK
+    SetCompressData(fileData);
+    return true;
+}
+#endif // ROSEN_OHOS && (RS_ENABLE_GL || RS_ENABLE_VK)
 
 std::shared_ptr<Media::PixelMap> RSImageBase::GetPixelMap() const
 {
@@ -627,8 +706,13 @@ void RSImageBase::BindPixelMapToDrawingImage(Drawing::Canvas& canvas)
 {
     if (pixelMap_ && !pixelMap_->IsAstc()) {
         std::shared_ptr<Drawing::Image> imageCache = nullptr;
+#ifdef SUBTREE_PARALLEL_ENABLE
+        pid_t threadId = RSParallelMisc::GetThreadIndex(canvas);
+#else
+        pid_t threadId = gettid();
+#endif
         if (!pixelMap_->IsEditable()) {
-            imageCache = RSImageCache::Instance().GetRenderDrawingImageCacheByPixelMapId(uniqueId_, gettid());
+            imageCache = RSImageCache::Instance().GetRenderDrawingImageCacheByPixelMapId(uniqueId_, threadId);
         }
         if (imageCache) {
             image_ = imageCache;
@@ -636,7 +720,7 @@ void RSImageBase::BindPixelMapToDrawingImage(Drawing::Canvas& canvas)
             image_ = MakeFromTextureForVK(canvas, reinterpret_cast<SurfaceBuffer*>(pixelMap_->GetFd()));
             if (image_) {
                 SKResourceManager::Instance().HoldResource(image_);
-                RSImageCache::Instance().CacheRenderDrawingImageByPixelMapId(uniqueId_, image_, gettid());
+                RSImageCache::Instance().CacheRenderDrawingImageByPixelMapId(uniqueId_, image_, threadId);
             }
         }
     }
@@ -659,4 +743,84 @@ RSImageBase::PixelMapUseCountGuard::~PixelMapUseCountGuard()
     }
 }
 #endif
+
+#if defined(ROSEN_OHOS) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
+static Drawing::CompressedType PixelFormatToCompressedType(Media::PixelFormat pixelFormat, bool isHdr)
+{
+    switch (pixelFormat) {
+        case Media::PixelFormat::ASTC_4x4: return isHdr ? Drawing::CompressedType::ASTC_RGBA10_4x4 :
+            Drawing::CompressedType::ASTC_RGBA8_4x4;
+        case Media::PixelFormat::ASTC_6x6: return Drawing::CompressedType::ASTC_RGBA8_6x6;
+        case Media::PixelFormat::ASTC_8x8: return Drawing::CompressedType::ASTC_RGBA8_8x8;
+        case Media::PixelFormat::UNKNOWN:
+        default: return Drawing::CompressedType::NoneType;
+    }
+}
+
+static std::shared_ptr<Drawing::ColorSpace> ColorSpaceToDrawingColorSpace(ColorManager::ColorSpaceName
+ colorSpaceName)
+{
+    switch (colorSpaceName) {
+        case ColorManager::ColorSpaceName::DISPLAY_P3:
+            return Drawing::ColorSpace::CreateRGB(
+                Drawing::CMSTransferFuncType::SRGB, Drawing::CMSMatrixType::DCIP3);
+        case ColorManager::ColorSpaceName::LINEAR_SRGB:
+            return Drawing::ColorSpace::CreateSRGBLinear();
+        case ColorManager::ColorSpaceName::SRGB:
+            return Drawing::ColorSpace::CreateSRGB();
+        default:
+            return Drawing::ColorSpace::CreateSRGB();
+    }
+}
+#endif
+
+void RSImageBase::UploadGpu(Drawing::Canvas& canvas)
+{
+#if defined(ROSEN_OHOS) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
+    if (compressData_) {
+        std::shared_ptr<Drawing::Image> cache;
+        if (RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
+            cache = RSImageCache::Instance().GetRenderDrawingImageCacheByPixelMapId(uniqueId_);
+        } else {
+            cache = RSImageCache::Instance().GetRenderDrawingImageCacheByPixelMapId(uniqueId_, gettid());
+        }
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (cache) {
+            image_ = cache;
+        } else {
+            if (canvas.GetGPUContext() == nullptr) {
+                return;
+            }
+            RS_TRACE_NAME("make compress img");
+            Media::ImageInfo imageInfo;
+            pixelMap_->GetImageInfo(imageInfo);
+            Media::Size realSize;
+            pixelMap_->GetAstcRealSize(realSize);
+            auto image = std::make_shared<Drawing::Image>();
+            std::shared_ptr<Drawing::ColorSpace> colorSpace =
+                ColorSpaceToDrawingColorSpace(pixelMap_->InnerGetGrColorSpace().GetColorSpaceName());
+            bool result = image->BuildFromCompressed(*canvas.GetGPUContext(), compressData_,
+                static_cast<int>(realSize.width), static_cast<int>(realSize.height),
+                PixelFormatToCompressedType(imageInfo.pixelFormat, pixelMap_->IsHdr()), colorSpace);
+            if (result) {
+                image_ = image;
+                SKResourceManager::Instance().HoldResource(image);
+                if (RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
+                    RSImageCache::Instance().CacheRenderDrawingImageByPixelMapId(uniqueId_, image);
+                } else {
+                    RSImageCache::Instance().CacheRenderDrawingImageByPixelMapId(uniqueId_, image, gettid());
+                }
+            } else {
+                RS_LOGE("make astc image %{public}d (%{public}d, %{public}d) failed",
+                    (int)uniqueId_, (int)srcRect_.width_, (int)srcRect_.height_);
+            }
+            compressData_ = nullptr;
+        }
+        return;
+    }
+    if (isYUVImage_) {
+        ProcessYUVImage(canvas.GetGPUContext(), canvas);
+    }
+#endif
+}
 }

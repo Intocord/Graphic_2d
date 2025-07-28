@@ -59,48 +59,50 @@ SPText::RectWidthStyle Convert(const TextRectWidthStyle& style)
 
 SPText::ParagraphStyle Convert(const TypographyStyle& style)
 {
-    return {
-        .fontWeight = static_cast<SPText::FontWeight>(style.fontWeight),
-        .fontWidth = static_cast<SPText::FontWidth>(style.fontWidth),
-        .fontStyle = static_cast<SPText::FontStyle>(style.fontStyle),
-        .wordBreakType = static_cast<SPText::WordBreakType>(style.wordBreakType),
-        .fontFamily = style.fontFamily,
-        .fontSize = style.fontSize,
-        .height = style.heightScale,
-        .heightOverride = style.heightOnly,
-        .strutEnabled = style.useLineStyle,
-        .strutFontWeight = static_cast<SPText::FontWeight>(style.lineStyleFontWeight),
-        .strutFontWidth = static_cast<SPText::FontWidth>(style.lineStyleFontWidth),
-        .strutFontStyle = static_cast<SPText::FontStyle>(style.lineStyleFontStyle),
-        .strutFontFamilies = style.lineStyleFontFamilies,
-        .strutFontSize = style.lineStyleFontSize,
-        .strutHeight = style.lineStyleHeightScale,
-        .strutHeightOverride = style.lineStyleHeightOnly,
-        .strutHalfLeading = style.lineStyleHalfLeading,
-        .strutLeading = style.lineStyleSpacingScale,
-        .forceStrutHeight = style.lineStyleOnly,
-        .textAlign = static_cast<SPText::TextAlign>(style.textAlign),
-        .textDirection = static_cast<SPText::TextDirection>(style.textDirection),
-        .ellipsisModal = static_cast<SPText::EllipsisModal>(style.ellipsisModal),
-        .maxLines = style.maxLines,
-        .ellipsis = style.ellipsis,
-        .locale = style.locale,
-        .textSplitRatio = style.textSplitRatio,
-        .textOverflower = style.Ellipsized(),
-        .spTextStyle = Convert(style.insideTextStyle),
-        .customSpTextStyle = style.customTextStyle,
-        .textHeightBehavior = static_cast<SPText::TextHeightBehavior>(style.textHeightBehavior),
-        .hintingIsOn = style.hintingIsOn,
-        .breakStrategy = static_cast<SPText::BreakStrategy>(style.breakStrategy),
-        .tab = Convert(style.tab),
-        .paragraphSpacing = style.paragraphSpacing,
-        .isEndAddParagraphSpacing = style.isEndAddParagraphSpacing,
-        .relayoutChangeBitmap = style.relayoutChangeBitmap,
-        .defaultTextStyleUid = style.defaultTextStyleUid,
-        .halfLeading = style.halfLeading,
-        .isTrailingSpaceOptimized = style.isTrailingSpaceOptimized,
-        .enableAutoSpace = style.enableAutoSpace,
-    };
+    SPText::ParagraphStyle paragraphStyle;
+    paragraphStyle.fontWeight = static_cast<SPText::FontWeight>(style.fontWeight);
+    paragraphStyle.fontWidth = static_cast<SPText::FontWidth>(style.fontWidth);
+    paragraphStyle.fontStyle = static_cast<SPText::FontStyle>(style.fontStyle);
+    paragraphStyle.wordBreakType = static_cast<SPText::WordBreakType>(style.wordBreakType);
+    paragraphStyle.fontFamily = style.fontFamily;
+    paragraphStyle.fontSize = style.fontSize;
+    paragraphStyle.height = style.heightScale;
+    paragraphStyle.heightOverride = style.heightOnly;
+    paragraphStyle.strutEnabled = style.useLineStyle;
+    paragraphStyle.strutFontWeight = static_cast<SPText::FontWeight>(style.lineStyleFontWeight);
+    paragraphStyle.strutFontWidth = static_cast<SPText::FontWidth>(style.lineStyleFontWidth);
+    paragraphStyle.strutFontStyle = static_cast<SPText::FontStyle>(style.lineStyleFontStyle);
+    paragraphStyle.strutFontFamilies = style.lineStyleFontFamilies;
+    paragraphStyle.strutFontSize = style.lineStyleFontSize;
+    paragraphStyle.strutHeight = style.lineStyleHeightScale;
+    paragraphStyle.strutHeightOverride = style.lineStyleHeightOnly;
+    paragraphStyle.strutHalfLeading = style.lineStyleHalfLeading;
+    paragraphStyle.strutLeading = style.lineStyleSpacingScale;
+    paragraphStyle.forceStrutHeight = style.lineStyleOnly;
+    paragraphStyle.textAlign = static_cast<SPText::TextAlign>(style.textAlign);
+    paragraphStyle.textDirection = static_cast<SPText::TextDirection>(style.textDirection);
+    paragraphStyle.ellipsisModal = static_cast<SPText::EllipsisModal>(style.ellipsisModal);
+    paragraphStyle.maxLines = style.maxLines;
+    paragraphStyle.ellipsis = style.ellipsis;
+    paragraphStyle.locale = style.locale;
+    paragraphStyle.textSplitRatio = style.textSplitRatio;
+    paragraphStyle.textOverflower = style.Ellipsized();
+    paragraphStyle.spTextStyle = Convert(style.insideTextStyle);
+    paragraphStyle.customSpTextStyle = style.customTextStyle;
+    paragraphStyle.textHeightBehavior = static_cast<SPText::TextHeightBehavior>(style.textHeightBehavior);
+    paragraphStyle.hintingIsOn = style.hintingIsOn;
+    paragraphStyle.breakStrategy = static_cast<SPText::BreakStrategy>(style.breakStrategy);
+    paragraphStyle.tab = Convert(style.tab);
+    paragraphStyle.paragraphSpacing = style.paragraphSpacing;
+    paragraphStyle.isEndAddParagraphSpacing = style.isEndAddParagraphSpacing;
+    paragraphStyle.relayoutChangeBitmap = style.relayoutChangeBitmap;
+    paragraphStyle.defaultTextStyleUid = style.defaultTextStyleUid;
+    paragraphStyle.halfLeading = style.halfLeading;
+    paragraphStyle.isTrailingSpaceOptimized = style.isTrailingSpaceOptimized;
+    paragraphStyle.enableAutoSpace = style.enableAutoSpace;
+    paragraphStyle.verticalAlignment = style.verticalAlignment;
+
+    return paragraphStyle;
 }
 
 SPText::PlaceholderRun Convert(const PlaceholderSpan& run)
@@ -127,7 +129,6 @@ static std::string RemoveQuotes(const std::string& str)
 void CopyTextStyleSymbol(const TextStyle& style, SPText::TextStyle& textStyle)
 {
     textStyle.symbol.SetSymbolType(style.symbol.GetSymbolType());
-    textStyle.symbol.SetRenderColor(style.symbol.GetRenderColor());
     textStyle.symbol.SetRenderMode(style.symbol.GetRenderMode());
     textStyle.symbol.SetSymbolEffect(style.symbol.GetEffectStrategy());
     textStyle.symbol.SetAnimationMode(style.symbol.GetAnimationMode());
@@ -136,6 +137,8 @@ void CopyTextStyleSymbol(const TextStyle& style, SPText::TextStyle& textStyle)
     textStyle.symbol.SetCommonSubType(style.symbol.GetCommonSubType());
     textStyle.symbol.SetSymbolUid(style.symbol.GetSymbolUid());
     textStyle.symbol.SetSymbolBitmap(style.symbol.GetSymbolBitmap());
+    textStyle.symbol.SetSymbolColor(style.symbol.GetSymbolColor());
+    textStyle.symbol.SetSymbolShadow(style.symbol.GetSymbolShadow());
     for (auto [tag, value] : style.symbol.GetVisualMap()) {
         textStyle.fontFeatures.SetFeature(RemoveQuotes(tag), value);
     }
@@ -217,7 +220,7 @@ SPText::TextStyle Convert(const TextStyle& style)
 
 void CopyTextStyleSymbol(const SPText::TextStyle& style, TextStyle& textStyle)
 {
-    textStyle.symbol.SetRenderColor(style.symbol.GetRenderColor());
+    textStyle.symbol.SetSymbolColor(style.symbol.GetSymbolColor());
     textStyle.symbol.SetRenderMode(style.symbol.GetRenderMode());
     textStyle.symbol.SetSymbolEffect(style.symbol.GetEffectStrategy());
     textStyle.symbol.SetAnimationMode(style.symbol.GetAnimationMode());
@@ -225,6 +228,7 @@ void CopyTextStyleSymbol(const SPText::TextStyle& style, TextStyle& textStyle)
     textStyle.symbol.SetAnimationStart(style.symbol.GetAnimationStart());
     textStyle.symbol.SetCommonSubType(style.symbol.GetCommonSubType());
     textStyle.symbol.SetSymbolUid(style.symbol.GetSymbolUid());
+    textStyle.symbol.SetSymbolShadow(style.symbol.GetSymbolShadow());
 }
 
 void SplitTextStyleConvert(TextStyle& textStyle, const SPText::TextStyle& style)

@@ -27,6 +27,7 @@
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/rs_render_node.h"
 #include "platform/common/rs_log.h"
+#include "rs_trace.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -34,20 +35,27 @@ class RSRootRenderNode;
 
 void RSAnimationManager::DumpAnimations(std::string& out) const
 {
+    RS_TRACE_NAME_FMT("DumpAnimations, size: %zu", animations_.size());
     if (animations_.empty()) {
         return;
     }
     const auto lengthTwo = 2;
-    out += ", RSAnimationManager: [";
+    bool hasAnimation = false;
+    out.append(", RSAnimationManager: [");
     for (auto[id, animation]: animations_) {
         if (!animation) {
             continue;
         }
         animation->DumpAnimation(out);
-        out += ", ";
+        out.append(", ");
+        if (hasAnimation == false) {
+            hasAnimation = true;
+        }
     }
-    out = out.substr(0, out.length() - lengthTwo);
-    out += "]";
+    if (hasAnimation) {
+        out.erase(out.end() - lengthTwo, out.end());
+    }
+    out.append("]");
 }
 
 void RSAnimationManager::AddAnimation(const std::shared_ptr<RSRenderAnimation>& animation)
@@ -163,6 +171,8 @@ std::tuple<bool, bool, bool> RSAnimationManager::Animate(
         }
         // finite iteration animation in the background finished immediately
         if (abilityState == RSSurfaceNodeAbilityState::BACKGROUND) {
+            RSAnimationTraceUtils::GetInstance().AddAnimationFinishTrace(
+                "Animation finish background", animation->GetTargetId(), animation->GetAnimationId(), false);
             animation->Finish();
         }
         bool isFinished = animation->Animate(time, minLeftDelayTime);
@@ -238,7 +248,7 @@ void RSAnimationManager::OnAnimationFinished(const std::shared_ptr<RSRenderAnima
     AnimationId animationId = animation->GetAnimationId();
     uint64_t token = animation->GetToken();
 
-    RSAnimationTraceUtils::GetInstance().addAnimationFinishTrace(
+    RSAnimationTraceUtils::GetInstance().AddAnimationFinishTrace(
         "Animation Send Finish", targetId, animationId, false);
     std::unique_ptr<RSCommand> command =
         std::make_unique<RSAnimationCallback>(targetId, animationId, token, FINISHED);

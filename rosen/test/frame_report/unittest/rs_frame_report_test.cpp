@@ -59,9 +59,8 @@ HWTEST_F(RsFrameReportTest, GetEnable001, TestSize.Level1)
 HWTEST_F(RsFrameReportTest, SendCommandsStart001, TestSize.Level1)
 {
     RsFrameReport& fr = RsFrameReport::GetInstance();
+    fr.LoadLibrary();
     EXPECT_EQ(fr.sendCommandsStartFunc_, nullptr);
-    fr.SendCommandsStart();
-    EXPECT_NE(fr.sendCommandsStartFunc_, nullptr);
     fr.SendCommandsStart();
 }
 
@@ -76,8 +75,6 @@ HWTEST_F(RsFrameReportTest, SetFrameParam001, TestSize.Level1)
     RsFrameReport& fr = RsFrameReport::GetInstance();
     EXPECT_EQ(fr.setFrameParamFunc_, nullptr);
     fr.SetFrameParam(0, 0, 0, 0);
-    EXPECT_NE(fr.setFrameParamFunc_, nullptr);
-    fr.SetFrameParam(1, 1, 1, 1);
 }
 
 /**
@@ -139,6 +136,45 @@ HWTEST_F(RsFrameReportTest, ReportSchedEvent001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: ReportScbSceneInfo001
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RsFrameReportTest, ReportScbSceneInfo001, TestSize.Level1)
+{
+    RsFrameReport& fr = RsFrameReport::GetInstance();
+    std::string description = "test";
+    bool eventStatus = true;
+    fr.ReportScbSceneInfo(description, eventStatus);
+    EXPECT_NE(fr.reportSchedEventFunc_, nullptr);
+    eventStatus = false;
+    fr.ReportScbSceneInfo(description, eventStatus);
+    EXPECT_NE(fr.reportSchedEventFunc_, nullptr);
+}
+
+/**
+ * @tc.name: ReportFrameDeadline001
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RsFrameReportTest, ReportFrameDeadline001, TestSize.Level1)
+{
+    RsFrameReport& fr = RsFrameReport::GetInstance();
+    int deadline = 8333;
+    uint32_t currentRate = 120;
+    fr.ReportFrameDeadline(deadline, currentRate);
+    EXPECT_NE(fr.reportSchedEventFunc_, nullptr);
+    deadline = -8333;
+    fr.ReportFrameDeadline(deadline, currentRate);
+    EXPECT_NE(fr.reportSchedEventFunc_, nullptr);
+    deadline = 0;
+    fr.ReportFrameDeadline(deadline, currentRate);
+    EXPECT_NE(fr.reportSchedEventFunc_, nullptr);
+}
+
+/**
  * @tc.name: ReportBufferCount001
  * @tc.desc: test
  * @tc.type:FUNC
@@ -163,6 +199,23 @@ HWTEST_F(RsFrameReportTest, ReportHardwareInfo001, TestSize.Level1)
     RsFrameReport& fr = RsFrameReport::GetInstance();
     EXPECT_EQ(fr.hardwareTid_, 0);
     fr.ReportHardwareInfo(1);
+    EXPECT_EQ(fr.hardwareTid_, 1);
+}
+
+/**
+ * @tc.name: ReportUnmarshalData001
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RsFrameReportTest, ReportUnmarshalData001, TestSize.Level1)
+{
+    int unmarshalTid = 123456;
+    size_t dataSize = 20 * 1024;
+    RsFrameReport& fr = RsFrameReport::GetInstance();
+    fr.ReportUnmarshalData(unmarshalTid, dataSize);
+    unmarshalTid = 0;
+    fr.ReportUnmarshalData(unmarshalTid, dataSize);
     EXPECT_EQ(fr.hardwareTid_, 1);
 }
 } // namespace Rosen

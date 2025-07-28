@@ -66,6 +66,11 @@ public:
         return mPolicyConfigData_;
     }
 
+    std::shared_ptr<PolicyConfigVisitor> GetPolicyConfigVisitor() const
+    {
+        return mPolicyConfigVisitor_;
+    }
+
     // called by RSMainThread
     void SetPendingScreenRefreshRate(uint32_t rate)
     {
@@ -250,7 +255,7 @@ public:
     }
 
     // set refresh rates
-    int32_t SetScreenRefreshRate(ScreenId id, int32_t sceneId, int32_t rate);
+    int32_t SetScreenRefreshRate(ScreenId id, int32_t sceneId, int32_t rate, bool shouldSendCallback = true);
     static int32_t SetRateAndResolution(ScreenId id, int32_t sceneId, int32_t rate, int32_t width, int32_t height);
     int32_t SetRefreshRateMode(int32_t refreshRateMode);
 
@@ -315,26 +320,12 @@ public:
         return multiSelfOwnedScreenEnable_.load();
     }
 
-    // only called/used by RSHardwareThread
-    bool IsSwitchDssEnable(ScreenId screenId) const
-    {
-        if (auto iter = screenSwitchDssEnableMap_.find(screenId); iter != screenSwitchDssEnableMap_.end()) {
-            return iter->second;
-        }
-        return false;
-    }
-
-    // only called/used by RSHardwareThread
-    void SetScreenSwitchDssEnable(ScreenId screenId, bool switchDssEnable)
-    {
-        screenSwitchDssEnableMap_[screenId] = switchDssEnable;
-    }
-
-    // called by RSMainThread
     HgmHfbcConfig& GetHfbcConfig()
     {
         return hfbcConfig_;
     }
+
+    static void SysModeChangeProcess(const char* key, const char* value, void* context);
 private:
     HgmCore();
     ~HgmCore() = default;
@@ -342,8 +333,10 @@ private:
     HgmCore(const HgmCore&&) = delete;
     HgmCore& operator=(const HgmCore&) = delete;
     HgmCore& operator=(const HgmCore&&) = delete;
+    friend class HgmUserDefineImpl;
 
     void Init();
+    int AddParamWatcher() const;
     void CheckCustomFrameRateModeValid();
     int32_t InitXmlConfig();
     int32_t SetCustomRateMode(int32_t mode);
@@ -357,6 +350,7 @@ private:
     static constexpr char configFileProduct[] = "/sys_prod/etc/graphic/hgm_policy_config.xml";
     std::unique_ptr<XMLParser> mParser_ = nullptr;
     std::shared_ptr<PolicyConfigData> mPolicyConfigData_ = nullptr;
+    std::shared_ptr<PolicyConfigVisitor> mPolicyConfigVisitor_ = nullptr;
 
     int32_t customFrameRateMode_ = HGM_REFRESHRATE_MODE_AUTO;
     std::vector<ScreenId> screenIds_;
@@ -394,7 +388,6 @@ private:
     bool enableDynamicMode_ = true;
     std::atomic<bool> multiSelfOwnedScreenEnable_{ false };
     std::atomic<bool> postHgmTaskFlag_{ true };
-    std::unordered_map<ScreenId, bool> screenSwitchDssEnableMap_; // only called/used by RSHardwareThread
     HgmHfbcConfig hfbcConfig_;
 
     friend class HWCParam;

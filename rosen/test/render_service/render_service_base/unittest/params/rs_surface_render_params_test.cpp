@@ -15,7 +15,7 @@
 
 #include "gtest/gtest.h"
 #include "params/rs_surface_render_params.h"
-#include "pipeline/rs_display_render_node.h"
+#include "pipeline/rs_screen_render_node.h"
 #include "limit_number.h"
 
 using namespace testing;
@@ -138,6 +138,20 @@ HWTEST_F(RSSurfaceRenderParamsTest, SetLayerSourceTuning, TestSize.Level1)
 
     params.SetLayerSourceTuning(true);
     EXPECT_EQ(params.needSync_, true);
+}
+
+/**
+ * @tc.name: SetTunnelLayerId
+ * @tc.desc:
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSSurfaceRenderParamsTest, SetTunnelLayerId, TestSize.Level1)
+{
+    RSSurfaceRenderParams params(DEFAULT_NODEID);
+    EXPECT_EQ(params.GetTunnelLayerId(), 0);
+    params.SetTunnelLayerId(1);
+    EXPECT_EQ(params.GetTunnelLayerId(), 1);
 }
 
 /**
@@ -348,6 +362,42 @@ HWTEST_F(RSSurfaceRenderParamsTest, SetLayerTop_002, TestSize.Level2)
 }
 
 /**
+ * @tc.name: SetForceRefresh_001
+ * @tc.desc: Test function SetForceRefresh
+ * @tc.type:FUNC
+ * @tc.require:issueIB1KXV
+ */
+HWTEST_F(RSSurfaceRenderParamsTest, SetForceRefresh_001, TestSize.Level2)
+{
+    RSSurfaceRenderParams params(115);
+    params.needSync_ = false;
+    params.isForceRefresh_  = false;
+
+    bool isForceRefresh = params.isForceRefresh_;
+    params.SetForceRefresh(isForceRefresh);
+    EXPECT_EQ(params.needSync_, false);
+    EXPECT_EQ(params.isForceRefresh_, isForceRefresh);
+}
+
+/**
+ * @tc.name: SetForceRefresh_002
+ * @tc.desc: Test function SetForceRefresh
+ * @tc.type:FUNC
+ * @tc.require:issueIB1KXV
+ */
+HWTEST_F(RSSurfaceRenderParamsTest, SetForceRefresh_002, TestSize.Level2)
+{
+    RSSurfaceRenderParams params(115);
+    params.needSync_ = false;
+    params.isForceRefresh_  = false;
+
+    bool isForceRefresh = !params.isForceRefresh_;
+    params.SetForceRefresh(isForceRefresh);
+    EXPECT_EQ(params.needSync_, true);
+    EXPECT_EQ(params.isForceRefresh_, isForceRefresh);
+}
+
+/**
  * @tc.name: SetIsBufferFlushed
  * @tc.desc: SetIsBufferFlushed and GetIsBufferFlushed test
  * @tc.type:FUNC
@@ -456,56 +506,17 @@ HWTEST_F(RSSurfaceRenderParamsTest, LayerLinearMatrixTest, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetSourceDisplayRenderNodeDrawable
- * @tc.desc: Test function GetSourceDisplayRenderNodeDrawable
+ * @tc.name: GetSourceScreenRenderNodeDrawable
+ * @tc.desc: Test function GetSourceScreenRenderNodeDrawable
  * @tc.type:FUNC
  * @tc.require: issueIBKU7U
  */
-HWTEST_F(RSSurfaceRenderParamsTest, GetSourceDisplayRenderNodeDrawable, TestSize.Level1)
+HWTEST_F(RSSurfaceRenderParamsTest, GetSourceScreenRenderNodeDrawable, TestSize.Level1)
 {
     constexpr NodeId id = 124;
     RSSurfaceRenderParams params(id);
     params.sourceDisplayRenderNodeDrawable_ = std::weak_ptr<DrawableV2::RSRenderNodeDrawableAdapter>();
     EXPECT_TRUE(params.GetSourceDisplayRenderNodeDrawable().expired());
-}
-
-/**
- * @tc.name: SetOffsetXTest
- * @tc.desc:
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST_F(RSSurfaceRenderParamsTest, SetOffsetXTest, TestSize.Level1)
-{
-    RSSurfaceRenderParams params(125);
-    params.SetOffsetX(1);
-    EXPECT_EQ(params.GetOffsetX(), 1);
-}
-
-/**
- * @tc.name: SetOffsetY
- * @tc.desc:
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST_F(RSSurfaceRenderParamsTest, SetOffsetYTest, TestSize.Level1)
-{
-    RSSurfaceRenderParams params(126);
-    params.SetOffsetY(1);
-    EXPECT_EQ(params.GetOffsetY(), 1);
-}
-
-/**
- * @tc.name: SetOffsetY
- * @tc.desc:
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST_F(RSSurfaceRenderParamsTest, SetRogWidthRatioTest, TestSize.Level1)
-{
-    RSSurfaceRenderParams params(127);
-    params.SetRogWidthRatio(1.0);
-    EXPECT_EQ(params.GetRogWidthRatio(), 1.0);
 }
 
 /**

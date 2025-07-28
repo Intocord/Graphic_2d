@@ -17,6 +17,7 @@
 #define HDI_BACKEND_HDI_OUTPUT_H
 
 #include <array>
+#include <list>
 #include <stdint.h>
 #include <vector>
 #include <unordered_map>
@@ -113,6 +114,13 @@ public:
 
     void SetActiveRectSwitchStatus(bool flag);
 
+    void ANCOTransactionOnComplete(const LayerInfoPtr& layerInfo, const sptr<SyncFence>& previousReleaseFence);
+
+    void SetMaskLayer(LayerPtr maskLayer)
+    {
+        maskLayer_ = maskLayer;
+    }
+    
 private:
     HdiDevice *device_ = nullptr;
     sptr<VSyncSampler> sampler_ = nullptr;
@@ -127,6 +135,8 @@ private:
     std::array<int64_t, COMPOSITION_RECORDS_NUM> compositionTimeRecords_ = {};
     uint32_t compTimeRcdIndex_ = 0;
     sptr<HdiFramebufferSurface> fbSurface_ = nullptr;
+    std::list<LayerPtr> layersTobeRelease_;
+
     // layerId -- layer ptr
     std::unordered_map<uint32_t, LayerPtr> layerIdMap_;
     // surface unique id -- layer ptr
@@ -156,6 +166,8 @@ private:
     bool isMergeFenceSkipped_ = false;
     bool isMergeFenceSkippedDfx_ = true;
 
+    LayerPtr maskLayer_ = nullptr;
+
     int32_t CreateLayerLocked(uint64_t surfaceId, const LayerInfoPtr &layerInfo);
     void DeletePrevLayersLocked();
     void ResetLayerStatusLocked();
@@ -176,6 +188,7 @@ private:
     std::map<LayerInfoPtr, sptr<SyncFence>> GetLayersReleaseFenceLocked();
 
     bool isActiveRectSwitching_ = false;
+    void DirtyRegions(uint32_t solidLayerCount, const LayerInfoPtr &layerInfo);
 };
 } // namespace Rosen
 } // namespace OHOS

@@ -28,15 +28,17 @@
 #include "common/rs_vector2.h"
 #include "common/rs_vector3.h"
 #include "draw/clip.h"
-#include "drawable/rs_display_render_node_drawable.h"
+#include "drawable/rs_screen_render_node_drawable.h"
 #include "effect/color_filter.h"
 #include "effect/color_matrix.h"
 #include "include/utils/SkCamera.h"
 #include "params/rs_surface_render_params.h"
 #include "pipeline/rs_surface_handler.h"
 #include "platform/common/rs_log.h"
+#include "platform/ohos/rs_jank_stats.h"
 #include "png.h"
 #include "rs_frame_rate_vote.h"
+#include "rs_profiler.h"
 #include "rs_trace.h"
 #include "rs_uni_render_thread.h"
 #include "rs_uni_render_util.h"
@@ -49,6 +51,7 @@ namespace Rosen {
 namespace {
 const std::string DUMP_CACHESURFACE_DIR = "/data/cachesurface";
 const std::string DUMP_CANVASDRAWING_DIR = "/data/canvasdrawing";
+const std::string DISPLAYNODE = "DisplayNode";
 constexpr uint32_t API14 = 14;
 constexpr uint32_t API18 = 18;
 constexpr uint32_t INVALID_API_COMPATIBLE_VERSION = 0;
@@ -943,6 +946,8 @@ Drawing::ColorType RSBaseRenderUtil::GetColorTypeFromBufferFormat(int32_t pixelF
         case GRAPHIC_PIXEL_FMT_YCRCB_P010:
         case GRAPHIC_PIXEL_FMT_RGBA_1010102:
             return Drawing::ColorType::COLORTYPE_RGBA_1010102;
+        case GRAPHIC_PIXEL_FMT_RGBA_1010108:
+            return Drawing::ColorType::COLORTYPE_RGBA_1010108;
         default:
             return Drawing::ColorType::COLORTYPE_RGBA_8888;
     }
@@ -966,9 +971,8 @@ void RSBaseRenderUtil::MergeBufferDamages(Rect& surfaceDamage, const std::vector
     surfaceDamage = { damage.left_, damage.top_, damage.width_, damage.height_ };
 }
 
-CM_INLINE bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler,
-    uint64_t presentWhen, bool dropFrameByPidEnable, bool adaptiveDVSyncEnable, bool needConsume,
-    uint64_t parentNodeId)
+CM_INLINE bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler, uint64_t presentWhen,
+    bool dropFrameByPidEnable, bool adaptiveDVSyncEnable, uint64_t parentNodeId, bool deleteCacheDisable)
 {
     if (surfaceHandler.GetAvailableBufferCount() <= 0) {
         return true;
@@ -976,10 +980,6 @@ CM_INLINE bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfac
     const auto& consumer = surfaceHandler.GetConsumer();
     if (consumer == nullptr) {
         RS_LOGE("Consume and update buffer fail for consumer is nullptr");
-        return false;
-    }
-    if (adaptiveDVSyncEnable && !needConsume) {
-        RS_LOGI("adaptiveDVSyncEnable and not needConsume");
         return false;
     }
 
@@ -1005,8 +1005,8 @@ CM_INLINE bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfac
             ret = consumer->AcquireBuffer(returnValue, static_cast<int64_t>(acquireTimeStamp), false);
         }
         if (returnValue.buffer == nullptr || ret != SURFACE_ERROR_OK) {
-            RS_LOGE("RsDebug surfaceHandler(id: %{public}" PRIu64 ") AcquireBuffer failed(ret: %{public}d)!",
-                surfaceHandler.GetNodeId(), ret);
+            RS_LOGD_IF(DEBUG_PIPELINE, "RsDebug surfaceHandler(id: %{public}" PRIu64 ") "
+                "AcquireBuffer failed(ret: %{public}d)!", surfaceHandler.GetNodeId(), ret);
             surfaceBuffer = nullptr;
             return false;
         }
@@ -1054,16 +1054,23 @@ CM_INLINE bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfac
         RS_LOGE("RsDebug surfaceHandler(id: %{public}" PRIu64 ") no buffer to consume", surfaceHandler.GetNodeId());
         return false;
     }
+    RSJankStats::GetInstance().AvcodecVideoCollect(consumer->GetUniqueId(), surfaceBuffer->buffer->GetSeqNum());
     surfaceHandler.ConsumeAndUpdateBuffer(*surfaceBuffer);
-    DelayedSingleton<RSFrameRateVote>::GetInstance()->VideoFrameRateVote(surfaceHandler.GetNodeId(),
-        consumer->GetSurfaceSourceType(), surfaceBuffer->buffer);
+    if (consumer->GetName() != DISPLAYNODE) {
+        DelayedSingleton<RSFrameRateVote>::GetInstance()->VideoFrameRateVote(surfaceHandler.GetNodeId(),
+            consumer->GetSurfaceSourceType(), surfaceBuffer->buffer);
+    }
+    if (consumer->GetSurfaceSourceType() == OHSurfaceSource::OH_SURFACE_SOURCE_LOWPOWERVIDEO) {
+        RS_TRACE_NAME_FMT("lpp node: %" PRIu64 "", surfaceHandler.GetNodeId());
+        surfaceHandler.SetSourceType(static_cast<uint32_t>(consumer->GetSurfaceSourceType()));
+    }
     surfaceBuffer = nullptr;
     surfaceHandler.SetAvailableBufferCount(static_cast<int32_t>(consumer->GetAvailableBufferCount()));
     // should drop frame after acquire buffer to avoid drop key frame
     DropFrameProcess(surfaceHandler, acquireTimeStamp, adaptiveDVSyncEnable);
 #ifdef RS_ENABLE_GPU
     auto renderEngine = RSUniRenderThread::Instance().GetRenderEngine();
-    if (!renderEngine) {
+    if (!renderEngine || deleteCacheDisable) {
         return true;
     }
     renderEngine->RegisterDeleteBufferListener(surfaceHandler);
@@ -1291,12 +1298,12 @@ ScreenId RSBaseRenderUtil::GetScreenIdFromSurfaceRenderParams(RSSurfaceRenderPar
 {
     ScreenId screenId = 0;
     if (gettid() == RSUniRenderThread::Instance().GetTid()) { // Check whether the thread is in the UniRenderThread.
-        auto ancestorDrawable = nodeParams->GetAncestorDisplayDrawable().lock();
+        auto ancestorDrawable = nodeParams->GetAncestorScreenDrawable().lock();
         if (ancestorDrawable == nullptr) {
             return screenId;
         }
         auto ancestorDisplayDrawable =
-            std::static_pointer_cast<DrawableV2::RSDisplayRenderNodeDrawable>(ancestorDrawable);
+            std::static_pointer_cast<DrawableV2::RSScreenRenderNodeDrawable>(ancestorDrawable);
         if (ancestorDisplayDrawable == nullptr) {
             return screenId;
         }
@@ -1304,16 +1311,16 @@ ScreenId RSBaseRenderUtil::GetScreenIdFromSurfaceRenderParams(RSSurfaceRenderPar
         if (ancestorParam == nullptr) {
             return screenId;
         }
-        auto renderParams = static_cast<RSDisplayRenderParams*>(ancestorParam.get());
+        auto renderParams = static_cast<RSScreenRenderParams*>(ancestorParam.get());
         if (renderParams == nullptr) {
             return screenId;
         }
         screenId = renderParams->GetScreenId();
     } else {
-        std::shared_ptr<RSDisplayRenderNode> ancestor = nullptr;
-        auto displayLock = nodeParams->GetAncestorDisplayNode().lock();
+        std::shared_ptr<RSScreenRenderNode> ancestor = nullptr;
+        auto displayLock = nodeParams->GetAncestorScreenNode().lock();
         if (displayLock != nullptr) {
-            ancestor = displayLock->ReinterpretCastTo<RSDisplayRenderNode>();
+            ancestor = displayLock->ReinterpretCastTo<RSScreenRenderNode>();
         }
         if (ancestor == nullptr) {
             return screenId;
@@ -1401,10 +1408,7 @@ void RSBaseRenderUtil::DealWithSurfaceRotationAndGravity(GraphicTransformType tr
             std::swap(localBounds.width_, localBounds.height_);
         }
     } else {
-        RS_OPTIONAL_TRACE_NAME_FMT("RSBaseRenderUtil::DealWithSurfaceRotationAndGravity "
-            "old version, surfaceNode:[%lu] isFrameGravityNewVersionEnabled:[%d]",
-            nodeParams ? nodeParams->GetId() : 0,
-            nodeParams ? nodeParams->GetFrameGravityNewVersionEnabled() : -1);
+        RS_OPTIONAL_TRACE_NAME("RSBaseRenderUtil::DealWithSurfaceRotationAndGravity old version");
         params.matrix.PreConcat(RSBaseRenderUtil::GetSurfaceTransformMatrixForRotationFixed(rotationTransform,
             localBounds, bufferBounds, gravity));
         if (rotationTransform == GraphicTransformType::GRAPHIC_ROTATE_90 ||
@@ -1521,14 +1525,18 @@ bool RSBaseRenderUtil::CreateBitmap(sptr<OHOS::SurfaceBuffer> buffer, Drawing::B
     return true;
 }
 
-Drawing::BitmapFormat RSBaseRenderUtil::GenerateDrawingBitmapFormat(const sptr<OHOS::SurfaceBuffer>& buffer)
+Drawing::BitmapFormat RSBaseRenderUtil::GenerateDrawingBitmapFormat(const sptr<OHOS::SurfaceBuffer>& buffer,\
+    const Drawing::AlphaType alphaType)
 {
     Drawing::BitmapFormat format;
     if (buffer == nullptr) {
         return format;
     }
     Drawing::ColorType colorType = GetColorTypeFromBufferFormat(buffer->GetFormat());
-    Drawing::AlphaType alphaType = Drawing::AlphaType::ALPHATYPE_PREMUL;
+    if (alphaType == Drawing::AlphaType::ALPHATYPE_OPAQUE
+        && colorType == Drawing::ColorType::COLORTYPE_RGBA_8888) {
+        colorType = Drawing::ColorType::COLORTYPE_RGB_888X;
+    }
     format = { colorType, alphaType };
     return format;
 }
@@ -1555,6 +1563,7 @@ pid_t RSBaseRenderUtil::lastSendingPid_ = 0;
 std::unique_ptr<RSTransactionData> RSBaseRenderUtil::ParseTransactionData(
     MessageParcel& parcel, uint32_t parcelNumber)
 {
+    RS_PROFILER_TRANSACTION_UNMARSHALLING_START(parcel, parcelNumber);
     RS_TRACE_NAME("UnMarsh RSTransactionData: data size:" + std::to_string(parcel.GetDataSize()));
     auto transactionData = parcel.ReadParcelable<RSTransactionData>();
     if (!transactionData) {
@@ -1668,6 +1677,10 @@ bool RSBaseRenderUtil::WriteCacheImageRenderNodeToPng(std::shared_ptr<Drawing::B
     const uint32_t maxLen = 80;
     time_t now = time(nullptr);
     tm* curr_tm = localtime(&now);
+    if (curr_tm == nullptr) {
+        RS_LOGE("WriteCacheImageRenderNodeToPng localtime returns null.");
+        return false;
+    }
     char timechar[maxLen] = {0};
     (void)strftime(timechar, maxLen, "%Y%m%d%H%M%S", curr_tm);
     std::string filename = DUMP_CANVASDRAWING_DIR + "/" + "CacheRenderNode_Draw_"
@@ -1929,11 +1942,6 @@ void RSBaseRenderUtil::DecAcquiredBufferCount()
 pid_t RSBaseRenderUtil::GetLastSendingPid()
 {
     return lastSendingPid_;
-}
-
-bool RSBaseRenderUtil::PortraitAngle(int angle)
-{
-    return angle == RS_ROTATION_90 || angle == RS_ROTATION_270;
 }
 } // namespace Rosen
 } // namespace OHOS

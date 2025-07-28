@@ -36,8 +36,10 @@ void GpuDirtyRegionCollection::UpdateActiveDirtyInfoForDFX(NodeId id, const std:
     std::vector<RectI> rectIs)
 {
     std::lock_guard<std::mutex> lock(activeMtx_);
-    for (const auto& rectI : rectIs) {
+    if (rectIs.size() > 0) {
         ++activeDirtyRegionInfoMap_[id].activeFramesNumber;
+    }
+    for (const auto& rectI : rectIs) {
         activeDirtyRegionInfoMap_[id].activeDirtyRegionArea += rectI.width_ * rectI.height_;
         activeDirtyRegionInfoMap_[id].pidOfBelongsApp = ExtractPid(id);
         activeDirtyRegionInfoMap_[id].windowName = windowName;
@@ -84,13 +86,13 @@ GlobalDirtyRegionInfo GpuDirtyRegionCollection::GetGlobalDirtyRegionInfo() const
 {
     std::lock_guard<std::mutex> lock(globalMtx_);
     GlobalDirtyRegionInfo globalDirtyRegionInfo;
-    if (globalDirtyRegionInfo_.globalFramesNumber > 0 || globalDirtyRegionInfo_.skipProcessFramesNumber > 0) {
+    if (globalDirtyRegionInfo_.globalFramesNumber > 0) {
         globalDirtyRegionInfo.globalDirtyRegionAreas = globalDirtyRegionInfo_.globalDirtyRegionAreas /
             globalDirtyRegionInfo_.globalFramesNumber;
         globalDirtyRegionInfo.globalFramesNumber = globalDirtyRegionInfo_.globalFramesNumber;
-        globalDirtyRegionInfo.skipProcessFramesNumber = globalDirtyRegionInfo_.skipProcessFramesNumber;
         globalDirtyRegionInfo.mostSendingPidWhenDisplayNodeSkip = GetMostSendingPidWhenDisplayNodeSkip();
     }
+    globalDirtyRegionInfo.skipProcessFramesNumber = globalDirtyRegionInfo_.skipProcessFramesNumber;
     return globalDirtyRegionInfo;
 }
 

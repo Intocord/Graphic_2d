@@ -53,6 +53,11 @@ struct RSDrawingContext {
     float height;
 };
 
+/**
+ * @class RSExtendedModifierHelper
+ *
+ * @brief Provides helper functions for creating and managing extended modifiers.
+ */
 class RSC_EXPORT RSExtendedModifierHelper {
 public:
     /**
@@ -72,8 +77,7 @@ public:
      * @return A shared pointer to the created RSRenderModifier object.
      */
     static std::shared_ptr<RSRenderModifier> CreateRenderModifier(
-        RSDrawingContext& ctx, PropertyId id, RSModifierType type);
-    
+        RSDrawingContext& ctx, PropertyId id, RSModifierType type, int16_t index);
     
     /**
      * @brief Completes the drawing process for the given drawing context.
@@ -84,6 +88,11 @@ public:
     static std::shared_ptr<Drawing::DrawCmdList> FinishDrawing(RSDrawingContext& ctx);
 };
 
+/**
+ * @class RSExtendedModifier
+ *
+ * @brief The modifier corresponding to arkui custom operations
+ */
 class RSC_EXPORT RSExtendedModifier : public RSModifier {
 public:
     /**
@@ -129,7 +138,17 @@ public:
         noNeedUICaptured_ = noNeedUICaptured;
     }
 
+    void SetIndex(int16_t index)
+    {
+        index_ = index;
+    }
+
+    int16_t GetIndex() const
+    {
+        return index_;
+    }
 protected:
+    int16_t index_ = 0;
     explicit RSExtendedModifier(const RSModifierType type, const std::shared_ptr<RSPropertyBase>& property = {})
         : RSModifier(property, type)
     {
@@ -150,7 +169,7 @@ protected:
         std::weak_ptr<RSCanvasNode> canvasnode = RSBaseNode::ReinterpretCast<RSCanvasNode>(node);
         RSDrawingContext ctx = RSExtendedModifierHelper::CreateDrawingContext(canvasnode);
         Draw(ctx);
-        return RSExtendedModifierHelper::CreateRenderModifier(ctx, property_->GetId(), GetModifierType());
+        return RSExtendedModifierHelper::CreateRenderModifier(ctx, property_->GetId(), GetModifierType(), index_);
     }
 
     void UpdateToRender() override
@@ -187,6 +206,11 @@ private:
     bool noNeedUICaptured_ = false;
 };
 
+/**
+ * @class RSGeometryTransModifier
+ *
+ * @brief The modifier corresponding to arkui geometry transform operations
+ */
 class RS_EXPORT RSGeometryTransModifier : public RSExtendedModifier {
 public:
     /**
@@ -277,6 +301,11 @@ protected:
     }
 };
 
+/**
+ * @class RSTransitionModifier
+ *
+ * @brief The modifier corresponding to arkui transition operations
+ */
 class RSC_EXPORT RSTransitionModifier : public RSExtendedModifier {
 public:
     /**
@@ -306,6 +335,11 @@ public:
     virtual void Identity() = 0;
 };
 
+/**
+ * @class RSBackgroundStyleModifier
+ *
+ * @brief The modifier corresponding to arkui background style operations
+ */
 class RSC_EXPORT RSBackgroundStyleModifier : public RSExtendedModifier {
 public:
     /**
@@ -325,6 +359,11 @@ public:
     }
 };
 
+/**
+ * @class RSContentStyleModifier
+ *
+ * @brief The modifier corresponding to arkui content style operations
+ */
 class RSC_EXPORT RSContentStyleModifier : public RSExtendedModifier {
 public:
     /**
@@ -344,6 +383,11 @@ public:
     }
 };
 
+/**
+ * @class RSForegroundStyleModifier
+ *
+ * @brief The modifier corresponding to arkui foreground style operations
+ */
 class RSC_EXPORT RSForegroundStyleModifier : public RSExtendedModifier {
 public:
     /**
@@ -363,6 +407,11 @@ public:
     }
 };
 
+/**
+ * @class RSOverlayStyleModifier
+ *
+ * @brief The modifier corresponding to arkui overlay style operations
+ */
 class RSC_EXPORT RSOverlayStyleModifier : public RSExtendedModifier {
 public:
     /**
@@ -382,6 +431,11 @@ public:
     }
 };
 
+/**
+ * @class RSNodeModifier
+ *
+ * @brief The modifier corresponding to arkui node operations
+ */
 class RSC_EXPORT RSNodeModifier : public RSExtendedModifier {
 public:
     /**

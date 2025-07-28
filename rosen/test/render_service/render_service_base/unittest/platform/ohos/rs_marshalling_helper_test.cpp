@@ -28,9 +28,11 @@
 #include "common/rs_common_def.h"
 #include "common/rs_matrix3.h"
 #include "common/rs_vector4.h"
+#include "effect/shader_effect_lazy.h"
 #include "memory/rs_memory_track.h"
 #include "modifier/rs_render_modifier.h"
 #include "pipeline/rs_draw_cmd.h"
+#include "pipeline/rs_record_cmd_utils.h"
 #include "platform/common/rs_log.h"
 #include "render/rs_blur_filter.h"
 #include "render/rs_filter.h"
@@ -52,6 +54,8 @@
 #endif
 #include "recording/mask_cmd_list.h"
 #include "property/rs_properties_def.h"
+#include "utils/object.h"
+#include "utils/object_helper.h"
 
 
 using namespace testing;
@@ -1345,63 +1349,6 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingArrayTest, TestSize.Level1)
 }
 
 /**
- * @tc.name: MarshallingVecTest
- * @tc.desc: Verify function MarshallingVec
- * @tc.type:FUNC
- * @tc.require: issuesI9O78C
- */
-HWTEST_F(RSMarshallingHelperTest, MarshallingVecTest, TestSize.Level1)
-{
-    Parcel parcel;
-    std::vector<int> val;
-    EXPECT_TRUE(RSMarshallingHelper::MarshallingVec(parcel, val));
-    val.emplace_back(1);
-    EXPECT_TRUE(RSMarshallingHelper::MarshallingVec(parcel, val));
-}
-
-/**
- * @tc.name: UnmarshallingVecTest
- * @tc.desc: Verify function UnmarshallingVec
- * @tc.type:FUNC
- * @tc.require: issuesI9O78C
- */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingVecTest, TestSize.Level1)
-{
-    Parcel parcel;
-    std::vector<int> val;
-    EXPECT_TRUE(RSMarshallingHelper::UnmarshallingVec(parcel, val));
-}
-
-/**
- * @tc.name: MarshallingVec2Test
- * @tc.desc: Verify function MarshallingVec2
- * @tc.type:FUNC
- * @tc.require: issuesI9O78C
- */
-HWTEST_F(RSMarshallingHelperTest, MarshallingVec2Test, TestSize.Level1)
-{
-    Parcel parcel;
-    std::vector<std::vector<int>> val;
-    EXPECT_TRUE(RSMarshallingHelper::MarshallingVec2(parcel, val));
-    std::vector<int> emptyVector;
-    val.emplace_back(emptyVector);
-    EXPECT_TRUE(RSMarshallingHelper::MarshallingVec2(parcel, val));
-}
-
-/**
- * @tc.name: UnmarshallingVec2Test
- * @tc.desc: Verify function UnmarshallingVec2
- * @tc.type:FUNC
- * @tc.require: issuesI9O78C
- */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingVec2Test, TestSize.Level1)
-{
-    Parcel parcel;
-    std::vector<std::vector<int>> val;
-    EXPECT_TRUE(RSMarshallingHelper::UnmarshallingVec2(parcel, val));
-}
-
-/**
  * @tc.name: MarshallingTest035
  * @tc.desc: Verify function Marshalling
  * @tc.type:FUNC
@@ -1566,16 +1513,16 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest040, TestSize.Level1)
  */
 HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest041, TestSize.Level1)
 {
-    uint32_t opCount = {};
     Parcel parcel;
     auto drawCmdList = std::make_shared<Drawing::DrawCmdList>();
     auto ptr = std::make_shared<Drawing::RecordCmd>(drawCmdList, Drawing::Rect{});
-    EXPECT_FALSE(RSMarshallingHelper::Unmarshalling(parcel, ptr, &opCount));
+    EXPECT_FALSE(RSMarshallingHelper::Unmarshalling(parcel, ptr));
     parcel.WriteFloat(0.f);
     parcel.WriteFloat(0.f);
     parcel.WriteFloat(0.f);
     parcel.WriteFloat(0.f);
-    EXPECT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, ptr, &opCount));
+    parcel.WriteInt32(-1);
+    EXPECT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, ptr));
 }
 
 /**
@@ -1767,5 +1714,418 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest049, TestSize.Level1)
     EXPECT_FALSE(RSMarshallingHelper::Unmarshalling(parcel, rsRenderFilter));
 }
 
+/**
+ * @tc.name: UnmarshallingTest050
+ * @tc.desc: Verify function Unmarshalling op count limit
+ * @tc.type:FUNC
+ * @tc.require: issues
+ */
+HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest050, TestSize.Level1)
+{
+    int32_t width = 10;
+    int32_t height = 20;
+    auto rootCanvas = std::make_shared<Drawing::RecordingCanvas>(width, height);
+    auto p = Drawing::Point(width, height);
+    Drawing::Rect rect = Drawing::Rect(0, 0, width, height);
+    for (int i = 0; i < Drawing::MAX_OPITEMSIZE - 1; i++) {
+        rootCanvas->DrawPoint(p);
+    }
+    std::shared_ptr<Drawing::DrawCmdList> drawCmdList = rootCanvas->GetDrawCmdList();
+    MessageParcel parcel;
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel, drawCmdList));
+    std::shared_ptr<Drawing::DrawCmdList> outDrawCmdList = nullptr;
+    // not exceed max opItem size
+    EXPECT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, outDrawCmdList));
+    EXPECT_NE(outDrawCmdList, nullptr);
+
+    auto rootCanvas2 = std::make_shared<Drawing::RecordingCanvas>(width, height);
+    for (int i = 0; i < Drawing::MAX_OPITEMSIZE - 1; i++) {
+        rootCanvas2->DrawPoint(p);
+    }
+    auto recordCmdUtils2 = std::make_shared<RSRecordCmdUtils>();
+    Drawing::Canvas* recordCanvas2 = recordCmdUtils2->BeginRecording(rect);
+    recordCanvas2->DrawPoint(p);
+    std::shared_ptr<Drawing::RecordCmd> recordCmd2 = recordCmdUtils2->FinishRecording();
+
+    rootCanvas2->DrawRecordCmd(recordCmd2, nullptr, nullptr);
+    std::shared_ptr<Drawing::DrawCmdList> drawCmdList2 = rootCanvas2->GetDrawCmdList();
+    EXPECT_NE(drawCmdList2, nullptr);
+    MessageParcel parcel2;
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel2, drawCmdList2));
+    outDrawCmdList = nullptr;
+    // exceed max opItem size
+    EXPECT_FALSE(RSMarshallingHelper::Unmarshalling(parcel2, outDrawCmdList));
+}
+
+/**
+ * @tc.name: UnmarshallingTest051
+ * @tc.desc: Verify function Unmarshalling recordcmd count limit.
+ * @tc.type:FUNC
+ * @tc.require: issues
+ */
+HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest051, TestSize.Level1)
+{
+    int32_t width = 10;
+    int32_t height = 20;
+    auto recordCmdUtilsTmp = std::make_shared<RSRecordCmdUtils>();
+    Drawing::Rect rect = Drawing::Rect(0, 0, width, height);
+    Drawing::Canvas* recordCanvasTmp = recordCmdUtilsTmp->BeginRecording(rect);
+    auto p = Drawing::Point(width, height);
+    recordCanvasTmp->DrawPoint(p);
+    std::shared_ptr<Drawing::RecordCmd> recordCmdTmp = recordCmdUtilsTmp->FinishRecording();
+
+    for (int i = 0; i < 99; i++) { // Nesting count: 99 + 1 = 100
+        auto recordCmdUtils = std::make_shared<RSRecordCmdUtils>();
+        Drawing::Canvas* recordCanvas = recordCmdUtils->BeginRecording(rect);
+        recordCanvas->DrawRecordCmd(recordCmdTmp, nullptr, nullptr);
+        std::shared_ptr<Drawing::RecordCmd> recordCmd = recordCmdUtils->FinishRecording();
+        recordCmdUtils = nullptr;
+        recordCmdTmp = recordCmd;
+    }
+
+    auto rootCanvas = std::make_shared<Drawing::RecordingCanvas>(width, height);
+    for (int i = 0; i < Drawing::RECORD_CMD_MAX_SIZE / 100; i++) { // recordCmdCount = 100 * i
+        rootCanvas->DrawRecordCmd(recordCmdTmp, nullptr, nullptr);
+    }
+
+    std::shared_ptr<Drawing::DrawCmdList> drawCmdList = rootCanvas->GetDrawCmdList();
+    EXPECT_NE(drawCmdList, nullptr);
+    auto parcel = std::make_shared<MessageParcel>();
+    const size_t parcelCapacity = 200 * 1024 * 1024; // parcel capacity: 200M
+    parcel->SetMaxCapacity(parcelCapacity);
+    RSMarshallingHelper::BeginNoSharedMem(std::this_thread::get_id());
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(*parcel, drawCmdList));
+    std::shared_ptr<Drawing::DrawCmdList> outDrawCmdList = nullptr;
+    // not exceed max recordCmd count
+    EXPECT_TRUE(RSMarshallingHelper::Unmarshalling(*parcel, outDrawCmdList));
+
+    rootCanvas->DrawRecordCmd(recordCmdTmp, nullptr, nullptr); // Drawing::RECORD_CMD_MAX_SIZE + 1
+    std::shared_ptr<Drawing::DrawCmdList> drawCmdList2 = rootCanvas->GetDrawCmdList();
+    EXPECT_NE(drawCmdList2, nullptr);
+    auto parcel2 = std::make_shared<MessageParcel>();
+    parcel2->SetMaxCapacity(parcelCapacity);
+    RSMarshallingHelper::BeginNoSharedMem(std::this_thread::get_id());
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(*parcel2, drawCmdList2));
+    std::shared_ptr<Drawing::DrawCmdList> outDrawCmdList2 = nullptr;
+    // exceed max recordCmd count
+    EXPECT_FALSE(RSMarshallingHelper::Unmarshalling(*parcel2, outDrawCmdList2));
+    RSMarshallingHelper::EndNoSharedMem();
+}
+
+/**
+ * @tc.name: UnmarshallingTest052
+ * @tc.desc: Verify function Unmarshalling recordCmd nesting depth limit
+ * @tc.type:FUNC
+ * @tc.require: issues
+ */
+HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest052, TestSize.Level1)
+{
+    int32_t width = 10;
+    int32_t height = 20;
+    auto recordCmdUtilsTmp = std::make_shared<RSRecordCmdUtils>();
+    Drawing::Rect rect = Drawing::Rect(0, 0, width, height);
+    Drawing::Canvas* recordCanvasTmp = recordCmdUtilsTmp->BeginRecording(rect);
+    auto p = Drawing::Point(width, height);
+    recordCanvasTmp->DrawPoint(p);
+    std::shared_ptr<Drawing::RecordCmd> recordCmdTmp = recordCmdUtilsTmp->FinishRecording();
+
+    for (int i = 0; i < Drawing::RECORD_CMD_MAX_DEPTH - 1; i++) {
+        auto recordCmdUtils = std::make_shared<RSRecordCmdUtils>();
+        Drawing::Canvas* recordCanvas = recordCmdUtils->BeginRecording(rect);
+        recordCanvas->DrawPoint(p);
+        recordCanvas->DrawRecordCmd(recordCmdTmp, nullptr, nullptr);
+        std::shared_ptr<Drawing::RecordCmd> recordCmd = recordCmdUtils->FinishRecording();
+        recordCmdUtils = nullptr;
+        recordCmdTmp = recordCmd;
+    }
+
+    auto rootCanvas = std::make_shared<Drawing::RecordingCanvas>(width, height);
+    rootCanvas->DrawRecordCmd(recordCmdTmp, nullptr, nullptr);
+    std::shared_ptr<Drawing::DrawCmdList> drawCmdList = rootCanvas->GetDrawCmdList();
+    auto parcel = std::make_shared<MessageParcel>();
+    const size_t parcelCapacity = 200 * 1024 * 1024; // parcel capacity: 200M
+    parcel->SetMaxCapacity(parcelCapacity);
+    RSMarshallingHelper::BeginNoSharedMem(std::this_thread::get_id());
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(*parcel, drawCmdList));
+    std::shared_ptr<Drawing::DrawCmdList> outDrawCmdList = nullptr;
+    // not exceed max recordCmd depth
+    EXPECT_TRUE(RSMarshallingHelper::Unmarshalling(*parcel, outDrawCmdList));
+
+    auto recordCmdUtilsTmp2 = std::make_shared<RSRecordCmdUtils>();
+    Drawing::Canvas* recordCanvasTmp2 = recordCmdUtilsTmp2->BeginRecording(rect);
+    recordCanvasTmp2->DrawPoint(p);
+    recordCanvasTmp2->DrawRecordCmd(recordCmdTmp, nullptr, nullptr);
+    std::shared_ptr<Drawing::RecordCmd> recordCmdTmp2 = recordCmdUtilsTmp2->FinishRecording();
+    recordCmdUtilsTmp2 = nullptr;
+    auto rootCanvas2 = std::make_shared<Drawing::RecordingCanvas>(width, height);
+    rootCanvas2->DrawRecordCmd(recordCmdTmp2, nullptr, nullptr);
+    std::shared_ptr<Drawing::DrawCmdList> drawCmdList2 = rootCanvas2->GetDrawCmdList();
+    auto parcel2 = std::make_shared<MessageParcel>();
+    parcel2->SetMaxCapacity(parcelCapacity);
+    RSMarshallingHelper::BeginNoSharedMem(std::this_thread::get_id());
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(*parcel2, drawCmdList2, -1)); // basic depth -1
+    std::shared_ptr<Drawing::DrawCmdList> outDrawCmdList2 = nullptr;
+    // exceed max recordCmd depth
+    EXPECT_FALSE(RSMarshallingHelper::Unmarshalling(*parcel2, outDrawCmdList2));
+}
+
+/**
+ * @tc.name: MarshallingTest053
+ * @tc.desc: Verify function Marshalling recordCmd nesting depth limit
+ * @tc.type:FUNC
+ * @tc.require: issues
+ */
+HWTEST_F(RSMarshallingHelperTest, MarshallingTest053, TestSize.Level1)
+{
+    int32_t width = 10;
+    int32_t height = 20;
+    auto recordCmdUtilsTmp = std::make_shared<RSRecordCmdUtils>();
+    Drawing::Rect rect = Drawing::Rect(0, 0, width, height);
+    Drawing::Canvas* recordCanvasTmp = recordCmdUtilsTmp->BeginRecording(rect);
+    auto p = Drawing::Point(width, height);
+    recordCanvasTmp->DrawPoint(p);
+    std::shared_ptr<Drawing::RecordCmd> recordCmdTmp = recordCmdUtilsTmp->FinishRecording();
+
+    for (int i = 0; i < Drawing::RECORD_CMD_MAX_DEPTH; i++) {
+        auto recordCmdUtils = std::make_shared<RSRecordCmdUtils>();
+        Drawing::Canvas* recordCanvas = recordCmdUtils->BeginRecording(rect);
+        recordCanvas->DrawPoint(p);
+        recordCanvas->DrawRecordCmd(recordCmdTmp, nullptr, nullptr);
+        std::shared_ptr<Drawing::RecordCmd> recordCmd = recordCmdUtils->FinishRecording();
+        recordCmdUtils = nullptr;
+        recordCmdTmp = recordCmd;
+    }
+
+    auto rootCanvas = std::make_shared<Drawing::RecordingCanvas>(width, height);
+    rootCanvas->DrawRecordCmd(recordCmdTmp, nullptr, nullptr);
+    std::shared_ptr<Drawing::DrawCmdList> drawCmdList = rootCanvas->GetDrawCmdList();
+    auto parcel = std::make_shared<MessageParcel>();
+    const size_t parcelCapacity = 200 * 1024 * 1024; // parcel capacity: 200M
+    parcel->SetMaxCapacity(parcelCapacity);
+    RSMarshallingHelper::BeginNoSharedMem(std::this_thread::get_id());
+    // test max depth
+    EXPECT_FALSE(RSMarshallingHelper::Marshalling(*parcel, drawCmdList));
+    RSMarshallingHelper::EndNoSharedMem();
+}
+
+/**
+ * @tc.name: MarshallingDrawCmdListObjectLimitTest001
+ * @tc.desc: Verify function Marshalling DrawCmdList with object count exceeding USHRT_MAX
+ * @tc.type:FUNC
+ * @tc.require: issues
+ */
+HWTEST_F(RSMarshallingHelperTest, MarshallingDrawCmdListObjectLimitTest001, TestSize.Level1)
+{
+    // Create RecordingCanvas and draw operations to get DrawCmdList
+    int32_t width = 100;
+    int32_t height = 100;
+    auto canvas = std::make_shared<Drawing::RecordingCanvas>(width, height);
+
+    // Draw a rect to create a valid DrawCmdList
+    Drawing::Rect rect(0, 0, width, height);
+    canvas->DrawRect(rect);
+
+    auto drawCmdList = canvas->GetDrawCmdList();
+    ASSERT_NE(drawCmdList, nullptr);
+
+    // Add objects to exceed USHRT_MAX limit (65535)
+    // Create ShaderEffectLazy and get ShaderEffectObj from it
+    auto normalDstShader = Drawing::ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto normalSrcShader = Drawing::ShaderEffect::CreateColorShader(0xFF00FF00);
+    auto lazyShader = Drawing::ShaderEffectLazy::CreateBlendShader(normalDstShader,
+        normalSrcShader, Drawing::BlendMode::SRC_OVER);
+    auto shaderObj = lazyShader->GetShaderEffectObj();
+
+    // Add USHRT_MAX + 1 objects to trigger the limit check
+    for (uint32_t i = 0; i <= USHRT_MAX; i++) {
+        drawCmdList->AddDrawingObject(shaderObj);
+    }
+
+    Parcel parcel;
+    // This should fail because object count exceeds USHRT_MAX
+    EXPECT_FALSE(RSMarshallingHelper::Marshalling(parcel, drawCmdList));
+}
+
+/**
+ * @tc.name: MarshallingDrawCmdListObjectMarshallingFailureTest001
+ * @tc.desc: Verify function Marshalling DrawCmdList when object->Marshalling fails
+ * @tc.type:FUNC
+ * @tc.require: issues
+ */
+HWTEST_F(RSMarshallingHelperTest, MarshallingDrawCmdListObjectMarshallingFailureTest001, TestSize.Level1)
+{
+    // Create RecordingCanvas and draw operations to get DrawCmdList
+    int32_t width = 100;
+    int32_t height = 100;
+    auto canvas = std::make_shared<Drawing::RecordingCanvas>(width, height);
+
+    // Draw a rect to create a valid DrawCmdList
+    Drawing::Rect rect(0, 0, width, height);
+    canvas->DrawRect(rect);
+
+    auto drawCmdList = canvas->GetDrawCmdList();
+    ASSERT_NE(drawCmdList, nullptr);
+
+    // Create a custom mock object that will fail marshalling
+    class MockFailingObject : public Drawing::Object {
+    public:
+        MockFailingObject() : Drawing::Object(Drawing::Object::ObjectType::SHADER_EFFECT, 0) {}
+
+        bool Marshalling(Parcel& parcel) override {
+            // Simulate marshalling failure
+            return false;
+        }
+
+        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override
+        {
+            // Not used in this test
+            return false;
+        }
+
+        std::shared_ptr<void> GenerateBaseObject() override
+        {
+            // Not used in this test
+            return nullptr;
+        }
+    };
+
+    // Add the failing object to DrawCmdList
+    auto failingObject = std::make_shared<MockFailingObject>();
+    drawCmdList->AddDrawingObject(failingObject);
+
+    Parcel parcel;
+    // This should fail because object->Marshalling returns false
+    EXPECT_FALSE(RSMarshallingHelper::Marshalling(parcel, drawCmdList));
+}
+
+/**
+ * @tc.name: UnmarshallingDrawCmdListObjectHelperGetFuncFailureTest001
+ * @tc.desc: Verify function Unmarshalling DrawCmdList when ObjectHelper::GetFunc returns null for unregistered type
+ * @tc.type:FUNC
+ * @tc.require: issues
+ */
+HWTEST_F(RSMarshallingHelperTest, UnmarshallingDrawCmdListObjectHelperGetFuncFailureTest001, TestSize.Level1)
+{
+    // Create RecordingCanvas and draw operations to get DrawCmdList
+    int32_t width = 100;
+    int32_t height = 100;
+    auto canvas = std::make_shared<Drawing::RecordingCanvas>(width, height);
+
+    // Draw a rect to create a valid DrawCmdList
+    Drawing::Rect rect(0, 0, width, height);
+    canvas->DrawRect(rect);
+
+    auto drawCmdList = canvas->GetDrawCmdList();
+    ASSERT_NE(drawCmdList, nullptr);
+
+    // Create an object with unregistered type/subType that will marshal successfully but fail unmarshalling
+    class MockUnregisteredObject : public Drawing::Object {
+    public:
+        MockUnregisteredObject() : Drawing::Object(Drawing::Object::ObjectType::SHADER_EFFECT, 999) {}
+
+        bool Marshalling(Parcel& parcel) override {
+            // Successfully marshal some dummy data
+            return parcel.WriteInt32(42);
+        }
+
+        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override
+        {
+            // This won't be called due to GetFunc failure
+            return false;
+        }
+
+        std::shared_ptr<void> GenerateBaseObject() override
+        {
+            return nullptr;
+        }
+    };
+
+    // Add the unregistered object to DrawCmdList
+    auto unregisteredObject = std::make_shared<MockUnregisteredObject>();
+    drawCmdList->AddDrawingObject(unregisteredObject);
+
+    // First marshal the DrawCmdList (this should succeed)
+    Parcel parcel;
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel, drawCmdList));
+
+    // Now try to unmarshal (this should fail because ObjectHelper::GetFunc(SHADER_EFFECT, 999) returns nullptr)
+    std::shared_ptr<Drawing::DrawCmdList> unmarshalledDrawCmdList = nullptr;
+    EXPECT_FALSE(RSMarshallingHelper::Unmarshalling(parcel, unmarshalledDrawCmdList));
+}
+
+/**
+ * @tc.name: UnmarshallingDrawCmdListObjectCreationFailureTest001
+ * @tc.desc: Verify function Unmarshalling DrawCmdList when func() returns nullptr
+ * @tc.type:FUNC
+ * @tc.require: issues
+ */
+HWTEST_F(RSMarshallingHelperTest, UnmarshallingDrawCmdListObjectCreationFailureTest001, TestSize.Level1)
+{
+    // Create RecordingCanvas and draw operations to get DrawCmdList
+    int32_t width = 100;
+    int32_t height = 100;
+    auto canvas = std::make_shared<Drawing::RecordingCanvas>(width, height);
+
+    // Draw a rect to create a valid DrawCmdList
+    Drawing::Rect rect(0, 0, width, height);
+    canvas->DrawRect(rect);
+
+    auto drawCmdList = canvas->GetDrawCmdList();
+    ASSERT_NE(drawCmdList, nullptr);
+
+    // Create an object that will cause unmarshalling function to return nullptr
+    class MockObjectReturningNull : public Drawing::Object {
+    public:
+        MockObjectReturningNull() : Drawing::Object(Drawing::Object::ObjectType::SHADER_EFFECT, 888) {}
+
+        bool Marshalling(Parcel& parcel) override {
+            // Successfully marshal some data that will cause unmarshalling to fail
+            return parcel.WriteInt32(123) && parcel.WriteInt32(456);
+        }
+
+        bool Unmarshalling(Parcel& parcel, bool& isValid, int32_t depth = 0) override
+        {
+            // This won't be called directly, but we need to implement it
+            return false;
+        }
+
+        std::shared_ptr<void> GenerateBaseObject() override
+        {
+            return nullptr;
+        }
+    };
+
+    // Register a custom unmarshalling function that returns nullptr
+    auto originalFunc = Drawing::ObjectHelper::Instance().GetFunc(
+        static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT), 888);
+
+    // Register a function that will return nullptr to simulate object creation failure
+    Drawing::ObjectHelper::Instance().Register(
+        static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT), 888,
+        [](Parcel& parcel, bool& isValid, int32_t depth) -> std::shared_ptr<Drawing::Object> {
+            // Read the data but return nullptr to simulate creation failure
+            parcel.ReadInt32();
+            parcel.ReadInt32();
+            return nullptr; // This will trigger the failure branch
+        });
+
+    // Add the object to DrawCmdList
+    auto mockObject = std::make_shared<MockObjectReturningNull>();
+    drawCmdList->AddDrawingObject(mockObject);
+
+    // First marshal the DrawCmdList (this should succeed)
+    Parcel parcel;
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel, drawCmdList));
+
+    // Now try to unmarshal (this should fail because func() returns nullptr)
+    std::shared_ptr<Drawing::DrawCmdList> unmarshalledDrawCmdList = nullptr;
+    EXPECT_FALSE(RSMarshallingHelper::Unmarshalling(parcel, unmarshalledDrawCmdList));
+
+    // Restore original function if it existed
+    if (originalFunc) {
+        Drawing::ObjectHelper::Instance().Register(
+            static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT), 888, originalFunc);
+    }
+}
 } // namespace Rosen
 } // namespace OHOS

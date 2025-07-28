@@ -30,9 +30,11 @@
 #include "frame_rate_report.h"
 #include "sandbox_utils.h"
 #include "hgm_screen_info.h"
+#include "syspara/parameter.h"
 
 namespace OHOS::Rosen {
-static std::map<uint32_t, int64_t> IDEAL_PERIOD = {
+namespace {
+std::map<uint32_t, int64_t> IDEAL_PERIOD = {
     { 144, 6944444 },
     { 120, 8333333 },
     { 90, 11111111 },
@@ -49,6 +51,22 @@ static std::map<uint32_t, int64_t> IDEAL_PERIOD = {
     { 15, 66666666 },
     { 10, 100000000 },
 };
+} // namespace
+
+void HgmCore::SysModeChangeProcess(const char* key, const char* value, void* context)
+{
+    std::string mode(value);
+    HGM_LOGI("System mode change, mode is %{public}s", value);
+    HgmTaskHandleThread::Instance().PostTask([mode] () {
+        auto curMode = HgmCore::Instance().GetCurrentRefreshRateMode();
+        HgmCore::Instance().GetPolicyConfigData()->UpdateRefreshRateForSettings(mode);
+        auto setResult = HgmCore::Instance().SetRefreshRateMode(curMode);
+        RSSystemProperties::SetHgmRefreshRateModesEnabled(std::to_string(curMode));
+        if (setResult != 0) {
+            HGM_LOGE("SetRefreshRateMode mode %{public}d is not supported", curMode);
+        }
+    });
+}
 
 HgmCore& HgmCore::Instance()
 {
@@ -65,7 +83,7 @@ HgmCore::HgmCore()
 void HgmCore::Init()
 {
     static std::once_flag onceFlag;
-    std::call_once(onceFlag, [this] () {
+    std::call_once(onceFlag, [this]() {
         if (InitXmlConfig() != EXEC_SUCCESS) {
             HGM_LOGE("HgmCore falied to parse");
             return;
@@ -91,10 +109,23 @@ void HgmCore::Init()
             }
             CheckCustomFrameRateModeValid();
         }
-
+        if (mPolicyConfigVisitor_ != nullptr) {
+            mPolicyConfigVisitor_->SetXmlModeId(std::to_string(customFrameRateMode_));
+        }
+        (void)AddParamWatcher();
         SetLtpoConfig();
         HGM_LOGI("HgmCore initialization success!!!");
     });
+}
+
+int HgmCore::AddParamWatcher() const
+{
+    // SysModeChangeProcess will be called when first WatchParameter
+    int ret = WatchParameter("persist.sys.mode", HgmCore::SysModeChangeProcess, nullptr);
+    if (ret != SUCCESS) {
+        HGM_LOGE("WatchParameter fail: %{public}d", ret);
+    }
+    return ret;
 }
 
 void HgmCore::CheckCustomFrameRateModeValid()
@@ -104,19 +135,19 @@ void HgmCore::CheckCustomFrameRateModeValid()
     }
 
     auto curScreenStrategyId = hgmFrameRateMgr_->GetCurScreenStrategyId();
-    auto &screenConfigs = mPolicyConfigData_->screenConfigs_;
+    auto& screenConfigs = mPolicyConfigData_->screenConfigs_;
     if (screenConfigs.find(curScreenStrategyId) == screenConfigs.end()) {
         return;
     }
 
-    auto &screenConfig = screenConfigs[curScreenStrategyId];
+    auto& screenConfig = screenConfigs[curScreenStrategyId];
     auto modeStr = std::to_string(customFrameRateMode_);
     if (screenConfig.find(modeStr) != screenConfig.end() || screenConfig.empty()) {
         return;
     }
 
     int32_t maxMode = HGM_REFRESHRATE_MODE_AUTO;
-    for (auto &[modeStr, _] : screenConfig) {
+    for (auto& [modeStr, _] : screenConfig) {
         if (!XMLParser::IsNumber(modeStr)) {
             continue;
         }
@@ -145,6 +176,9 @@ int32_t HgmCore::InitXmlConfig()
 
     if (!mPolicyConfigData_) {
         mPolicyConfigData_ = mParser_->GetParsedData();
+    }
+    if (mPolicyConfigData_ != nullptr) {
+        mPolicyConfigVisitor_ = std::make_shared<PolicyConfigVisitorImpl>(*mPolicyConfigData_);
     }
 
     return EXEC_SUCCESS;
@@ -295,7 +329,7 @@ void HgmCore::RegisterRefreshRateUpdateCallback(const RefreshRateUpdateCallback&
     }
 }
 
-int32_t HgmCore::SetScreenRefreshRate(ScreenId id, int32_t sceneId, int32_t rate)
+int32_t HgmCore::SetScreenRefreshRate(ScreenId id, int32_t sceneId, int32_t rate, bool shouldSendCallback)
 {
     if (!IsEnabled()) {
         HGM_LOGD("HgmCore is not enabled");
@@ -329,7 +363,7 @@ int32_t HgmCore::SetScreenRefreshRate(ScreenId id, int32_t sceneId, int32_t rate
     auto modeList = modeListToApply_.get();
     (*modeList)[id] = modeToSwitch;
 
-    if (refreshRateUpdateCallback_) {
+    if (refreshRateUpdateCallback_ && shouldSendCallback) {
         refreshRateUpdateCallback_(rate);
         HGM_LOGD("refresh rate changed, notify to app");
     }
@@ -344,9 +378,11 @@ int32_t HgmCore::SetRateAndResolution(ScreenId id, int32_t sceneId, int32_t rate
 
 int32_t HgmCore::SetRefreshRateMode(int32_t refreshRateMode)
 {
+    if (mPolicyConfigVisitor_ != nullptr) {
+        mPolicyConfigVisitor_->SetSettingModeId(refreshRateMode);
+    }
     // setting mode to xml modeid
-    if (refreshRateMode != HGM_REFRESHRATE_MODE_AUTO
-        && mPolicyConfigData_ != nullptr && mPolicyConfigData_->xmlCompatibleMode_) {
+    if (mPolicyConfigData_ != nullptr && mPolicyConfigData_->xmlCompatibleMode_) {
         refreshRateMode = mPolicyConfigData_->SettingModeId2XmlModeId(refreshRateMode);
     }
     HGM_LOGD("HgmCore set refreshrate mode to : %{public}d", refreshRateMode);
@@ -475,9 +511,10 @@ uint32_t HgmCore::GetScreenCurrentRefreshRate(ScreenId id) const
 
 int32_t HgmCore::GetCurrentRefreshRateMode() const
 {
-    if (customFrameRateMode_ != HGM_REFRESHRATE_MODE_AUTO
-        && mPolicyConfigData_ != nullptr && mPolicyConfigData_->xmlCompatibleMode_) {
-        return mPolicyConfigData_->XmlModeId2SettingModeId(customFrameRateMode_);
+    if (mPolicyConfigData_ != nullptr && mPolicyConfigData_->xmlCompatibleMode_) {
+        auto ret = mPolicyConfigData_->XmlModeId2SettingModeId(std::to_string(customFrameRateMode_));
+        HGM_LOGI("In GetCurrentRefreshRateMode, xmlid: %{public}d, setid: %{public}d", customFrameRateMode_, ret);
+        return ret;
     }
     return customFrameRateMode_;
 }

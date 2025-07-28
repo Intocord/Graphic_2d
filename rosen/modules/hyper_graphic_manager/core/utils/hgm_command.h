@@ -16,11 +16,13 @@
 #ifndef HGM_COMMAND_H
 #define HGM_COMMAND_H
 
-#include <inttypes.h>
+#include <cinttypes>
+#include <memory>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
+#include "hgm_update_callback.h"
 #include "screen_manager/screen_types.h"
 #include "animation/rs_frame_rate_range.h"
 
@@ -76,7 +78,7 @@ enum HgmErrCode {
     FINAL_RANGE_NOT_VALID,
 };
 
-enum HgmXmlNode {
+enum class HgmXmlNode {
     HGM_XML_UNDEFINED = 0,
     HGM_XML_PARAM,
     HGM_XML_PARAMS,
@@ -86,18 +88,19 @@ enum class SceneType {
     SCREEN_RECORD,
 };
 
-enum PointerModeType : int32_t {
+enum class PointerModeType : int32_t {
     POINTER_DISENABLED = 0,
     POINTER_ENABLED = 1,
 };
 
-enum DynamicModeType : int32_t {
+enum class DynamicModeType : int32_t {
     TOUCH_DISENABLED = 0,
     TOUCH_ENABLED = 1,
     TOUCH_EXT_ENABLED = 2, // touch extend program
+    TOUCH_EXT_ENABLED_LTPO_FIRST = 4, // diff with 2:touch up 100ms period if has VOTER_LTPO then skip VOTER_TOUCH
 };
 
-enum MultiAppStrategyType {
+enum class MultiAppStrategyType {
     USE_MAX,
     FOLLOW_FOCUS,
     USE_STRATEGY_NUM,
@@ -145,7 +148,7 @@ public:
     struct DynamicConfig {
         int32_t min;
         int32_t max;
-        int32_t preferred_fps;
+        int32_t preferredFps;
     };
     // <"1", DynamicConfig>
     using DynamicSetting = std::unordered_map<std::string, DynamicConfig>;
@@ -196,6 +199,7 @@ public:
     std::string defaultRefreshRateMode_ = "-1";
     // <"120", "1">
     std::vector<std::pair<int32_t, int32_t>> refreshRateForSettings_;
+    std::unordered_map<std::string, std::vector<std::pair<int32_t, int32_t>>> refreshRateForSettingsMap_;
     std::vector<std::string> appBufferList_;
     bool xmlCompatibleMode_ = false;
     bool safeVoteEnabled = true;
@@ -229,33 +233,128 @@ public:
         }
     }
 
-    int32_t SettingModeId2XmlModeId(int32_t settingModeId)
+    int32_t SettingModeId2XmlModeId(int32_t settingModeId) const
     {
+        // return 0 when input is invalid
+        bool hasAutoConfig = refreshRateForSettings_.size() > 0 &&
+            refreshRateForSettings_.at(0).first == HGM_REFRESHRATE_MODE_AUTO;
+        if (settingModeId == HGM_REFRESHRATE_MODE_AUTO) {
+            if (!hasAutoConfig) {
+                return 0;
+            }
+            return refreshRateForSettings_.at(0).second;
+        }
+        // The settingModeId must be -1 and 1, 2, 3, 4..., no 0. When there is no -1 in refreshRateForSettings_,
+        // 1 corresponds to refreshRateForSettings_[0], and 2 corresponds to refreshRateForSettings_[1] and so on
+        if (!hasAutoConfig) {
+            settingModeId--;
+        }
         if (settingModeId < 0 || settingModeId >= static_cast<int32_t>(refreshRateForSettings_.size())) {
             return 0;
         }
         return refreshRateForSettings_[settingModeId].second;
     }
 
-    int32_t XmlModeId2SettingModeId(int32_t xmlModeId)
+    int32_t XmlModeId2SettingModeId(const std::string& xmlModeId) const
     {
         auto iter = std::find_if(refreshRateForSettings_.begin(), refreshRateForSettings_.end(),
-            [=] (auto nameModeId) { return nameModeId.second == xmlModeId; });
-        if (iter != refreshRateForSettings_.end()) {
-            return static_cast<int32_t>(iter - refreshRateForSettings_.begin());
+            [=] (auto nameModeId) { return std::to_string(nameModeId.second) == xmlModeId; });
+        if (iter == refreshRateForSettings_.end()) {
+            return 0;
         }
-        return 0;
+        auto ret = static_cast<int32_t>(iter - refreshRateForSettings_.begin());
+        // at(0).first == -1 means HGM_REFRESHRATE_MODE_AUTO is configured
+        if (refreshRateForSettings_.at(0).first != HGM_REFRESHRATE_MODE_AUTO) {
+            return ret + 1;
+        }
+        // HGM_REFRESHRATE_MODE_AUTO must be at(0), Only -1 is usable among negative numbers.
+        if (ret == 0) {
+            return HGM_REFRESHRATE_MODE_AUTO;
+        } else {
+            return ret;
+        }
     }
 
     int32_t GetRefreshRateModeName(int32_t refreshRateModeId)
     {
         auto iter = std::find_if(refreshRateForSettings_.begin(), refreshRateForSettings_.end(),
-            [=] (auto nameModeId) { return nameModeId.second == refreshRateModeId; });
+            [&](auto nameModeId) { return nameModeId.second == refreshRateModeId; });
         if (iter != refreshRateForSettings_.end()) {
             return iter->first;
         }
         return 0;
     }
+
+    void UpdateRefreshRateForSettings(const std::string mode)
+    {
+        auto it = refreshRateForSettingsMap_.find(mode);
+        if (it != refreshRateForSettingsMap_.end()) {
+            refreshRateForSettings_ = it->second;
+        }
+    }
+};
+
+class PolicyConfigVisitor : public HgmUpdateCallback {
+public:
+    PolicyConfigVisitor() = default;
+    ~PolicyConfigVisitor() override = default;
+
+    virtual const PolicyConfigData& GetXmlData() const = 0;
+    virtual void SetSettingModeId(int32_t settingModeId) = 0;
+    virtual void SetXmlModeId(const std::string& xmlModeId) = 0;
+    virtual void ChangeScreen(const std::string& screenConfigType) = 0;
+
+    virtual HgmErrCode GetStrategyConfig(const std::string& strategyName,
+                                         PolicyConfigData::StrategyConfig& strategyRes) const = 0;
+
+    virtual const PolicyConfigData::ScreenSetting& GetScreenSetting() const = 0;
+    virtual const PolicyConfigData::DynamicSettingMap& GetAceSceneDynamicSettingMap() const = 0;
+
+    virtual HgmErrCode GetAppStrategyConfig(const std::string& pkgName,
+                                            int32_t appType,
+                                            PolicyConfigData::StrategyConfig& strategyRes) const = 0;
+
+    virtual HgmErrCode GetDynamicAppStrategyConfig(const std::string& pkgName,
+                                                   PolicyConfigData::StrategyConfig& strategyRes) const = 0;
+
+    virtual std::string GetGameNodeName(const std::string& pkgName) const = 0;
+};
+
+class PolicyConfigVisitorImpl : public PolicyConfigVisitor {
+public:
+    explicit PolicyConfigVisitorImpl(const PolicyConfigData& configData);
+    ~PolicyConfigVisitorImpl() override = default;
+
+    const PolicyConfigData& GetXmlData() const override;
+    void SetSettingModeId(int32_t settingModeId) override;
+    void SetXmlModeId(const std::string& xmlModeId) override;
+    void ChangeScreen(const std::string& screenConfigType) override;
+
+    HgmErrCode GetStrategyConfig(const std::string& strategyName,
+                                 PolicyConfigData::StrategyConfig& strategyRes) const override;
+
+    const PolicyConfigData::ScreenSetting& GetScreenSetting() const override;
+    const PolicyConfigData::DynamicSettingMap& GetAceSceneDynamicSettingMap() const override;
+
+    HgmErrCode GetAppStrategyConfig(const std::string& pkgName,
+                                    int32_t appType,
+                                    PolicyConfigData::StrategyConfig& strategyRes) const override;
+
+    HgmErrCode GetDynamicAppStrategyConfig(const std::string& pkgName,
+                                           PolicyConfigData::StrategyConfig& strategyRes) const override;
+
+    std::string GetGameNodeName(const std::string& pkgName) const override;
+
+protected:
+    std::optional<std::string> SettingModeId2XmlModeId(int32_t settingModeId) const;
+    std::optional<int32_t> XmlModeId2SettingModeId(const std::string& xmlModeId) const;
+    int32_t GetRefreshRateModeName(int32_t refreshRateModeId) const;
+    std::string GetAppStrategyConfigName(const std::string& pkgName, int32_t appType) const;
+
+    const PolicyConfigData& configData_;
+    int32_t settingModeId_{ 0 };
+    std::string xmlModeId_{ "-1" }; // auto mode
+    std::string screenConfigType_{ "LTPO-DEFAULT" };
 };
 } // namespace OHOS
 #endif // HGM_COMMAND_H

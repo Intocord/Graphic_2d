@@ -15,6 +15,7 @@
 
 #include "gtest/gtest.h"
 #include "drawable/rs_canvas_render_node_drawable.h"
+#include "feature/opinc/rs_opinc_manager.h"
 #include "pipeline/render_thread/rs_uni_render_thread.h"
 #include "pipeline/rs_canvas_render_node.h"
 
@@ -23,6 +24,7 @@ using namespace testing::ext;
 using namespace OHOS::Rosen::DrawableV2;
 
 namespace OHOS::Rosen {
+static constexpr uint64_t TEST_ID = 124;
 class RSCanvasRenderNodeDrawableTest : public testing::Test {
 public:
     static void SetUpTestCase();
@@ -75,7 +77,7 @@ HWTEST(RSCanvasRenderNodeDrawableTest, OnDrawTest, TestSize.Level1)
 
     drawable->isOpDropped_ = false;
     drawable->isDrawingCacheEnabled_ = true;
-    drawable->GetOpincDrawCache().autoCacheEnable_ = false;
+    RSOpincManager::Instance().SetOPIncSwitch(false);
     drawable->drawBlurForCache_ = false;
     drawable->OnDraw(canvas);
     ASSERT_TRUE(drawable->isDrawingCacheEnabled_);
@@ -128,6 +130,8 @@ HWTEST(RSCanvasRenderNodeDrawableTest, OnCaptureTest002, TestSize.Level1)
     Drawing::Canvas drawingCanvas;
     RSPaintFilterCanvas canvas(&drawingCanvas);
     RSUniRenderThread::GetCaptureParam().isMirror_ = true;
+    drawable->renderParams_ = nullptr;
+    drawable->OnCapture(canvas);
     drawable->isDrawingCacheEnabled_ = false;
     drawable->renderParams_ = std::make_unique<RSRenderParams>(nodeId);
     ASSERT_TRUE(drawable->GetRenderParams());
@@ -137,6 +141,26 @@ HWTEST(RSCanvasRenderNodeDrawableTest, OnCaptureTest002, TestSize.Level1)
     ASSERT_TRUE(drawable->GetRenderParams());
     drawable->OnCapture(canvas);
     ASSERT_TRUE(drawable->ShouldPaint());
+    nodeId = TEST_ID;
+    RSUniRenderThread::GetCaptureParam().endNodeId_ = TEST_ID;
+    canvas.SetUICapture(true);
+    drawable->OnCapture(canvas);
+    ASSERT_TRUE(drawable->ShouldPaint());
+    RSUniRenderThread::GetCaptureParam().endNodeId_ = INVALID_NODEID;
+    drawable->OnCapture(canvas);
+    ASSERT_TRUE(drawable->ShouldPaint());
+    
+    CaptureParam params;
+    params.isMirror_ = true;
+    std::unordered_set<NodeId> whiteList = {nodeId};
+    RSUniRenderThread::Instance().SetWhiteList(whiteList);
+    ScreenId screenid = 1;
+    params.virtualScreenId_ = screenid;
+    std::unordered_map<ScreenId, bool> info;
+    info[screenid] = true;
+    drawable->renderParams_->SetVirtualScreenWhiteListInfo(info);
+    RSUniRenderThread::SetCaptureParam(params);
+    drawable->OnCapture(canvas);
 }
 
 /**
@@ -163,4 +187,60 @@ HWTEST(RSCanvasRenderNodeDrawableTest, OnCaptureTest003, TestSize.Level1)
     ASSERT_TRUE(drawable->ShouldPaint());
     RSUniRenderThread::Instance().Sync(nullptr);
 }
+
+/**
+ * @tc.name: OnDrawTest001
+ * @tc.desc: Test OnDraw
+ * @tc.type: FUNC
+ * @tc.require: IC8TIV
+ */
+HWTEST(RSCanvasRenderNodeDrawableTest, OnDrawTest001, TestSize.Level1)
+{
+    auto canvasNode = std::make_shared<RSCanvasRenderNode>(0);
+    auto canvasDrawable = static_cast<RSCanvasRenderNodeDrawable*>(
+        RSCanvasRenderNodeDrawable::OnGenerate(canvasNode));
+    ASSERT_NE(canvasDrawable, nullptr);
+    canvasDrawable->renderParams_ = std::make_unique<RSRenderParams>(1);
+    canvasDrawable->renderParams_->shouldPaint_ = true;
+    canvasDrawable->renderParams_->contentEmpty_ = false;
+    canvasDrawable->renderParams_->startingWindowFlag_ = false;
+    canvasDrawable->SetOcclusionCullingEnabled(false);
+    auto drawingCanvas = std::make_unique<Drawing::Canvas>(1, 1);
+    ASSERT_TRUE(drawingCanvas);
+    auto canvas = std::make_shared<RSPaintFilterCanvas>(drawingCanvas.get());
+    ASSERT_TRUE(canvas);
+    canvasDrawable->OnDraw(*canvas);
+    ASSERT_NE(canvasDrawable->renderParams_, nullptr);
+    canvas->SetQuickDraw(true);
+    canvasDrawable->OnDraw(*canvas);
+    ASSERT_NE(canvasDrawable->renderParams_, nullptr);
+}
+
+#ifdef SUBTREE_PARALLEL_ENABLE
+/**
+ * @tc.name: QuickDrawTest001
+ * @tc.desc: Test QuickDraw
+ * @tc.type: FUNC
+ * @tc.require: IC8TIV
+ */
+HWTEST(RSCanvasRenderNodeDrawableTest, QuickDrawTest001, TestSize.Level1)
+{
+    Drawing::Canvas canvas;
+    auto pCanvas = std::make_shared<RSPaintFilterCanvas>(&canvas);
+    auto canvasNode = std::make_shared<RSCanvasRenderNode>(0);
+    auto canvasDrawable = static_cast<RSCanvasRenderNodeDrawable*>(
+        RSCanvasRenderNodeDrawable::OnGenerate(canvasNode));
+    pCanvas->SetQuickDraw(false);
+    canvasDrawable->QuickDraw(*pCanvas);
+
+    pCanvas->SetQuickDraw(true);
+    canvasDrawable->nodeId_ = 0;
+    canvasDrawable->QuickDraw(*pCanvas);
+
+    canvasDrawable->nodeId_ = 1;
+    canvasDrawable->occlusionCullingEnabled_ = true;
+    pCanvas->culledEntireSubtree_.insert(1);
+    canvasDrawable->QuickDraw(*pCanvas);
+}
+#endif
 }

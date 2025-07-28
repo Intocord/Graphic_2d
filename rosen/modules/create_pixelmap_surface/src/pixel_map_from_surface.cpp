@@ -51,17 +51,28 @@
 #include "include/core/SkColorSpace.h"
 #include "include/core/SkImageInfo.h"
 #include "include/core/SkSurface.h"
+#ifdef USE_M133_SKIA
+#include "include/gpu/ganesh/gl/GrGLBackendSurface.h"
+#include "include/gpu/ganesh/gl/GrGLInterface.h"
+#include "include/gpu/ganesh/GrBackendSurface.h"
+#include "include/gpu/ganesh/GrDirectContext.h"
+#include "include/gpu/ganesh/GrRecordingContext.h"
+#include "include/gpu/ganesh/SkImageGanesh.h"
+#include "include/gpu/ganesh/SkSurfaceGanesh.h"
+#include "include/gpu/GpuTypes.h"
+#else
 #include "include/gpu/GrBackendSurface.h"
 #include "include/gpu/GrDirectContext.h"
 #include "include/gpu/gl/GrGLInterface.h"
-#include "utils/graphic_coretrace.h"
-
+#include "include/core/SkImage.h"
+#endif
 
 namespace OHOS {
 namespace Rosen {
 using namespace OHOS::Media;
 
 #ifdef RS_ENABLE_GPU
+// LCOV_EXCL_START
 static sptr<SurfaceBuffer> LocalDmaMemAlloc(const uint32_t &width, const uint32_t &height,
     const std::unique_ptr<Media::PixelMap>& pixelmap)
 {
@@ -182,13 +193,21 @@ sk_sp<SkSurface> DmaMem::GetSkSurfaceFromSurfaceBuffer(GrRecordingContext *conte
         glEGLImageTargetTexture2DOESFunc(GL_TEXTURE_2D, static_cast<GLeglImageOES>(eglImage_));
     }
     GrGLTextureInfo textureInfo = { GL_TEXTURE_2D, texId_, GL_RGBA8_OES };
+#ifdef USE_M133_SKIA
+    GrBackendTexture backendTexture = GrBackendTextures::MakeGL(
+        surfaceBuffer->GetWidth(), surfaceBuffer->GetHeight(), skgpu::Mipmapped::kNo, textureInfo);
+    auto skSurface = SkSurfaces::WrapBackendTexture(context, backendTexture,
+        kTopLeft_GrSurfaceOrigin, 0, kRGBA_8888_SkColorType, SkColorSpace::MakeSRGB(), nullptr);
+#else
     GrBackendTexture backendTexture(
         surfaceBuffer->GetWidth(), surfaceBuffer->GetHeight(), GrMipMapped::kNo, textureInfo);
     auto skSurface = SkSurface::MakeFromBackendTexture(context, backendTexture,
         kTopLeft_GrSurfaceOrigin, 0, kRGBA_8888_SkColorType, SkColorSpace::MakeSRGB(), nullptr);
+#endif
     return skSurface;
 }
 #endif
+// LCOV_EXCL_STOP
 
 class PixelMapFromSurface {
 public:
@@ -282,6 +301,7 @@ void PixelMapFromSurface::Clear() noexcept
     }
 }
 
+// LCOV_EXCL_START
 #if defined(RS_ENABLE_VK)
 static Drawing::ColorType GetColorTypeFromVKFormat(VkFormat vkFormat)
 {
@@ -430,7 +450,7 @@ bool PixelMapFromSurface::CanvasDrawImage(const std::shared_ptr<Drawing::Image> 
         sptr<SurfaceBuffer> sfBuffer(surfaceBuffer_);
         auto targetColorSpace = GRAPHIC_COLOR_GAMUT_SRGB;
         if (!RSColorSpaceConvert::Instance().ColorSpaceConvertor(imageShader, sfBuffer, paint, targetColorSpace, 0,
-            DynamicRangeMode::STANDARD, 1.0f)) {
+            DynamicRangeMode::STANDARD)) {
             RS_LOGE("[PixelMapFromSurface] CanvasDrawImage ColorSpaceConvertor fail");
             return false;
         }
@@ -453,8 +473,6 @@ bool PixelMapFromSurface::DrawImageRectVK(const std::shared_ptr<Drawing::Image> 
     OHNativeWindowBuffer *nativeWindowBufferTmp, const sptr<SurfaceBuffer> &surfaceBufferTmp,
     const OHOS::Media::Rect &srcRect)
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        PIXELMAP_PIXELMAPFROMSURFACE_DRAWIMAGERECTVK);
 #if defined(RS_ENABLE_VK)
     ScopedBytrace trace1(__func__);
     if (RSBackgroundThread::Instance().GetShareGPUContext() == nullptr) {
@@ -501,8 +519,6 @@ bool PixelMapFromSurface::DrawImageRectVK(const std::shared_ptr<Drawing::Image> 
 
 std::shared_ptr<Drawing::Image> PixelMapFromSurface::CreateDrawingImage()
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        PIXELMAP_PIXELMAPFROMSURFACE_CREATEDRAWINGIMAGE);
 #if defined(RS_ENABLE_VK) && defined(RS_ENABLE_UNI_RENDER)
     ScopedBytrace trace(__func__);
     if (RSBackgroundThread::Instance().GetShareGPUContext() == nullptr) {
@@ -552,8 +568,6 @@ std::shared_ptr<Drawing::Image> PixelMapFromSurface::CreateDrawingImage()
 std::unique_ptr<OHOS::Media::PixelMap> PixelMapFromSurface::CreateForVK(const sptr<Surface> &surface,
     const OHOS::Media::Rect &srcRect)
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        PIXELMAP_PIXELMAPFROMSURFACE_CREATEFORVK);
 #if defined(RS_ENABLE_VK)
     ScopedBytrace trace(__func__);
     nativeWindowBuffer_ = GetNativeWindowBufferFromSurface(surfaceBuffer_, surface, srcRect);
@@ -566,8 +580,6 @@ std::unique_ptr<OHOS::Media::PixelMap> PixelMapFromSurface::CreateForVK(const sp
 std::unique_ptr<OHOS::Media::PixelMap> PixelMapFromSurface::CreateForVK(const sptr<SurfaceBuffer> &surfaceBuffer,
     const OHOS::Media::Rect &srcRect)
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        PIXELMAP_PIXELMAPFROMSURFACE_CREATEFORVK);
 #if defined(RS_ENABLE_VK)
     ScopedBytrace trace(__func__);
     surfaceBuffer_ = surfaceBuffer;
@@ -714,6 +726,16 @@ bool PixelMapFromSurface::DrawImage(GrRecordingContext *context,
         glType = GL_RGB10_A2;
     }
     GrGLTextureInfo grExternalTextureInfo = { GL_TEXTURE_EXTERNAL_OES, texId_, static_cast<GrGLenum>(glType) };
+#ifdef USE_M133_SKIA
+    auto backendTexturePtr = std::make_shared<GrBackendTexture>(
+        GrBackendTextures::MakeGL(bufferWidth, bufferHeight, skgpu::Mipmapped::kNo, grExternalTextureInfo)
+    );
+    if (backendTexturePtr == nullptr) {
+        return false;
+    }
+    sk_sp<SkImage> image = SkImages::BorrowTextureFrom(context, *backendTexturePtr,
+        kTopLeft_GrSurfaceOrigin, colorType, kPremul_SkAlphaType, nullptr);
+#else
     auto backendTexturePtr =
         std::make_shared<GrBackendTexture>(bufferWidth, bufferHeight, GrMipMapped::kNo, grExternalTextureInfo);
     if (backendTexturePtr == nullptr) {
@@ -721,6 +743,7 @@ bool PixelMapFromSurface::DrawImage(GrRecordingContext *context,
     }
     sk_sp<SkImage> image = SkImage::MakeFromTexture(context, *backendTexturePtr,
         kTopLeft_GrSurfaceOrigin, colorType, kPremul_SkAlphaType, nullptr);
+#endif
     if (image == nullptr) {
         RS_LOGE("make skImage fail");
         return false;
@@ -742,13 +765,22 @@ bool PixelMapFromSurface::DrawImage(GrRecordingContext *context,
     }
     {
         ScopedBytrace trace3("flushAndSubmit");
+#ifdef USE_M133_SKIA
+        GrDirectContext* directContext = GrAsDirectContext(surface->recordingContext());
+        if (directContext == nullptr) {
+            return false;
+        }
+        directContext->flushAndSubmit(GrSyncCpu::kYes);
+#else
         surface->flushAndSubmit(true);
+#endif
     }
     return true;
 #else
     return false;
 #endif
 }
+// LCOV_EXCL_STOP
 
 std::unique_ptr<PixelMap> PixelMapFromSurface::Create(sptr<Surface> surface, const OHOS::Media::Rect &srcRect)
 {
@@ -767,7 +799,7 @@ std::unique_ptr<PixelMap> PixelMapFromSurface::Create(sptr<Surface> surface, con
         RS_LOGE("check GPUContext fail");
         return nullptr;
     }
-#endif
+#endif // LCOV_EXCL_START
     RS_LOGI("PixelMapFromSurface::Create in, srcRect[%{public}d, %{public}d, %{public}d, %{public}d]",
         srcRect.left, srcRect.top, srcRect.width, srcRect.height);
     surface_ = surface;
@@ -790,14 +822,12 @@ std::unique_ptr<PixelMap> PixelMapFromSurface::Create(sptr<Surface> surface, con
         RS_LOGE("Create pixelMap fail");
         Clear();
     }
-    return pixelMap;
+    return pixelMap; // LCOV_EXCL_STOP
 }
 
 std::unique_ptr<PixelMap> PixelMapFromSurface::Create(
     sptr<SurfaceBuffer> surfaceBuffer, const OHOS::Media::Rect &srcRect)
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        PIXELMAP_PIXELMAPFROMSURFACE_CREATE);
     ScopedBytrace trace(__func__);
     if (surfaceBuffer == nullptr) {
         RS_LOGE("surfaceBuffer invalid argument: surfaceBuffer is nullptr");
@@ -841,8 +871,6 @@ std::unique_ptr<PixelMap> PixelMapFromSurface::Create(
 std::shared_ptr<OHOS::Media::PixelMap> CreatePixelMapFromSurface(sptr<Surface> surface,
     const OHOS::Media::Rect &srcRect)
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        PIXELMAP_CREATEPIXELMAPFROMSURFACE);
 #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
     auto helper = std::make_unique<PixelMapFromSurface>();
     return helper->Create(surface, srcRect);

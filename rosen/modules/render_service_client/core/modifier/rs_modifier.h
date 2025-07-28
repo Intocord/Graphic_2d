@@ -43,6 +43,12 @@
 
 namespace OHOS {
 namespace Rosen {
+
+/**
+ * @class RSModifier
+ *
+ * @brief The base class for all modifiers.
+ */
 class RSC_EXPORT RSModifier : public std::enable_shared_from_this<RSModifier> {
 public:
     /**
@@ -54,7 +60,7 @@ public:
      * @param property A shared pointer to an RSPropertyBase object.
      */
     explicit RSModifier(const std::shared_ptr<RSPropertyBase>& property)
-        : property_(property ? property : std::make_shared<RSPropertyBase>())
+        : property_(property ? property : std::make_shared<RSProperty<bool>>())
     {}
 
     /**
@@ -84,7 +90,7 @@ public:
 
 protected:
     RSModifier(const std::shared_ptr<RSPropertyBase>& property, const RSModifierType type)
-        : property_(property ? property : std::make_shared<RSPropertyBase>())
+        : property_(property ? property : std::make_shared<RSProperty<bool>>())
     {
         property_->type_ = type;
     }
@@ -113,7 +119,11 @@ protected:
 
     void AttachToNode(const std::shared_ptr<RSNode> target)
     {
-        property_->target_ = std::weak_ptr<RSNode>(target);
+        if (!target) {
+            property_->target_.reset();
+        } else {
+            property_->Attach(*target);
+        }
         property_->AttachModifier(shared_from_this());
         MarkNodeDirty();
         OnAttachToNode(target);
@@ -123,7 +133,7 @@ protected:
     {
         OnDetachFromNode();
         MarkNodeDirty();
-        property_->target_.reset();
+        property_->Detach();
     }
 
     void SetMotionPathOption(const std::shared_ptr<RSMotionPathOption>& motionPathOption)
@@ -160,6 +170,11 @@ protected:
     friend class RSPropertyBase;
 };
 
+/**
+ * @class RSGeometryModifier
+ *
+ * @brief The class for geometry modifiers.
+ */
 class RSC_EXPORT RSGeometryModifier : public RSModifier {
 public:
     /**
@@ -191,6 +206,11 @@ protected:
     }
 };
 
+/**
+ * @class RSBackgroundModifier
+ *
+ * @brief The class for background modifiers.
+ */
 class RSC_EXPORT RSBackgroundModifier : public RSModifier {
 public:
     /**
@@ -215,6 +235,11 @@ protected:
     }
 };
 
+/**
+ * @class RSContentModifier
+ *
+ * @brief The class for content modifiers.
+ */
 class RSC_EXPORT RSContentModifier : public RSModifier {
 public:
     /**
@@ -244,6 +269,11 @@ protected:
     }
 };
 
+/**
+ * @class RSForegroundModifier
+ *
+ * @brief The class for foreground modifiers.
+ */
 class RSC_EXPORT RSForegroundModifier : public RSModifier {
 public:
     /**
@@ -273,6 +303,11 @@ protected:
     }
 };
 
+/**
+ * @class RSOverlayModifier
+ *
+ * @brief The class for overlay modifiers.
+ */
 class RSC_EXPORT RSOverlayModifier : public RSModifier {
 public:
     /**
@@ -297,6 +332,11 @@ protected:
     }
 };
 
+/**
+ * @class RSAppearanceModifier
+ *
+ * @brief The class for appearance modifiers.
+ */
 class RSC_EXPORT RSAppearanceModifier : public RSModifier {
 public:
     /**

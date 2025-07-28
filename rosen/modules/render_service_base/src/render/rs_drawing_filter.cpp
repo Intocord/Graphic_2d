@@ -17,22 +17,30 @@
 
 #include <memory>
 
-#include "common/rs_optional_trace.h"
-#include "draw/blend_mode.h"
 #include "ge_render.h"
 #include "ge_visual_effect.h"
+#include "ge_visual_effect_impl.h"
+#include "common/rs_optional_trace.h"
+#include "draw/blend_mode.h"
+#include "effect/rs_render_filter_base.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
 #include "property/rs_properties_painter.h"
-#include "render/rs_aibar_shader_filter.h"
-#include "render/rs_grey_shader_filter.h"
-#include "render/rs_kawase_blur_shader_filter.h"
-#include "render/rs_light_blur_shader_filter.h"
-#include "render/rs_mesa_blur_shader_filter.h"
-#include "render/rs_linear_gradient_blur_shader_filter.h"
-#include "render/rs_maskcolor_shader_filter.h"
+#include "render/rs_render_aibar_filter.h"
+#include "render/rs_render_grey_filter.h"
+#include "render/rs_render_kawase_blur_filter.h"
+#include "render/rs_render_light_blur_filter.h"
+#include "render/rs_render_linear_gradient_blur_filter.h"
+#include "render/rs_render_maskcolor_filter.h"
+#include "render/rs_render_mesa_blur_filter.h"
+
+#include "rs_profiler.h"
+#ifdef USE_M133_SKIA
+#include "src/core/SkChecksum.h"
+#else
 #include "render/rs_shader_filter.h"
 #include "src/core/SkOpts.h"
+#endif
 
 namespace OHOS {
 namespace Rosen {
@@ -49,6 +57,8 @@ const std::map<int, std::string> FILTER_TYPE_MAP {
     { RSFilter::FLY_OUT, "FlyOut" },
     { RSFilter::DISTORT, "RSDistortionFilter" },
     { RSFilter::EDGE_LIGHT, "EdgeLight" },
+    { RSFilter::DISPERSION, "Dispersion" },
+    { RSFilter::COLOR_GRADIENT, "ColorGradient" },
 };
 }
 
@@ -65,7 +75,7 @@ RSDrawingFilter::RSDrawingFilter(std::shared_ptr<Drawing::ImageFilter> imageFilt
     shaderFilters_.reserve(SHADER_FILTERS_SIZE);
 }
 
-RSDrawingFilter::RSDrawingFilter(std::shared_ptr<RSShaderFilter> shaderFilter)
+RSDrawingFilter::RSDrawingFilter(std::shared_ptr<RSRenderFilterParaBase> shaderFilter)
 {
     hash_ = shaderFilter->Hash();
     shaderFilters_.reserve(SHADER_FILTERS_SIZE);
@@ -74,7 +84,7 @@ RSDrawingFilter::RSDrawingFilter(std::shared_ptr<RSShaderFilter> shaderFilter)
 }
 
 RSDrawingFilter::RSDrawingFilter(std::shared_ptr<Drawing::ImageFilter> imageFilter,
-    std::shared_ptr<RSShaderFilter> shaderFilter, uint32_t hash) : RSFilter(), imageFilter_(imageFilter)
+    std::shared_ptr<RSRenderFilterParaBase> shaderFilter, uint32_t hash) : RSFilter(), imageFilter_(imageFilter)
 {
     hash_ = shaderFilter->Hash();
     imageFilterHash_ = hash;
@@ -83,13 +93,18 @@ RSDrawingFilter::RSDrawingFilter(std::shared_ptr<Drawing::ImageFilter> imageFilt
 }
 
 RSDrawingFilter::RSDrawingFilter(std::shared_ptr<Drawing::ImageFilter> imageFilter,
-    std::vector<std::shared_ptr<RSShaderFilter>> shaderFilters, uint32_t hash)
+    std::vector<std::shared_ptr<RSRenderFilterParaBase>> shaderFilters, uint32_t hash)
     : RSFilter(), imageFilter_(imageFilter)
 {
     shaderFilters_ = shaderFilters;
     for (const auto& shaderFilter : shaderFilters_) {
         uint32_t hash = shaderFilter->Hash();
-        hash_ = SkOpts::hash(&hash, sizeof(hash), hash_);
+#ifdef USE_M133_SKIA
+        const auto hashFunc = SkChecksum::Hash32;
+#else
+        const auto hashFunc = SkOpts::hash;
+#endif
+        hash_ = hashFunc(&hash, sizeof(hash), hash_);
     }
     imageFilterHash_ = hash;
 }
@@ -100,19 +115,22 @@ std::string RSDrawingFilter::GetDescription()
 {
     std::string filterString = GetFilterTypeString();
     for (const auto& shaderFilter : shaderFilters_) {
-        switch (shaderFilter->GetShaderFilterType()) {
-            case RSShaderFilter::KAWASE: {
+        if (shaderFilter == nullptr) {
+            continue;
+        }
+        switch (shaderFilter->GetType()) {
+            case RSUIFilterType::KAWASE: {
                 auto filter = std::static_pointer_cast<RSKawaseBlurShaderFilter>(shaderFilter);
-                filterString = filterString + filter->GetDescription();
+                filter->GetDescription(filterString);
                 break;
             }
-            case RSShaderFilter::MESA: {
+            case RSUIFilterType::MESA: {
                 auto filter = std::static_pointer_cast<RSMESABlurShaderFilter>(shaderFilter);
                 int radius = filter->GetRadius();
                 filterString = filterString + ", MESA radius: " + std::to_string(radius) + " sigma";
                 break;
             }
-            case RSShaderFilter::LINEAR_GRADIENT_BLUR: {
+            case RSUIFilterType::LINEAR_GRADIENT_BLUR: {
                 auto filter4 = std::static_pointer_cast<RSLinearGradientBlurShaderFilter>(shaderFilter);
                 float radius2 = filter4->GetLinearGradientBlurRadius();
                 filterString = filterString + ", radius: " + std::to_string(radius2);
@@ -130,13 +148,13 @@ std::string RSDrawingFilter::GetDetailedDescription()
 {
     std::string filterString = GetFilterTypeString();
     for (const auto& shaderFilter : shaderFilters_) {
-        switch (shaderFilter->GetShaderFilterType()) {
-            case RSShaderFilter::KAWASE: {
+        switch (shaderFilter->GetType()) {
+            case RSUIFilterType::KAWASE: {
                 auto filter = std::static_pointer_cast<RSKawaseBlurShaderFilter>(shaderFilter);
-                filterString = filterString + filter->GetDescription();
+                filter->GetDescription(filterString);
                 break;
             }
-            case RSShaderFilter::GREY: {
+            case RSUIFilterType::GREY: {
                 auto filter2 = std::static_pointer_cast<RSGreyShaderFilter>(shaderFilter);
                 float greyCoefLow = filter2->GetGreyCoefLow();
                 float greyCoefHigh = filter2->GetGreyCoefHigh();
@@ -144,12 +162,12 @@ std::string RSDrawingFilter::GetDetailedDescription()
                 filterString = filterString + ", greyCoef2: " + std::to_string(greyCoefHigh);
                 break;
             }
-            case RSShaderFilter::MESA: {
+            case RSUIFilterType::MESA: {
                 auto filter = std::static_pointer_cast<RSMESABlurShaderFilter>(shaderFilter);
                 filterString = filterString + filter->GetDetailedDescription();
                 break;
             }
-            case RSShaderFilter::MASK_COLOR: {
+            case RSUIFilterType::MASK_COLOR: {
                 auto filter3 = std::static_pointer_cast<RSMaskColorShaderFilter>(shaderFilter);
                 int colorMode = filter3->GetColorMode();
                 RSColor maskColor = filter3->GetMaskColor();
@@ -164,7 +182,7 @@ std::string RSDrawingFilter::GetDetailedDescription()
                 }
                 break;
             }
-            case RSShaderFilter::LINEAR_GRADIENT_BLUR: {
+            case RSUIFilterType::LINEAR_GRADIENT_BLUR: {
                 auto filter4 = std::static_pointer_cast<RSLinearGradientBlurShaderFilter>(shaderFilter);
                 float radius2 = filter4->GetLinearGradientBlurRadius();
                 filterString = filterString + ", radius: " + std::to_string(radius2);
@@ -201,15 +219,35 @@ Drawing::Brush RSDrawingFilter::GetBrush(float brushAlpha) const
     return brush;
 }
 
+void RSDrawingFilter::SetGeometry(Drawing::Canvas& canvas, float geoWidth, float geoHeight)
+{
+    for (const auto& shaderFilter : shaderFilters_) {
+        shaderFilter->SetGeometry(canvas, geoWidth, geoHeight);
+    }
+    RSUIFilterHelper::SetGeometry(renderFilter_, canvas, geoWidth, geoHeight);
+}
+
 bool RSDrawingFilter::CanSkipFrame(float radius)
 {
     constexpr float HEAVY_BLUR_THRESHOLD = 25.0f;
     return radius > HEAVY_BLUR_THRESHOLD;
 }
 
+void RSDrawingFilter::OnSync()
+{
+    if (renderFilter_) {
+        renderFilter_->OnSync();
+    }
+}
+
 uint32_t RSDrawingFilter::Hash() const
 {
-    auto hash = SkOpts::hash(&imageFilterHash_, sizeof(imageFilterHash_), hash_);
+#ifdef USE_M133_SKIA
+    const auto hashFunc = SkChecksum::Hash32;
+#else
+    const auto hashFunc = SkOpts::hash;
+#endif
+    auto hash = hashFunc(&imageFilterHash_, sizeof(imageFilterHash_), hash_);
     return hash;
 }
 
@@ -237,12 +275,17 @@ std::shared_ptr<RSDrawingFilter> RSDrawingFilter::Compose(const std::shared_ptr<
     }
     auto otherShaderHash = other->ShaderHash();
     auto otherImageHash = other->ImageHash();
-    result->hash_ = SkOpts::hash(&otherShaderHash, sizeof(otherShaderHash), hash_);
-    result->imageFilterHash_ = SkOpts::hash(&otherImageHash, sizeof(otherImageHash), imageFilterHash_);
+#ifdef USE_M133_SKIA
+    const auto hashFunc = SkChecksum::Hash32;
+#else
+    const auto hashFunc = SkOpts::hash;
+#endif
+    result->hash_ = hashFunc(&otherShaderHash, sizeof(otherShaderHash), hash_);
+    result->imageFilterHash_ = hashFunc(&otherImageHash, sizeof(otherImageHash), imageFilterHash_);
     return result;
 }
 
-std::shared_ptr<RSDrawingFilter> RSDrawingFilter::Compose(const std::shared_ptr<RSShaderFilter> other) const
+std::shared_ptr<RSDrawingFilter> RSDrawingFilter::Compose(const std::shared_ptr<RSRenderFilterParaBase> other) const
 {
     std::shared_ptr<RSDrawingFilter> result =
         std::make_shared<RSDrawingFilter>(imageFilter_, shaderFilters_, imageFilterHash_);
@@ -252,7 +295,12 @@ std::shared_ptr<RSDrawingFilter> RSDrawingFilter::Compose(const std::shared_ptr<
     }
     result->InsertShaderFilter(other);
     auto otherHash = other->Hash();
-    result->hash_ = SkOpts::hash(&otherHash, sizeof(otherHash), hash_);
+#ifdef USE_M133_SKIA
+    const auto hashFunc = SkChecksum::Hash32;
+#else
+    const auto hashFunc = SkOpts::hash;
+#endif
+    result->hash_ = hashFunc(&otherHash, sizeof(otherHash), hash_);
     return result;
 }
 
@@ -266,7 +314,12 @@ std::shared_ptr<RSDrawingFilter> RSDrawingFilter::Compose(
         return result;
     }
     result->imageFilter_ = Drawing::ImageFilter::CreateComposeImageFilter(imageFilter_, other);
-    result->imageFilterHash_ = SkOpts::hash(&hash, sizeof(hash), imageFilterHash_);
+#ifdef USE_M133_SKIA
+    const auto hashFunc = SkChecksum::Hash32;
+#else
+    const auto hashFunc = SkOpts::hash;
+#endif
+    result->imageFilterHash_ = hashFunc(&hash, sizeof(hash), imageFilterHash_);
     return result;
 }
 
@@ -280,12 +333,12 @@ void RSDrawingFilter::SetImageFilter(std::shared_ptr<Drawing::ImageFilter> image
     imageFilter_ = imageFilter;
 }
 
-std::vector<std::shared_ptr<RSShaderFilter>> RSDrawingFilter::GetShaderFilters() const
+std::vector<std::shared_ptr<RSRenderFilterParaBase>> RSDrawingFilter::GetShaderFilters() const
 {
     return shaderFilters_;
 }
 
-void RSDrawingFilter::InsertShaderFilter(std::shared_ptr<RSShaderFilter> shaderFilter)
+void RSDrawingFilter::InsertShaderFilter(std::shared_ptr<RSRenderFilterParaBase> shaderFilter)
 {
     shaderFilters_.emplace_back(shaderFilter);
 }
@@ -333,7 +386,7 @@ bool RSDrawingFilter::ApplyImageEffectWithLightBlur(Drawing::Canvas& canvas,
     if (image == nullptr) {
         return false;
     }
-    std::shared_ptr<RSShaderFilter> lightBlurShaderFilter = GetShaderFilterWithType(RSShaderFilter::LIGHT_BLUR);
+    auto lightBlurShaderFilter = GetShaderFilterWithType(RSUIFilterType::LIGHT_BLUR);
     if (lightBlurShaderFilter == nullptr) {
         return false;
     }
@@ -346,7 +399,133 @@ bool RSDrawingFilter::ApplyImageEffectWithLightBlur(Drawing::Canvas& canvas,
         ", height: " + std::to_string(attr.dst.GetHeight()));
     LightBlurParameter para { attr.src, attr.dst, brush };
     tmpFilter->ApplyLightBlur(canvas, image, para);
+    RS_PROFILER_ADD_LIGHT_BLUR_METRICS(static_cast<uint32_t>(image->GetWidth() * image->GetHeight()));
     return true;
+}
+
+bool RSDrawingFilter::IsHpsBlurApplied(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& outImage,
+    const DrawImageRectAttributes& attr, const Drawing::Brush& brush, float radius)
+{
+    if (RSSystemProperties::GetHpsBlurEnabled() && GetFilterType() == RSFilter::MATERIAL) {
+        auto hpsParam = Drawing::HpsBlurParameter(attr.src, attr.dst, radius, saturationForHPS_, brightnessForHPS_);
+        RSColor maskColorForHPS = RSColor();
+        if (ROSEN_EQ(attr.brushAlpha, 1.0f)) {
+            auto maskColorShaderFilter = GetShaderFilterWithType(RSUIFilterType::MASK_COLOR);
+            if (maskColorShaderFilter != nullptr) {
+                auto maskColorFilter = std::static_pointer_cast<RSMaskColorShaderFilter>(maskColorShaderFilter);
+                maskColorForHPS = maskColorFilter->GetMaskColor();
+            }
+        }
+        bool isHpsBlurApplied = HpsBlurFilter::GetHpsBlurFilter().ApplyHpsBlur(canvas, outImage, hpsParam,
+            brush.GetColor().GetAlphaF() * attr.brushAlpha, brush.GetFilter().GetColorFilter(), maskColorForHPS);
+        if (isHpsBlurApplied) {
+            canSkipMaskColor_ = maskColorForHPS != RSColor();
+        }
+        return isHpsBlurApplied;
+    }
+    return false;
+}
+
+void RSDrawingFilter::ProfilerLogImageEffect(std::shared_ptr<Drawing::GEVisualEffectContainer> visualEffectContainer,
+    const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& src,
+    const std::shared_ptr<Drawing::Image>& outImage)
+{
+    if (!visualEffectContainer) {
+        return;
+    }
+    if (!RS_PROFILER_IS_RECORDING_MODE()) {
+        return;
+    }
+    for (auto vef : visualEffectContainer->GetFilters()) {
+        auto ve = vef->GetImpl();
+        switch (ve->GetFilterType()) {
+            case Drawing::GEVisualEffectImpl::FilterType::KAWASE_BLUR: {
+                RS_PROFILER_LOG_SHADER_CALL("KAWASE_BLUR", image, src, outImage);
+                break;
+            }
+            case Drawing::GEVisualEffectImpl::FilterType::MESA_BLUR: {
+                RS_PROFILER_LOG_SHADER_CALL("MESA_BLUR", image, src, outImage);
+                break;
+            }
+            case Drawing::GEVisualEffectImpl::FilterType::AIBAR: {
+                RS_PROFILER_LOG_SHADER_CALL("AIBAR", image, src, outImage);
+                break;
+            }
+            case Drawing::GEVisualEffectImpl::FilterType::GREY: {
+                RS_PROFILER_LOG_SHADER_CALL("GREY", image, src, outImage);
+                break;
+            }
+            case Drawing::GEVisualEffectImpl::FilterType::LINEAR_GRADIENT_BLUR: {
+                RS_PROFILER_LOG_SHADER_CALL("LINEAR_GRADIENT_BLUR", image, src, outImage);
+                break;
+            }
+            case Drawing::GEVisualEffectImpl::FilterType::MAGNIFIER: {
+                RS_PROFILER_LOG_SHADER_CALL("MAGNIFIER", image, src, outImage);
+                break;
+            }
+            case Drawing::GEVisualEffectImpl::FilterType::WATER_RIPPLE: {
+                RS_PROFILER_LOG_SHADER_CALL("WATER_RIPPLE", image, src, outImage);
+                break;
+            }
+            default:
+                break;
+        }
+    }
+}
+
+bool RSDrawingFilter::ApplyHpsImageEffect(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
+    std::shared_ptr<Drawing::Image>& outImage, const DrawImageRectAttributes& attr, Drawing::Brush& brush)
+{
+    canSkipMaskColor_ = false;
+    auto geRender = std::make_shared<GraphicsEffectEngine::GERender>();
+    auto hpsVisualEffectContainer = std::make_shared<Drawing::GEVisualEffectContainer>();
+    for (const auto& filter : shaderFilters_) {
+        filter->GenerateGEVisualEffect(hpsVisualEffectContainer);
+    }
+    RSColor maskColorForHPS = RSColor();
+    // if alpha equal 1.0, apply maskcolor
+    if (ROSEN_EQ(attr.brushAlpha, 1.0f)) {
+        auto maskColorShaderFilter = GetShaderFilterWithType(RSUIFilterType::MASK_COLOR);
+        if (maskColorShaderFilter != nullptr) {
+            auto maskColorFilter = std::static_pointer_cast<RSMaskColorShaderFilter>(maskColorShaderFilter);
+            maskColorForHPS = maskColorFilter->GetMaskColor();
+        }
+    }
+    auto maskColor = maskColorForHPS.AsArgbInt();
+    GraphicsEffectEngine::GERender::HpsGEImageEffectContext context = {
+        image, attr.src, attr.dst, Drawing::SamplingOptions(), true, brush.GetColor().GetAlphaF() * attr.brushAlpha,
+        brush.GetFilter().GetColorFilter(), maskColor, saturationForHPS_, brightnessForHPS_};
+
+    bool kawaseHpsProcess = geRender->ApplyHpsGEImageEffect(canvas, *hpsVisualEffectContainer,
+        context, outImage, brush);
+    if (outImage == nullptr) {
+        ROSEN_LOGD("RSDrawingFilter::ApplyHpsImageEffect ApplyHpsGEEffect failed");
+    }
+    if (kawaseHpsProcess) {
+        canSkipMaskColor_ = maskColorForHPS != RgbPalette::Transparent();
+    }
+    return kawaseHpsProcess;
+}
+
+void RSDrawingFilter::DrawKawaseEffect(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& outImage,
+    const DrawImageRectAttributes& attr, const Drawing::Brush& brush,
+    std::shared_ptr<RSRenderFilterParaBase>& kawaseShaderFilter)
+{
+    auto effectContainer = std::make_shared<Drawing::GEVisualEffectContainer>();
+    auto tmpFilter = std::static_pointer_cast<RSKawaseBlurShaderFilter>(kawaseShaderFilter);
+    tmpFilter->GenerateGEVisualEffect(effectContainer);
+    auto geRender = std::make_shared<GraphicsEffectEngine::GERender>();
+    auto blurImage = geRender->ApplyImageEffect(
+        canvas, *effectContainer, outImage, attr.src, attr.src, Drawing::SamplingOptions());
+    if (blurImage == nullptr) {
+        ROSEN_LOGE("RSDrawingFilter::DrawImageRect blurImage is null");
+        return;
+    }
+    RS_PROFILER_ADD_KAWASE_BLUR_METRICS(static_cast<uint32_t>(outImage->GetWidth() * outImage->GetHeight()));
+    canvas.AttachBrush(brush);
+    canvas.DrawImageRect(*blurImage, attr.src, attr.dst, Drawing::SamplingOptions());
+    canvas.DetachBrush();
+    RS_OPTIONAL_TRACE_NAME("ApplyKawaseBlur " + std::to_string(tmpFilter->GetRadius()));
 }
 
 void RSDrawingFilter::ApplyImageEffect(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
@@ -358,17 +537,41 @@ void RSDrawingFilter::ApplyImageEffect(Drawing::Canvas& canvas, const std::share
         ROSEN_LOGE("RSDrawingFilter::DrawImageRect geRender is null");
         return;
     }
-    auto outImage = geRender->ApplyImageEffect(canvas, *visualEffectContainer, image, attr.src, attr.src,
-        Drawing::SamplingOptions());
-    if (outImage == nullptr) {
-        ROSEN_LOGE("RSDrawingFilter::DrawImageRect outImage is null");
+    std::shared_ptr<Drawing::Image> outImage = nullptr;
+    auto brush = GetBrush(attr.brushAlpha);
+    /*
+     * When calling ApplyHpsImageEffect(),
+       if outImage == nullptr means:
+           HPS draw shaderFilters_ fail, and func will return false,
+       if outImage != nullptr and return true means:
+           shaderFilters_ contain Kawase or Mesa and HPS draw shaderFilters_ succ,
+       if outImage != nullptr and return false means:
+           shaderFilters_ not contain Kawase and Mesa and HPS draw shaderFilters_ succ.
+     * Why are visualEffectContainer NOT used when calling ApplyHpsImageEffect()?
+       Due to compatibility issues with HPS 1.0, Kawase filter is skipped when generating visualEffectContainer
+       in RSDrawingFilter::DrawImageRectInternal() and applied later in the following lines. If calling HPS
+       successfully, it will return, skipping the following lines. Therefore, visualEffectContainer must be regenerated
+       in ApplyHpsImageEffect instead of passing visualEffectContainer to get full visualEffectContainer.
+     */
+    if (ApplyHpsImageEffect(canvas, image, outImage, attr, brush)) {
         return;
     }
-    auto brush = GetBrush(attr.brushAlpha);
+    if (outImage == nullptr) {
+        outImage = geRender->ApplyImageEffect(canvas, *visualEffectContainer, image, attr.src, attr.src,
+            Drawing::SamplingOptions());
+
+        ProfilerLogImageEffect(visualEffectContainer, image, attr.src, outImage);
+
+        if (outImage == nullptr) {
+            ROSEN_LOGE("RSDrawingFilter::DrawImageRect outImage is null");
+            return;
+        }
+    }
     if (ApplyImageEffectWithLightBlur(canvas, outImage, attr, brush)) {
         return;
     }
-    std::shared_ptr<RSShaderFilter> kawaseShaderFilter = GetShaderFilterWithType(RSShaderFilter::KAWASE);
+
+    auto kawaseShaderFilter = GetShaderFilterWithType(RSUIFilterType::KAWASE);
     if (kawaseShaderFilter != nullptr) {
         auto tmpFilter = std::static_pointer_cast<RSKawaseBlurShaderFilter>(kawaseShaderFilter);
         auto radius = tmpFilter->GetRadius();
@@ -376,24 +579,11 @@ void RSDrawingFilter::ApplyImageEffect(Drawing::Canvas& canvas, const std::share
             ApplyColorFilter(canvas, outImage, attr.src, attr.dst, attr.brushAlpha);
             return;
         }
-        auto hpsParam = Drawing::HpsBlurParameter(attr.src, attr.dst, radius, saturationForHPS_, brightnessForHPS_);
-        if (RSSystemProperties::GetHpsBlurEnabled() && GetFilterType() == RSFilter::MATERIAL &&
-            HpsBlurFilter::GetHpsBlurFilter().ApplyHpsBlur(canvas, outImage, hpsParam,
-                brush.GetColor().GetAlphaF() * attr.brushAlpha, brush.GetFilter().GetColorFilter())) {
+        canSkipMaskColor_ = false;
+        if (IsHpsBlurApplied(canvas, outImage, attr, brush, radius)) {
             RS_OPTIONAL_TRACE_NAME("ApplyHPSBlur " + std::to_string(radius));
         } else {
-            auto effectContainer = std::make_shared<Drawing::GEVisualEffectContainer>();
-            tmpFilter->GenerateGEVisualEffect(effectContainer);
-            auto blurImage = geRender->ApplyImageEffect(
-                canvas, *effectContainer, outImage, attr.src, attr.src, Drawing::SamplingOptions());
-            if (blurImage == nullptr) {
-                ROSEN_LOGE("RSDrawingFilter::DrawImageRect blurImage is null");
-                return;
-            }
-            canvas.AttachBrush(brush);
-            canvas.DrawImageRect(*blurImage, attr.src, attr.dst, Drawing::SamplingOptions());
-            canvas.DetachBrush();
-            RS_OPTIONAL_TRACE_NAME("ApplyKawaseBlur " + std::to_string(radius));
+            DrawKawaseEffect(canvas, outImage, attr, brush, kawaseShaderFilter);
         }
         return;
     }
@@ -410,7 +600,7 @@ float RSDrawingFilter::PrepareAlphaForOnScreenDraw(RSPaintFilterCanvas& paintFil
     if (ROSEN_EQ(canvasAlpha, 1.0f) || ROSEN_EQ(canvasAlpha, 0.0f)) {
         return newAlpha;
     }
-    std::shared_ptr<RSShaderFilter> maskColorShaderFilter = GetShaderFilterWithType(RSShaderFilter::MASK_COLOR);
+    auto maskColorShaderFilter = GetShaderFilterWithType(RSUIFilterType::MASK_COLOR);
     if (maskColorShaderFilter != nullptr) {
         auto maskColorFilter = std::static_pointer_cast<RSMaskColorShaderFilter>(maskColorShaderFilter);
         float postAlpha = maskColorFilter->GetPostProcessAlpha();
@@ -430,12 +620,15 @@ void RSDrawingFilter::DrawImageRectInternal(Drawing::Canvas& canvas, const std::
         return;
     }
     for (const auto& filter : shaderFilters_) {
-        if (filter->GetShaderFilterType() == RSShaderFilter::KAWASE) {
+        if (filter->GetType() == RSUIFilterType::KAWASE) {
             kawaseHpsFilter = true;
+            // If this Kawase skip is removed, set the compatiblity switch
+            // for HpsGEImageEffectContext to false in ApplyHpsImageEffect()
             continue;
         }
         filter->GenerateGEVisualEffect(visualEffectContainer);
     }
+    RSUIFilterHelper::UpdateToGEContainer(renderFilter_, visualEffectContainer);
     auto brush = GetBrush(attr.brushAlpha);
     if (attr.discardCanvas && kawaseHpsFilter && ROSEN_EQ(brush.GetColor().GetAlphaF(), 1.0f)) {
         canvas.Discard();
@@ -469,7 +662,19 @@ void RSDrawingFilter::PreProcess(std::shared_ptr<Drawing::Image>& image)
 void RSDrawingFilter::PostProcess(Drawing::Canvas& canvas)
 {
     std::for_each(shaderFilters_.begin(), shaderFilters_.end(), [&](auto& filter) {
-        filter->PostProcess(canvas);
+        if ((!canSkipMaskColor_) || (!(filter->GetType() == RSUIFilterType::MASK_COLOR))) {
+            filter->PostProcess(canvas);
+        }
+    });
+}
+
+void RSDrawingFilter::SetDisplayHeadroom(float headroom)
+{
+    std::for_each(shaderFilters_.begin(), shaderFilters_.end(), [&](auto& filter) {
+        ROSEN_LOGD("RSDrawingFilter::SetDisplayHeadroom headroom is %{public}f", headroom);
+        if (filter) {
+            filter->SetDisplayHeadroom(headroom);
+        }
     });
 }
 } // namespace Rosen

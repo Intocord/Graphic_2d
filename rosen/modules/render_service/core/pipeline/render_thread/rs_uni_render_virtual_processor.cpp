@@ -19,10 +19,13 @@
 #include <parameters.h>
 
 #include "metadata_helper.h"
+#include "sync_fence.h"
 
 #include "common/rs_optional_trace.h"
-#include "drawable/rs_display_render_node_drawable.h"
+#include "drawable/rs_screen_render_node_drawable.h"
+#include "drawable/rs_logical_display_render_node_drawable.h"
 #include "graphic_feature_param_manager.h"
+#include "params/rs_logical_display_render_params.h"
 #include "platform/common/rs_log.h"
 #include "platform/ohos/backend/rs_surface_frame_ohos_raster.h"
 #include "rs_uni_render_util.h"
@@ -31,74 +34,79 @@
 
 namespace OHOS {
 namespace Rosen {
-bool RSUniRenderVirtualProcessor::InitForRenderThread(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable,
-    ScreenId mirroredId, std::shared_ptr<RSBaseRenderEngine> renderEngine)
+bool RSUniRenderVirtualProcessor::InitForRenderThread(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable,
+    std::shared_ptr<RSBaseRenderEngine> renderEngine)
 {
-    if (!RSProcessor::InitForRenderThread(displayDrawable, mirroredId, renderEngine)) {
+    if (!RSProcessor::InitForRenderThread(screenDrawable, renderEngine)) {
         return false;
     }
 
     // Do expand screen if the mirror id is invalid.
-    isExpand_ = (mirroredId == INVALID_SCREEN_ID);
     auto screenManager = CreateOrGetScreenManager();
     if (screenManager == nullptr) {
         return false;
     }
-    auto& params = displayDrawable.GetRenderParams();
+    auto params = static_cast<RSScreenRenderParams*>(screenDrawable.GetRenderParams().get());
     if (!params) {
         return false;
     }
+
     virtualScreenId_ = params->GetScreenId();
     VirtualScreenStatus screenStatus = screenManager->GetVirtualScreenStatus(virtualScreenId_);
     if (screenStatus == VIRTUAL_SCREEN_PAUSE) {
         RS_LOGD("RSUniRenderVirtualProcessor::Init screenStatus is pause");
         return false;
     }
-    auto virtualScreenInfo = screenManager->QueryScreenInfo(virtualScreenId_);
-    canvasRotation_ = screenManager->GetCanvasRotation(virtualScreenId_);
+
     scaleMode_ = screenManager->GetScaleMode(virtualScreenId_);
-    virtualScreenWidth_ = static_cast<float>(virtualScreenInfo.width);
-    virtualScreenHeight_ = static_cast<float>(virtualScreenInfo.height);
-    originalVirtualScreenWidth_ = virtualScreenWidth_;
-    originalVirtualScreenHeight_ = virtualScreenHeight_;
-    if (EnableVisibleRect()) {
+    const auto& virtualScreenInfo = params->GetScreenInfo();
+    enableVisibleRect_ = virtualScreenInfo.enableVisibleRect;
+    canvasRotation_ = screenManager->GetCanvasRotation(virtualScreenId_);
+    if (enableVisibleRect_) {
         const auto& rect = screenManager->GetMirrorScreenVisibleRect(virtualScreenId_);
         visibleRect_ = Drawing::RectI(rect.x, rect.y, rect.x + rect.w, rect.y + rect.h);
         // not support rotation for MirrorScreen visibleRect
         canvasRotation_ = screenManager->IsVisibleRectSupportRotation(virtualScreenId_);
     }
-
+    bool mirrorScreenHDR = false;
+    bool expandScreenHDR = false;
     renderFrameConfig_.colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
-    auto mirroredDisplayDrawable =
-        std::static_pointer_cast<DrawableV2::RSDisplayRenderNodeDrawable>(params->GetMirrorSourceDrawable().lock());
-    if (mirroredDisplayDrawable) {
-        auto& mirroredParams = mirroredDisplayDrawable->GetRenderParams();
-        if (mirroredParams) {
-            screenRotation_ = mirroredParams->GetScreenRotation();
-            screenCorrection_ = screenManager->GetScreenCorrection(mirroredParams->GetScreenId());
-            auto mainScreenInfo = screenManager->QueryScreenInfo(mirroredParams->GetScreenId());
-            mirroredScreenWidth_ = mainScreenInfo.isSamplingOn ? static_cast<float>(mainScreenInfo.phyWidth) :
-                static_cast<float>(mainScreenInfo.width);
-            mirroredScreenHeight_ = mainScreenInfo.isSamplingOn ? static_cast<float>(mainScreenInfo.phyHeight) :
-                static_cast<float>(mainScreenInfo.height);
-            auto displayParams = static_cast<RSDisplayRenderParams*>(params.get());
-            auto mirroredDisplayParams = static_cast<RSDisplayRenderParams*>(mirroredParams.get());
-            if (displayParams && mirroredDisplayParams &&
-                displayParams->GetNewColorSpace() != GRAPHIC_COLOR_GAMUT_SRGB &&
-                mirroredDisplayParams->GetNewColorSpace() != GRAPHIC_COLOR_GAMUT_SRGB) {
-                renderFrameConfig_.colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
-                RS_LOGD("RSUniRenderVirtualProcessor::Init Set virtual screen buffer colorGamut to P3.");
-            }
+    auto mirroredScreenDrawable =
+        std::static_pointer_cast<DrawableV2::RSScreenRenderNodeDrawable>(params->GetMirrorSourceDrawable().lock());
+    if (mirroredScreenDrawable) {
+        auto childDrawables = params->GetDisplayDrawables();
+        if (childDrawables.empty() || childDrawables.front() == nullptr) {
+            RS_LOGE("RSUniRenderVirtualProcessor::InitForRenderThread: no child display in mirror screen");
+            return false;
         }
-    } else if (isExpand_) {
-        auto displayParams = static_cast<RSDisplayRenderParams*>(params.get());
-        if (displayParams && displayParams->GetNewColorSpace() != GRAPHIC_COLOR_GAMUT_SRGB) {
+        auto displayDrawable = childDrawables.front();
+        auto displayParams = static_cast<RSLogicalDisplayRenderParams*>(displayDrawable->GetRenderParams().get());
+        auto mirroredDisplayDrawable = std::static_pointer_cast<DrawableV2::RSLogicalDisplayRenderNodeDrawable>(
+            displayParams->GetMirrorSourceDrawable().lock());
+        auto mirroredDisplayParams = static_cast<RSLogicalDisplayRenderParams*>(
+            mirroredDisplayDrawable->GetRenderParams().get());
+        auto mirroredScreenParams = static_cast<RSScreenRenderParams*>(mirroredScreenDrawable->GetRenderParams().get());
+        screenRotation_ = mirroredDisplayParams->GetScreenRotation();
+        screenCorrection_ = screenManager->GetScreenCorrection(mirroredDisplayParams->GetScreenId());
+        if (params->GetNewColorSpace() != GRAPHIC_COLOR_GAMUT_SRGB &&
+            mirroredScreenParams->GetNewColorSpace() != GRAPHIC_COLOR_GAMUT_SRGB) {
+            renderFrameConfig_.colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
+            RS_LOGD("RSUniRenderVirtualProcessor::Init Set virtual screen buffer colorGamut to P3.");
+        }
+        mirrorScreenHDR = RSHdrUtil::IsHDRCast(params, renderFrameConfig_);
+        RS_LOGD("RSUniRenderVirtualProcessor::Init HDRCast mirrorScreenHDR: %{public}d", mirrorScreenHDR);
+    } else {
+        if (params->GetNewColorSpace() != GRAPHIC_COLOR_GAMUT_SRGB) {
             renderFrameConfig_.colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
         }
+        expandScreenHDR = RSHdrUtil::IsHDRCast(params, renderFrameConfig_);
+        RS_LOGD("RSUniRenderVirtualProcessor::Init HDRCast expandScreenHDR: %{public}d", expandScreenHDR);
     }
 
+    SetVirtualScreenSize(screenDrawable, screenManager);
+
     renderFrameConfig_.usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_MEM_DMA;
-    FrameContextConfig frameContextConfig = {false, false};
+    FrameContextConfig frameContextConfig = FrameContextConfig(false);
     frameContextConfig.isVirtual = true;
     frameContextConfig.timeOut = 0;
 
@@ -116,14 +124,14 @@ bool RSUniRenderVirtualProcessor::InitForRenderThread(DrawableV2::RSDisplayRende
 #endif
     if (renderFrame_ == nullptr) {
         uint64_t pSurfaceUniqueId = producerSurface_->GetUniqueId();
-        auto rsSurface = displayDrawable.GetVirtualSurface(pSurfaceUniqueId);
+        auto rsSurface = screenDrawable.GetVirtualSurface(pSurfaceUniqueId);
         if (rsSurface == nullptr || screenManager->GetAndResetVirtualSurfaceUpdateFlag(virtualScreenId_)) {
             RS_LOGD("RSUniRenderVirtualProcessor::Init Make rssurface from producer Screen(id %{public}" PRIu64 ")",
                 virtualScreenId_);
             RS_TRACE_NAME_FMT("RSUniRenderVirtualProcessor::Init Make rssurface from producer Screen(id %" PRIu64 ")",
                 virtualScreenId_);
             rsSurface = renderEngine_->MakeRSSurface(producerSurface_, forceCPU_);
-            displayDrawable.SetVirtualSurface(rsSurface, pSurfaceUniqueId);
+            screenDrawable.SetVirtualSurface(rsSurface, pSurfaceUniqueId);
         }
         renderFrame_ = renderEngine_->RequestFrame(
             std::static_pointer_cast<RSSurfaceOhos>(rsSurface), renderFrameConfig_, forceCPU_, false,
@@ -136,12 +144,20 @@ bool RSUniRenderVirtualProcessor::InitForRenderThread(DrawableV2::RSDisplayRende
     }
 
     RS_LOGD("RSUniRenderVirtualProcessor::Init, RequestFrame succeed.");
-    RS_OPTIONAL_TRACE_NAME_FMT("RSUniRenderVirtualProcessor::Init, RequestFrame succeed.");
+    RS_OPTIONAL_TRACE_NAME_FMT("RSUniRenderVirtualProcessor::Init, RequestFrame succeed, colorSpace: %d.",
+        renderFrameConfig_.colorGamut);
     uint64_t pSurfaceUniqueId = producerSurface_->GetUniqueId();
-    auto rsSurface = displayDrawable.GetVirtualSurface(pSurfaceUniqueId);
+    auto rsSurface = screenDrawable.GetVirtualSurface(pSurfaceUniqueId);
     if (rsSurface != nullptr && SetColorSpaceForMetadata(rsSurface->GetColorSpace()) != GSERROR_OK) {
         RS_LOGD("RSUniRenderVirtualProcessor::SetColorSpaceForMetadata failed.");
     }
+#ifdef USE_VIDEO_PROCESSING_ENGINE
+    if (mirrorScreenHDR || expandScreenHDR) {
+        if (RSHdrUtil::SetMetadata(RSHDRUtilConst::HDR_CAST_OUT_COLORSPACE, renderFrame_) != GSERROR_OK) {
+            RS_LOGD("RSUniRenderVirtualProcessor::Init SetMetadata failed");
+        }
+    }
+#endif
     canvas_ = renderFrame_->GetCanvas();
     if (canvas_ == nullptr) {
         RS_LOGE("RSUniRenderVirtualProcessor::Init for Screen(id %{public}" PRIu64 "): Canvas is null!",
@@ -149,73 +165,73 @@ bool RSUniRenderVirtualProcessor::InitForRenderThread(DrawableV2::RSDisplayRende
         return false;
     }
 
-    CanvasInit(displayDrawable);
-
     return true;
 }
 
-bool RSUniRenderVirtualProcessor::RequestVirtualFrame(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable)
+bool RSUniRenderVirtualProcessor::UpdateMirrorInfo(DrawableV2::RSLogicalDisplayRenderNodeDrawable& displayDrawable)
 {
-    auto renderEngine = RSUniRenderThread::Instance().GetRenderEngine();
-    if (renderEngine == nullptr) {
-        RS_LOGE("RSUniRenderVirtualProcessor::RequestVirtualFrame RenderEngine is null!");
+    if (!RSProcessor::UpdateMirrorInfo(displayDrawable)) {
         return false;
     }
-    if (producerSurface_ == nullptr) {
-        RS_LOGE("RSUniRenderVirtualProcessor::RequestVirtualFrame for virtualScreen(id %{public}" PRIu64 "):"
-            "ProducerSurface is null!", virtualScreenId_);
+    auto params = static_cast<RSLogicalDisplayRenderParams*>(displayDrawable.GetRenderParams().get());
+    if (!params) {
         return false;
     }
-#ifdef RS_ENABLE_GL
-    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
-        renderFrame_ = renderEngine->RequestFrame(producerSurface_, renderFrameConfig_, forceCPU_, false);
+    auto screenManager = CreateOrGetScreenManager();
+    if (screenManager == nullptr) {
+        return false;
     }
-#endif
-    if (renderFrame_ == nullptr) {
-        uint64_t pSurfaceUniqueId = producerSurface_->GetUniqueId();
-        auto rsSurface = displayDrawable.GetVirtualSurface(pSurfaceUniqueId);
-        if (rsSurface == nullptr || updateFlag_) {
-            RS_LOGD("RSUniRenderVirtualProcessor::RequestVirtualFrame,"
-                "Make rssurface from producer virtualScreen(id %{public}" PRIu64 ")", virtualScreenId_);
-            RS_TRACE_NAME_FMT("RSUniRenderVirtualProcessor::RequestVirtualFrame,"
-                "Make rssurface from producer virtualScreen(id %" PRIu64 ")", virtualScreenId_);
-            rsSurface = renderEngine->MakeRSSurface(producerSurface_, forceCPU_);
-            displayDrawable.SetVirtualSurface(rsSurface, pSurfaceUniqueId);
+    auto mirroredDisplayDrawable = std::static_pointer_cast<DrawableV2::RSLogicalDisplayRenderNodeDrawable>(
+        params->GetMirrorSourceDrawable().lock());
+    if (mirroredDisplayDrawable) {
+        auto& mirroredParams = mirroredDisplayDrawable->GetRenderParams();
+        if (mirroredParams) {
+            auto mirroredDisplayParams = static_cast<RSLogicalDisplayRenderParams*>(mirroredParams.get());
+            auto mainScreenInfo = screenManager->QueryScreenInfo(mirroredDisplayParams->GetScreenId());
+            mirroredScreenWidth_ = mirroredDisplayParams->GetBounds().GetWidth();
+            mirroredScreenHeight_ = mirroredDisplayParams->GetBounds().GetHeight();
+            if (mirroredDisplayParams->GetNodeRotation() == ScreenRotation::ROTATION_90 ||
+                mirroredDisplayParams->GetNodeRotation() == ScreenRotation::ROTATION_270) {
+                std::swap(mirroredScreenWidth_, mirroredScreenHeight_);
+            }
+            if (mainScreenInfo.isSamplingOn) {
+                mirroredScreenWidth_ *= mainScreenInfo.samplingScale;
+                mirroredScreenHeight_ *= mainScreenInfo.samplingScale;
+            }
+            mirroredTranslateX_ = mirroredDisplayParams->GetOffsetX();
+            mirroredTranslateY_ = mirroredDisplayParams->GetOffsetY();
+            isMirroredDisplayRotating_ = mirroredDisplayParams->IsRotationChanged();
         }
-        renderFrame_ = renderEngine->RequestFrame(
-            std::static_pointer_cast<RSSurfaceOhos>(rsSurface), renderFrameConfig_, forceCPU_, false);
-    }
-    if (renderFrame_ == nullptr) {
-        RS_LOGE("RSUniRenderVirtualProcessor::RequestVirtualFrame RenderFrame is null!");
-        return false;
     }
     return true;
 }
 
-void RSUniRenderVirtualProcessor::CanvasInit(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable)
+void RSUniRenderVirtualProcessor::CanvasInit(DrawableV2::RSLogicalDisplayRenderNodeDrawable& displayDrawable)
 {
     // Save the initial canvas state
     canvas_->Save();
-    if (displayDrawable.IsFirstTimeToProcessor() || canvasRotation_) {
+    if (displayDrawable.IsFirstTimeToProcessor() || canvasRotation_ || autoBufferRotation_) {
         if (displayDrawable.IsFirstTimeToProcessor()) {
-            RS_LOGI("RSUniRenderVirtualProcessor::CanvasInit, id: %{public}" PRIu64 ", " \
-                "screen(%{public}f, %{public}f, %{public}f, %{public}f), " \
-                "rotation: %{public}d, correction: %{public}d, needRotation: %{public}d, scaleMode: %{public}d",
-                virtualScreenId_, mirroredScreenWidth_, mirroredScreenHeight_, virtualScreenWidth_,
-                virtualScreenHeight_, screenRotation_, screenCorrection_, canvasRotation_, scaleMode_);
+            RS_LOGI("RSUniRenderVirtualProcessor::FirstInit, id: %{public}" PRIu64 ", "
+                "screen(%{public}f, %{public}f, %{public}f, %{public}f), "
+                "rotation: %{public}d, correction: %{public}d, needRotation: %{public}d, scaleMode: %{public}d, "
+                "autoBufferRotation: %{public}d", virtualScreenId_, virtualScreenWidth_, virtualScreenHeight_,
+                mirroredScreenWidth_, mirroredScreenHeight_, screenRotation_, screenCorrection_, canvasRotation_,
+                scaleMode_, autoBufferRotation_);
         }
         displayDrawable.SetOriginScreenRotation(screenRotation_);
     }
-    auto rotationDiff = static_cast<int>(displayDrawable.GetOriginScreenRotation()) -
-        static_cast<int>(screenCorrection_);
+    auto rotationDiff =
+        static_cast<int>(displayDrawable.GetOriginScreenRotation()) - static_cast<int>(screenCorrection_);
     auto rotationAngle = static_cast<ScreenRotation>((rotationDiff + SCREEN_ROTATION_NUM) % SCREEN_ROTATION_NUM);
     OriginScreenRotation(rotationAngle, renderFrameConfig_.width, renderFrameConfig_.height);
 
-    RS_LOGD("RSUniRenderVirtualProcessor::CanvasInit, id: %{public}" PRIu64 ", " \
-        "screen(%{public}f, %{public}f, %{public}f, %{public}f), " \
-        "rotation: %{public}d, correction: %{public}d, needRotation: %{public}d, scaleMode: %{public}d",
-        virtualScreenId_, mirroredScreenWidth_, mirroredScreenHeight_, virtualScreenWidth_, virtualScreenHeight_,
-        screenRotation_, screenCorrection_, canvasRotation_, scaleMode_);
+    RS_LOGD("RSUniRenderVirtualProcessor::CanvasInit, id: %{public}" PRIu64 ", "
+        "screen(%{public}f, %{public}f, %{public}f, %{public}f), "
+        "rotation: %{public}d, correction: %{public}d, needRotation: %{public}d, rotationAngle: %{public}d, "
+        "scaleMode: %{public}d, autoBufferRotation: %{public}d",
+        virtualScreenId_, virtualScreenWidth_, virtualScreenHeight_, mirroredScreenWidth_, mirroredScreenHeight_,
+        screenRotation_, screenCorrection_, canvasRotation_, rotationAngle, scaleMode_, autoBufferRotation_);
 }
 
 int32_t RSUniRenderVirtualProcessor::GetBufferAge() const
@@ -262,7 +278,7 @@ GSError RSUniRenderVirtualProcessor::SetColorSpaceForMetadata(GraphicColorGamut 
     return buffer->SetMetadata(ATTRKEY_COLORSPACE_INFO, colorSpaceVec);
 }
 
-void RSUniRenderVirtualProcessor::SetDirtyInfo(std::vector<RectI>& damageRegion)
+void RSUniRenderVirtualProcessor::SetDirtyInfo(const std::vector<RectI>& damageRegion)
 {
     if (renderFrame_ == nullptr) {
         RS_LOGW("RSUniRenderVirtualProcessor::SetDirtyInfo renderFrame_ is null.");
@@ -274,7 +290,7 @@ void RSUniRenderVirtualProcessor::SetDirtyInfo(std::vector<RectI>& damageRegion)
     }
 }
 
-GSError RSUniRenderVirtualProcessor::SetRoiRegionToCodec(std::vector<RectI>& damageRegion)
+GSError RSUniRenderVirtualProcessor::SetRoiRegionToCodec(const std::vector<RectI>& damageRegion)
 {
     if (renderFrame_ == nullptr) {
         RS_LOGD("RSUniRenderVirtualProcessor::SetRoiRegionToCodec renderFrame is null.");
@@ -342,6 +358,18 @@ void RSUniRenderVirtualProcessor::OriginScreenRotation(ScreenRotation screenRota
     }
 }
 
+void RSUniRenderVirtualProcessor::CalculateTransform(ScreenRotation rotation)
+{
+    if (canvas_ == nullptr) {
+        RS_LOGE("RSUniRenderVirtualProcessor::CalculateTransform: Canvas is null!");
+        return;
+    }
+
+    canvas_->Save();
+    ScaleMirrorIfNeed(rotation, *canvas_);
+    canvasMatrix_ = canvas_->GetTotalMatrix();
+}
+
 void RSUniRenderVirtualProcessor::ScaleMirrorIfNeed(const ScreenRotation angle, RSPaintFilterCanvas& canvas)
 {
     if (screenCorrection_ == ScreenRotation::ROTATION_90 ||
@@ -354,40 +382,81 @@ void RSUniRenderVirtualProcessor::ScaleMirrorIfNeed(const ScreenRotation angle, 
         std::swap(virtualScreenWidth_, virtualScreenHeight_);
     }
 
-    RS_TRACE_NAME_FMT("RSUniRenderVirtualProcessor::ScaleMirrorIfNeed:(%f, %f, %f, %f), " \
-        "screenCorrection:%d, oriRotation:%d",
-        mirroredScreenWidth_, mirroredScreenHeight_, virtualScreenWidth_, virtualScreenHeight_,
-        static_cast<int>(screenCorrection_), static_cast<int>(angle));
-
     float mirroredScreenWidth = mirroredScreenWidth_;
     float mirroredScreenHeight = mirroredScreenHeight_;
-    if (EnableVisibleRect()) {
+    if (enableVisibleRect_) {
         mirroredScreenWidth = visibleRect_.GetWidth();
         mirroredScreenHeight = visibleRect_.GetHeight();
         if (mirroredScreenWidth < EPSILON || mirroredScreenHeight < EPSILON) {
             RS_LOGE("RSUniRenderVirtualProcessor::ScaleMirrorIfNeed, input is illegal.");
             return;
         }
-        if (!drawMirrorCopy_) {
-            float top = visibleRect_.GetTop();
-            float left = visibleRect_.GetLeft();
-            float startRectX = virtualScreenWidth_ * (left / mirroredScreenWidth);
-            float startRectY = virtualScreenHeight_ * (top / mirroredScreenHeight);
-            canvas.Translate(-startRectX, -startRectY);
-            RS_LOGD("RSUniRenderVirtualProcessor::ScaleMirrorIfNeed, top:%{public}f, left:%{public}f, width:%{public}f,"
-                "height:%{public}f, X:%{public}f, Y:%{public}f", top, left, mirroredScreenWidth,
-                mirroredScreenHeight, startRectX, startRectY);
+    }
+
+    RS_TRACE_NAME_FMT("RSUniRenderVirtualProcessor::ScaleMirrorIfNeed:(%f, %f, %f, %f), "
+        "screenCorrection:%d, oriRotation:%d, scaleMode_: %d",
+        mirroredScreenWidth, mirroredScreenHeight, virtualScreenWidth_, virtualScreenHeight_,
+        static_cast<int>(screenCorrection_), static_cast<int>(angle), static_cast<int>(scaleMode_));
+
+    bool needScale = ROSEN_NE(mirroredScreenWidth, virtualScreenWidth_) ||
+                     ROSEN_NE(mirroredScreenHeight, virtualScreenHeight_);
+    if (needScale) {
+        if (scaleMode_ == ScreenScaleMode::FILL_MODE) {
+            Fill(canvas, mirroredScreenWidth, mirroredScreenHeight, virtualScreenWidth_, virtualScreenHeight_);
+        } else if (scaleMode_ == ScreenScaleMode::UNISCALE_MODE) {
+            UniScale(canvas, mirroredScreenWidth, mirroredScreenHeight, virtualScreenWidth_, virtualScreenHeight_);
         }
     }
 
-    if (mirroredScreenWidth == virtualScreenWidth_ && mirroredScreenHeight == virtualScreenHeight_) {
+    if (enableVisibleRect_ && !drawMirrorCopy_) {
+        canvas.Translate(-visibleRect_.GetLeft(), -visibleRect_.GetTop());
+        RS_LOGD("RSUniRenderVirtualProcessor::ScaleMirrorIfNeed: Scale With VisibleRect, "
+            "mirrorScaleX_: %{public}f, mirrorScaleY_: %{public}f", mirrorScaleX_, mirrorScaleY_);
+    } else {
+        canvas.Translate(-mirroredTranslateX_, -mirroredTranslateY_);
+    }
+}
+
+void RSUniRenderVirtualProcessor::MergeFenceForHardwareEnabledDrawables()
+{
+    auto& renderThreadParams = RSUniRenderThread::Instance().GetRSRenderThreadParams();
+    if (!renderThreadParams) {
+        RS_LOGE("RSUniRenderVirtualProcessor::%{public}s renderThreadParams null!", __func__);
         return;
     }
-
-    if (scaleMode_ == ScreenScaleMode::FILL_MODE) {
-        Fill(canvas, mirroredScreenWidth, mirroredScreenHeight, virtualScreenWidth_, virtualScreenHeight_);
-    } else if (scaleMode_ == ScreenScaleMode::UNISCALE_MODE) {
-        UniScale(canvas, mirroredScreenWidth, mirroredScreenHeight, virtualScreenWidth_, virtualScreenHeight_);
+    if (renderFrame_ == nullptr) {
+        RS_LOGE("RSUniRenderVirtualProcessor::%{public}s renderFrame_ null!", __func__);
+        return;
+    }
+    auto acquireFence = renderFrame_->GetAcquireFence();
+    if (!acquireFence || !acquireFence->IsValid()) {
+        RS_LOGE("RSUniRenderVirtualProcessor::%{public}s acquireFence not valid!", __func__);
+        return;
+    }
+    for (const auto& [_, __, drawable] : renderThreadParams->GetHardwareEnabledTypeDrawables()) {
+        if (!drawable) {
+            RS_LOGW("RSUniRenderVirtualProcessor::%{public}s drawable null!", __func__);
+            continue;
+        }
+        auto surfaceDrawable = std::static_pointer_cast<DrawableV2::RSScreenRenderNodeDrawable>(drawable);
+        auto surfaceParams = static_cast<RSSurfaceRenderParams*>(surfaceDrawable->GetRenderParams().get());
+        if (!surfaceParams) {
+            RS_LOGW("RSUniRenderVirtualProcessor::%{public}s surfaceParams null!", __func__);
+            continue;
+        }
+        auto buffer = surfaceParams->GetBuffer();
+        if (!buffer) {
+            RS_LOGI("RSUniRenderVirtualProcessor::%{public}s buffer null!", __func__);
+            continue;
+        }
+        if (surfaceParams->GetSpecialLayerMgr().Find(SpecialLayerType::PROTECTED)) {
+            continue; // skip protected layer
+        }
+        RS_TRACE_NAME_FMT("RSUniRenderVirtualProcessor::%s: fence merged id: %" PRIu64 " name: %s",
+            __func__, surfaceParams->GetId(), surfaceParams->GetName().c_str());
+        RS_LOGD("RSUniRenderVirtualProcessor::%{public}s: fence merged id: %{public}" PRIu64 " name: %{public}s",
+            __func__, surfaceParams->GetId(), surfaceParams->GetName().c_str());
+        buffer->SetAndMergeSyncFence(acquireFence);
     }
 }
 
@@ -400,6 +469,8 @@ void RSUniRenderVirtualProcessor::PostProcess()
     auto surfaceOhos = renderFrame_->GetSurface();
     RSBaseRenderEngine::SetUiTimeStamp(renderFrame_, surfaceOhos);
     renderFrame_->Flush();
+    // Merge virtual screen fence to hardware enabled drawables, preventing buffer from being released too early.
+    MergeFenceForHardwareEnabledDrawables();
     RS_LOGD("RSUniRenderVirtualProcessor::PostProcess, FlushFrame succeed.");
     RS_OPTIONAL_TRACE_NAME_FMT("RSUniRenderVirtualProcessor::PostProcess, FlushFrame succeed.");
 }
@@ -410,50 +481,27 @@ void RSUniRenderVirtualProcessor::ProcessSurface(RSSurfaceRenderNode& node)
     RS_LOGI("RSUniRenderVirtualProcessor::ProcessSurface() is not supported.");
 }
 
-void RSUniRenderVirtualProcessor::CalculateTransform(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable)
+void RSUniRenderVirtualProcessor::ProcessScreenSurfaceForRenderThread(
+    DrawableV2::RSScreenRenderNodeDrawable& screenDrawable)
 {
-    if (canvas_ == nullptr || displayDrawable.GetRSSurfaceHandlerOnDraw()->GetBuffer() == nullptr) {
-        RS_LOGE("RSUniRenderVirtualProcessor::CalculateTransform: Canvas or buffer is null!");
+    if (!isMirror_) {
         return;
     }
-
-    canvas_->Save();
-    ScreenRotation angle = displayDrawable.GetOriginScreenRotation();
-    ScaleMirrorIfNeed(angle, *canvas_);
-    canvasMatrix_ = canvas_->GetTotalMatrix();
-}
-
-void RSUniRenderVirtualProcessor::ProcessDisplaySurfaceForRenderThread(
-    DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable)
-{
-    if (isExpand_) {
-        return;
-    }
-    auto surfaceHandler = displayDrawable.GetRSSurfaceHandlerOnDraw();
+    auto surfaceHandler = screenDrawable.GetRSSurfaceHandlerOnDraw();
     if (canvas_ == nullptr || surfaceHandler->GetBuffer() == nullptr) {
-        RS_LOGE("RSUniRenderVirtualProcessor::ProcessDisplaySurface: Canvas or buffer is null!");
+        RS_LOGE("RSUniRenderVirtualProcessor::ProcessScreenSurface: Canvas or buffer is null!");
         return;
     }
     auto params = RSUniRenderUtil::CreateBufferDrawParam(*surfaceHandler, forceCPU_);
+    if (renderEngine_ == nullptr) {
+        return;
+    }
     params.isMirror = true;
-    if (EnableVisibleRect()) {
+    if (enableVisibleRect_) {
         params.srcRect = visibleRect_;
         params.dstRect = Drawing::Rect(0, 0, visibleRect_.GetWidth(), visibleRect_.GetHeight());
     }
-    renderEngine_->DrawDisplayNodeWithParams(*canvas_, *surfaceHandler, params);
-    canvas_->Restore();
-}
-
-void RSUniRenderVirtualProcessor::ProcessVirtualDisplaySurface(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable)
-{
-    auto surfaceHandler = displayDrawable.GetRSSurfaceHandlerOnDraw();
-    if (canvas_ == nullptr || surfaceHandler->GetBuffer() == nullptr) {
-        RS_LOGE("RSUniRenderVirtualProcessor::ProcessVirtualDisplaySurface: Canvas or buffer is null!");
-        return;
-    }
-    auto bufferDrawParam = RSUniRenderUtil::CreateBufferDrawParam(*surfaceHandler, forceCPU_);
-    bufferDrawParam.isMirror = true;
-    renderEngine_->DrawDisplayNodeWithParams(*canvas_, *surfaceHandler, bufferDrawParam);
+    renderEngine_->DrawScreenNodeWithParams(*canvas_, *surfaceHandler, params);
     canvas_->Restore();
 }
 
@@ -470,44 +518,45 @@ void RSUniRenderVirtualProcessor::Fill(RSPaintFilterCanvas& canvas,
 void RSUniRenderVirtualProcessor::UniScale(RSPaintFilterCanvas& canvas,
     float mainWidth, float mainHeight, float mirrorWidth, float mirrorHeight)
 {
-    if (mainWidth > 0 && mainHeight > 0) {
-        float startX = 0.0f;
-        float startY = 0.0f;
-        mirrorScaleX_ = mirrorWidth / mainWidth;
-        mirrorScaleY_ = mirrorHeight / mainHeight;
-        if (mirrorScaleY_ < mirrorScaleX_) {
-            mirrorScaleX_ = mirrorScaleY_;
-            startX = (mirrorWidth - (mirrorScaleX_ * mainWidth)) / 2; // 2 for calc X
-        } else {
-            mirrorScaleY_ = mirrorScaleX_;
-            startY = (mirrorHeight - (mirrorScaleY_ * mainHeight)) / 2; // 2 for calc Y
-        }
-
-        if (EnableSlrScale()) {
-            if (slrManager_ == nullptr) {
-                slrManager_ = std::make_shared<RSSLRScaleFunction>(virtualScreenWidth_, virtualScreenHeight_,
-                    mirroredScreenWidth_, mirroredScreenHeight_);
-            } else {
-                slrManager_->CheckOrRefreshScreen(virtualScreenWidth_, virtualScreenHeight_,
-                    mirroredScreenWidth_, mirroredScreenHeight_);
-            }
-            slrManager_->CheckOrRefreshColorSpace(renderFrameConfig_.colorGamut);
-            slrManager_->CanvasScale(canvas);
-            RS_LOGD("RSUniRenderVirtualProcessor::UniScale: Scale With SLR, color is %{public}d.",
-                renderFrameConfig_.colorGamut);
-            return;
-        }
-
-        canvas.Translate(startX, startY);
-        canvas.Scale(mirrorScaleX_, mirrorScaleY_);
+    if (ROSEN_LE(mainWidth, 0) || ROSEN_LE(mainHeight, 0) || ROSEN_LE(mirrorWidth, 0) || ROSEN_LE(mirrorHeight, 0)) {
+        return;
     }
+    float startX = 0.0f;
+    float startY = 0.0f;
+    mirrorScaleX_ = mirrorWidth / mainWidth;
+    mirrorScaleY_ = mirrorHeight / mainHeight;
+    if (mirrorScaleY_ < mirrorScaleX_) {
+        mirrorScaleX_ = mirrorScaleY_;
+        startX = (mirrorWidth / mirrorScaleX_ - mainWidth) / 2; // 2 for calc X
+    } else {
+        mirrorScaleY_ = mirrorScaleX_;
+        startY = (mirrorHeight / mirrorScaleY_ - mainHeight) / 2; // 2 for calc Y
+    }
+
+    if (EnableSlrScale() && !isMirroredDisplayRotating_) {
+        if (slrManager_ == nullptr) {
+            slrManager_ = std::make_shared<RSSLRScaleFunction>(virtualScreenWidth_, virtualScreenHeight_,
+                mirroredScreenWidth_, mirroredScreenHeight_);
+        } else {
+            slrManager_->CheckOrRefreshScreen(virtualScreenWidth_, virtualScreenHeight_,
+                mirroredScreenWidth_, mirroredScreenHeight_);
+        }
+        slrManager_->CheckOrRefreshColorSpace(renderFrameConfig_.colorGamut);
+        slrManager_->CanvasScale(canvas);
+        RS_LOGD("RSUniRenderVirtualProcessor::UniScale: Scale With SLR, color is %{public}d.",
+            renderFrameConfig_.colorGamut);
+        return;
+    }
+
+    canvas.Scale(mirrorScaleX_, mirrorScaleY_);
+    canvas.Translate(startX, startY);
 }
 
 bool RSUniRenderVirtualProcessor::EnableSlrScale()
 {
     float slrScale = std::min(mirrorScaleX_, mirrorScaleY_);
     if (MultiScreenParam::IsSlrScaleEnabled() && RSSystemProperties::GetSLRScaleEnabled() &&
-        (slrScale < SLR_SCALE_THR_HIGH) && !EnableVisibleRect() && drawMirrorCopy_) {
+        (slrScale < SLR_SCALE_THR_HIGH) && !enableVisibleRect_ && drawMirrorCopy_) {
         return true;
     }
     return false;
@@ -519,12 +568,7 @@ void RSUniRenderVirtualProcessor::ProcessCacheImage(Drawing::Image& cacheImage)
         RS_LOGE("RSUniRenderVirtualProcessor::ProcessCacheImage: Canvas is null!");
         return;
     }
-    if (EnableSlrScale()) {
-        if (slrManager_ == nullptr) {
-            RS_LOGW("RSUniRenderVirtualProcessor::ProcessCacheImage: SlrManager is null!");
-            RSUniRenderUtil::ProcessCacheImage(*canvas_, cacheImage);
-            return;
-        }
+    if (EnableSlrScale() && slrManager_) {
         slrManager_->ProcessCacheImage(*canvas_, cacheImage);
         RS_LOGD("RSUniRenderVirtualProcessor::ProcessCacheImage: Darw With SLR.");
         return;
@@ -532,23 +576,38 @@ void RSUniRenderVirtualProcessor::ProcessCacheImage(Drawing::Image& cacheImage)
     RSUniRenderUtil::ProcessCacheImage(*canvas_, cacheImage);
 }
 
-void RSUniRenderVirtualProcessor::CanvasClipRegionForUniscaleMode()
+void RSUniRenderVirtualProcessor::CanvasClipRegionForUniscaleMode(const Drawing::Matrix& visibleClipRectMatrix,
+    const ScreenInfo& mainScreenInfo)
 {
     if (canvas_ == nullptr) {
         RS_LOGE("RSUniRenderVirtualProcessor::CanvasClipRegion: Canvas is null!");
         return;
     }
-    if (scaleMode_ == ScreenScaleMode::UNISCALE_MODE) {
-        Drawing::Rect rect(0, 0, mirroredScreenWidth_, mirroredScreenHeight_);
-        auto matrix = EnableSlrScale() && slrManager_ ? slrManager_->GetScaleMatrix() : canvas_->GetTotalMatrix();
-        matrix.MapRect(rect, rect);
-        Drawing::RectI rectI = {rect.GetLeft(), rect.GetTop(), rect.GetRight(), rect.GetBottom()};
-        Drawing::Region clipRegion;
-        clipRegion.SetRect(rectI);
-        canvas_->ClipRegion(clipRegion);
-        RS_LOGD("RSUniRenderVirtualProcessor::CanvasClipRegionForUniscaleMode, clipRect: %{public}s",
-            rectI.ToString().c_str());
+    if (scaleMode_ != ScreenScaleMode::UNISCALE_MODE) {
+        return;
     }
+    Drawing::Rect rect(mirroredTranslateX_, mirroredTranslateY_,
+        mirroredTranslateX_ + mirroredScreenWidth_, mirroredTranslateY_ + mirroredScreenHeight_);
+    // SLR scaling does not scale canvas, get scale matrix from slrManager_ if SLR scaling is enabled.
+    auto matrix = EnableSlrScale() && slrManager_ ? slrManager_->GetScaleMatrix() : canvas_->GetTotalMatrix();
+    if (enableVisibleRect_) {
+        if (drawMirrorCopy_) {
+            rect = Drawing::Rect(0, 0, visibleRect_.GetWidth(), visibleRect_.GetHeight());
+        } else {
+            rect = visibleRect_;
+            if (mainScreenInfo.isSamplingOn && !RSSystemProperties::GetSLRScaleEnabled()) {
+                // If SLR scaling is not enabled, apply visibleClipRectMatrix to rect to exclude sampling operation.
+                matrix = visibleClipRectMatrix;
+            }
+        }
+    }
+    matrix.MapRect(rect, rect);
+    Drawing::RectI rectI = {rect.GetLeft(), rect.GetTop(), rect.GetRight(), rect.GetBottom()};
+    Drawing::Region clipRegion;
+    clipRegion.SetRect(rectI);
+    canvas_->ClipRegion(clipRegion);
+    RS_LOGD("RSUniRenderVirtualProcessor::CanvasClipRegionForUniscaleMode, clipRect: %{public}s",
+        rectI.ToString().c_str());
 }
 
 void RSUniRenderVirtualProcessor::ProcessRcdSurface(RSRcdSurfaceRenderNode& node)
@@ -556,13 +615,42 @@ void RSUniRenderVirtualProcessor::ProcessRcdSurface(RSRcdSurfaceRenderNode& node
     RS_LOGI("RSUniRenderVirtualProcessor::ProcessRcdSurface() is not supported.");
 }
 
-bool RSUniRenderVirtualProcessor::EnableVisibleRect()
+bool RSUniRenderVirtualProcessor::CheckIfBufferSizeNeedChange(
+    ScreenRotation firstBufferRotation, ScreenRotation curBufferRotation)
 {
-    auto screenManager = CreateOrGetScreenManager();
-    if (screenManager == nullptr) {
-        return false;
+    auto rotationDiff = static_cast<int>(firstBufferRotation) - static_cast<int>(curBufferRotation);
+    return rotationDiff % 2;    // %2, If the difference is odd, buffer's width and height need a swap.
+}
+
+void RSUniRenderVirtualProcessor::SetVirtualScreenSize(
+    DrawableV2::RSScreenRenderNodeDrawable& screenNodeDrawble, const sptr<RSScreenManager>& screenManager)
+{
+    auto virtualScreenInfo = screenManager->QueryScreenInfo(virtualScreenId_);
+    autoBufferRotation_ = screenManager->GetVirtualScreenAutoRotation(virtualScreenId_);
+    if (autoBufferRotation_) {
+        auto rotationDiff = static_cast<int>(screenRotation_) - static_cast<int>(screenCorrection_);
+        auto curBufferRotation =
+            static_cast<ScreenRotation>((rotationDiff + SCREEN_ROTATION_NUM) % SCREEN_ROTATION_NUM);
+        ScreenRotation firstBufferRotation = screenNodeDrawble.GetFirstBufferRotation();
+        if (firstBufferRotation == ScreenRotation::INVALID_SCREEN_ROTATION) {
+            screenNodeDrawble.SetFirstBufferRotation(curBufferRotation);
+            RS_LOGI("RSUniRenderVirtualProcessor::%{public}s, set firstBufferRotation: %{public}d,"
+                "width: %{public}" PRIu32 ", height: %{public}" PRIu32, __func__, static_cast<int>(curBufferRotation),
+                renderFrameConfig_.width, renderFrameConfig_.height);
+        } else if (CheckIfBufferSizeNeedChange(firstBufferRotation, curBufferRotation)) {
+            std::swap(renderFrameConfig_.width, renderFrameConfig_.height);
+            std::swap(virtualScreenInfo.width, virtualScreenInfo.height);
+            RS_LOGI("RSUniRenderVirtualProcessor::%{public}s, swap buffer width and height, width: %{public}" PRIu32
+                ", height: %{public}" PRIu32, __func__, renderFrameConfig_.width, renderFrameConfig_.height);
+            RS_TRACE_NAME_FMT("RSUniRenderVirtualProcessor::%s: swap buffer width and height, "
+                "width: %" PRIu32 "height: %" PRIu32, __func__, renderFrameConfig_.width, renderFrameConfig_.height);
+        }
     }
-    return screenManager->QueryScreenInfo(virtualScreenId_).enableVisibleRect;
+
+    virtualScreenWidth_ = static_cast<float>(virtualScreenInfo.width);
+    virtualScreenHeight_ = static_cast<float>(virtualScreenInfo.height);
+    originalVirtualScreenWidth_ = virtualScreenWidth_;
+    originalVirtualScreenHeight_ = virtualScreenHeight_;
 }
 } // namespace Rosen
 } // namespace OHOS

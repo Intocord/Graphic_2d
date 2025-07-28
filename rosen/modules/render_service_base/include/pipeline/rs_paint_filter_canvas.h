@@ -16,22 +16,24 @@
 #ifndef RENDER_SERVICE_CLIENT_CORE_PIPELINE_RS_PAINT_FILTER_CANVAS_H
 #define RENDER_SERVICE_CLIENT_CORE_PIPELINE_RS_PAINT_FILTER_CANVAS_H
 
+#include <limits>
 #include <optional>
 #include <stack>
 #include <vector>
 
-#include "draw/canvas.h"
-#include "draw/surface.h"
-
 #include "common/rs_color.h"
 #include "common/rs_macros.h"
-#include "render/rs_filter.h"
+#include "common/rs_occlusion_region.h"
+#include "common/rs_rect.h"
+#include "draw/canvas.h"
+#include "draw/surface.h"
 #include "screen_manager/screen_types.h"
 #include "surface_type.h"
 #include "utils/region.h"
 
 namespace OHOS {
 namespace Rosen {
+class RSFilter;
 
 class RSB_EXPORT RSPaintFilterCanvasBase : public Drawing::Canvas {
 public:
@@ -137,7 +139,36 @@ public:
     CoreCanvas& DetachBrush() override;
     CoreCanvas& DetachPaint() override;
 
+    /**
+     * @brief DDK Draw HPS Effect on image
+     *
+     * DDK provides an interface for high-performance implementation of certain 2D visual effects
+     *
+     * @param image                 the image needed to draw
+     * @param hpsEffectParams       the params of different effects needed to excute on image
+     * @return true if DDK excute HPS Effect success; false when failed.
+     */
+    bool DrawImageEffectHPS(const Drawing::Image& image,
+        const std::vector<std::shared_ptr<Drawing::HpsEffectParameter>>& hpsEffectParams) override;
+    /**
+     * @brief DDK Draw Gaussian Blur on image
+     *
+     * DDK provides an interface for high-performance implementation of Gaussian Blur
+     *
+     * @param image                 the image needed to draw
+     * @param blurParams            the params of Gaussian Blur which will excute on image
+     * @return true if DDK excute Blur success; false when failed.
+     */
     bool DrawBlurImage(const Drawing::Image& image, const Drawing::HpsBlurParameter& blurParams) override;
+    /**
+     * @brief DDK calculate the size of the off-screen canvas that Blur Effect excute on
+     *
+     * DDK will excute Blur Effect on an off-screen canvas, the size of the off-screen canvas
+     *  will be calculated in DDK.
+     *
+     * @param blurParams            the params of Gaussian Blur which will excute on image
+     * @return size of the off-screen canvas.
+     */
     std::array<int, 2> CalcHpsBluredImageDimension(const Drawing::HpsBlurParameter& blurParams) override;
 
     bool IsClipRect() override;
@@ -192,6 +223,21 @@ public:
         int alphaSaveCount = -1;
         int envSaveCount = -1;
     };
+
+    enum class ScreenshotType {
+        NON_SHOT = 0,
+        SDR_SCREENSHOT,
+        SDR_WINDOWSHOT,
+        HDR_SCREENSHOT,
+        HDR_WINDOWSHOT,
+    };
+
+    struct HDRProperties {
+        bool isHDREnabledVirtualScreen = false;
+        float hdrBrightness = 1.0f; // Default 1.0f means max available headroom
+        ScreenshotType screenshotType = ScreenshotType::NON_SHOT;
+    };
+
     enum SaveType : uint8_t {
         kNone           = 0x0,
         kCanvas         = 0x1,
@@ -201,6 +247,8 @@ public:
         kAll            = kCanvas | kAlpha | kEnv,
     };
 
+    ScreenshotType GetScreenshotType() const;
+    void SetScreenshotType(ScreenshotType type);
     SaveStatus SaveAllStatus(SaveType type = kAll);
     SaveStatus GetSaveStatus() const;
     void RestoreStatus(const SaveStatus& status);
@@ -229,8 +277,23 @@ public:
 
     void SetParallelThreadIdx(uint32_t idx);
     uint32_t GetParallelThreadIdx() const;
+    uint32_t GetParallelThreadId();
+    void SetParallelThreadId(int idx);
     void SetIsParallelCanvas(bool isParallel);
     bool GetIsParallelCanvas() const;
+
+    void RecordState(const RSPaintFilterCanvas& other);
+    std::weak_ptr<Drawing::Surface> GetWeakSurface();
+    // just used in subtree, used for check whether a new surface need to be created in the subtree thread.
+    void SetWeakSurface(std::shared_ptr<Drawing::Surface> surface);
+    inline void SetQuickDraw(bool isQuickDraw)
+    {
+        isQuickDraw_ = isQuickDraw;
+    }
+    inline bool IsQuickDraw()
+    {
+        return isQuickDraw_;
+    }
 
     void SetDisableFilterCache(bool disable);
     bool GetDisableFilterCache() const;
@@ -242,13 +305,17 @@ public:
     struct CachedEffectData {
         CachedEffectData() = default;
         CachedEffectData(std::shared_ptr<Drawing::Image>&& image, const Drawing::RectI& rect);
+        CachedEffectData(const std::shared_ptr<Drawing::Image>& image, const Drawing::RectI& rect);
         ~CachedEffectData() = default;
+        std::string GetInfo() const;
         std::shared_ptr<Drawing::Image> cachedImage_ = nullptr;
         Drawing::RectI cachedRect_ = {};
         Drawing::Matrix cachedMatrix_ = Drawing::Matrix();
     };
     void SetEffectData(const std::shared_ptr<CachedEffectData>& effectData);
     const std::shared_ptr<CachedEffectData>& GetEffectData() const;
+    void SetDrawnRegion(const Occlusion::Region& region);
+    const Occlusion::Region& GetDrawnRegion() const;
     // behind window cache relate
     void SetBehindWindowData(const std::shared_ptr<CachedEffectData>& behindWindowData);
     const std::shared_ptr<CachedEffectData>& GetBehindWindowData() const;
@@ -311,6 +378,9 @@ public:
     void CopyHDRConfiguration(const RSPaintFilterCanvas& other);
     bool GetHdrOn() const;
     void SetHdrOn(bool isHdrOn);
+    bool GetHDREnabledVirtualScreen() const;
+    void SetHDREnabledVirtualScreen(bool isHDREnabledVirtualScreen);
+    const HDRProperties& GetHDRProperties() const;
     bool GetIsWindowFreezeCapture() const;
     void SetIsWindowFreezeCapture(bool isWindowFreezeCapture);
     bool GetIsDrawingCache() const;
@@ -331,14 +401,27 @@ public:
     const std::shared_ptr<CacheBehindWindowData>& GetCacheBehindWindowData() const;
 
     // Set culled nodes for control-level occlusion culling
-    void SetCulledNodes(const std::unordered_set<NodeId>&& culledNodes)
+    void SetCulledNodes(std::unordered_set<NodeId>&& culledNodes)
     {
         culledNodes_ = std::move(culledNodes);
     }
+
     // Get culled nodes for control-level occlusion culling
     const std::unordered_set<NodeId>& GetCulledNodes() const
     {
         return culledNodes_;
+    }
+
+    // Set culled entire subtree for control-level occlusion culling
+    void SetCulledEntireSubtree(std::unordered_set<NodeId>&& culledEntireSubtree)
+    {
+        culledEntireSubtree_ = std::move(culledEntireSubtree);
+    }
+
+    // Get culled entire subtree for control-level occlusion culling
+    const std::unordered_set<NodeId>& GetCulledEntireSubtree() const
+    {
+        return culledEntireSubtree_;
     }
 
 protected:
@@ -353,10 +436,17 @@ protected:
     bool OnFilter() const override;
     inline bool OnFilterWithBrush(Drawing::Brush& brush) const override
     {
+        if (isQuickDraw_) {
+            return false;
+        }
         float alpha = alphaStack_.top();
         // foreground color and foreground color strategy identification
         if (brush.GetColor().CastToColorQuad() == 0x00000001) {
             brush.SetColor(envStack_.top().envForegroundColor_.AsArgbInt());
+        }
+
+        if (envStack_.top().blender_) {
+            brush.SetBlender(envStack_.top().blender_);
         }
 
         // use alphaStack_.top() to multiply alpha
@@ -392,13 +482,14 @@ private:
     std::atomic_bool isHighContrastEnabled_ { false };
     GraphicColorGamut targetColorGamut_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
     float brightnessRatio_ = 1.0f; // Default 1.0f means no discount
-    float hdrBrightness_ = 1.0f; // Default 1.0f means max available headroom
     ScreenId screenId_ = INVALID_SCREEN_ID;
     uint32_t threadIndex_ = UNI_RENDER_THREAD_INDEX; // default
+    HDRProperties hdrProperties_;
     Drawing::Surface* surface_ = nullptr;
     Drawing::Canvas* storeMainCanvas_ = nullptr; // store main canvas
     Drawing::Rect visibleRect_ = Drawing::Rect();
     std::unordered_set<NodeId> culledNodes_; // store culled nodes for control-level occlusion culling
+    std::unordered_set<NodeId> culledEntireSubtree_; // store culled entire subtree for control-level occlusion culling
 
     std::stack<float> alphaStack_;
     std::stack<Env> envStack_;
@@ -416,6 +507,11 @@ private:
     std::stack<Drawing::Canvas*> storeMainScreenCanvas_; // store canvas_
 
     std::shared_ptr<CacheBehindWindowData> cacheBehindWindowData_ = nullptr;
+
+    Occlusion::Region drawnRegion_;
+    uint32_t threadId_;
+    std::weak_ptr<Drawing::Surface> weakSurface_;
+    bool isQuickDraw_= false;
 };
 
 #ifdef RS_ENABLE_VK

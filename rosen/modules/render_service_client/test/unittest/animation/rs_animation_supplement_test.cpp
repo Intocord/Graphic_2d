@@ -27,6 +27,7 @@
 #include "animation/rs_implicit_animation_param.h"
 #include "animation/rs_render_animation.h"
 #include "animation/rs_keyframe_animation.h"
+#include "modifier/rs_extended_modifier.h"
 #include "modifier/rs_modifier_manager.h"
 #include "transaction/rs_interfaces.h"
 #include "render/rs_blur_filter.h"
@@ -259,6 +260,7 @@ HWTEST_F(RSAnimationTest, AnimationSupplementTest002, TestSize.Level1)
     animation->OnFinish();
     animation->Reverse();
     animation->OnReverse();
+    EXPECT_EQ(animation->GetModifierType(), RSModifierType::INVALID);
     EXPECT_TRUE(animation != nullptr);
     GTEST_LOG_(INFO) << "RSAnimationTest AnimationSupplementTest002 end";
 }
@@ -396,6 +398,7 @@ public:
     }
 };
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: AnimationSupplementTest005
  * @tc.desc: Verify the setcallback of Animation
@@ -507,6 +510,7 @@ HWTEST_F(RSAnimationTest, AnimationSupplementTest006, TestSize.Level1)
     modifierManager->RemoveAnimation(animation->GetId());
     GTEST_LOG_(INFO) << "RSAnimationTest AnimationSupplementTest006 end";
 }
+#endif
 
 /**
  * @tc.name: AnimationSupplementTest007
@@ -588,24 +592,50 @@ public:
     {
         RSTransition::OnStart();
     }
+
+    void SetIsCustom(bool isCustom)
+    {
+        RSTransition::SetIsCustom(isCustom);
+    }
+};
+
+class TransitionModifier : public RSTransitionModifier {
+public:
+    void Draw(RSDrawingContext& context) const override {}
+    void Active() override {}
+    void Identity() override {}
 };
 
 /**
- * @tc.name: AnimationSupplementTest009
- * @tc.desc: Verify the setcallback of Animation
+ * @tc.name: RSTransitionTest001
+ * @tc.desc: Verify the RSTransition
  * @tc.type: FUNC
  */
-HWTEST_F(RSAnimationTest, AnimationSupplementTest009, TestSize.Level1)
+HWTEST_F(RSAnimationTest, RSTransitionTest001, TestSize.Level1)
 {
-    GTEST_LOG_(INFO) << "RSAnimationTest AnimationSupplementTest009 start";
-    /**
-     * @tc.steps: step1. init
-     */
     std::shared_ptr<const RSTransitionEffect> effect;
     auto animation = std::make_shared<RSTransitionMock>(effect, true);
-    EXPECT_TRUE(animation != nullptr);
+    ASSERT_NE(animation, nullptr);
     animation->OnStart();
-    GTEST_LOG_(INFO) << "RSAnimationTest AnimationSupplementTest009 end";
+}
+
+/**
+ * @tc.name: RSTransitionTest001
+ * @tc.desc: Verify the RSTransition
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSAnimationTest, RSTransitionTest002, TestSize.Level1)
+{
+    auto transitionModifier = std::make_shared<TransitionModifier>();
+    auto transitionInEffect = RSTransitionEffect::Create()->Custom(transitionModifier);
+    auto transitionOutEffect = RSTransitionEffect::Create()->Custom(transitionModifier);
+    auto effect = std::make_shared<RSTransitionEffect>(transitionInEffect, transitionOutEffect);
+
+    auto animation = std::make_shared<RSTransitionMock>(effect, true);
+    ASSERT_NE(animation, nullptr);
+    animation->SetIsCustom(true);
+    EXPECT_TRUE(animation->isCustom_);
+    animation->OnStart();
 }
 
 /**
@@ -794,6 +824,7 @@ HWTEST_F(RSAnimationTest, AnimationSupplementTest015, TestSize.Level1)
     GTEST_LOG_(INFO) << "RSAnimationTest AnimationSupplementTest015 end";
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: AnimationSupplementTest016
  * @tc.desc: Verify the setcallback of Animation
@@ -832,6 +863,7 @@ HWTEST_F(RSAnimationTest, AnimationSupplementTest016, TestSize.Level1)
     EXPECT_TRUE(animation->GetAutoReverse());
     GTEST_LOG_(INFO) << "RSAnimationTest AnimationSupplementTest016 end";
 }
+#endif
 
 /**
  * @tc.name: AnimationSupplementTest017
@@ -1026,12 +1058,6 @@ HWTEST_F(RSAnimationTest, AnimationSupplementTest020, TestSize.Level1)
     auto data2 = MyData();
     [[maybe_unused]] bool ret = data1 == data2;
 
-    RSFilter filter1;
-    filter1.IsNearEqual(nullptr, ANIMATION_DEFAULT_VALUE);
-    filter1.IsNearZero(ANIMATION_DEFAULT_VALUE);
-    filter1.IsEqual(nullptr);
-    filter1.IsEqualZero();
-
     RSImageBase imageBase;
     Parcel parcel;
     imageBase.Marshalling(parcel);
@@ -1058,12 +1084,6 @@ HWTEST_F(RSAnimationTest, AnimationSupplementTest020, TestSize.Level1)
     auto mask = RSMask::Unmarshalling(parcel);
     delete mask;
 
-    RSLightUpEffectFilter filter3(ANIMATION_DEFAULT_VALUE);
-    filter3.IsNearEqual(nullptr, ANIMATION_DEFAULT_VALUE);
-    filter3.IsNearZero(ANIMATION_DEFAULT_VALUE);
-    filter3.IsEqual(nullptr);
-    filter3.IsEqualZero();
-
     NodeId id = 1;
     RSModifierExtractor extractor(id);
     extractor.GetCameraDistance();
@@ -1083,7 +1103,7 @@ HWTEST_F(RSAnimationTest, AnimationSupplementTest021, TestSize.Level1)
     /**
      * @tc.steps: step1. init
      */
-    RSPropertyBase property;
+    RSProperty<float> property;
     [[maybe_unused]] auto tmp = property.GetThreshold();
     property.SetValueFromRender(nullptr);
 
@@ -1094,6 +1114,8 @@ HWTEST_F(RSAnimationTest, AnimationSupplementTest021, TestSize.Level1)
     auto springAnimation = std::make_shared<RSSpringAnimationMock>(animatablProperty, value);
     modifierManager.RegisterSpringAnimation(springAnimation->GetPropertyId(), springAnimation->GetId());
     modifierManager.UnregisterSpringAnimation(springAnimation->GetPropertyId(), springAnimation->GetId());
+    modifierManager.QuerySpringAnimation(springAnimation->GetPropertyId());
+    modifierManager.FlushStartAnimation(0);
 
     std::string str;
     RSMotionPathOption option(str);
@@ -1102,17 +1124,11 @@ HWTEST_F(RSAnimationTest, AnimationSupplementTest021, TestSize.Level1)
     option.SetPathNeedAddOrigin(true);
     option.GetPathNeedAddOrigin();
 
-    RSBlurFilter filter(0, 0);
-    filter.IsEqual(nullptr);
-    filter.IsEqualZero();
-
     float dipScale = 1.0;
     BLUR_COLOR_MODE mode = BLUR_COLOR_MODE::DEFAULT;
     MATERIAL_BLUR_STYLE style = static_cast<MATERIAL_BLUR_STYLE>(0);
     float ratio = 1.0;
     RSMaterialFilter rsMaterialFilter(style, dipScale, mode, ratio);
-    rsMaterialFilter.IsEqual(nullptr);
-    rsMaterialFilter.IsEqualZero();
     EXPECT_EQ(rsMaterialFilter.colorMode_, mode);
 
     GTEST_LOG_(INFO) << "RSAnimationTest AnimationSupplementTest021 end";
@@ -1137,7 +1153,7 @@ HWTEST_F(RSAnimationTest, AnimationSupplementTest022, TestSize.Level1)
     property->RequestCancelAnimation();
     auto propertyUnit_ { RSPropertyUnit::UNKNOWN };
     property->SetPropertyUnit(propertyUnit_);
-    auto base = std::make_shared<RSRenderPropertyBase>();
+    auto base = std::make_shared<RSRenderProperty<bool>>();
     base->SetModifierType(RSModifierType::BOUNDS);
     auto type = base->GetModifierType();
     EXPECT_TRUE(type == RSModifierType::BOUNDS);

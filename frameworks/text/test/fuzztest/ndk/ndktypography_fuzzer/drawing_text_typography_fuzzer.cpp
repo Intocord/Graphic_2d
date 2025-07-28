@@ -17,6 +17,10 @@
 
 #include <cstddef>
 #include <fuzzer/FuzzedDataProvider.h>
+
+#include "unicode/unistr.h"
+#include "utils/string_util.h"
+
 namespace OHOS::Rosen::Drawing {
 constexpr inline size_t DATA_MAX_LAYOUT_WIDTH = 100;
 
@@ -225,7 +229,10 @@ OH_Drawing_TypographyCreate* CreateTypographyHandler(OH_Drawing_TypographyCreate
         .baselineOffset = 0 };
     OH_Drawing_TypographyHandlerAddPlaceholder(handler, &placeholder);
     OH_Drawing_TypographyHandlerPushTextStyle(handler, txtStyle);
-    std::string dest = fdp.ConsumeRandomLengthString();
+    std::string dest = fdp.ConsumeBytesAsString(DATA_MAX_LAYOUT_WIDTH);
+    std::u16string u16 = Str8ToStr16ByIcu(dest);
+    icu::UnicodeString unicodeString(u16.data(), u16.size());
+    unicodeString.toUTF8String(dest);
     OH_Drawing_TypographyHandlerAddText(handler, dest.c_str());
     OH_Drawing_TypographyHandlerPopTextStyle(handler);
     return handler;
@@ -340,6 +347,8 @@ void OHDrawingParserTest(FuzzedDataProvider& fdp)
 void OHDrawingTypographyTest(const uint8_t* data, size_t size)
 {
     FuzzedDataProvider fdp(data, size);
+    OH_Drawing_SetTextUndefinedGlyphDisplay(
+        static_cast<OH_Drawing_TextUndefinedGlyphDisplay>(fdp.ConsumeIntegral<uint8_t>()));
     OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
     UpdateTypographyStyle(typoStyle, fdp);
     UpdateTypographyStyle(nullptr, fdp);

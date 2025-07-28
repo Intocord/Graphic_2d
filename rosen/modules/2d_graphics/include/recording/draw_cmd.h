@@ -127,6 +127,11 @@ public:
     virtual void Purge() {}
 
     size_t GetOpSize();
+
+    virtual Rect GetOpItemCmdlistDrawRegion()
+    {
+        return Rect { 0, 0, 0, 0 };
+    }
 };
 
 class DRAWING_API UnmarshallingHelper {
@@ -155,7 +160,7 @@ public:
     UnmarshallingPlayer(const DrawCmdList& cmdList);
     ~UnmarshallingPlayer() = default;
 
-    std::shared_ptr<DrawOpItem> Unmarshalling(uint32_t type, void* handle, size_t avaliableSize);
+    std::shared_ptr<DrawOpItem> Unmarshalling(uint32_t type, void* handle, size_t avaliableSize, bool isReplayMode);
 private:
     const DrawCmdList& cmdList_;
 };
@@ -327,6 +332,7 @@ public:
     void Marshalling(DrawCmdList& cmdList) override;
     void Playback(Canvas* canvas, const Rect* rect) override;
     virtual void DumpItems(std::string& out) const override;
+    Rect GetOpItemCmdlistDrawRegion() override;
 private:
     Rect rect_;
 };
@@ -498,6 +504,7 @@ public:
     void Marshalling(DrawCmdList& cmdList) override;
     void Playback(Canvas* canvas, const Rect* rect) override;
     void DumpItems(std::string& out) const override;
+    Rect GetOpItemCmdlistDrawRegion() override;
 private:
     std::shared_ptr<Path> path_;
 };
@@ -907,7 +914,7 @@ public:
     DrawTextBlobOpItem(const DrawCmdList& cmdList, ConstructorHandle* handle);
     DrawTextBlobOpItem(const TextBlob* blob, const scalar x, const scalar y, const Paint& paint)
         : DrawWithPaintOpItem(paint, DrawOpItem::TEXT_BLOB_OPITEM), x_(x), y_(y),
-          textBlob_(std::make_shared<TextBlob>(*blob)) {}
+          textBlob_(std::make_shared<TextBlob>(*blob)), globalUniqueId_(0) {}
     ~DrawTextBlobOpItem() override = default;
 
     static std::shared_ptr<DrawOpItem> Unmarshalling(const DrawCmdList& cmdList, void* handle);
@@ -917,6 +924,7 @@ public:
 
     std::shared_ptr<DrawImageRectOpItem> GenerateCachedOpItem(Canvas* canvas);
     uint64_t GetTypefaceId();
+    Rect GetOpItemCmdlistDrawRegion() override;
 protected:
     void DrawHighContrast(Canvas* canvas, bool offSreen = false) const;
     void DrawHighContrastEnabled(Canvas* canvas) const;
@@ -927,7 +935,7 @@ private:
     scalar y_;
     std::shared_ptr<TextBlob> textBlob_;
     uint64_t globalUniqueId_;
-    TextContrast textContrast_;
+    TextContrast textContrast_ = TextContrast::FOLLOW_SYSTEM;
     bool IsHighContrastEnable(Canvas* canvas, TextContrast value) const;
 };
 

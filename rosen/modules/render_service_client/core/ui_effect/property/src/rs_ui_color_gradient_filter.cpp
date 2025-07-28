@@ -13,13 +13,127 @@
  * limitations under the License.
  */
 
-#include "render/rs_render_color_gradient_filter.h"
-#include "platform/common/rs_log.h"
 #include "ui_effect/property/include/rs_ui_color_gradient_filter.h"
+
+#include "platform/common/rs_log.h"
+#include "render/rs_render_color_gradient_filter.h"
+#include "ui_effect/property/include/rs_ui_radial_gradient_mask.h"
 #include "ui_effect/property/include/rs_ui_ripple_mask.h"
 
 namespace OHOS {
 namespace Rosen {
+
+#undef LOG_TAG
+#define LOG_TAG "RSNGColorGradientFilterImpl"
+
+namespace {
+    constexpr uint32_t COLOR_PROPS_NUM = 4;
+}
+
+void RSNGColorGradientFilter::SetColors(std::vector<float> colors)
+{
+    Setter<ColorGradientColorsTag>(colors);
+}
+
+void RSNGColorGradientFilter::SetPositions(std::vector<float> positions)
+{
+    Setter<ColorGradientPositionsTag>(positions);
+}
+
+void RSNGColorGradientFilter::SetStrengths(std::vector<float> strengths)
+{
+    Setter<ColorGradientStrengthsTag>(strengths);
+}
+
+std::shared_ptr<RSNGRenderFilterBase> RSNGColorGradientFilterImpl::GetRenderEffect()
+{
+    return nullptr;
+}
+
+bool RSNGColorGradientFilterImpl::SetValue(
+    const std::shared_ptr<RSNGFilterBase>& other, RSNode& node, const std::weak_ptr<ModifierNG::RSModifier>& modifier)
+{
+    if (other == nullptr || GetType() != other->GetType()) {
+        return false;
+    }
+
+    auto otherDown = std::static_pointer_cast<RSNGColorGradientFilterImpl>(other);
+    bool updateFlag = SetColors(otherDown->colors_) &&
+        SetPositions(otherDown->positions_) &&
+        SetStrengths(otherDown->strengths_);
+    if (!updateFlag) {
+        return false;
+    }
+
+    return Base::SetValue(other, node, modifier);
+}
+
+void RSNGColorGradientFilterImpl::Attach(RSNode& node, const std::weak_ptr<ModifierNG::RSModifier>& modifier)
+{
+    std::for_each(colors_.begin(), colors_.end(), [&node, &modifier](const auto& propTag) {
+        (RSNGEffectUtils::Attach(propTag.value_, node, modifier));
+    });
+    std::for_each(positions_.begin(), positions_.end(), [&node, &modifier](const auto& propTag) {
+        (RSNGEffectUtils::Attach(propTag.value_, node, modifier));
+    });
+    std::for_each(strengths_.begin(), strengths_.end(), [&node, &modifier](const auto& propTag) {
+        (RSNGEffectUtils::Attach(propTag.value_, node, modifier));
+    });
+    Base::Attach(node, modifier);
+}
+
+void RSNGColorGradientFilterImpl::Detach()
+{
+    std::for_each(colors_.begin(), colors_.end(), [](const auto& propTag) {
+        (RSNGEffectUtils::Detach(propTag.value_));
+    });
+    std::for_each(positions_.begin(), positions_.end(), [](const auto& propTag) {
+        (RSNGEffectUtils::Detach(propTag.value_));
+    });
+    std::for_each(strengths_.begin(), strengths_.end(), [](const auto& propTag) {
+        (RSNGEffectUtils::Detach(propTag.value_));
+    });
+    Base::Detach();
+}
+
+bool RSNGColorGradientFilterImpl::SetColors(std::vector<ColorGradientColorsTag> colors)
+{
+    size_t colorSize = colors.size();
+    if (colorSize != colors_.size()) {
+        return false;
+    }
+
+    for (size_t index = 0; index < colorSize; ++index) {
+        colors_[index].value_->Set(colors[index].value_->Get());
+    }
+    return true;
+}
+
+bool RSNGColorGradientFilterImpl::SetPositions(std::vector<ColorGradientPositionsTag> positions)
+{
+    size_t positionSize = positions.size();
+    if (positionSize != positions_.size()) {
+        return false;
+    }
+
+    for (size_t index = 0; index < positionSize; ++index) {
+        positions_[index].value_->Set(positions[index].value_->Get());
+    }
+    return true;
+}
+
+bool RSNGColorGradientFilterImpl::SetStrengths(std::vector<ColorGradientStrengthsTag> strengths)
+{
+    size_t strengthSize = strengths.size();
+    if (strengthSize != strengths_.size()) {
+        return false;
+    }
+
+    for (size_t index = 0; index < strengthSize; ++index) {
+        strengths_[index].value_->Set(strengths[index].value_->Get());
+    }
+    return true;
+}
 
 bool RSUIColorGradientFilterPara::Equals(const std::shared_ptr<RSUIFilterParaBase>& other)
 {
@@ -38,6 +152,21 @@ bool RSUIColorGradientFilterPara::Equals(const std::shared_ptr<RSUIFilterParaBas
     if ((oldMask == nullptr) != (mask == nullptr)) {
         return false;
     }
+
+    auto colorGradientProperty = std::static_pointer_cast<RSUIColorGradientFilterPara>(other);
+    if (colorGradientProperty == nullptr) { return false; }
+    auto strengths = colorGradientProperty->GetRSProperty(RSUIFilterType::COLOR_GRADIENT_STRENGTH);
+    if (strengths == nullptr) { return false; }
+    auto strengthProperty = std::static_pointer_cast<RSAnimatableProperty<std::vector<float>>>(strengths);
+    if (strengthProperty == nullptr) { return false; }
+
+    auto oldStrengthsProperty = std::static_pointer_cast<RSAnimatableProperty<std::vector<float>>>(
+        GetRSProperty(RSUIFilterType::COLOR_GRADIENT_STRENGTH));
+    if (oldStrengthsProperty == nullptr) { return false; }
+    if (strengthProperty->Get().size() != oldStrengthsProperty->Get().size()) {
+        return false;
+    }
+
     return true;
 }
 
@@ -45,12 +174,11 @@ void RSUIColorGradientFilterPara::Dump(std::string& out) const
 {
     out += "RSUIColorGradientFilterPara: [";
     char buffer[UINT8_MAX] = { 0 };
-    auto iter = properties_.find(RSUIFilterType::COLOR_GRADIENT_COLOR);
+    auto iter = properties_.find(RSUIFilterType::COLOR_GRADIENT_STRENGTH);
     if (iter != properties_.end()) {
-        auto color = std::static_pointer_cast<RSProperty<std::vector<float>>>(iter->second);
-        if (color) {
-            sprintf_s(buffer, UINT8_MAX, "[color: %f %f %f %f]", color->Get()[0], color->Get()[1],
-                color->Get()[2], color->Get()[3]); // 2 3 element of vector
+        auto strength = std::static_pointer_cast<RSProperty<std::vector<float>>>(iter->second);
+        if (strength) {
+            sprintf_s(buffer, UINT8_MAX, "[strength: %f]", strength->Get()[0]);
             out.append(buffer);
         } else {
             out += "nullptr";
@@ -170,7 +298,7 @@ std::shared_ptr<RSRenderFilterParaBase> RSUIColorGradientFilterPara::CreateRSRen
         return nullptr;
     }
     auto colorsProperty = std::make_shared<RSRenderAnimatableProperty<std::vector<float>>>(
-        colors->Get(), colors->GetId(), RSRenderPropertyType::PROPERTY_SHADER_PARAM);
+        colors->Get(), colors->GetId());
     frProperty->Setter(RSUIFilterType::COLOR_GRADIENT_COLOR, colorsProperty);
 
     auto positions = std::static_pointer_cast<RSAnimatableProperty<std::vector<float>>>(
@@ -180,7 +308,7 @@ std::shared_ptr<RSRenderFilterParaBase> RSUIColorGradientFilterPara::CreateRSRen
         return nullptr;
     }
     auto positionsProperty = std::make_shared<RSRenderAnimatableProperty<std::vector<float>>>(
-        positions->Get(), positions->GetId(), RSRenderPropertyType::PROPERTY_SHADER_PARAM);
+        positions->Get(), positions->GetId());
     frProperty->Setter(RSUIFilterType::COLOR_GRADIENT_POSITION, positionsProperty);
 
     auto strengths = std::static_pointer_cast<RSAnimatableProperty<std::vector<float>>>(
@@ -190,7 +318,7 @@ std::shared_ptr<RSRenderFilterParaBase> RSUIColorGradientFilterPara::CreateRSRen
         return nullptr;
     }
     auto strengthsProperty = std::make_shared<RSRenderAnimatableProperty<std::vector<float>>>(
-        strengths->Get(), strengths->GetId(), RSRenderPropertyType::PROPERTY_SHADER_PARAM);
+        strengths->Get(), strengths->GetId());
     frProperty->Setter(RSUIFilterType::COLOR_GRADIENT_STRENGTH, strengthsProperty);
 
     if (maskType_ != RSUIFilterType::NONE) {
@@ -242,7 +370,7 @@ std::vector<std::shared_ptr<RSPropertyBase>> RSUIColorGradientFilterPara::GetLea
     if (maskType_ != RSUIFilterType::NONE) {
         auto mask = std::static_pointer_cast<RSUIMaskPara>(GetRSProperty(maskType_));
         if (mask == nullptr) {
-            ROSEN_LOGE("RSUIColorGradientFilterPara::CreateRSRenderFilter not found mask");
+            ROSEN_LOGE("RSUIColorGradientFilterPara::GetLeafProperties not found mask");
             return {};
         }
         std::vector<std::shared_ptr<RSPropertyBase>> maskProperty = mask->GetLeafProperties();
@@ -252,11 +380,35 @@ std::vector<std::shared_ptr<RSPropertyBase>> RSUIColorGradientFilterPara::GetLea
     return out;
 }
 
+bool RSUIColorGradientFilterPara::CheckEnableHdrEffect()
+{
+    auto colors = std::static_pointer_cast<RSAnimatableProperty<std::vector<float>>>(
+        GetRSProperty(RSUIFilterType::COLOR_GRADIENT_COLOR));
+    if (colors == nullptr) {
+        return false;
+    }
+
+    auto c = colors->Get();
+    for (size_t i = 0; i < c.size(); i++) {
+        if ((i + 1) % COLOR_PROPS_NUM == 0) {
+            continue;
+        }
+        if (ROSEN_GNE(c[i], 1.0f)) {
+            enableHdrEffect_ = true;
+            break;
+        }
+    }
+    return enableHdrEffect_ || stagingEnableHdrEffect_;
+}
+
 std::shared_ptr<RSUIMaskPara> RSUIColorGradientFilterPara::CreateMask(RSUIFilterType type)
 {
     switch (type) {
         case RSUIFilterType::RIPPLE_MASK: {
             return std::make_shared<RSUIRippleMaskPara>();
+        }
+        case RSUIFilterType::RADIAL_GRADIENT_MASK: {
+            return std::make_shared<RSUIRadialGradientMaskPara>();
         }
         default:
             return nullptr;

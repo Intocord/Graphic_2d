@@ -34,6 +34,23 @@ config("vsync_config") {
 
   if (is_ohos && is_clang && (target_cpu == "arm" || target_cpu == "arm64")) {
     ldflags = [ "-Wl,-Bsymbolic" ]
+    if (enhanced_opt) {
+      if (graphic_2d_feature_enable_pgo &&
+          graphic_2d_feature_product == "phone") {
+        cflags += [
+          "-fprofile-use=" +
+              rebase_path("${graphic_2d_feature_pgo_path}/libvsync.profdata",
+                          root_build_dir),
+          "-Wno-error=backend-plugin",
+          "-Wno-profile-instr-out-of-date",
+          "-Wno-profile-instr-unprofiled",
+        ]
+
+        if (target_cpu == "arm64" && enable_enhanced_opt) {
+          ldflags += [ "-Wl,--aarch64-inline-plt" ]
+        }
+      }
+    }
   }
 }
 
@@ -87,16 +104,6 @@ ohos_shared_library("libvsync") {
   deps = [
     "$graphic_2d_root/utils:rs_frame_report_ext",
     "$graphic_2d_root/utils:sandbox_utils",
-  ]
-
-  if (graphic_2d_feature_enable_dvsync) {
-    deps += [ "$graphic_2d_ext_root/dvsync:libdvsync" ]
-    include_dirs += [ "$graphic_2d_ext_root/dvsync/dvsync_2/include" ]
-    sources +=
-        [ "$graphic_2d_ext_root/dvsync/dvsync_2/src/dvsync_controller.cpp" ]
-  }
-
-  public_deps = [
     "$graphic_2d_root/utils:scoped_bytrace",
     "$graphic_2d_root/utils:socketpair",
   ]
@@ -112,9 +119,20 @@ ohos_shared_library("libvsync") {
     "ipc:ipc_core",
     "qos_manager:qos",
     "safwk:system_ability_fwk",
+  ]
+
+  public_external_deps = 
+  [ 
+    "c_utils:utils",
     "samgr:samgr_proxy",
   ]
-  public_external_deps = [ "c_utils:utils" ]
+
+  if (graphic_2d_feature_enable_dvsync) {
+    external_deps += [ "graphic_2d_ext:libdvsync" ]
+    include_dirs += [ "$graphic_2d_ext_root/dvsync/dvsync_2/include" ]
+    sources +=
+        [ "$graphic_2d_ext_root/dvsync/dvsync_2/src/dvsync_controller.cpp" ]
+  }
 
   if (defined(global_parts_info) &&
       defined(global_parts_info.resourceschedule_resource_schedule_service)) {

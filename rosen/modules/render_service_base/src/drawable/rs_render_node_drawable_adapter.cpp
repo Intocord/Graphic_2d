@@ -24,16 +24,15 @@
 #include "drawable/rs_misc_drawable.h"
 #include "drawable/rs_render_node_shadow_drawable.h"
 #include "params/rs_canvas_drawing_render_params.h"
-#include "params/rs_display_render_params.h"
 #include "params/rs_effect_render_params.h"
-#include "params/rs_root_render_params.h"
+#include "params/rs_logical_display_render_params.h"
+#include "params/rs_screen_render_params.h"
 #include "params/rs_surface_render_params.h"
 #include "params/rs_rcd_render_params.h"
 #include "pipeline/rs_context.h"
 #include "pipeline/rs_render_node.h"
 #include "pipeline/rs_render_node_gc.h"
 #include "platform/common/rs_log.h"
-#include "utils/graphic_coretrace.h"
 
 #ifdef ROSEN_OHOS
 #include "hisysevent.h"
@@ -100,11 +99,14 @@ RSRenderNodeDrawableAdapter::SharedPtr RSRenderNodeDrawableAdapter::OnGenerate(
         std::lock_guard<std::mutex> lock(cacheMapMutex_);
         if (const auto cacheIt = RenderNodeDrawableCache_.find(id); cacheIt != RenderNodeDrawableCache_.end()) {
             if (const auto ptr = cacheIt->second.lock()) {
-                ROSEN_LOGE("RSRenderNodeDrawableAdapter::OnGenerate, node id in Cache is %{public}" PRIu64, id);
-                return ptr;
-            } else {
-                RenderNodeDrawableCache_.erase(cacheIt);
+                ROSEN_LOGE("%{public}s, node id in Cache is %{public}" PRIu64
+                    ", nodeType: %{public}u, drawableType: %{public}u", __func__, id, node->GetType(),
+                    ptr->GetNodeType());
+                if (node->GetType() == ptr->GetNodeType()) {
+                    return ptr;
+                }
             }
+            RenderNodeDrawableCache_.erase(cacheIt);
         }
     }
     // If we don't have a cached drawable, try to generate a new one and cache it.
@@ -134,9 +136,9 @@ void RSRenderNodeDrawableAdapter::InitRenderParams(const std::shared_ptr<const R
             sharedPtr->renderParams_ = std::make_unique<RSSurfaceRenderParams>(sharedPtr->nodeId_);
             sharedPtr->uifirstRenderParams_ = std::make_unique<RSSurfaceRenderParams>(sharedPtr->nodeId_);
             break;
-        case RSRenderNodeType::DISPLAY_NODE:
-            sharedPtr->renderParams_ = std::make_unique<RSDisplayRenderParams>(sharedPtr->nodeId_);
-            sharedPtr->uifirstRenderParams_ = std::make_unique<RSDisplayRenderParams>(sharedPtr->nodeId_);
+        case RSRenderNodeType::SCREEN_NODE:
+            sharedPtr->renderParams_ = std::make_unique<RSScreenRenderParams>(sharedPtr->nodeId_);
+            sharedPtr->uifirstRenderParams_ = std::make_unique<RSScreenRenderParams>(sharedPtr->nodeId_);
             break;
         case RSRenderNodeType::EFFECT_NODE:
             sharedPtr->renderParams_ = std::make_unique<RSEffectRenderParams>(sharedPtr->nodeId_);
@@ -150,9 +152,9 @@ void RSRenderNodeDrawableAdapter::InitRenderParams(const std::shared_ptr<const R
             sharedPtr->renderParams_ = std::make_unique<RSCanvasDrawingRenderParams>(sharedPtr->nodeId_);
             sharedPtr->uifirstRenderParams_ = std::make_unique<RSCanvasDrawingRenderParams>(sharedPtr->nodeId_);
             break;
-        case RSRenderNodeType::ROOT_NODE:
-            sharedPtr->renderParams_ = std::make_unique<RSRootRenderParams>(sharedPtr->nodeId_);
-            sharedPtr->uifirstRenderParams_ = std::make_unique<RSRootRenderParams>(sharedPtr->nodeId_);
+        case RSRenderNodeType::LOGICAL_DISPLAY_NODE:
+            sharedPtr->renderParams_ = std::make_unique<RSLogicalDisplayRenderParams>(sharedPtr->nodeId_);
+            sharedPtr->uifirstRenderParams_ = std::make_unique<RSLogicalDisplayRenderParams>(sharedPtr->nodeId_);
             break;
         default:
             sharedPtr->renderParams_ = std::make_unique<RSRenderParams>(sharedPtr->nodeId_);
@@ -258,10 +260,53 @@ void RSRenderNodeDrawableAdapter::DrawImpl(Drawing::Canvas& canvas, const Drawin
     drawCmdList_[index](&canvas, &rect);
 }
 
+#ifdef SUBTREE_PARALLEL_ENABLE
+void RSRenderNodeDrawableAdapter::DrawQuickImpl(
+    Drawing::Canvas& canvas, const Drawing::Rect& rect) const
+{
+    if (drawCmdList_.empty()) {
+        return;
+    }
+
+    if (drawCmdIndex_.transitionIndex_ != -1) {
+        drawCmdList_[drawCmdIndex_.transitionIndex_](&canvas, &rect);
+    }
+    if (drawCmdIndex_.envForeGroundColorIndex_ != -1) {
+        drawCmdList_[drawCmdIndex_.envForeGroundColorIndex_](&canvas, &rect);
+    }
+
+    // BG_START
+    if (drawCmdIndex_.bgSaveBoundsIndex_ == - 1 ||
+        (drawCmdIndex_.bgSaveBoundsIndex_ != -1 && drawCmdIndex_.bgRestoreBoundsIndex_ == -1)) {
+        if (drawCmdIndex_.clipToBoundsIndex_ != -1) {
+            drawCmdList_[drawCmdIndex_.clipToBoundsIndex_](&canvas, &rect);
+        }
+        if (drawCmdIndex_.backgroudStyleIndex_ != -1) {
+            drawCmdList_[drawCmdIndex_.backgroudStyleIndex_](&canvas, &rect);
+        }
+    }
+
+    if (drawCmdIndex_.envForegroundColorStrategyIndex_ != -1) {
+        drawCmdList_[drawCmdIndex_.envForegroundColorStrategyIndex_](&canvas, &rect);
+    }
+    if (drawCmdIndex_.frameOffsetIndex_ != -1) {
+        drawCmdList_[drawCmdIndex_.frameOffsetIndex_](&canvas, &rect);
+    }
+    if (drawCmdIndex_.clipToFrameIndex_ != -1) {
+        drawCmdList_[drawCmdIndex_.clipToFrameIndex_](&canvas, &rect);
+    }
+    if (drawCmdIndex_.customClipToFrameIndex_ != -1) {
+        drawCmdList_[drawCmdIndex_.customClipToFrameIndex_](&canvas, &rect);
+    }
+
+    if (drawCmdIndex_.contentIndex_ != -1) {
+        drawCmdList_[drawCmdIndex_.contentIndex_](&canvas, &rect);
+    }
+}
+#endif
+
 void RSRenderNodeDrawableAdapter::DrawBackground(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        RS_RSRENDERNODEDRAWABLEADAPTER_DRAWBACKGROUND);
     DrawRangeImpl(canvas, rect, 0, drawCmdIndex_.backgroundEndIndex_);
 }
 
@@ -281,8 +326,6 @@ void RSRenderNodeDrawableAdapter::DrawLeashWindowBackground(Drawing::Canvas& can
 
 void RSRenderNodeDrawableAdapter::DrawContent(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        RS_RSRENDERNODEDRAWABLEADAPTER_DRAWCONTENT);
     if (drawCmdList_.empty()) {
         return;
     }
@@ -296,8 +339,6 @@ void RSRenderNodeDrawableAdapter::DrawContent(Drawing::Canvas& canvas, const Dra
 
 void RSRenderNodeDrawableAdapter::DrawChildren(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        RS_RSRENDERNODEDRAWABLEADAPTER_DRAWCHILDREN);
     if (drawCmdList_.empty()) {
         return;
     }
@@ -311,8 +352,6 @@ void RSRenderNodeDrawableAdapter::DrawChildren(Drawing::Canvas& canvas, const Dr
 
 void RSRenderNodeDrawableAdapter::DrawUifirstContentChildren(Drawing::Canvas& canvas, const Drawing::Rect& rect)
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        RS_RSRENDERNODEDRAWABLEADAPTER_DRAWUIFIRSTCONTENTCHILDREN);
     RSRenderNodeSingleDrawableLocker singleLocker(this);
     if (UNLIKELY(!singleLocker.IsLocked())) {
         singleLocker.DrawableOnDrawMultiAccessEventReport(__func__);
@@ -344,8 +383,6 @@ void RSRenderNodeDrawableAdapter::DrawForeground(Drawing::Canvas& canvas, const 
 
 void RSRenderNodeDrawableAdapter::DrawAll(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        RS_RSRENDERNODEDRAWABLEADAPTER_DRAWALL);
     DrawRangeImpl(canvas, rect, 0, drawCmdIndex_.endIndex_);
 }
 
@@ -508,7 +545,6 @@ void RSRenderNodeDrawableAdapter::DrawBackgroundWithoutFilterAndEffect(
             RS_OPTIONAL_TRACE_NAME_FMT(
                 "ClipHoleForBlur filterRect:[%.2f, %.2f]", bounds.GetWidth(), bounds.GetHeight());
             Drawing::AutoCanvasRestore arc(*curCanvas, true);
-            curCanvas->ResetClip();
             curCanvas->ClipRect(bounds, Drawing::ClipOp::INTERSECT, false);
             curCanvas->Clear(Drawing::Color::COLOR_TRANSPARENT);
             UpdateFilterInfoForNodeGroup(curCanvas);

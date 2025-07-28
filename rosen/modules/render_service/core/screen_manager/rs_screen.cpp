@@ -104,15 +104,16 @@ RSScreen::RSScreen(const VirtualScreenConfigs &configs)
       width_(configs.width),
       height_(configs.height),
       isVirtual_(true),
+      virtualSecLayerOption_(configs.flags),
       producerSurface_(configs.surface),
       pixelFormat_(configs.pixelFormat),
       screenType_(RSScreenType::VIRTUAL_TYPE_SCREEN),
       whiteList_(configs.whiteList)
 {
     VirtualScreenInit();
-    RS_LOGW("init virtual: {id: %{public}" PRIu64 ", mirroredId: %{public}" PRIu64
-        ", w * h: [%{public}u * %{public}u], name: %{public}s, screenType: %{public}u}",
-        id_, mirroredId_, width_, height_, name_.c_str(), screenType_);
+    RS_LOGW("init virtual screen: {id: %{public}" PRIu64 ", mirroredId: %{public}" PRIu64
+        ", w * h: [%{public}u * %{public}u], name: %{public}s, screenType: %{public}u, whiteList size: %{public}zu}",
+        id_, mirroredId_, width_, height_, name_.c_str(), screenType_, whiteList_.size());
 }
 
 void RSScreen::VirtualScreenInit() noexcept
@@ -261,6 +262,25 @@ uint32_t RSScreen::PhyHeight() const
 {
     std::shared_lock<std::shared_mutex> lock(screenMutex_);
     return phyHeight_;
+}
+
+void RSScreen::SetScreenOffset(int32_t offsetX, int32_t offsetY)
+{
+    std::shared_lock<std::shared_mutex> lock(screenMutex_);
+    offsetX_ = offsetX;
+    offsetY_ = offsetY;
+}
+
+int32_t RSScreen::GetOffsetX() const
+{
+    std::shared_lock<std::shared_mutex> lock(screenMutex_);
+    return offsetX_;
+}
+
+int32_t RSScreen::GetOffsetY() const
+{
+    std::shared_lock<std::shared_mutex> lock(screenMutex_);
+    return offsetY_;
 }
 
 bool RSScreen::IsSamplingOn() const
@@ -465,7 +485,7 @@ void RSScreen::SetRogResolution(uint32_t width, uint32_t height)
     height_ = height;
     RS_LOGI("%{public}s: RSScreen(id %{public}" PRIu64 "), width: %{public}d,"
         " height: %{public}d, phywidth: %{public}d, phyHeight: %{public}d.",
-	    __func__, id_, width_, height_, phyWidth_, phyHeight_);
+        __func__, id_, width_, height_, phyWidth_, phyHeight_);
 }
 
 int32_t RSScreen::SetResolution(uint32_t width, uint32_t height)
@@ -770,7 +790,7 @@ void RSScreen::DisplayDump(int32_t screenIndex, std::string& dumpString)
         AppendFormat(dumpString,
                      "isSamplingOn=%d, samplingScale=%.2f, samplingTranslateX=%.2f, samplingTranslateY=%.2f\n",
                      isSamplingOn_, samplingScale_, samplingTranslateX_, samplingTranslateY_);
-        AppendFormat(dumpString, "enableVisibleRect=%d, mainScreenVisibleRect_=[%d,%d,%d,%d]",
+        AppendFormat(dumpString, "enableVisibleRect=%d, mainScreenVisibleRect_=[%d,%d,%d,%d]\n",
                      enableVisibleRect_.load(), mainScreenVisibleRect_.x, mainScreenVisibleRect_.y,
                      mainScreenVisibleRect_.w, mainScreenVisibleRect_.h);
     }
@@ -1115,6 +1135,20 @@ bool RSScreen::SetVirtualMirrorScreenCanvasRotation(bool canvasRotation)
 bool RSScreen::GetCanvasRotation() const
 {
     return canvasRotation_;
+}
+
+int32_t RSScreen::SetVirtualScreenAutoRotation(bool isAutoRotation)
+{
+    if (IsVirtual()) {
+        autoBufferRotation_ = isAutoRotation;
+        return StatusCode::SUCCESS;
+    }
+    return StatusCode::INVALID_ARGUMENTS;
+}
+
+bool RSScreen::GetVirtualScreenAutoRotation() const
+{
+    return autoBufferRotation_;
 }
 
 bool RSScreen::SetVirtualMirrorScreenScaleMode(ScreenScaleMode scaleMode)
@@ -1463,6 +1497,22 @@ int32_t RSScreen::SetScreenLinearMatrix(const std::vector<float> &matrix)
 
     linearMatrix_ = matrix;
     return StatusCode::SUCCESS;
+}
+
+int32_t RSScreen::GetVirtualSecLayerOption() const
+{
+    return virtualSecLayerOption_;
+}
+
+bool RSScreen::GetPSurfaceChange() const
+{
+    return pSurfaceChange_;
+}
+
+// only used in virtual screen
+void RSScreen::SetPSurfaceChange(bool pSurfaceChange)
+{
+    pSurfaceChange_ = pSurfaceChange;
 }
 } // namespace impl
 } // namespace Rosen

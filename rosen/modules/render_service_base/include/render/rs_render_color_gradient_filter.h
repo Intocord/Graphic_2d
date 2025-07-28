@@ -22,6 +22,7 @@
 
 namespace OHOS {
 namespace Rosen {
+class RSShaderMask;
 
 class RSB_EXPORT RSRenderColorGradientFilterPara : public RSRenderFilterParaBase {
 
@@ -33,20 +34,45 @@ public:
 
     virtual ~RSRenderColorGradientFilterPara() = default;
 
+    std::shared_ptr<RSRenderFilterParaBase> DeepCopy() const override;
+
     void GetDescription(std::string& out) const override;
 
     virtual bool WriteToParcel(Parcel& parcel) override;
 
     virtual bool ReadFromParcel(Parcel& parcel) override;
 
-    static std::shared_ptr<RSRenderMaskPara> CreateRenderProperty(RSUIFilterType type);
+    static std::shared_ptr<RSRenderMaskPara> CreateMaskRenderProperty(RSUIFilterType type);
 
     virtual std::vector<std::shared_ptr<RSRenderPropertyBase>> GetLeafRenderProperties() override;
 
     std::shared_ptr<RSRenderMaskPara> GetRenderMask();
 
+    bool ParseFilterValues() override;
+    void GenerateGEVisualEffect(std::shared_ptr<Drawing::GEVisualEffectContainer> visualEffectContainer) override;
+
+    void SetDisplayHeadroom(float headroom) override
+    {
+        maxHeadroom_ = headroom;
+    }
+
+    const std::vector<float> GetColors() const;
+    const std::vector<float> GetPositions() const;
+    const std::vector<float> GetStrengths() const;
+    const std::shared_ptr<RSShaderMask>& GetMask() const;
+
 private:
+    void CalculateHash();
+    std::vector<float> CalcColorsIfHdrEffect();
+
+    std::vector<float> colors_;
+    std::vector<float> positions_;
+    std::vector<float> strengths_;
+    std::shared_ptr<RSShaderMask> mask_ = nullptr;
     RSUIFilterType maskType_ = RSUIFilterType::NONE;
+
+    // HDR settings
+    float maxHeadroom_ = 1.0f;
 };
 } // namespace Rosen
 } // namespace OHOS

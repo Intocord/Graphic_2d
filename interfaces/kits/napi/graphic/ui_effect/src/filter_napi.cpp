@@ -74,6 +74,7 @@ napi_value TileModeInit(napi_env env)
 
 napi_value FilterNapi::Init(napi_env env, napi_value exports)
 {
+    RegisterFilterParaUnmarshallingCallback();
     napi_property_descriptor static_prop[] = {
         DECLARE_NAPI_STATIC_FUNCTION("createFilter", CreateFilter),
     };
@@ -166,6 +167,13 @@ napi_value FilterNapi::CreateFilter(napi_env env, napi_callback_info info)
         DECLARE_NAPI_FUNCTION("radiusGradientBlur", SetRadiusGradientBlurPara),
         DECLARE_NAPI_FUNCTION("displacementDistort", SetDisplacementDistort),
         DECLARE_NAPI_FUNCTION("edgeLight", SetEdgeLight),
+        DECLARE_NAPI_FUNCTION("directionLight", SetMaskDirectionLight),
+        DECLARE_NAPI_FUNCTION("bezierWarp", SetBezierWarp),
+        DECLARE_NAPI_FUNCTION("maskDispersion", SetMaskDispersion),
+        DECLARE_NAPI_FUNCTION("hdrBrightnessRatio", SetHDRBrightnessRatio),
+        DECLARE_NAPI_FUNCTION("contentLight", SetContentLight),
+        DECLARE_NAPI_FUNCTION("maskTransition", SetMaskTransition),
+        DECLARE_NAPI_FUNCTION("variableRadiusBlur", SetVariableRadiusBlur),
     };
     status = napi_define_properties(env, object, sizeof(resultFuncs) / sizeof(resultFuncs[0]), resultFuncs);
     UIEFFECT_NAPI_CHECK_RET_DELETE_POINTER(status == napi_ok, nullptr, filterObj,
@@ -291,15 +299,147 @@ napi_value FilterNapi::SetPixelStretch(napi_env env, napi_callback_info info)
     return thisVar;
 }
 
+static bool GetBezierControlPoints(napi_env env, napi_value param, std::shared_ptr<BezierWarpPara>& para)
+{
+    uint32_t arraySize = 0;
+    if (!IsArrayForNapiValue(env, param, arraySize)) {
+        FILTER_LOG_E("GetBezierControlPoints get args fail, not array");
+        return false;
+    }
+    if (arraySize != NUM_12) {
+        FILTER_LOG_E("GetBezierControlPoints coordinates num is not 12");
+        return false;
+    }
+
+    std::array<Vector2f, NUM_12> bezierPoints;
+    /* Fill array with data from input array*/
+    for (size_t i = 0; i < NUM_12; ++i) {
+        napi_value tempPoint = nullptr;
+        if (napi_get_element(env, param, i, &tempPoint) != napi_ok) {
+            FILTER_LOG_E("GetBezierControlPoints GetPointfromArray is wrong");
+            return false;
+        }
+
+        if (!ParseJsPoint(env, tempPoint, bezierPoints[i])) {
+            FILTER_LOG_E("GetBezierControlPoints ParseJsPoint is wrong");
+            return false;
+        }
+    }
+    para->SetBezierControlPoints(bezierPoints);
+    return true;
+}
+
+napi_value FilterNapi::SetBezierWarp(napi_env env, napi_callback_info info)
+{
+    if (!UIEffectNapiUtils::IsSystemApp()) {
+        FILTER_LOG_E("SetBezierWarp failed");
+        napi_throw_error(env, std::to_string(ERR_NOT_SYSTEM_APP).c_str(),
+            "FilterNapi SetBezierWarp failed, is not system app");
+        return nullptr;
+    }
+    napi_value result = nullptr;
+    napi_get_undefined(env, &result);
+    napi_status status;
+    napi_value thisVar = nullptr;
+    size_t realArgc = NUM_1;
+    const size_t requireArgc = NUM_1;
+    napi_value argv[NUM_1] = {0};
+    UIEFFECT_JS_ARGS(env, info, status, realArgc, argv, thisVar);
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && realArgc == requireArgc, nullptr,
+        FILTER_LOG_E("FilterNapi SetBezierWarp parsing input fail"));
+
+    std::shared_ptr<BezierWarpPara> para = std::make_shared<BezierWarpPara>();
+    UIEFFECT_NAPI_CHECK_RET_D(para != nullptr, nullptr, FILTER_LOG_E("FilterNapi SetBezierWarp para is nullptr"));
+
+    UIEFFECT_NAPI_CHECK_RET_D(GetBezierControlPoints(env, argv[NUM_0], para), nullptr,
+        FILTER_LOG_E("FilterNapi SetBezierWarp coordinates fail"));
+
+    Filter* filterObj = nullptr;
+    status = napi_unwrap(env, thisVar, reinterpret_cast<void**>(&filterObj));
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && filterObj != nullptr, nullptr,
+        FILTER_LOG_E("FilterNapi SetBezierWarp napi_unwrap fail"));
+    filterObj->AddPara(para);
+    return thisVar;
+}
+
+static bool GetContentLight(napi_env env, napi_value* param, size_t length, std::shared_ptr<ContentLightPara>& para)
+{
+    if (length < NUM_2) {
+        FILTER_LOG_E("FilterNapi GetContentLight array length is less than 2");
+        return false;
+    }
+
+    Vector3f lightPosition = Vector3f(0.0f, 0.0f, 0.0f);
+    Vector4f lightColor = Vector4f(0.0f, 0.0f, 0.0f, 0.0f);
+
+    if (!ParseJsVector3f(env, param[NUM_0], lightPosition)) {
+        FILTER_LOG_E("FilterNapi GetContentLight parse lightPosition fail");
+        return false;
+    }
+    para->SetLightPosition(lightPosition);
+
+    if (!ParseJsRGBAColor(env, param[NUM_1], lightColor)) {
+        FILTER_LOG_E("FilterNapi GetContentColor parse lightColor fail");
+        return false;
+    }
+    para->SetLightColor(lightColor);
+    return true;
+}
+
+napi_value FilterNapi::SetContentLight(napi_env env, napi_callback_info info)
+{
+    if (!UIEffectNapiUtils::IsSystemApp()) {
+        FILTER_LOG_E("SetContentLight failed");
+        napi_throw_error(env, std::to_string(ERR_NOT_SYSTEM_APP).c_str(),
+            "FilterNapi contentLight failed, is not system app");
+        return nullptr;
+    }
+
+    napi_value result = nullptr;
+    napi_get_undefined(env, &result);
+    napi_status status;
+    napi_value thisVar = nullptr;
+    napi_value argValue[NUM_4] = {0};
+    size_t argCount = NUM_4;
+    UIEFFECT_JS_ARGS(env, info, status, argCount, argValue, thisVar);
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok, nullptr,
+        FILTER_LOG_E("FilterNapi SetContentLight parsing input fail"));
+
+    std::shared_ptr<ContentLightPara> para = std::make_shared<ContentLightPara>();
+    UIEFFECT_NAPI_CHECK_RET_D(para != nullptr, nullptr,
+        FILTER_LOG_E("FilterNapi SetContentLight para is nullptr"));
+
+    if (argCount != NUM_4) {
+        FILTER_LOG_E("Args number less than 4");
+        return thisVar;
+    }
+
+    UIEFFECT_NAPI_CHECK_RET_D(GetContentLight(env, argValue, argCount, para), nullptr,
+        FILTER_LOG_E("FilterNapi GetContentLight fail"));
+
+    float lightIntensity = 0.f;
+    lightIntensity = GetSpecialValue(env, argValue[NUM_2]);
+    para->SetLightIntensity(lightIntensity);
+    
+    Filter* filterObj = nullptr;
+    status = napi_unwrap(env, thisVar, reinterpret_cast<void**>(&filterObj));
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && filterObj != nullptr, nullptr,
+        FILTER_LOG_E("FilterNapi SetContentLight napi_unwrap fail"));
+    filterObj->AddPara(para);
+
+    return thisVar;
+}
+
 GradientDirection FilterNapi::ParserGradientDirection(napi_env env, napi_value argv)
 {
-    if (UIEffectNapiUtils::GetType(env, argv) == napi_number) {
-        int32_t direction = 0;
-        if (napi_get_value_int32(env, argv, &direction) == napi_ok) {
-            auto iter = INDEX_TO_DIRECTION.find(direction);
-            if (iter != INDEX_TO_DIRECTION.end()) {
-                return iter->second;
-            }
+    if (UIEffectNapiUtils::GetType(env, argv) != napi_number) {
+        return GradientDirection::NONE;
+    }
+    int32_t direction = 0;
+    if (napi_get_value_int32(env, argv, &direction) == napi_ok) {
+        auto iter = INDEX_TO_DIRECTION.find(direction);
+        if (iter != INDEX_TO_DIRECTION.end()) {
+            return iter->second;
         }
     }
     return GradientDirection::NONE;
@@ -342,10 +482,9 @@ static bool GetLinearFractionStops(napi_env env, napi_value param, std::shared_p
         if (blurPosition < lastPos) {
             FILTER_LOG_E("GetLinearFractionStops is not increasing");
             return false;
-        } else {
-            lastPos = blurPosition;
         }
-        tmpPercent.push_back(std::pair(blurPercent, blurPosition));
+        lastPos = blurPosition;
+        tmpPercent.emplace_back(static_cast<float>(blurPercent), static_cast<float>(blurPosition));
     }
     para->SetFractionStops(tmpPercent);
     return true;
@@ -376,6 +515,7 @@ napi_value FilterNapi::SetRadiusGradientBlurPara(napi_env env, napi_callback_inf
 
     if (argCount != NUM_2) {
         FILTER_LOG_E("Args number less than 2");
+        return thisVar;
     }
 
     float blurRadius = GetSpecialValue(env, argValue[NUM_0]);
@@ -397,10 +537,9 @@ napi_value FilterNapi::SetRadiusGradientBlurPara(napi_env env, napi_callback_inf
     UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && filterObj != nullptr, nullptr,
         FILTER_LOG_E("FilterNapi SetRadiusGradientBlurPara napi_unwrap fail"));
     filterObj->AddPara(para);
-    
+
     return thisVar;
 }
-
 
 float FilterNapi::GetSpecialValue(napi_env env, napi_value argValue)
 {
@@ -417,6 +556,16 @@ uint32_t FilterNapi::GetSpecialIntValue(napi_env env, napi_value argValue)
     uint32_t tmp = 0;
     if (UIEffectNapiUtils::GetType(env, argValue) == napi_number &&
         napi_get_value_uint32(env, argValue, &tmp) == napi_ok) {
+            return tmp;
+    }
+    return tmp;
+}
+
+bool FilterNapi::GetSpecialBoolValue(napi_env env, napi_value argValue, bool defaultValue)
+{
+    bool tmp = defaultValue;
+    if (UIEffectNapiUtils::GetType(env, argValue) == napi_boolean &&
+        napi_get_value_bool(env, argValue, &tmp) == napi_ok) {
             return tmp;
     }
     return tmp;
@@ -535,23 +684,17 @@ bool FilterNapi::GetColorGradientArray(napi_env env, napi_value* argValue, std::
             return false;
         }
 
-        for (size_t j = 0; j < NUM_4; j++) {
-            napi_value jsValue;
-            if ((napi_get_element(env, jsValueColor, j, &jsValue)) != napi_ok) {
-                FILTER_LOG_E("GetColorGradientArray get args color fail");
-                return false;
-            }
-            colorValue.push_back(GetSpecialValue(env, jsValue));
-        }
+        Vector4f color;
+        if (!ParseJsRGBAColor(env, jsValueColor, color)) { return false; }
+        colorValue.push_back(color[0]);
+        colorValue.push_back(color[1]);
+        colorValue.push_back(color[2]); // 2 element of color
+        colorValue.push_back(color[3]); // 3 element of color
 
-        for (size_t j = 0; j < NUM_2; j++) {
-            napi_value jsValue;
-            if ((napi_get_element(env, jsValuePos, j, &jsValue)) != napi_ok) {
-                FILTER_LOG_E("GetColorGradientArray get args pos fail");
-                return false;
-            }
-            posValue.push_back(GetSpecialValue(env, jsValue));
-        }
+        double position[NUM_2] = { 0.0 };
+        if (!ConvertFromJsPoint(env, jsValuePos, position, NUM_2)) { return false; }
+        posValue.push_back(static_cast<float>(position[0]));
+        posValue.push_back(static_cast<float>(position[1]));
 
         strengthValue.push_back(GetSpecialValue(env, jsValueStrength));
     }
@@ -593,7 +736,7 @@ napi_value FilterNapi::SetColorGradient(napi_env env, napi_callback_info info)
         return nullptr;
     }
     if (arraySizeColor != arraySizePos || arraySizeColor != arraySizeStrength ||
-        arraySizeStrength <= NUM_0 || arraySizeStrength > NUM_12) {
+        arraySizeStrength < NUM_0 || arraySizeStrength > NUM_12) {
         FILTER_LOG_E("SetColorGradient param Error");
         return nullptr;
     }
@@ -705,7 +848,7 @@ napi_value FilterNapi::SetEdgeLight(napi_env env, napi_callback_info info)
             "FilterNapi SetEdgeLight failed, is not system app");
         return nullptr;
     }
-    static const size_t maxArgc = NUM_3;
+    static const size_t maxArgc = NUM_4;
     static const size_t minArgc = NUM_1;
     size_t realArgc = maxArgc;
     napi_value result = nullptr;
@@ -724,6 +867,8 @@ napi_value FilterNapi::SetEdgeLight(napi_env env, napi_callback_info info)
     Vector4f color;
     if (realArgc >= NUM_2 && ParseJsRGBAColor(env, argv[NUM_1], color)) {
         para->SetColor(color);
+    } else {
+        para->SetUseRawColor(true);
     }
 
     Mask* mask = nullptr;
@@ -732,12 +877,240 @@ napi_value FilterNapi::SetEdgeLight(napi_env env, napi_callback_info info)
         para->SetMask(mask->GetMaskPara());
     }
 
+    if (realArgc >= NUM_4) {
+        bool bloom = GetSpecialBoolValue(env, argv[NUM_3], true);
+        para->SetBloom(bloom);
+    }
+
     Filter* filterObj = nullptr;
     status = napi_unwrap(env, thisVar, reinterpret_cast<void**>(&filterObj));
     UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && filterObj != nullptr, nullptr,
         FILTER_LOG_E("FilterNapi SetEdgeLight unwrap filterObj fail"));
     filterObj->AddPara(para);
     return thisVar;
+}
+
+napi_value FilterNapi::SetMaskDispersion(napi_env env, napi_callback_info info)
+{
+    if (!UIEffectNapiUtils::IsSystemApp()) {
+        FILTER_LOG_E("SetMaskDispersion failed, is not system app");
+        napi_throw_error(env, std::to_string(ERR_NOT_SYSTEM_APP).c_str(),
+            "FilterNapi SetMaskDispersion failed, is not system app");
+        return nullptr;
+    }
+    static const size_t maxArgc = NUM_5;
+    static const size_t minArgc = NUM_2;
+    size_t realArgc = maxArgc;
+    napi_value result = nullptr;
+    napi_get_undefined(env, &result);
+    napi_status status;
+    napi_value argv[maxArgc] = {0};
+    napi_value thisVar = nullptr;
+    UIEFFECT_JS_ARGS(env, info, status, realArgc, argv, thisVar);
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && minArgc <= realArgc && realArgc <= maxArgc, nullptr,
+        FILTER_LOG_E("FilterNapi SetMaskDispersion parsing input fail"));
+
+    auto para = std::make_shared<DispersionPara>();
+
+    Mask* mask = nullptr;
+    status = napi_unwrap(env, argv[NUM_0], reinterpret_cast<void**>(&mask));
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && mask != nullptr, nullptr,
+        FILTER_LOG_E("FilterNapi SetMaskDispersion unwrap mask fail"));
+    para->SetMask(mask->GetMaskPara());
+
+    float opacity = GetSpecialValue(env, argv[NUM_1]);
+    para->SetOpacity(opacity);
+
+    Vector2f offset;
+    if (realArgc >= NUM_3) {
+        UIEFFECT_NAPI_CHECK_RET_D(ParseJsVector2f(env, argv[NUM_2], offset), nullptr,
+            FILTER_LOG_E("FilterNapi SetMaskDispersion parse redOffset fail"));
+        para->SetRedOffset(offset);
+    }
+    if (realArgc >= NUM_4) {
+        UIEFFECT_NAPI_CHECK_RET_D(ParseJsVector2f(env, argv[NUM_3], offset), nullptr,
+            FILTER_LOG_E("FilterNapi SetMaskDispersion parse greenOffset fail"));
+        para->SetGreenOffset(offset);
+    }
+    if (realArgc >= NUM_5) {
+        UIEFFECT_NAPI_CHECK_RET_D(ParseJsVector2f(env, argv[NUM_4], offset), nullptr,
+            FILTER_LOG_E("FilterNapi SetMaskDispersion parse blueOffset fail"));
+        para->SetBlueOffset(offset);
+    }
+
+    Filter* filterObj = nullptr;
+    status = napi_unwrap(env, thisVar, reinterpret_cast<void**>(&filterObj));
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && filterObj != nullptr, nullptr,
+        FILTER_LOG_E("FilterNapi SetMaskDispersion unwrap filterObj fail"));
+    filterObj->AddPara(para);
+    return thisVar;
+}
+
+napi_value FilterNapi::SetMaskDirectionLight(napi_env env, napi_callback_info info)
+{
+    if (!UIEffectNapiUtils::IsSystemApp()) {
+        FILTER_LOG_E("SetMaskDirectionLight failed, is not system app");
+        napi_throw_error(env, std::to_string(ERR_NOT_SYSTEM_APP).c_str(),
+            "FilterNapi SetMaskDirectionLight failed, is not system app");
+        return nullptr;
+    }
+    static const size_t minArgc = NUM_3;
+    static const size_t maxArgc = NUM_5;
+    size_t realArgc = maxArgc;
+    napi_value result = nullptr;
+    napi_get_undefined(env, &result);
+    napi_status status;
+    napi_value argv[maxArgc] = {0};
+    napi_value thisVar = nullptr;
+    UIEFFECT_JS_ARGS(env, info, status, realArgc, argv, thisVar);
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && minArgc <= realArgc && realArgc <= maxArgc, nullptr,
+        FILTER_LOG_E("FilterNapi SetMaskDirectionLight parsing input fail"));
+
+    auto para = std::make_shared<DirectionLightPara>();
+
+    Vector3f lightDirection = Vector3f(0.0f, 0.0f, 0.0f);
+    Vector4f lightColor = Vector4f(0.0f, 0.0f, 0.0f, 0.0f);
+    if (!ParseJsVector3f(env, argv[NUM_0], lightDirection) || !ParseJsRGBAColor(env, argv[NUM_1], lightColor)) {
+        FILTER_LOG_E("FilterNapi SetMaskDirectionLight parse lightDirection or lightColor fail");
+        return thisVar;
+    }
+    para->SetLightDirection(lightDirection);
+    para->SetLightColor(lightColor);
+
+    float lightIntensity = 0.f;
+    lightIntensity = GetSpecialValue(env, argv[NUM_2]);
+    lightIntensity = lightIntensity < 0.f ? 0.f : lightIntensity;
+    para->SetLightIntensity(lightIntensity);
+
+    if (realArgc >= NUM_4) {
+        Mask* mask = nullptr;
+        status = napi_unwrap(env, argv[NUM_3], reinterpret_cast<void**>(&mask));
+        UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && mask != nullptr, thisVar,
+            FILTER_LOG_E("FilterNapi SetMaskDirectionLight unwrap mask fail"));
+        para->SetMask(mask->GetMaskPara());
+    }
+
+    if (realArgc == NUM_5) {
+        float maskFactor = 0.f;
+        maskFactor = GetSpecialValue(env, argv[NUM_4]);
+        para->SetMaskFactor(maskFactor);
+    }
+
+    Filter* filterObj = nullptr;
+    status = napi_unwrap(env, thisVar, reinterpret_cast<void**>(&filterObj));
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && filterObj != nullptr, thisVar,
+        FILTER_LOG_E("FilterNapi SetMaskDirectionLight unwrap filterObj fail"));
+    filterObj->AddPara(para);
+    return thisVar;
+}
+
+napi_value FilterNapi::SetHDRBrightnessRatio(napi_env env, napi_callback_info info)
+{
+    if (!UIEffectNapiUtils::IsSystemApp()) {
+        FILTER_LOG_E("FilterNapi SetHDRBrightnessRatio not system app");
+        napi_throw_error(env, std::to_string(ERR_NOT_SYSTEM_APP).c_str(),
+            "The SetHDRBrightnessRatio is only accessible to system applications.");
+        return nullptr;
+    }
+    static const size_t requireArgc = NUM_1;
+    size_t realArgc = NUM_1;
+    napi_value result = nullptr;
+    napi_get_undefined(env, &result);
+    napi_status status;
+    napi_value argv[requireArgc] = {0};
+    napi_value thisVar = nullptr;
+    UIEFFECT_JS_ARGS(env, info, status, realArgc, argv, thisVar);
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && requireArgc == realArgc, nullptr,
+        FILTER_LOG_E("FilterNapi SetHDRBrightnessRatio parsing input fail"));
+
+    napi_valuetype valueType = napi_undefined;
+    status = napi_typeof(env, argv[0], &valueType);
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && valueType == napi_number, nullptr,
+        FILTER_LOG_E("FilterNapi SetHDRBrightnessRatio input is not number"));
+
+    double brightnessRatio = 1.0;
+    status = napi_get_value_double(env, argv[0], &brightnessRatio);
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok, nullptr,
+        FILTER_LOG_E("FilterNapi SetHDRBrightnessRatio parsing double fail"));
+
+    if (std::isnan(brightnessRatio)) {
+        FILTER_LOG_E("FilterNapi SetHDRBrightnessRatio brightnessRatio is nan");
+        brightnessRatio = 1.0f;
+    }
+
+    Filter* filterObj = nullptr;
+    status = napi_unwrap(env, thisVar, reinterpret_cast<void**>(&filterObj));
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok, nullptr,
+        FILTER_LOG_E("FilterNapi SetHDRBrightnessRatio filterObj is nullptr"));
+
+    std::shared_ptr<HDRBrightnessRatioPara> para = std::make_shared<HDRBrightnessRatioPara>();
+    para->SetBrightnessRatio(static_cast<float>(brightnessRatio));
+    filterObj->AddPara(para);
+    return thisVar;
+}
+
+napi_value FilterNapi::SetMaskTransition(napi_env env, napi_callback_info info)
+{
+    if (!UIEffectNapiUtils::IsSystemApp()) {
+        FILTER_LOG_E("SetMaskTransition failed");
+        napi_throw_error(env, std::to_string(ERR_NOT_SYSTEM_APP).c_str(),
+            "FilterNapi transition failed, is not system app");
+        return nullptr;
+    }
+
+    static const size_t maxArgc = NUM_3;
+    static const size_t minArgc = NUM_1;
+    size_t realArgc = maxArgc;
+    napi_value argv[maxArgc] = { 0 };
+    napi_value thisVar = nullptr;
+    napi_status status;
+    UIEFFECT_JS_ARGS(env, info, status, realArgc, argv, thisVar);
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && minArgc <= realArgc && realArgc <= maxArgc, nullptr,
+        FILTER_LOG_E("FilterNapi SetMaskTransition parsing input failed"));
+
+    auto para = std::make_shared<MaskTransitionPara>();
+
+    Mask* mask = nullptr;
+    status = napi_unwrap(env, argv[NUM_0], reinterpret_cast<void**>(&mask));
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && mask != nullptr, nullptr,
+        FILTER_LOG_E("FilterNapi SetMaskTransition napi_unwrap mask failed"));
+    para->SetMask(mask->GetMaskPara());
+
+    float factor = 1.0f;
+    if (UIEffectNapiUtils::GetType(env, argv[NUM_1]) == napi_number) {
+        double tmp = 0.0;
+        if (napi_get_value_double(env, argv[NUM_1], &tmp) == napi_ok) {
+            factor = static_cast<float>(tmp);
+        }
+    }
+    para->SetFactor(factor);
+
+    bool inverse = false;
+    if (UIEffectNapiUtils::GetType(env, argv[NUM_2]) == napi_boolean) {
+        bool tmp = inverse;
+        if (napi_get_value_bool(env, argv[NUM_2], &tmp) == napi_ok) {
+            inverse = tmp;
+        }
+    }
+    para->SetInverse(inverse);
+
+    Filter* filterObj = nullptr;
+    status = napi_unwrap(env, thisVar, reinterpret_cast<void**>(&filterObj));
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && filterObj != nullptr, nullptr,
+        FILTER_LOG_E("FilterNapi SetMaskTransition napi_unwrap fail"));
+    filterObj->AddPara(para);
+
+    return thisVar;
+}
+
+void FilterNapi::RegisterFilterParaUnmarshallingCallback()
+{
+    ContentLightPara::RegisterUnmarshallingCallback();
+    DispersionPara::RegisterUnmarshallingCallback();
+    DisplacementDistortPara::RegisterUnmarshallingCallback();
+    MaskTransitionPara::RegisterUnmarshallingCallback();
+    WaterRipplePara::RegisterUnmarshallingCallback();
+    DirectionLightPara::RegisterUnmarshallingCallback();
 }
 
 Drawing::TileMode FilterNapi::ParserArgumentType(napi_env env, napi_value argv)
@@ -754,6 +1127,48 @@ Drawing::TileMode FilterNapi::ParserArgumentType(napi_env env, napi_value argv)
     }
 
     return Drawing::TileMode::CLAMP;
+}
+
+napi_value FilterNapi::SetVariableRadiusBlur(napi_env env, napi_callback_info info)
+{
+    if (!UIEffectNapiUtils::IsSystemApp()) {
+        FILTER_LOG_E("SetVariableRadiusBlur failed, is not system app");
+        napi_throw_error(env, std::to_string(ERR_NOT_SYSTEM_APP).c_str(),
+            "FilterNapi SetVariableRadiusBlur failed, is not system app");
+        return nullptr;
+    }
+    static const size_t requireArgc = NUM_2;
+    size_t realArgc = NUM_2;
+    napi_value result = nullptr;
+    napi_get_undefined(env, &result);
+    napi_status status;
+    napi_value argv[requireArgc] = {0};
+    napi_value thisVar = nullptr;
+    UIEFFECT_JS_ARGS(env, info, status, realArgc, argv, thisVar);
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && requireArgc == realArgc, nullptr,
+        FILTER_LOG_E("FilterNapi SetVariableRadiusBlur parsing input fail"));
+    
+    auto para = std::make_shared<VariableRadiusBlurPara>();
+    double blurRadius = 0.0;
+    if (UIEffectNapiUtils::GetType(env, argv[NUM_0]) != napi_number ||
+        napi_get_value_double(env, argv[NUM_0], &blurRadius) != napi_ok) {
+        FILTER_LOG_E("FilterNapi SetVariableRadiusBlur parsing blurRadius fail");
+        return thisVar;
+    }
+    para->SetBlurRadius(static_cast<float>(blurRadius));
+
+    Mask* mask = nullptr;
+    status = napi_unwrap(env, argv[NUM_1], reinterpret_cast<void**>(&mask));
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && mask != nullptr, nullptr,
+        FILTER_LOG_E("FilterNapi SetVariableRadiusBlur unwrap mask fail"));
+    para->SetMask(mask->GetMaskPara());
+
+    Filter* filterObj = nullptr;
+    status = napi_unwrap(env, thisVar, reinterpret_cast<void**>(&filterObj));
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && filterObj != nullptr, nullptr,
+        FILTER_LOG_E("FilterNapi SetVariableRadiusBlur napi_unwrap fail"));
+    filterObj->AddPara(para);
+    return thisVar;
 }
 
 }  // namespace Rosen

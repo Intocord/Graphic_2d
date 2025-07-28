@@ -31,6 +31,7 @@
 
 #include <functional>
 #include <memory>
+#include <mutex>
 
 #include "animation/rs_animation.h"
 #include "animation/rs_implicit_animator.h"
@@ -43,6 +44,11 @@ namespace OHOS {
 namespace Rosen {
 using TaskRunner = std::function<void(const std::function<void()>&, uint32_t)>;
 
+/**
+ * @class RSUIContext
+ *
+ * @brief Represents the context for UI operations in the rendering service.
+ */
 class RSC_EXPORT RSUIContext : public std::enable_shared_from_this<RSUIContext> {
 public:
     /**
@@ -182,7 +188,7 @@ private:
     RSNodeMapV2 nodeMap_;
     std::shared_ptr<RSTransactionHandler> rsTransactionHandler_;
     std::shared_ptr<RSSyncTransactionHandler> rsSyncTransactionHandler_;
-    std::shared_ptr<RSImplicitAnimator> rsImplicitAnimator_;
+    std::unordered_map<pid_t, std::shared_ptr<RSImplicitAnimator>> rsImplicitAnimators_;
     std::shared_ptr<RSModifierManager> rsModifierManager_;
 
     std::unordered_map<AnimationId, std::shared_ptr<RSAnimation>> animations_;
@@ -190,6 +196,7 @@ private:
     std::recursive_mutex animationMutex_;
 
     TaskRunner taskRunner_ = TaskRunner();
+    std::mutex implicitAnimatorMutex_;
 
     friend class RSUIContextManager;
 };

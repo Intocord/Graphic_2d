@@ -39,6 +39,11 @@ namespace Rosen {
 class RSNode;
 class RSUIContext;
 
+/**
+ * @class RSModifierExtractor
+ *
+ * @brief The class for extracting properties from a modifier.
+ */
 class RSC_EXPORT RSModifierExtractor {
 public:
     /**
@@ -202,19 +207,11 @@ public:
     Color GetBackgroundColor() const;
 
     /**
-     * @brief Gets the background color of surface.
-     *
-     * @return The background color of the surface.
-     */
-    Color GetSurfaceBgColor() const;
-
-    /**
      * @brief Gets the background shader of modifier.
      *
      * @return The pointer to background shader.
      */
     std::shared_ptr<RSShader> GetBackgroundShader() const;
-
 
     /**
      * @brief Gets the background image.
@@ -336,20 +333,6 @@ public:
     float GetForegroundEffectRadius() const;
 
     /**
-     * @brief Gets the background filter.
-     *
-     * @return The pointer to background filter.
-     */
-    std::shared_ptr<RSFilter> GetBackgroundFilter() const;
-
-    /**
-     * @brief Gets the filter.
-     *
-     * @return The pointer to filter.
-     */
-    std::shared_ptr<RSFilter> GetFilter() const;
-
-    /**
      * @brief Gets the color of shadow.
      *
      * @return The color of shadow.
@@ -401,9 +384,9 @@ public:
     /**
      * @brief Gets the shadow mask.
      *
-     * @return true if shadow mask is enabled; false otherwise.
+     * @return  The strategy for shadow Mask.
      */
-    bool GetShadowMask() const;
+    int GetShadowMask() const;
 
     /**
      * @brief Gets the shadow fill status.
@@ -464,6 +447,20 @@ public:
     float GetSpherizeDegree() const;
 
     /**
+     * @brief Gets the brightness ratio of HDR UI component.
+     *
+     * @return The HDR UI component brightness ratio.
+     */
+    float GetHDRUIBrightness() const;
+
+    /**
+     * @brief Gets the HDR brightness factor of displayNode.
+     *
+     * @return The HDR brightness factor of displayNode.
+     */
+    float GetHDRBrightnessFactor() const;
+
+    /**
      * @brief Gets the degree of light up effect.
      *
      * @return The light up effect degree.
@@ -477,8 +474,18 @@ public:
      */
     float GetDynamicDimDegree() const;
 
+    /**
+     * @brief Gets the transformation progress of the meteor animation effect.
+     *
+     * @return The transformation progress of the meteor animation effect.
+     */
     float GetAttractionFractionValue() const;
 
+    /**
+     * @brief Gets the destination point of the meteor animation effect.
+     *
+     * @return The destination point of the meteor animation effect.
+     */
     Vector2f GetAttractionDstPointValue() const;
 
     /**
@@ -663,6 +670,8 @@ public:
      */
     std::string Dump() const;
 private:
+    Vector4f GetBgImageDstRect() const;
+
     NodeId id_;
     std::weak_ptr<RSUIContext> rsUIContext_;
 };

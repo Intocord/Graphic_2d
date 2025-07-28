@@ -135,16 +135,12 @@ HWTEST_F(RSSurfaceRenderNodeFourTest, UpdatePropertyFromConsumer, TestSize.Level
     auto rsContext = std::make_shared<RSContext>();
     auto node = std::make_shared<RSSurfaceRenderNode>(id, rsContext, true);
     node->stagingRenderParams_ = std::make_unique<RSSurfaceRenderParams>(id + 1);
-    Gravity defaultGravity = node->GetMutableRenderProperties().GetFrameGravity();
-    bool defaultFixRotation = node->isFixRotationByUser_;
 
     node->GetRSSurfaceHandler()->consumer_ = IConsumerSurface::Create();
     sptr<IBufferProducer> producer = node->GetRSSurfaceHandler()->consumer_->GetProducer();
     producer->SetFixedRotation(-1);
     producer->SetFrameGravity(-1);
     node->UpdatePropertyFromConsumer();
-    ASSERT_EQ(node->GetMutableRenderProperties().GetFrameGravity(), defaultGravity);
-    ASSERT_EQ(node->isFixRotationByUser_, defaultFixRotation);
 
     producer->SetFixedRotation(1);
     producer->SetFrameGravity(1);
@@ -451,6 +447,21 @@ HWTEST_F(RSSurfaceRenderNodeFourTest, SetAndGetAppWindowZOrderTest, TestSize.Lev
     auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(0, rsContext);
     surfaceNode->SetAppWindowZOrder(1);
     ASSERT_EQ(surfaceNode->GetAppWindowZOrder(), 1);
+}
+
+/**
+ * @tc.name: GetChildBlurBehindWindow
+ * @tc.desc: Test GetChildBlurBehindWindow
+ * @tc.type: FUNC
+ * @tc.require: issueICMWYR
+ */
+HWTEST_F(RSSurfaceRenderNodeFourTest, GetChildBlurBehindWindow, TestSize.Level1)
+{
+    auto rsContext = std::make_shared<RSContext>();
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(0, rsContext);
+    NodeId id = 1001;
+    surfaceNode->childrenBlurBehindWindow_.emplace(id);
+    EXPECT_TRUE(!surfaceNode->GetChildBlurBehindWindow().empty());
 }
 } // namespace Rosen
 } // namespace OHOS

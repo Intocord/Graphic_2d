@@ -37,7 +37,10 @@ public:
         Network::outgoing_ = {};
         Network::incoming_ = {};
     };
-    void TearDown() override {};
+    void TearDown() override
+    {
+        RSProfiler::SetMode(Mode::NONE);
+    };
 };
 
 sptr<RSRenderService> GetAndInitRenderService()
@@ -60,10 +63,10 @@ void GenerateFullChildrenListForAll(const RSContext& context)
         [](const std::shared_ptr<RSRenderNode>& node) { node->GenerateFullChildrenList(); });
 }
 
-std::vector<RSRenderContent::DrawCmdContainer> GetBufferOfDrawCmdModifiersFromTree(
+std::vector<RSRenderNode::DrawCmdContainer> GetBufferOfDrawCmdModifiersFromTree(
     const std::vector<std::shared_ptr<RSRenderNode>>& tree)
 {
-    std::vector<RSRenderContent::DrawCmdContainer> bufferOfDrawCmdModifiers;
+    std::vector<RSRenderNode::DrawCmdContainer> bufferOfDrawCmdModifiers;
     bufferOfDrawCmdModifiers.reserve(tree.size());
 
     for (const auto& node : tree) {
@@ -117,7 +120,7 @@ bool CheckDescsInLists(
 }
 
 bool CheckDrawCmdModifiersEqual(const RSContext& context, const std::vector<std::shared_ptr<RSRenderNode>>& tree,
-    const std::vector<RSRenderContent::DrawCmdContainer>& bufferOfDrawCmdModifiers)
+    const std::vector<RSRenderNode::DrawCmdContainer>& bufferOfDrawCmdModifiers)
 {
     bool isDrawCmdModifiersEqual = true;
 
@@ -242,7 +245,11 @@ HWTEST_F(RSProfilerTest, RSTreeTest, testing::ext::TestSize.Level1)
 HWTEST_F(RSProfilerTest, SecureScreen, testing::ext::TestSize.Level1)
 {
     RSProfiler::testing_ = true;
+
+    sptr<RSRenderService> renderService = GetAndInitRenderService();
+
     EXPECT_NO_THROW({
+        RSProfiler::Init(renderService);
         EXPECT_FALSE(RSProfiler::IsSecureScreen());
     });
 }
@@ -303,4 +310,123 @@ HWTEST_F(RSProfilerTest, RSDoubleTransformationTest, Function | Reliability | La
         EXPECT_TRUE(isDrawCmdModifiersEqual);
     });
 }
+
+/*
+ * @tc.name: IfNeedToSkipDuringReplay
+ * @tc.desc: Test IfNeedToSkipDuringReplay method
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSProfilerTest, IfNeedToSkipDuringReplay, Function | Reliability | LargeTest | Level2)
+{
+    RSProfiler::testing_ = true;
+
+    RSProfiler::SetMode(Mode::READ_EMUL);
+
+    auto data = std::make_shared<Drawing::Data>();
+    constexpr size_t length = 40'000;
+    constexpr size_t position = 36;
+
+    void* allocated = malloc(length);
+    EXPECT_TRUE(data->BuildFromMalloc(allocated, length));
+
+    auto* buffer = new[std::nothrow] uint8_t[sizeof(MessageParcel) + 1];
+    MessageParcel* messageParcel = new (buffer + 1) MessageParcel;
+
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(*messageParcel, data));
+
+    EXPECT_TRUE(RSProfiler::IfNeedToSkipDuringReplay(*messageParcel, position));
+    EXPECT_EQ(messageParcel->GetWritePosition(), position);
+}
+
+/*
+ * @tc.name: LogEventStart
+ * @tc.desc: Test LogEventStart
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSProfilerTest, LogEventStart, testing::ext::TestSize.Level1)
+{
+    RSProfiler::testing_ = true;
+    sptr<RSRenderService> renderService = GetAndInitRenderService();
+    RSProfiler::Init(renderService);
+
+    ArgList argList;
+    RSProfiler::RecordStart(argList);
+
+    uint64_t curTime = 123;
+    double timeSinceRecordStart = 456.2f;
+    RSCaptureData captureData;
+    if (RSProfiler::IsRecording()) {
+        std::cout << "RSProfiler is recording right now" << std::endl;
+    } else {
+        std::cout << "RSProfiler is NOT recording right now" << std::endl;
+    }
+
+    RSProfiler::LogEventStart(curTime, captureData, timeSinceRecordStart);
+
+    uint64_t readTime = captureData.GetTime();
+    std::string readProperty = captureData.GetProperty(RSCaptureData::KEY_EVENT_TYPE);
+
+    RSProfiler::RecordStop(argList);
+    RSProfiler::SetMode(Mode::NONE);
+
+    EXPECT_DOUBLE_EQ(static_cast<double>(readTime), timeSinceRecordStart);
+    EXPECT_EQ(readProperty, RSCaptureData::VAL_EVENT_TYPE_VSYNC);
+}
+
+/*
+ * @tc.name: LogEventVSync
+ * @tc.desc: Test LogEventVSync
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSProfilerTest, LogEventVSync, testing::ext::TestSize.Level1)
+{
+    RSProfiler::testing_ = true;
+    sptr<RSRenderService> renderService = GetAndInitRenderService();
+    RSProfiler::Init(renderService);
+
+    ArgList argList;
+    RSProfiler::RecordStart(argList);
+
+    if (RSProfiler::IsRecording()) {
+        std::cout << "RSProfiler is recording right now" << std::endl;
+    } else {
+        std::cout << "RSProfiler is NOT recording right now" << std::endl;
+    }
+
+    uint64_t syncTime = Utils::Now() + Utils::ToNanoseconds(1.0f);
+    RSProfiler::LogEventVSync(syncTime);
+    RSProfiler::RecordStop(argList);
+
+    while (RSProfiler::GetMode() != Mode::NONE);
+
+    RSFile testFile;
+
+    testFile.Open("RECORD_IN_MEMORY");
+
+    EXPECT_TRUE(testFile.IsOpen());
+
+    std::vector<uint8_t> data;
+    double readTime;
+    EXPECT_EQ(testFile.ReadLogEvent(1e10f, 0, data, readTime), true);
+
+    testFile.Close();
+
+    std::vector<char> cdata;
+    cdata.assign(data.begin() + 1, data.end());
+
+    RSCaptureData captureData;
+    captureData.Deserialize(cdata);
+
+    float readCDTime = captureData.GetTime();
+    std::string readCDProperty = captureData.GetProperty(RSCaptureData::KEY_EVENT_TYPE);
+
+    EXPECT_EQ(readCDProperty, RSCaptureData::VAL_EVENT_TYPE_VSYNC);
+    EXPECT_NEAR(readCDTime, 1.f, 1e-2);
+
+    RSProfiler::SetMode(Mode::NONE);
+}
+
 } // namespace OHOS::Rosen

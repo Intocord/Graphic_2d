@@ -50,29 +50,34 @@ public:
     RSUniRenderVisitor(const RSUniRenderVisitor& visitor) = delete;
     ~RSUniRenderVisitor() override;
 
-    // To prepare nodes between displayRenderNode and app nodes.
+    // To prepare nodes between ScreenRenderNode and app nodes.
     void QuickPrepareEffectRenderNode(RSEffectRenderNode& node) override;
     void QuickPrepareCanvasRenderNode(RSCanvasRenderNode& node) override;
-    void QuickPrepareDisplayRenderNode(RSDisplayRenderNode& node) override;
+    void QuickPrepareScreenRenderNode(RSScreenRenderNode& node) override;
+    void QuickPrepareLogicalDisplayRenderNode(RSLogicalDisplayRenderNode& node) override;
     void QuickPrepareSurfaceRenderNode(RSSurfaceRenderNode& node) override;
     void QuickPrepareChildren(RSRenderNode& node) override;
 
     void PrepareChildren(RSRenderNode& node) override {};
-    void PrepareCanvasRenderNode(RSCanvasRenderNode& node) override {};
-    void PrepareDisplayRenderNode(RSDisplayRenderNode& node) override {};
-    void PrepareProxyRenderNode(RSProxyRenderNode& node) override {};
+    void PrepareCanvasRenderNode(RSCanvasRenderNode& node) override {}
+    void PrepareScreenRenderNode(RSScreenRenderNode& node) override {}
+    void PrepareLogicalDisplayRenderNode(RSLogicalDisplayRenderNode& node) override {}
+    void PrepareProxyRenderNode(RSProxyRenderNode& node) override {}
     // prepareroot also used for quickprepare
     void PrepareRootRenderNode(RSRootRenderNode& node) override;
-    void PrepareSurfaceRenderNode(RSSurfaceRenderNode& node) override {};
-    void PrepareEffectRenderNode(RSEffectRenderNode& node) override {};
+    void PrepareSurfaceRenderNode(RSSurfaceRenderNode& node) override {}
+    void PrepareEffectRenderNode(RSEffectRenderNode& node) override {}
 
     void ProcessChildren(RSRenderNode& node) override {};
-    void ProcessCanvasRenderNode(RSCanvasRenderNode& node) override {};
-    void ProcessDisplayRenderNode(RSDisplayRenderNode& node) override {};
-    void ProcessProxyRenderNode(RSProxyRenderNode& node) override {};
-    void ProcessRootRenderNode(RSRootRenderNode& node) override {};
-    void ProcessSurfaceRenderNode(RSSurfaceRenderNode& node) override {};
-    void ProcessEffectRenderNode(RSEffectRenderNode& node) override {};
+    void ProcessCanvasRenderNode(RSCanvasRenderNode& node) override {}
+    void ProcessScreenRenderNode(RSScreenRenderNode& node) override {}
+    void ProcessLogicalDisplayRenderNode(RSLogicalDisplayRenderNode& node) override {}
+    void ProcessProxyRenderNode(RSProxyRenderNode& node) override {}
+    void ProcessRootRenderNode(RSRootRenderNode& node) override {}
+    void ProcessSurfaceRenderNode(RSSurfaceRenderNode& node) override {}
+    void ProcessEffectRenderNode(RSEffectRenderNode& node) override {}
+
+    void RegisterHpaeCallback(RSRenderNode& node) override;
 
     void SetProcessorRenderEngine(std::shared_ptr<RSBaseRenderEngine> renderEngine)
     {
@@ -117,7 +122,6 @@ public:
     {
         return isRegionDebugEnabled_;
     }
-    
     uint32_t GetLayerNum() const
     {
         return layerNum_;
@@ -141,6 +145,8 @@ public:
 
     void UpdateDrawingCacheInfoBeforeChildren(RSCanvasRenderNode& node);
 
+    void UpdateOffscreenCanvasNodeId(RSCanvasRenderNode& node);
+
 private:
     /* Prepare relevant calculation */
     // considering occlusion info for app surface as well as widget
@@ -151,7 +157,7 @@ private:
     void CalculateOpaqueAndTransparentRegion(RSSurfaceRenderNode& node);
 
     void CheckFilterCacheNeedForceClearOrSave(RSRenderNode& node);
-    Occlusion::Region GetSurfaceTransparentFilterRegion(NodeId surfaceNodeId) const;
+    Occlusion::Region GetSurfaceTransparentFilterRegion(const RSSurfaceRenderNode& surfaceNode) const;
     void CollectTopOcclusionSurfacesInfo(RSSurfaceRenderNode& node, bool isParticipateInOcclusion);
     void UpdateOccludedStatusWithFilterNode(std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) const;
     void PartialRenderOptionInit();
@@ -170,17 +176,16 @@ private:
                 return nodeName.find(str) != std::string::npos;
             }) != dfxUIFirstSurfaceNames_.end();
     }
-    bool InitDisplayInfo(RSDisplayRenderNode& node);
+    bool InitScreenInfo(RSScreenRenderNode& node);
+    bool InitLogicalDisplayInfo(RSLogicalDisplayRenderNode& node);
 
+    void UpdateCompositeType(RSScreenRenderNode& node);
     bool BeforeUpdateSurfaceDirtyCalc(RSSurfaceRenderNode& node);
     bool NeedPrepareChindrenInReverseOrder(RSRenderNode& node) const;
     bool IsLeashAndHasMainSubNode(RSRenderNode& node) const;
     bool AfterUpdateSurfaceDirtyCalc(RSSurfaceRenderNode& node);
-    void UpdateLeashWindowVisibleRegionEmpty(RSSurfaceRenderNode& node);
     void UpdateSurfaceRenderNodeRotate(RSSurfaceRenderNode& node);
     void UpdateSurfaceDirtyAndGlobalDirty();
-    // should be removed due to rcd node will be handled by RS tree in OH 6.0 rcd refactoring
-    void UpdateDisplayRcdRenderNode();
     // should ensure that the surface size of dirty region manager has been set
     void ResetDisplayDirtyRegion();
     bool CheckScreenPowerChange() const;
@@ -188,8 +193,8 @@ private:
     bool CheckLuminanceStatusChange(ScreenId id);
     bool CheckSkipCrossNode(RSSurfaceRenderNode& node);
     bool CheckSkipAndPrepareForCrossNode(RSSurfaceRenderNode& node);
-    bool IsFirstFrameOfPartialRender() const;
     bool IsFirstFrameOfOverdrawSwitch() const;
+    bool IsFirstFrameOfPartialRender() const;
     bool IsFirstFrameOfDrawingCacheDfxSwitch() const;
     bool IsAccessibilityConfigChanged() const;
     bool IsWatermarkFlagChanged() const;
@@ -204,9 +209,7 @@ private:
     // by processing dirty blurfilter node obscured.
     void ProcessFilterNodeObscured(std::shared_ptr<RSSurfaceRenderNode>& surfaceNode,
         Occlusion::Region& extendRegion, const RSRenderNodeMap& nodeMap);
-
     void UpdateHwcNodeInfoForAppNode(RSSurfaceRenderNode& node);
-    void UpdateAncoPrepareClip(RSSurfaceRenderNode& node);
     void ProcessAncoNode(std::shared_ptr<RSSurfaceRenderNode>& hwcNodePtr, bool& ancoHasGpu);
     void UpdateAncoNodeHWCDisabledState(std::unordered_set<std::shared_ptr<RSSurfaceRenderNode>>& ancoNodes);
     void UpdateHwcNodeDirtyRegionAndCreateLayer(std::shared_ptr<RSSurfaceRenderNode>& node);
@@ -228,7 +231,7 @@ private:
     void PrepareForUIFirstNode(RSSurfaceRenderNode& node);
 
     void PrepareForMultiScreenViewSurfaceNode(RSSurfaceRenderNode& node);
-    void PrepareForMultiScreenViewDisplayNode(RSDisplayRenderNode& node);
+    void PrepareForMultiScreenViewDisplayNode(RSScreenRenderNode& node);
 
     void UpdateHwcNodeDirtyRegionForApp(std::shared_ptr<RSSurfaceRenderNode>& appNode,
         std::shared_ptr<RSSurfaceRenderNode>& hwcNode);
@@ -243,33 +246,35 @@ private:
     void CheckMergeDisplayDirtyByZorderChanged(RSSurfaceRenderNode& surfaceNode) const;
     void CheckMergeDisplayDirtyByPosChanged(RSSurfaceRenderNode& surfaceNode) const;
     void CheckMergeDisplayDirtyByShadowChanged(RSSurfaceRenderNode& surfaceNode) const;
+    void CheckMergeDisplayDirtyByAttractionChanged(RSSurfaceRenderNode& surfaceNode) const;
     void CheckMergeDisplayDirtyBySurfaceChanged() const;
     void CheckMergeDisplayDirtyByAttraction(RSSurfaceRenderNode& surfaceNode) const;
     void CheckMergeSurfaceDirtysForDisplay(std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) const;
     void CheckMergeDisplayDirtyByTransparentRegions(RSSurfaceRenderNode& surfaceNode) const;
-    void CheckMergeFilterDirtyByIntersectWithDirty(OcclusionRectISet& filterSet, bool isGlobalDirty);
+    void CheckMergeFilterDirtyWithPreDirty(const std::shared_ptr<RSDirtyRegionManager>& dirtyManager,
+        const Occlusion::Region& accumulatedDirtyRegion, FilterDirtyType filterDirtyType);
 
-    void CheckMergeDisplayDirtyByTransparentFilter(std::shared_ptr<RSSurfaceRenderNode>& surfaceNode,
-        Occlusion::Region& accumulatedDirtyRegion);
-    void CheckMergeGlobalFilterForDisplay(Occlusion::Region& accumulatedDirtyRegion);
     void CheckMergeDebugRectforRefreshRate(std::vector<RSBaseRenderNode::SharedPtr>& surfaces);
-    void CheckMergeDisplayDirtyByRoundCornerDisplay() const;
+    void CheckMergeScreenDirtyByRoundCornerDisplay() const;
 
     // merge last childRect as dirty if any child has been removed
     void MergeRemovedChildDirtyRegion(RSRenderNode& node, bool needMap = false);
     // Reset curSurface info as upper surfaceParent in case surfaceParent has multi children
     void ResetCurSurfaceInfoAsUpperSurfaceParent(RSSurfaceRenderNode& node);
+    bool CheckIfSkipDrawInVirtualScreen(RSSurfaceRenderNode& node);
 
     void CheckColorSpace(RSSurfaceRenderNode& node);
-    void CheckColorSpaceWithSelfDrawingNode(RSSurfaceRenderNode& node, GraphicColorGamut& newColorSpace);
-    void UpdateColorSpaceAfterHwcCalc(RSDisplayRenderNode& node);
-    void HandleColorGamuts(RSDisplayRenderNode& node, const sptr<RSScreenManager>& screenManager);
+    void CheckColorSpaceWithSelfDrawingNode(RSSurfaceRenderNode& node);
+    void UpdateColorSpaceAfterHwcCalc(RSScreenRenderNode& node);
+    void HandleColorGamuts(RSScreenRenderNode& node);
     void CheckPixelFormat(RSSurfaceRenderNode& node);
-    void HandlePixelFormat(RSDisplayRenderNode& node, const sptr<RSScreenManager>& screenManager);
-
+    void HandlePixelFormat(RSScreenRenderNode& node);
     bool IsHardwareComposerEnabled();
+
     void UpdateSpecialLayersRecord(RSSurfaceRenderNode& node);
-    void SendRcdMessage(RSDisplayRenderNode& node);
+    void UpdateBlackListRecord(RSSurfaceRenderNode& node);
+    void DealWithSpecialLayer(RSSurfaceRenderNode& node);
+    void SendRcdMessage(RSScreenRenderNode& node);
 
     bool ForcePrepareSubTree()
     {
@@ -280,7 +285,7 @@ private:
     inline bool IsValidInVirtualScreen(const RSSurfaceRenderNode& node) const
     {
         const auto& specialLayerMgr = node.GetSpecialLayerMgr();
-        if (specialLayerMgr.Find(IS_GENERAL_SPECIAL)) {
+        if (specialLayerMgr.Find(IS_GENERAL_SPECIAL) || isSkipDrawInVirtualScreen_) {
             return false; // surface is special layer
         }
         if (!allWhiteList_.empty() || allBlackList_.count(node.GetId()) != 0) {
@@ -295,9 +300,11 @@ private:
     void CollectOcclusionInfoForWMS(RSSurfaceRenderNode& node);
     void CollectEffectInfo(RSRenderNode& node);
 
-    void UpdateVirtualScreenInfo(RSDisplayRenderNode& node);
-    void UpdateVirtualScreenSecurityExemption(RSDisplayRenderNode& node, RSDisplayRenderNode& mirrorNode);
-    void UpdateVirtualScreenVisibleRectSecurity(RSDisplayRenderNode& node, RSDisplayRenderNode& mirrorNode);
+    void UpdateVirtualDisplayInfo(RSLogicalDisplayRenderNode& node);
+    void UpdateVirtualDisplaySecurityExemption(
+        RSLogicalDisplayRenderNode& node, RSLogicalDisplayRenderNode& mirrorNode);
+    void UpdateVirtualDisplayVisibleRectSecurity(
+        RSLogicalDisplayRenderNode& node, RSLogicalDisplayRenderNode& mirrorNode);
 
     /* Check whether gpu overdraw buffer feature can be enabled on the RenderNode
      * 1. is leash window
@@ -305,13 +312,13 @@ private:
      * 3. find the child background node, which is no transparency and completely filling the window
      */
     void CheckIsGpuOverDrawBufferOptimizeNode(RSSurfaceRenderNode& node);
+
     void MarkBlurIntersectWithDRM(std::shared_ptr<RSRenderNode> node) const;
 
     // Used for closing HDR in PC multidisplay becauseof performance and open when singledisplay
     void SetHdrWhenMultiDisplayChange();
 
     void TryNotifyUIBufferAvailable();
-    bool IsHdrUseUnirender(bool hasUniRenderHdrSurface, std::shared_ptr<RSSurfaceRenderNode>& hwcNodePtr);
 
     void CollectSelfDrawingNodeRectInfo(RSSurfaceRenderNode& node);
 
@@ -323,7 +330,10 @@ private:
     void CollectNodeForOcclusion(RSRenderNode& node);
 
     // Used to initialize the handler of control-level occlusion culling.
-    void InitializeOcclusionHandler(RSRootRenderNode& node);
+    void InitializeOcclusionHandler(RSSurfaceRenderNode& node);
+    void HandleTunnelLayerId(RSSurfaceRenderNode& node);
+
+    void UpdateChildBlurBehindWindowAbsMatrix(RSRenderNode& node);
 
     friend class RSUniHwcVisitor;
     std::unique_ptr<RSUniHwcVisitor> hwcVisitor_;
@@ -341,27 +351,28 @@ private:
     uint64_t currentFocusedNodeId_ = 0;
     uint64_t focusedLeashWindowId_ = 0;
     std::shared_ptr<RSDirtyRegionManager> curSurfaceDirtyManager_;
-    std::shared_ptr<RSDirtyRegionManager> curDisplayDirtyManager_;
+    std::shared_ptr<RSDirtyRegionManager> curScreenDirtyManager_;
     std::shared_ptr<RSSurfaceRenderNode> curSurfaceNode_;
-    ScreenId currentVisitDisplay_ = INVALID_SCREEN_ID;
     RSSpecialLayerManager specialLayerManager_;
-    std::map<ScreenId, bool> displaySpecailSurfaceChanged_;
-    std::map<ScreenId, bool> hasCaptureWindow_;
-    std::map<ScreenId, bool> hasFingerprint_;
-    std::shared_ptr<RSDisplayRenderNode> curDisplayNode_;
-    // record nodes which has transparent clean filter
-    std::unordered_map<NodeId, std::vector<std::pair<NodeId, RectI>>> transparentCleanFilter_;
-    // record nodes which has transparent dirty filter
-    std::unordered_map<NodeId, std::vector<std::pair<NodeId, RectI>>> transparentDirtyFilter_;
+
+    bool hasFingerprint_ = false;
+    std::shared_ptr<RSScreenRenderNode> curScreenNode_;
+    std::shared_ptr<RSLogicalDisplayRenderNode> curLogicalDisplayNode_;
+    // record nodes which ......
+    std::unordered_map<NodeId, std::vector<std::pair<NodeId, Rect>>> transparntHwcCleanFilter_;
+    // record nodes which ......
+    std::unordered_map<NodeId, std::vector<std::pair<NodeId, Rect>>> transparntHwcDirtyFilter_;
     // record DRM nodes
     std::vector<std::weak_ptr<RSSurfaceRenderNode>> drmNodes_;
     int16_t occlusionSurfaceOrder_ = DEFAULT_OCCLUSION_SURFACE_ORDER;
     sptr<RSScreenManager> screenManager_;
-    ScreenInfo screenInfo_;
-    RectI screenRect_;
     std::unordered_set<NodeId> allBlackList_; // The collection of blacklist for all screens
     std::unordered_set<NodeId> allWhiteList_; // The collection of whitelist for all screens
+    // The info of whitelist contains screenId
+    std::unordered_map<ScreenId, std::unordered_set<uint64_t>> screenWhiteList_;
+
     Occlusion::Region accumulatedOcclusionRegion_;
+    Occlusion::Region accumulatedOcclusionRegionBehindWindow_; // Accumulate transparent area
     Occlusion::Region occlusionRegionWithoutSkipLayer_;
     // variable for occlusion
     bool needRecalculateOcclusion_ = false;
@@ -389,7 +400,6 @@ private:
     bool filterInGlobal_ = true;
     // opinc feature
     bool autoCacheEnable_ = false;
-
     // to record and pass container node dirty to leash node.
     bool curContainerDirty_ = false;
     bool isOcclusionEnabled_ = false;
@@ -398,12 +408,6 @@ private:
     Gravity frameGravity_ = Gravity::DEFAULT;
     // vector of current displaynode mainwindow surface visible info
     VisibleData dstCurVisVec_;
-    // record container nodes which need filter
-    FilterRectISet containerFilter_;
-    // record nodes in surface which has filter may influence globalDirty
-    OcclusionRectISet globalFilter_;
-    // record filter in current surface when there is no below dirty
-    OcclusionRectISet curSurfaceNoBelowDirtyFilter_;
     // vector of current frame mainwindow surface visible info
     VisibleData allDstCurVisVec_;
     bool hasDisplayHdrOn_ = false;
@@ -423,35 +427,31 @@ private:
     bool isVirtualDirtyDfxEnabled_ = false;
     bool isExpandScreenDirtyEnabled_ = false;
     bool needRequestNextVsync_ = true;
+    bool isTargetUIFirstDfxEnabled_ = false;
     CrossNodeOffScreenRenderDebugType isCrossNodeOffscreenOn_ = CrossNodeOffScreenRenderDebugType::ENABLE;
     DirtyRegionDebugType dirtyRegionDebugType_;
     AdvancedDirtyRegionType advancedDirtyType_;
     std::vector<std::string> dfxTargetSurfaceNames_;
+    std::vector<std::string> dfxUIFirstSurfaceNames_;
+    std::vector<NodeId> uiBufferAvailableId_;
 
     std::stack<std::shared_ptr<RSDirtyRegionManager>> surfaceDirtyManager_;
     int32_t offsetX_ { 0 };
     int32_t offsetY_ { 0 };
-    bool isTargetUIFirstDfxEnabled_ = false;
-    std::vector<std::string> dfxUIFirstSurfaceNames_;
-    std::vector<NodeId> uiBufferAvailableId_;
     PartialRenderType partialRenderType_;
     SurfaceRegionDebugType surfaceRegionDebugType_;
     // vector of Appwindow nodes ids not contain subAppWindow nodes ids in last frame
     static inline std::queue<NodeId> preMainAndLeashWindowNodesIds_;
+
     // vector of last frame mainwindow surface visible info
     static inline VisibleData allLastVisVec_;
     std::mutex occlusionMutex_;
     static void ProcessUnpairedSharedTransitionNode();
-    NodeId FindInstanceChildOfDisplay(std::shared_ptr<RSRenderNode> node);
     void UpdateSurfaceRenderNodeScale(RSSurfaceRenderNode& node);
-
     std::shared_ptr<RsHdrCollection> rsHdrCollection_ = RsHdrCollection::GetInstance();
 
     bool zoomStateChange_ = false;
 
-    // anco RSSurfaceNode process
-    bool ancoHasGpu_ = false;
-    std::unordered_set<std::shared_ptr<RSSurfaceRenderNode>> ancoNodes_;
     uint32_t layerNum_ = 0;
 
     NodeId clonedSourceNodeId_ = INVALID_NODEID;
@@ -466,15 +466,17 @@ private:
     // used in uifirst for checking whether leashwindow or its parent should paint or not
     bool globalShouldPaint_ = true;
 
-    uint32_t rsDisplayNodeChildNum_ = 0;
-
     int32_t appWindowZOrder_ = 0;
 
     // Used for control-level occlusion culling.
     std::shared_ptr<RSOcclusionHandler> curOcclusionHandler_;
 
-    // in foregroundFilter subtree
-    bool inForegroundFilter_ = false;
+    // record OffscreenCanvas's NodeId
+    NodeId offscreenCanvasNodeId_ = INVALID_NODEID;
+
+    int32_t rsScreenNodeChildNum_ = 0;
+    
+    bool isSkipDrawInVirtualScreen_ = false;
 };
 } // namespace Rosen
 } // namespace OHOS

@@ -13,11 +13,13 @@
  * limitations under the License.
  */
 
-#include "foundation/graphic/graphic_surface/surface/include/surface_buffer_impl.h"
+#include "surface_buffer_impl.h"
 #include "gtest/gtest.h"
 #include "image_source.h"
 #include "pixel_map.h"
 #include "surface_buffer_impl.h"
+#include "render/rs_pixel_map_util.h"
+#include "render/rs_image_cache.h"
 
 #include "pipeline/rs_draw_cmd.h"
 
@@ -256,6 +258,23 @@ HWTEST_F(RSDrawCmdTest, Unmarshalling004, TestSize.Level1)
     drawImageWithParmOpItem.Marshalling(cmdList);
     Drawing::DrawPixelMapWithParmOpItem::ConstructorHandle handle(objectHandle, sampling, paintHandle);
     ASSERT_NE(drawImageWithParmOpItem.Unmarshalling(cmdList, (void*)(&handle)), nullptr);
+}
+
+/**
+ * @tc.name: Unmarshalling006
+ * @tc.desc: test results of Unmarshalling
+ * @tc.type:FUNC
+ * @tc.require: ICDP3G
+ */
+HWTEST_F(RSDrawCmdTest, Unmarshalling006, TestSize.Level1)
+{
+    Drawing::DrawCmdList list;
+    uint32_t funcObjectId = 1;
+    Drawing::DrawFuncOpItem::ConstructorHandle constructorHandle(funcObjectId);
+    auto funcOpItem = Drawing::DrawFuncOpItem::Unmarshalling(list, nullptr);
+    ASSERT_EQ(funcOpItem, nullptr);
+    auto funcOpItemObj = Drawing::DrawFuncOpItem::Unmarshalling(list, &constructorHandle);
+    ASSERT_NE(funcOpItemObj, nullptr);
 }
 
 /**
@@ -608,6 +627,30 @@ HWTEST_F(RSDrawCmdTest, Playback010, TestSize.Level1)
     drawHybridPixelMapOpItem.Playback(&canvas, &rect);
     drawHybridPixelMapOpItem.objectHandle_ = nullptr;
     drawHybridPixelMapOpItem.Playback(&canvas, &rect);
+}
+
+/**
+ * @tc.name: GetRsImageCache
+ * @tc.desc: test results of GetRsImageCache
+ * @tc.type:FUNC
+ * @tc.require:issueIC3UZH
+ */
+HWTEST_F(RSDrawCmdTest, GetRsImageCacheTest, TestSize.Level1)
+{
+    RSExtendImageObject extendImageObject;
+    Drawing::Canvas canvas;
+    Media::InitializationOptions opts;
+    opts.size.width = 200;
+    opts.size.height = 150;
+    opts.editable = false;
+    std::shared_ptr<Media::PixelMap> pixelMapT = Media::PixelMap::Create(opts);
+    ASSERT_TRUE(pixelMapT);
+    OHOS::SurfaceBuffer* surfaceBuffer = SurfaceBuffer::Create().GetRefPtr();
+    ASSERT_TRUE(surfaceBuffer);
+    auto colorSpace = RSPixelMapUtil::GetPixelmapColorSpace(pixelMapT);
+    RSImageCache::Instance().pixelMapIdRelatedDrawingImageCache_.clear();
+    extendImageObject.image_ = RSPixelMapUtil::ExtractDrawingImage(pixelMapT);
+    extendImageObject.GetRsImageCache(canvas, pixelMapT, surfaceBuffer, colorSpace);
 }
 #endif
 } // namespace OHOS::Rosen

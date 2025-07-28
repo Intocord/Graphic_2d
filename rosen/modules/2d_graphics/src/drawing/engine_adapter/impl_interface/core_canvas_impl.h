@@ -46,6 +46,7 @@
 #include "utils/sampling_options.h"
 #include "utils/scalar.h"
 #include "utils/vertices.h"
+#include "drawing/draw/hps_effect_types.h"
 
 class SkSVGDOM;
 
@@ -74,6 +75,7 @@ public:
 #ifdef RS_ENABLE_GPU
     virtual std::shared_ptr<GPUContext> GetGPUContext() const = 0;
 #endif
+    virtual void RecordState(Canvas* canvas) = 0;
     virtual void InheriteState(Canvas* canvas) = 0;
     virtual void SetParallelRender(bool parallelEnable) = 0;
     virtual int32_t GetWidth() const = 0;
@@ -181,11 +183,16 @@ public:
 
     virtual void BuildNoDraw(int32_t width, int32_t height) = 0;
 
+    virtual void BuildStateRecord(int32_t width, int32_t height) = 0;
+
     virtual void BuildStateInherite(int32_t width, int32_t height) = 0;
 
     virtual void Reset(int32_t width, int32_t height) = 0;
 
     virtual bool DrawBlurImage(const Image& image, const Drawing::HpsBlurParameter& blurParams) = 0;
+
+    virtual bool DrawImageEffectHPS(const Image& image,
+        const std::vector<std::shared_ptr<Drawing::HpsEffectParameter>>& hpsEffectParams) = 0;
 
     virtual std::array<int, 2> CalcHpsBluredImageDimension(const Drawing::HpsBlurParameter& blurParams) = 0;
 };

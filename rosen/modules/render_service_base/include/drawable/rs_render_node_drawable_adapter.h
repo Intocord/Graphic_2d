@@ -27,8 +27,8 @@
 #include "common/rs_macros.h"
 #include "common/rs_rect.h"
 #include "drawable/rs_property_drawable.h"
+#include "pipeline/rs_paint_filter_canvas.h"
 #include "recording/recording_canvas.h"
-#include "pipeline/rs_render_content.h"
 #include "utils/rect.h"
 
 #ifndef ROSEN_CROSS_PLATFORM
@@ -38,25 +38,43 @@
 namespace OHOS::Rosen {
 class RSRenderNode;
 class RSRenderParams;
-class RSDisplayRenderNode;
+class RSScreenRenderNode;
 class RSSurfaceRenderNode;
 class RSSurfaceHandler;
 class RSContext;
 class RSDirtyRegionManager;
 class RSDrawWindowCache;
+class RSRenderNodeGC;
+#ifdef SUBTREE_PARALLEL_ENABLE
+class RSParallelRBPolicy;
+struct RSSubtreeDrawElement;
+#endif
+
 namespace Drawing {
 class Canvas;
 }
+namespace ModifierNG {
+class RSUseEffectRenderModifier;
+}
 
 struct DrawCmdIndex {
+    int8_t transitionIndex_            = -1;
     int8_t envForeGroundColorIndex_    = -1;
     int8_t shadowIndex_                = -1;
     int8_t renderGroupBeginIndex_      = -1;
     int8_t foregroundFilterBeginIndex_ = -1;
+    int8_t bgSaveBoundsIndex_          = -1;
+    int8_t clipToBoundsIndex_          = -1;
     int8_t backgroundColorIndex_       = -1;
     int8_t backgroundImageIndex_       = -1;
     int8_t backgroundFilterIndex_      = -1;
     int8_t useEffectIndex_             = -1;
+    int8_t backgroudStyleIndex_        = -1;
+    int8_t envForegroundColorStrategyIndex_ = -1;
+    int8_t bgRestoreBoundsIndex_       = -1;
+    int8_t frameOffsetIndex_           = -1;
+    int8_t clipToFrameIndex_           = -1;
+    int8_t customClipToFrameIndex_     = -1;
     int8_t backgroundEndIndex_         = -1;
     int8_t childrenIndex_              = -1;
     int8_t contentIndex_               = -1;
@@ -94,7 +112,7 @@ enum class DrawSkipType : uint8_t {
     WIRED_SCREEN_PROJECTION = 18,
     EXPAND_PROCESSOR_NULL = 19,
     MIRROR_DRAWABLE_SKIP = 20,
-    DISPLAY_NODE_SKIP = 21,
+    SCREEN_NODE_SKIP = 21,
     REQUEST_FRAME_FAIL = 22,
     SURFACE_NULL = 23,
     GENERATE_EFFECT_DATA_ON_DEMAND_FAIL = 24,
@@ -106,6 +124,9 @@ enum class DrawSkipType : uint8_t {
     RENDER_SKIP_IF_SCREEN_SWITCHING = 30,
     UI_FIRST_CACHE_FAIL = 31,
     SURFACE_SKIP_IN_MIRROR = 32,
+    NO_DISPLAY_NODE = 33,
+    HARDWARE_HDR_CACHE_SKIP = 34,
+    SCREEN_STATE_INVALID = 35,
 };
 
 class RSB_EXPORT RSRenderNodeDrawableAdapter : public std::enable_shared_from_this<RSRenderNodeDrawableAdapter> {
@@ -126,6 +147,9 @@ public:
     virtual void Draw(Drawing::Canvas& canvas) = 0;
     virtual void DumpDrawableTree(int32_t depth, std::string& out, const RSContext& context) const;
 
+#ifdef SUBTREE_PARALLEL_ENABLE
+    void DrawQuickImpl(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;
+#endif
     static SharedPtr OnGenerate(const std::shared_ptr<const RSRenderNode>& node);
     static SharedPtr GetDrawableById(NodeId id);
     static std::vector<RSRenderNodeDrawableAdapter::SharedPtr> GetDrawableVectorById(
@@ -260,6 +284,11 @@ public:
         return nullptr;
     }
 
+    virtual RSRenderNodeDrawableType GetDrawableType() const
+    {
+        return RSRenderNodeDrawableType::UNKNOW;
+    }
+
 protected:
     // Util functions
     std::string DumpDrawableVec(const std::shared_ptr<RSRenderNode>& renderNode) const;
@@ -351,12 +380,18 @@ private:
     std::atomic<bool> isOnDraw_ = false;
 
     friend class OHOS::Rosen::RSRenderNode;
-    friend class OHOS::Rosen::RSDisplayRenderNode;
+    friend class OHOS::Rosen::RSScreenRenderNode;
     friend class OHOS::Rosen::RSSurfaceRenderNode;
     friend class RSRenderNodeShadowDrawable;
     friend class RSUseEffectDrawable;
     friend class RSRenderNodeDrawable;
     friend class OHOS::Rosen::RSDrawWindowCache;
+    friend class ModifierNG::RSUseEffectRenderModifier;
+    friend class OHOS::Rosen::RSRenderNodeGC;
+#ifdef SUBTREE_PARALLEL_ENABLE
+    friend class OHOS::Rosen::RSParallelRBPolicy;
+    friend struct OHOS::Rosen::RSSubtreeDrawElement;
+#endif
 };
 
 // RSRenderNodeSingleDrawableLocker: tool class that ensures drawable is exclusively used at the same time.

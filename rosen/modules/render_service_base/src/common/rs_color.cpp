@@ -19,6 +19,9 @@
 #include <iomanip>
 #include <sstream>
 
+#ifndef ROSEN_CROSS_PLATFORM
+#include "color_space_convertor.h"
+#endif
 #include "common/rs_common_def.h"
 
 namespace OHOS {
@@ -43,13 +46,15 @@ RSColor::RSColor(int16_t red, int16_t green, int16_t blue, int16_t alpha) noexce
 
 bool RSColor::operator==(const RSColor& rhs) const
 {
-    return red_ == rhs.red_ && green_ == rhs.green_ && blue_ == rhs.blue_ && alpha_ == rhs.alpha_;
+    return red_ == rhs.red_ && green_ == rhs.green_ && blue_ == rhs.blue_ && alpha_ == rhs.alpha_ &&
+        colorSpace_ == rhs.colorSpace_;
 }
 
 bool RSColor::IsNearEqual(const RSColor& other, int16_t threshold) const
 {
     return (std::abs(red_ - other.red_) <= threshold) && (std::abs(green_ - other.green_) <= threshold) &&
-           (std::abs(blue_ - other.blue_) <= threshold) && (std::abs(alpha_ - other.alpha_) <= threshold);
+           (std::abs(blue_ - other.blue_) <= threshold) && (std::abs(alpha_ - other.alpha_) <= threshold) &&
+           (colorSpace_ == other.colorSpace_);
 }
 
 RSColor RSColor::operator+(const RSColor& rhs) const
@@ -154,6 +159,41 @@ int16_t RSColor::GetAlpha() const
     return alpha_;
 }
 
+scalar RSColor::GetRedF() const
+{
+    return static_cast<scalar>(red_) / RGB_MAX_VALUE;
+}
+
+scalar RSColor::GetGreenF() const
+{
+    return static_cast<scalar>(green_) / RGB_MAX_VALUE;
+}
+
+scalar RSColor::GetBlueF() const
+{
+    return static_cast<scalar>(blue_) / RGB_MAX_VALUE;
+}
+
+scalar RSColor::GetAlphaF() const
+{
+    return static_cast<scalar>(alpha_) / RGB_MAX_VALUE;
+}
+
+Drawing::Color4f RSColor::GetColor4f() const
+{
+    Drawing::Color4f color4f;
+    color4f.redF_ = GetRedF();
+    color4f.greenF_ = GetGreenF();
+    color4f.blueF_ = GetBlueF();
+    color4f.alphaF_ = GetAlphaF();
+    return color4f;
+}
+
+GraphicColorGamut RSColor::GetColorSpace() const
+{
+    return colorSpace_;
+}
+
 void RSColor::SetBlue(int16_t blue)
 {
     blue_ = blue;
@@ -174,9 +214,44 @@ void RSColor::SetAlpha(int16_t alpha)
     alpha_ = alpha;
 }
 
+void RSColor::SetColorSpace(const GraphicColorGamut colorSpace)
+{
+    colorSpace_ = colorSpace;
+}
+
 void RSColor::MultiplyAlpha(float alpha)
 {
     alpha_ = static_cast<int16_t>(alpha_ * std::clamp(alpha, 0.0f, 1.0f));
+}
+
+void RSColor::ConvertToP3ColorSpace()
+{
+    if (colorSpace_ == GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3) {
+        return;
+    }
+#ifndef ROSEN_CROSS_PLATFORM
+    OHOS::ColorManager::Vector3 rgbF = {GetRedF(), GetGreenF(), GetBlueF()};
+    auto rgbInP3 = OHOS::ColorManager::ColorSpaceConvertor::ConvertSRGBToP3ColorSpace(rgbF);
+    red_ = static_cast<int16_t>(round(rgbInP3[COLOR_ARRAY_RED_INDEX] * RGB_MAX_VALUE));
+    green_ = static_cast<int16_t>(round(rgbInP3[COLOR_ARRAY_GREEN_INDEX] * RGB_MAX_VALUE));
+    blue_ = static_cast<int16_t>(round(rgbInP3[COLOR_ARRAY_BLUE_INDEX] * RGB_MAX_VALUE));
+#endif
+    colorSpace_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
+}
+
+void RSColor::ConvertToSRGBColorSpace()
+{
+    if (colorSpace_ == GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB) {
+        return;
+    }
+#ifndef ROSEN_CROSS_PLATFORM
+    OHOS::ColorManager::Vector3 rgbF = {GetRedF(), GetGreenF(), GetBlueF()};
+    auto rgbInSRGB = OHOS::ColorManager::ColorSpaceConvertor::ConvertP3ToSRGBColorSpace(rgbF);
+    red_ = static_cast<int16_t>(round(rgbInSRGB[COLOR_ARRAY_RED_INDEX] * RGB_MAX_VALUE));
+    green_ = static_cast<int16_t>(round(rgbInSRGB[COLOR_ARRAY_GREEN_INDEX] * RGB_MAX_VALUE));
+    blue_ = static_cast<int16_t>(round(rgbInSRGB[COLOR_ARRAY_BLUE_INDEX] * RGB_MAX_VALUE));
+#endif
+    colorSpace_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
 }
 
 void RSColor::Dump(std::string& out) const
@@ -184,8 +259,19 @@ void RSColor::Dump(std::string& out) const
     constexpr int32_t colorStrWidth = 8;
     std::stringstream ss;
     ss << "[RGBA-0x" << std::hex << std::setfill('0') << std::setw(colorStrWidth) << std::uppercase;
-    ss << AsRgbaInt() << ']';
+    ss << AsRgbaInt() << ',';
     out += ss.str();
+    switch (colorSpace_) {
+        case GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB:
+            out += " colorSpace: SRGB]";
+            break;
+        case GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3:
+            out += " colorSpace: DISPLAY_P3]";
+            break;
+        default:
+            out += " colorSpace: OTHER]";
+            break;
+    }
 }
 } // namespace Rosen
 } // namespace OHOS

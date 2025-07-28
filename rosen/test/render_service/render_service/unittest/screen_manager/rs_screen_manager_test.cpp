@@ -286,6 +286,63 @@ HWTEST_F(RSScreenManagerTest, GetAllScreenIds_001, TestSize.Level1)
     sleep(1);
 }
 
+/**
+ * @tc.name: SetVirtualScreenAutoRotationTest
+ * @tc.desc: Test SetVirtualScreenAutoRotation
+ * @tc.type: FUNC
+ * @tc.require: issueICGA54
+ */
+HWTEST_F(RSScreenManagerTest, SetVirtualScreenAutoRotationTest, TestSize.Level1)
+{
+    auto screenManager = CreateOrGetScreenManager();
+    ASSERT_NE(nullptr, screenManager);
+    std::string name = "virtualScreen01";
+    uint32_t width = 480;
+    uint32_t height = 320;
+
+    ScreenId screenId = 500;
+    screenManager->RemoveVirtualScreen(screenId);
+
+    ASSERT_EQ(screenManager->SetVirtualScreenAutoRotation(screenId, true), StatusCode::SCREEN_NOT_FOUND);
+
+    auto id = screenManager->CreateVirtualScreen(name, width, height, nullptr);
+    ASSERT_NE(INVALID_SCREEN_ID, id);
+
+    ASSERT_EQ(screenManager->SetVirtualScreenAutoRotation(id, true), StatusCode::SUCCESS);
+    screenManager->RemoveVirtualScreen(id);
+    sleep(1);
+}
+
+/**
+ * @tc.name: GetVirtualScreenAutoRotationTest
+ * @tc.desc: Test GetVirtualScreenAutoRotation
+ * @tc.type: FUNC
+ * @tc.require: issueICGA54
+ */
+HWTEST_F(RSScreenManagerTest, GetVirtualScreenAutoRotationTest, TestSize.Level1)
+{
+    auto screenManager = CreateOrGetScreenManager();
+    ASSERT_NE(nullptr, screenManager);
+    std::string name = "virtualScreen01";
+    uint32_t width = 480;
+    uint32_t height = 320;
+
+    ScreenId screenId = 500;
+    screenManager->RemoveVirtualScreen(screenId);
+
+    ASSERT_FALSE(screenManager->GetVirtualScreenAutoRotation(screenId));
+
+    auto id = screenManager->CreateVirtualScreen(name, width, height, nullptr);
+    ASSERT_NE(INVALID_SCREEN_ID, id);
+
+    ASSERT_FALSE(screenManager->GetVirtualScreenAutoRotation(id));
+    ASSERT_EQ(screenManager->SetVirtualScreenAutoRotation(id, true), StatusCode::SUCCESS);
+    ASSERT_TRUE(screenManager->GetVirtualScreenAutoRotation(id));
+
+    screenManager->RemoveVirtualScreen(id);
+    sleep(1);
+}
+
 /*
  * @tc.name: SetVirtualScreenSurface_001
  * @tc.desc: Test SetVirtualScreenSurface
@@ -1148,6 +1205,28 @@ HWTEST_F(RSScreenManagerTest, SetVirtualScreenSurface_004, TestSize.Level2)
     screenManager->RemoveVirtualScreen(id1);
     screenManager->RemoveVirtualScreen(id2);
     usleep(SLEEP_TIME_US);
+}
+
+/*
+ * @tc.name: CheckPSurfaceChanged
+ * @tc.desc: Test CheckPSurfaceChanged while suface change
+ * @tc.type: FUNC
+ * @tc.require: issueICMB9P
+ */
+HWTEST_F(RSScreenManagerTest, CheckPSurfaceChanged, TestSize.Level2)
+{
+    auto screenManager = CreateOrGetScreenManager();
+    ASSERT_NE(nullptr, screenManager);
+    OHOS::Rosen::impl::RSScreenManager& screenManagerImpl =
+        static_cast<OHOS::Rosen::impl::RSScreenManager&>(*screenManager);
+    ScreenId id = mockScreenId_;
+    ASSERT_EQ(screenManagerImpl.CheckPSurfaceChanged(id), false);
+    auto screen = std::make_shared<impl::RSScreen>(id, false, nullptr, nullptr);
+    screen->isVirtual_ = true;
+    screen->SetPSurfaceChange(true);
+    screenManagerImpl.screens_[id] = std::move(screen);
+    ASSERT_EQ(true, screenManagerImpl.CheckPSurfaceChanged(id));
+    ASSERT_EQ(false, screenManagerImpl.CheckPSurfaceChanged(id));
 }
 
 /*
@@ -2388,6 +2467,30 @@ HWTEST_F(RSScreenManagerTest, SetVirtualScreenBlackList007, TestSize.Level1)
 }
 
 /*
+ * @tc.name: SetVirtualScreenBlackList008
+ * @tc.desc: Test SetVirtualScreenBlackList
+ * @tc.type: FUNC
+ * @tc.require: issueICHZO3
+ */
+HWTEST_F(RSScreenManagerTest, SetVirtualScreenBlackList008, TestSize.Level1)
+{
+    auto screenManager = CreateOrGetScreenManager();
+    ASSERT_NE(nullptr, screenManager);
+    OHOS::Rosen::impl::RSScreenManager& screenManagerImpl =
+        static_cast<OHOS::Rosen::impl::RSScreenManager&>(*screenManager);
+
+    ScreenId id = 10;
+    screenManagerImpl.screens_[id] = std::make_shared<impl::RSScreen>(id, false, nullptr, nullptr);
+    std::vector<uint64_t> blackList1 = {1, 2, 3, 4};
+    ASSERT_EQ(screenManager->SetVirtualScreenBlackList(id, blackList1), StatusCode::SUCCESS);
+    ASSERT_EQ(screenManager->GetVirtualScreenBlackList(id).size(), blackList1.size());
+
+    std::vector<uint64_t> blackList2 = {1, 2, 3};
+    ASSERT_EQ(screenManager->SetVirtualScreenBlackList(id, blackList2), StatusCode::SUCCESS);
+    ASSERT_EQ(screenManager->GetVirtualScreenBlackList(id).size(), blackList2.size());
+}
+
+/*
  * @tc.name: SetVirtualScreenSecurityExemptionList001
  * @tc.desc: Test SetVirtualScreenSecurityExemptionList with abnormal param
  * @tc.type: FUNC
@@ -2729,6 +2832,58 @@ HWTEST_F(RSScreenManagerTest, GetVirtualScreenBlackList003, TestSize.Level1)
 }
 
 /*
+ * @tc.name: GetBlackListVirtualScreenByNode001
+ * @tc.desc: Test GetBlackListVirtualScreenByNode
+ * @tc.type: FUNC
+ * @tc.require: issueIC9I11
+ */
+HWTEST_F(RSScreenManagerTest, GetBlackListVirtualScreenByNode001, TestSize.Level1)
+{
+    auto screenManager = CreateOrGetScreenManager();
+    ASSERT_NE(nullptr, screenManager);
+    OHOS::Rosen::impl::RSScreenManager& screenManagerImpl =
+        static_cast<OHOS::Rosen::impl::RSScreenManager&>(*screenManager);
+
+    ScreenId id = 1;
+    screenManagerImpl.screens_[id] = std::make_shared<impl::RSScreen>(id, false, nullptr, nullptr);
+    const std::vector<uint64_t>& blackList = { 1, 2, 3, 4 };
+    std::unordered_set<NodeId> screenBlackList(blackList.begin(), blackList.end());
+    ASSERT_EQ(screenManagerImpl.SetVirtualScreenBlackList(id, blackList), StatusCode::SUCCESS);
+
+    ASSERT_EQ(screenManagerImpl.GetBlackListVirtualScreenByNode(1).empty(), false);
+}
+
+/*
+ * @tc.name: GetBlackListVirtualScreenByNode002
+ * @tc.desc: Test GetBlackListVirtualScreenByNode
+ * @tc.type: FUNC
+ * @tc.require: issueICHZO3
+ */
+HWTEST_F(RSScreenManagerTest, GetBlackListVirtualScreenByNode002, TestSize.Level1)
+{
+    auto screenManager = CreateOrGetScreenManager();
+    ASSERT_NE(nullptr, screenManager);
+    OHOS::Rosen::impl::RSScreenManager& screenManagerImpl =
+        static_cast<OHOS::Rosen::impl::RSScreenManager&>(*screenManager);
+    screenManagerImpl.blackListInVirtualScreen_.clear();
+
+    const std::vector<uint64_t>& blackList = { 1, 2, 3, 4 };
+    ASSERT_EQ(screenManagerImpl.SetVirtualScreenBlackList(INVALID_SCREEN_ID, blackList), StatusCode::SUCCESS);
+    ASSERT_EQ(screenManagerImpl.GetBlackListVirtualScreenByNode(2).empty(), true);
+
+    ScreenId id = 10;
+    screenManagerImpl.screens_[id] = std::make_shared<impl::RSScreen>(id, false, nullptr, nullptr);
+    ASSERT_EQ(screenManagerImpl.GetBlackListVirtualScreenByNode(2).empty(), true);
+
+    ScreenId virtualScreenId = 100;
+    screenManagerImpl.screens_[virtualScreenId] = std::make_shared<impl::RSScreen>(id, true, nullptr, nullptr);
+    ASSERT_EQ(screenManagerImpl.GetBlackListVirtualScreenByNode(2).empty(), true);
+
+    screenManagerImpl.screens_[virtualScreenId]->SetCastScreenEnableSkipWindow(true);
+    ASSERT_EQ(screenManagerImpl.GetBlackListVirtualScreenByNode(2).empty(), false);
+}
+
+/*
  * @tc.name: GetAllBlackList001
  * @tc.desc: Test GetAllBlackList
  * @tc.type: FUNC
@@ -2757,12 +2912,12 @@ HWTEST_F(RSScreenManagerTest, GetAllBlackList001, TestSize.Level1)
 }
 
 /*
- * @tc.name: GetAllWhiteList001
- * @tc.desc: Test GetAllWhiteList
+ * @tc.name: GetWhiteList001
+ * @tc.desc: Test GetWhiteList
  * @tc.type: FUNC
  * @tc.require: issueIBR5DD
  */
-HWTEST_F(RSScreenManagerTest, GetAllWhiteList001, TestSize.Level1)
+HWTEST_F(RSScreenManagerTest, GetWhiteList001, TestSize.Level1)
 {
     auto screenManager = CreateOrGetScreenManager();
     ASSERT_NE(nullptr, screenManager);
@@ -2778,6 +2933,9 @@ HWTEST_F(RSScreenManagerTest, GetAllWhiteList001, TestSize.Level1)
     for (const auto nodeId : whiteList) {
         EXPECT_EQ(allWhiteList.count(nodeId), 1);
     }
+
+    auto screenWhiteList = screenManagerImpl.GetScreenWhiteList();
+    ASSERT_NE(screenWhiteList.empty(), true);
 }
 
 /*
@@ -3029,6 +3187,22 @@ HWTEST_F(RSScreenManagerTest, GetScreenSecurityMask001, TestSize.Level1)
 }
 
 /*
+ * @tc.name: GetVirtualScreenSecLayerOption001
+ * @tc.desc: Test GetVirtualScreenSecLayerOption
+ * @tc.type: FUNC
+ * @tc.require: issueICCRA8
+ */
+HWTEST_F(RSScreenManagerTest, GetMirrorScreenSecLayerOption001, TestSize.Level1)
+{
+    auto screenManager = CreateOrGetScreenManager();
+    ASSERT_NE(nullptr, screenManager);
+    constexpr uint32_t sizeWidth = 720;
+    constexpr uint32_t sizeHeight = 1280;
+    auto virtualScreenId = screenManager->CreateVirtualScreen("virtualScreen01", sizeWidth, sizeHeight, nullptr, 0, 1);
+    ASSERT_EQ(screenManager->GetVirtualScreenSecLayerOption(virtualScreenId), 1);
+}
+
+/*
  * @tc.name: SetScreenLinearMatrix
  * @tc.desc: Test SetScreenLinearMatrix
  * @tc.type: FUNC
@@ -3036,8 +3210,7 @@ HWTEST_F(RSScreenManagerTest, GetScreenSecurityMask001, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, SetScreenLinearMatrix, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(nullptr, screenManagerImpl);
     std::vector<float> vecMatix(5, 3.14f);
 
@@ -3067,8 +3240,7 @@ HWTEST_F(RSScreenManagerTest, SetScreenLinearMatrix, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, SetScreenHasProtectedLayer, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     auto rsScreen0 =
         std::make_shared<impl::RSScreen>(100, true, HdiOutput::CreateHdiOutput(100), nullptr);
     EXPECT_NE(nullptr, rsScreen0);
@@ -3094,8 +3266,7 @@ HWTEST_F(RSScreenManagerTest, SetScreenHasProtectedLayer, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, GetDisplayPropertyForHardCursor001, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(nullptr, screenManagerImpl);
     auto rsScreen0 =
         std::make_shared<impl::RSScreen>(100, true, HdiOutput::CreateHdiOutput(100), nullptr);
@@ -3123,8 +3294,7 @@ HWTEST_F(RSScreenManagerTest, GetDisplayPropertyForHardCursor001, TestSize.Level
  */
 HWTEST_F(RSScreenManagerTest, GetVirtualScreenStatus001, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(nullptr, screenManagerImpl);
     auto rsScreen0 =
         std::make_shared<impl::RSScreen>(100, true, HdiOutput::CreateHdiOutput(100), nullptr);
@@ -3153,8 +3323,7 @@ HWTEST_F(RSScreenManagerTest, GetVirtualScreenStatus001, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, SetVirtualScreenStatus, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(nullptr, screenManagerImpl);
     auto rsScreen0 =
         std::make_shared<impl::RSScreen>(100, true, HdiOutput::CreateHdiOutput(100), nullptr);
@@ -3182,8 +3351,7 @@ HWTEST_F(RSScreenManagerTest, SetVirtualScreenStatus, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, GetActualScreenMaxResolution, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(nullptr, screenManagerImpl);
     screenManagerImpl->screens_.clear();
     screenManagerImpl->screens_.insert(std::make_pair(100, nullptr));
@@ -3221,8 +3389,7 @@ HWTEST_F(RSScreenManagerTest, GetActualScreenMaxResolution, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, GetScreenSupportedMetaDataKeys, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(nullptr, screenManagerImpl);
     ScreenHDRMetadataKey dataKey = ScreenHDRMetadataKey::MATAKEY_HDR10_PLUS;
     std::vector<ScreenHDRMetadataKey> metaDataKey(1, dataKey);
@@ -3251,8 +3418,7 @@ HWTEST_F(RSScreenManagerTest, GetScreenSupportedMetaDataKeys, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, GetScreenColorSpace, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(nullptr, screenManagerImpl);
     screenManagerImpl->screens_.clear();
     GraphicCM_ColorSpaceType colorSpace = GraphicCM_ColorSpaceType::GRAPHIC_CM_BT601_EBU_FULL;
@@ -3273,8 +3439,7 @@ HWTEST_F(RSScreenManagerTest, GetScreenColorSpace, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, GetScreenSupportedColorSpaces, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(nullptr, screenManagerImpl);
     screenManagerImpl->screens_.clear();
     GraphicCM_ColorSpaceType colorSpace = GraphicCM_ColorSpaceType::GRAPHIC_CM_BT601_EBU_FULL;
@@ -3296,8 +3461,7 @@ HWTEST_F(RSScreenManagerTest, GetScreenSupportedColorSpaces, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, SetScreenHDRFormat, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(nullptr, screenManagerImpl);
     screenManagerImpl->screens_.clear();
     auto res = screenManagerImpl->RSScreenManager::SetScreenHDRFormat(100, 10);
@@ -3317,8 +3481,7 @@ HWTEST_F(RSScreenManagerTest, SetScreenHDRFormat, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, GetScreenHDRFormat, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(nullptr, screenManagerImpl);
     ScreenHDRFormat format = {ScreenHDRFormat::IMAGE_HDR_VIVID_DUAL};
     screenManagerImpl->screens_.clear();
@@ -3339,8 +3502,7 @@ HWTEST_F(RSScreenManagerTest, GetScreenHDRFormat, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, GetScreenSupportedHDRFormats, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(nullptr, screenManagerImpl);
     screenManagerImpl->screens_.clear();
 
@@ -3363,8 +3525,7 @@ HWTEST_F(RSScreenManagerTest, GetScreenSupportedHDRFormats, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, SetPixelFormat, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(nullptr, screenManagerImpl);
     screenManagerImpl->screens_.clear();
 
@@ -3386,8 +3547,7 @@ HWTEST_F(RSScreenManagerTest, SetPixelFormat, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, GetPixelFormat, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(nullptr, screenManagerImpl);
     screenManagerImpl->screens_.clear();
 
@@ -3409,8 +3569,7 @@ HWTEST_F(RSScreenManagerTest, GetPixelFormat, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, GetDisplayIdentificationData, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     auto rsScreen0 =
         std::make_shared<impl::RSScreen>(100, true, HdiOutput::CreateHdiOutput(100), nullptr);
     EXPECT_NE(nullptr, rsScreen0);
@@ -3443,8 +3602,7 @@ HWTEST_F(RSScreenManagerTest, GetDisplayIdentificationData, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, SetEqualVsyncPeriod, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     auto rsScreen0 =
         std::make_shared<impl::RSScreen>(100, true, HdiOutput::CreateHdiOutput(100), nullptr);
     EXPECT_NE(nullptr, rsScreen0);
@@ -3469,8 +3627,7 @@ HWTEST_F(RSScreenManagerTest, SetEqualVsyncPeriod, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, SetVirtualScreenRefreshRate, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     auto rsScreen0 =
         std::make_shared<impl::RSScreen>(100, true, HdiOutput::CreateHdiOutput(100), nullptr);
     EXPECT_NE(nullptr, rsScreen0);
@@ -3519,8 +3676,7 @@ HWTEST_F(RSScreenManagerTest, SetVirtualScreenRefreshRate, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, SetScreenSkipFrameInterval002, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     auto rsScreen0 =
         std::make_shared<impl::RSScreen>(100, true, HdiOutput::CreateHdiOutput(100), nullptr);
     EXPECT_NE(nullptr, rsScreen0);
@@ -3543,8 +3699,7 @@ HWTEST_F(RSScreenManagerTest, SetScreenSkipFrameInterval002, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, GetScreenSupportedMetaDataKeys_002, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     auto rsScreen0 =
         std::make_shared<impl::RSScreen>(100, true, HdiOutput::CreateHdiOutput(100), nullptr);
     EXPECT_NE(nullptr, rsScreen0);
@@ -3577,8 +3732,7 @@ HWTEST_F(RSScreenManagerTest, GetScreenSupportedMetaDataKeys_002, TestSize.Level
  */
 HWTEST_F(RSScreenManagerTest, SetScreenConstraint001, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     auto rsScreen0 =
         std::make_shared<impl::RSScreen>(100, true, HdiOutput::CreateHdiOutput(100), nullptr);
     EXPECT_NE(nullptr, rsScreen0);
@@ -3601,8 +3755,7 @@ HWTEST_F(RSScreenManagerTest, SetScreenConstraint001, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, RemoveScreenChangeCallback, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(nullptr, screenManagerImpl);
 
     sptr<RSIScreenChangeCallback> callback1 =
@@ -3614,11 +3767,60 @@ HWTEST_F(RSScreenManagerTest, RemoveScreenChangeCallback, TestSize.Level1)
     EXPECT_NE(nullptr, callback2);
 
     screenManagerImpl->screenChangeCallbacks_.push_back(callback1);
+    screenManagerImpl->RSScreenManager::RemoveScreenChangeCallback(callback2);
+    EXPECT_EQ(1, screenManagerImpl->screenChangeCallbacks_.size());
+
     screenManagerImpl->screenChangeCallbacks_.push_back(callback2);
     EXPECT_EQ(2, screenManagerImpl->screenChangeCallbacks_.size());
 
     screenManagerImpl->RSScreenManager::RemoveScreenChangeCallback(callback2);
     EXPECT_EQ(1, screenManagerImpl->screenChangeCallbacks_.size());
+}
+
+/*
+ * @tc.name: RegisterScreenNodeListener001
+ * @tc.desc: Test RegisterScreenNodeListener001
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSScreenManagerTest, RegisterScreenNodeListener001, TestSize.Level1)
+{
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
+    EXPECT_NE(screenManagerImpl, nullptr);
+    screenManagerImpl->RegisterScreenNodeListener(nullptr);
+    EXPECT_EQ(screenManagerImpl->screenNodeListener_, nullptr);
+}
+
+/*
+ * @tc.name: SetScreenOffset001
+ * @tc.desc: Test SetScreenOffset001
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSScreenManagerTest, SetScreenOffset001, TestSize.Level1)
+{
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
+    EXPECT_NE(screenManagerImpl, nullptr);
+    screenManagerImpl->SetScreenOffset(0, 0, 0);
+    auto rsScreen0 =
+        std::make_shared<impl::RSScreen>(100, true, HdiOutput::CreateHdiOutput(100), nullptr);
+    screenManagerImpl->screens_.clear();
+    screenManagerImpl->screens_.insert(std::make_pair(100, rsScreen0));
+    screenManagerImpl->SetScreenOffset(0, 0, 0);
+}
+
+/*
+ * @tc.name: NotifyScreenNodeChange001
+ * @tc.desc: Test NotifyScreenNodeChange001
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSScreenManagerTest, NotifyScreenNodeChange001, TestSize.Level1)
+{
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
+    EXPECT_NE(screenManagerImpl, nullptr);
+    screenManagerImpl->screenNodeListener_ = nullptr;
+    screenManagerImpl->NotifyScreenNodeChange(0, false);
 }
 
 /*
@@ -3629,8 +3831,7 @@ HWTEST_F(RSScreenManagerTest, RemoveScreenChangeCallback, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, AddScreenChangeCallback001, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
 
     auto rsScreen0 =
         std::make_shared<impl::RSScreen>(100, true, HdiOutput::CreateHdiOutput(100), nullptr);
@@ -3667,8 +3868,7 @@ HWTEST_F(RSScreenManagerTest, AddScreenChangeCallback001, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, SetVirtualScreenResolution003, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(nullptr, screenManagerImpl);
     ScreenId screenId = INVALID_SCREEN_ID;
     uint32_t width1 = 68800;
@@ -3690,8 +3890,7 @@ HWTEST_F(RSScreenManagerTest, SetVirtualScreenResolution003, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, SetPhysicalScreenResolution002, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(screenManagerImpl, nullptr);
 
     auto rsScreen0 =
@@ -3716,8 +3915,7 @@ HWTEST_F(RSScreenManagerTest, SetPhysicalScreenResolution002, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, SetScreenActiveRect002, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(screenManagerImpl, nullptr);
 
     auto rsScreen0 =
@@ -3744,8 +3942,7 @@ HWTEST_F(RSScreenManagerTest, SetScreenActiveRect002, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, GetAndResetVirtualSurfaceUpdateFlag002, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(screenManagerImpl, nullptr);
 
     screenManagerImpl->screens_.clear();
@@ -3765,8 +3962,7 @@ HWTEST_F(RSScreenManagerTest, GetAndResetVirtualSurfaceUpdateFlag002, TestSize.L
  */
 HWTEST_F(RSScreenManagerTest, GetScreenSecurityMask002, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(screenManagerImpl, nullptr);
 
     auto rsScreen0 =
@@ -3790,8 +3986,7 @@ HWTEST_F(RSScreenManagerTest, GetScreenSecurityMask002, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, SetScreenSecurityMask003, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(screenManagerImpl, nullptr);
 
     auto res = screenManagerImpl->RSScreenManager::SetScreenSecurityMask(INVALID_SCREEN_ID, nullptr);
@@ -3823,8 +4018,7 @@ HWTEST_F(RSScreenManagerTest, SetScreenSecurityMask003, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, RemoveVirtualScreenBlackList005, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(screenManagerImpl, nullptr);
 
     ScreenId id = INVALID_SCREEN_ID;
@@ -3847,8 +4041,7 @@ HWTEST_F(RSScreenManagerTest, RemoveVirtualScreenBlackList005, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, CreateVirtualScreen004, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(screenManagerImpl, nullptr);
 
     std::string name = "WeChat";
@@ -3888,8 +4081,7 @@ HWTEST_F(RSScreenManagerTest, CreateVirtualScreen004, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, GetScreenCapability002, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(screenManagerImpl, nullptr);
 
     screenManagerImpl->screens_.clear();
@@ -3910,8 +4102,7 @@ HWTEST_F(RSScreenManagerTest, GetScreenCapability002, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, HandleDefaultScreenDisConnected, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(screenManagerImpl, nullptr);
 
     screenManagerImpl->screens_.clear();
@@ -3940,8 +4131,7 @@ HWTEST_F(RSScreenManagerTest, HandleDefaultScreenDisConnected, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, RegSetScreenVsyncEnabledCallbackForMainThread, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(screenManagerImpl, nullptr);
 
     ScreenId id = 100;
@@ -3968,8 +4158,7 @@ HWTEST_F(RSScreenManagerTest, RegSetScreenVsyncEnabledCallbackForMainThread, Tes
  */
 HWTEST_F(RSScreenManagerTest, ProcessScreenDisConnected, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(screenManagerImpl, nullptr);
 
     uint32_t id = 100;
@@ -3995,8 +4184,7 @@ HWTEST_F(RSScreenManagerTest, ProcessScreenDisConnected, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, ProcessScreenConnected, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(screenManagerImpl, nullptr);
 
     uint32_t id = 100;
@@ -4025,8 +4213,7 @@ HWTEST_F(RSScreenManagerTest, ProcessScreenConnected, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, OnScreenVBlankIdleEvent, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(screenManagerImpl, nullptr);
 
     uint32_t id = 100;
@@ -4051,16 +4238,34 @@ HWTEST_F(RSScreenManagerTest, OnScreenVBlankIdleEvent, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, OnRefresh, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(screenManagerImpl, nullptr);
 
     ScreenId sId = 100;
-    RSScreenManager* screenManager = new OHOS::Rosen::impl::RSScreenManager();
+    auto screenManager = sptr<impl::RSScreenManager>::MakeSptr();
     screenManagerImpl->RSScreenManager::OnRefresh(sId, nullptr);
     screenManagerImpl->RSScreenManager::OnRefresh(sId, screenManager);
     EXPECT_NE(screenManager, nullptr);
 }
+
+/*
+ * @tc.name: OnHwcDeadEvent
+ * @tc.desc: Test OnHwcDeadEvent
+ * @tc.type: FUNC
+ * @tc.require: issueIBIQ0Q
+ */
+ HWTEST_F(RSScreenManagerTest, OnHwcDeadEvent, TestSize.Level1)
+ {
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
+    EXPECT_NE(screenManagerImpl, nullptr);
+
+    ScreenId sId0 = 0;
+    screenManagerImpl->screens_[sId0] = std::make_shared<impl::RSScreen>(sId0, false, nullptr, nullptr);
+    ScreenId sId1 = 1;
+    screenManagerImpl->screens_[sId1] = std::make_shared<impl::RSScreen>(sId1, true, nullptr, nullptr);
+    screenManagerImpl->RSScreenManager::OnHwcDeadEvent();
+    EXPECT_EQ(screenManagerImpl->screens_.size(), 1);
+ }
 
 /*
  * @tc.name: InitLoadOptParams001
@@ -4070,7 +4275,7 @@ HWTEST_F(RSScreenManagerTest, OnRefresh, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, InitLoadOptParams001, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl = sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(screenManagerImpl, nullptr);
 
     LoadOptParamsForScreen params = {};
@@ -4087,8 +4292,7 @@ HWTEST_F(RSScreenManagerTest, InitLoadOptParams001, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, OnHotPlug, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     ASSERT_NE(screenManagerImpl, nullptr);
     std::shared_ptr<HdiOutput> output = nullptr;
     // case1: output is nullptr
@@ -4117,8 +4321,7 @@ HWTEST_F(RSScreenManagerTest, OnHotPlug, TestSize.Level1)
  */
 HWTEST_F(RSScreenManagerTest, OnHotPlugEvent, TestSize.Level1)
 {
-    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
-        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     ASSERT_NE(screenManagerImpl, nullptr);
     constexpr ScreenId mockScreenId = 100;
     std::shared_ptr<HdiOutput> output = HdiOutput::CreateHdiOutput(mockScreenId);
@@ -4126,5 +4329,21 @@ HWTEST_F(RSScreenManagerTest, OnHotPlugEvent, TestSize.Level1)
     screenManagerImpl->RSScreenManager::OnHotPlugEvent(output, true);
     // case2: Same screenId event cover
     screenManagerImpl->RSScreenManager::OnHotPlugEvent(output, true);
+}
+
+/*
+ * @tc.name: ProcessVSyncScreenIdWhilePowerStatusChangedTest
+ * @tc.desc: Test ProcessVSyncScreenIdWhilePowerStatusChanged
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSScreenManagerTest, ProcessVSyncScreenIdWhilePowerStatusChangedTest, TestSize.Level1)
+{
+    auto sampler = CreateVSyncSampler();
+    VSyncSampler::SetScreenVsyncEnabledCallback cb = [](uint64_t screenId, bool enabled) {};
+    sampler->RegSetScreenVsyncEnabledCallback(cb);
+    auto screenManager = CreateOrGetScreenManager();
+    static_cast<impl::RSScreenManager*>(screenManager.GetRefPtr())->ProcessVSyncScreenIdWhilePowerStatusChanged(
+        0, ScreenPowerStatus::POWER_STATUS_OFF);
+    ASSERT_EQ(static_cast<impl::VSyncSampler*>(sampler.GetRefPtr())->hardwareVSyncStatus_, false);
 }
 } // namespace OHOS::Rosen

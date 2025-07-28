@@ -22,6 +22,7 @@
 #include "drawing/engine_adapter/impl_interface/core_canvas_impl.h"
 #include "utils/drawing_macros.h"
 #include "utils/rect.h"
+#include "drawing/draw/hps_effect_types.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -144,6 +145,12 @@ public:
     {
         return DrawingType::COMMON;
     }
+
+    /**
+     * @brief record canvas status
+     * @param canvas canvas to be record
+     */
+    void RecordState(Canvas* canvas);
 
     /**
      * @brief inherite canvas status
@@ -483,6 +490,18 @@ public:
     */
     void DrawSingleCharacter(int32_t unicode, const Font& font, scalar x, scalar y);
 
+    /**
+     * @brief Draws a single character with font feature.
+     *
+     * @param str          Indicates the single character encoded in UTF-8.
+     * @param font         Indicates the pointer to an <b>OH_Drawing_Font</b> object.
+     * @param x            Indicates the horizontal offset applied to the single character.
+     * @param y            Indicates the vertical offset applied to the single character.
+     * @param fontFeatures Indicates the pointer to an <b>OH_Drawing_FontFeatures</b> object.
+     */
+    void DrawSingleCharacterWithFeatures(const char* str, const Font& font, scalar x, scalar y,
+        std::shared_ptr<Drawing::DrawingFontFeatures> fontFeatures);
+
     // symbol
     virtual void DrawSymbol(const DrawingHMSymbolData& symbol, Point locate);
 
@@ -752,6 +771,9 @@ public:
 
     virtual bool DrawBlurImage(const Image& image, const HpsBlurParameter& blurParams);
 
+    virtual bool DrawImageEffectHPS(const Image& image,
+        const std::vector<std::shared_ptr<Drawing::HpsEffectParameter>>& hpsEffectParams);
+
     /**
      * @brief                   Get the size after HPS blur downsampling. Only VK will return valid values.
      * @param blurParams         HPS blur Param is used to calculate the size after downsampling.
@@ -762,6 +784,7 @@ public:
 protected:
     CoreCanvas(int32_t width, int32_t height);
     void BuildNoDraw(int32_t width, int32_t height);
+    void BuildStateRecord(int32_t width, int32_t height);
     void BuildStateInherite(int32_t width, int32_t height);
     void Reset(int32_t width, int32_t height);
     Paint paintBrush_;

@@ -16,6 +16,7 @@
 #include "transaction/rs_unmarshal_thread.h"
 
 #include "app_mgr_client.h"
+#include "ffrt_inner.h"
 #include "hisysevent.h"
 #include "pipeline/render_thread/rs_base_render_util.h"
 #include "pipeline/main_thread/rs_main_thread.h"
@@ -39,11 +40,6 @@
 
 namespace OHOS::Rosen {
 namespace {
-constexpr int REQUEST_FRAME_AWARE_ID = 100001;
-constexpr int REQUEST_SET_FRAME_LOAD_ID = 100006;
-constexpr int REQUEST_FRAME_AWARE_LOAD = 85;
-constexpr int REQUEST_FRAME_AWARE_NUM = 4;
-constexpr int REQUEST_FRAME_STANDARD_LOAD = 50;
 constexpr size_t TRANSACTION_DATA_ALARM_COUNT = 10000;
 constexpr size_t TRANSACTION_DATA_KILL_COUNT = 20000;
 const char* TRANSACTION_REPORT_NAME = "IPC_DATA_OVER_ERROR";
@@ -64,33 +60,27 @@ RSUnmarshalThread& RSUnmarshalThread::Instance()
 
 void RSUnmarshalThread::Start()
 {
-    runner_ = AppExecFwk::EventRunner::Create("RSUnmarshalThread");
-    handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
-#ifdef RES_SCHED_ENABLE
-    PostTask([this]() {
-        auto ret = OHOS::QOS::SetThreadQos(OHOS::QOS::QosLevel::QOS_USER_INTERACTIVE);
-        unmarshalTid_ = gettid();
-        RS_LOGI("RSUnmarshalThread: SetThreadQos retcode = %{public}d", ret);
-    });
-#endif
+    queue_ = std::make_shared<ffrt::queue>(
+        static_cast<ffrt::queue_type>(ffrt_inner_queue_type_t::ffrt_queue_eventhandler_adapter), "RSUnmarshalThread",
+        ffrt::queue_attr().qos(ffrt::qos_user_interactive));
 }
 
 void RSUnmarshalThread::PostTask(const std::function<void()>& task, const std::string& name)
 {
-    if (handler_) {
-        handler_->PostTask(
-            [task, taskName = name]() mutable {
-                auto handle = RSUnmarshalTaskManager::Instance().BeginTask(std::move(taskName));
-                std::invoke(task);
-                RSUnmarshalTaskManager::Instance().EndTask(handle);
-            }, name, 0, AppExecFwk::EventQueue::Priority::IMMEDIATE);
+    if (queue_) {
+        queue_->submit(
+            std::move(task), ffrt::task_attr()
+                                 .name(name.c_str())
+                                 .delay(0)
+                                 .priority(static_cast<ffrt_queue_priority_t>(ffrt_inner_queue_priority_immediate)));
     }
 }
 
 void RSUnmarshalThread::RemoveTask(const std::string& name)
 {
-    if (handler_) {
-        handler_->RemoveTask(name);
+    if (queue_) {
+        ffrt_queue_t* queue = reinterpret_cast<ffrt_queue_t*>(queue_.get());
+        ffrt_queue_cancel_by_name(*queue, name.c_str());
     }
 }
 
@@ -98,9 +88,9 @@ void RSUnmarshalThread::RecvParcel(std::shared_ptr<MessageParcel>& parcel, bool 
     std::unique_ptr<AshmemFdWorker> ashmemFdWorker, std::shared_ptr<AshmemFlowControlUnit> ashmemFlowControlUnit,
     uint32_t parcelNumber)
 {
-    if (!handler_ || !parcel) {
-        RS_LOGE("RSUnmarshalThread::RecvParcel has nullptr, handler: %{public}d, parcel: %{public}d",
-            (!handler_), (!parcel));
+    if (!queue_ || !parcel) {
+        RS_LOGE("RSUnmarshalThread::RecvParcel has nullptr, queue_: %{public}d, parcel: %{public}d",
+            (!queue_), (!parcel));
         return;
     }
     bool isPendingUnmarshal = (parcel->GetDataSize() > MIN_PENDING_REQUEST_SYNC_DATA_SIZE);
@@ -111,10 +101,9 @@ void RSUnmarshalThread::RecvParcel(std::shared_ptr<MessageParcel>& parcel, bool 
         if (ashmemFdWorker) {
             ashmemFdWorker->PushFdsToContainer();
         }
-        SetFrameParam(REQUEST_FRAME_AWARE_ID, REQUEST_FRAME_AWARE_LOAD, REQUEST_FRAME_AWARE_NUM, 0);
-        SetFrameLoad(REQUEST_FRAME_AWARE_LOAD);
+        RsFrameReport::GetInstance().ReportUnmarshalData(unmarshalTid_, parcel->GetDataSize());
         auto transData = RSBaseRenderUtil::ParseTransactionData(*parcel, parcelNumber);
-        SetFrameLoad(REQUEST_FRAME_STANDARD_LOAD);
+        RsFrameReport::GetInstance().ReportUnmarshalData(unmarshalTid_, 0);
         if (ashmemFdWorker) {
             // ashmem parcel fds will be closed in ~AshmemFdWorker() instead of ~MessageParcel()
             parcel->FlushBuffer();
@@ -136,6 +125,9 @@ void RSUnmarshalThread::RecvParcel(std::shared_ptr<MessageParcel>& parcel, bool 
         }
         RS_PROFILER_ON_PARCEL_RECEIVE(parcel.get(), transData.get());
         int64_t time = transData == nullptr ? 0 : static_cast<int64_t>(transData->GetTimestamp());
+        if (transData && transData->GetDVSyncUpdate()) {
+            RSMainThread::Instance()->DVSyncUpdate(transData->GetDVSyncTime(), transData->GetTimestamp());
+        }
         {
             std::lock_guard<std::mutex> lock(transactionDataMutex_);
             cachedTransactionDataMap_[transData->GetSendingPid()].emplace_back(std::move(transData));
@@ -193,22 +185,6 @@ bool RSUnmarshalThread::CachedTransactionDataEmpty()
      */
     return cachedTransactionDataMap_.empty() && !willHaveCachedData_;
 }
-void RSUnmarshalThread::SetFrameParam(int requestId, int load, int frameNum, int value)
-{
-    if (RsFrameReport::GetInstance().GetEnable()) {
-        RsFrameReport::GetInstance().SetFrameParam(requestId, load, frameNum, value);
-    }
-}
-void RSUnmarshalThread::SetFrameLoad(int load)
-{
-    if (load == REQUEST_FRAME_STANDARD_LOAD && unmarshalLoad_ > REQUEST_FRAME_STANDARD_LOAD) {
-        unmarshalLoad_ = load;
-        SetFrameParam(REQUEST_SET_FRAME_LOAD_ID, load, 0, unmarshalTid_);
-        return;
-    }
-    SetFrameParam(REQUEST_SET_FRAME_LOAD_ID, load, 0, unmarshalTid_);
-    unmarshalLoad_ = load;
-}
 
 void RSUnmarshalThread::Wait()
 {
@@ -228,8 +204,13 @@ bool RSUnmarshalThread::IsHaveCmdList(const std::unique_ptr<RSCommand>& cmd) con
     bool haveCmdList = false;
     switch (cmd->GetType()) {
         case RSCommandType::RS_NODE:
+#if defined(MODIFIER_NG)
+            if (cmd->GetSubType() == RSNodeCommandType::UPDATE_MODIFIER_DRAW_CMD_LIST_NG ||
+                cmd->GetSubType() == RSNodeCommandType::ADD_MODIFIER_NG) {
+#else
             if (cmd->GetSubType() == RSNodeCommandType::UPDATE_MODIFIER_DRAW_CMD_LIST ||
                 cmd->GetSubType() == RSNodeCommandType::ADD_MODIFIER) {
+#endif
                 haveCmdList = true;
             }
             break;

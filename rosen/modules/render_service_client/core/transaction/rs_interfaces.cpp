@@ -28,7 +28,6 @@
 #include "ui/rs_proxy_node.h"
 #include "platform/common/rs_log.h"
 #include "render/rs_typeface_cache.h"
-
 namespace OHOS {
 namespace Rosen {
 #ifdef ROSEN_OHOS
@@ -380,6 +379,7 @@ bool RSInterfaces::TakeSurfaceCaptureForUI(std::shared_ptr<RSNode> node,
     captureConfig.scaleY = scaleY;
     captureConfig.captureType = SurfaceCaptureType::UICAPTURE;
     captureConfig.isSync = isSync;
+    captureConfig.specifiedAreaRect = specifiedAreaRect;
     if (RSSystemProperties::GetUniRenderEnabled()) {
         if (isSync) {
             node->SetTakeSurfaceForUIFlag();
@@ -416,7 +416,9 @@ bool RSInterfaces::TakeSurfaceCaptureForUIWithConfig(std::shared_ptr<RSNode> nod
         if (captureConfig.isSync) {
             node->SetTakeSurfaceForUIFlag();
         }
-        return renderServiceClient_->TakeSurfaceCapture(node->GetId(), callback, captureConfig, {}, specifiedAreaRect);
+        RSSurfaceCaptureBlurParam blurParam = {};
+        return renderServiceClient_->TakeSurfaceCapture(node->GetId(), callback,
+            captureConfig, blurParam, specifiedAreaRect);
     } else {
         return TakeSurfaceCaptureForUIWithoutUni(node->GetId(), callback, captureConfig.scaleX, captureConfig.scaleY);
     }
@@ -445,6 +447,46 @@ std::vector<std::pair<NodeId, std::shared_ptr<Media::PixelMap>>>
     } else {
         ROSEN_LOGE("RSInterfaces::TakeSurfaceCaptureSoloNodeList UniRender is not enabled return");
         return pixelMapIdPairVector;
+    }
+}
+
+bool RSInterfaces::TakeUICaptureInRange(std::shared_ptr<RSNode> beginNode, std::shared_ptr<RSNode> endNode,
+    bool useBeginNodeSize, std::shared_ptr<SurfaceCaptureCallback> callback, float scaleX, float scaleY, bool isSync)
+{
+    if (!beginNode) {
+        ROSEN_LOGW("RSInterfaces::TakeUICaptureInRange beginNode is nullpter return");
+        return false;
+    }
+    if (!endNode) {
+        return TakeSurfaceCaptureForUI(beginNode, callback, scaleX, scaleY, isSync);
+    }
+    // textureExportNode process cmds in renderThread of application, isSync is unnecessary.
+    if (beginNode->IsTextureExportNode()) {
+        ROSEN_LOGD("RSInterfaces::TakeUICaptureInRange beginNode [%{public}" PRIu64
+            "] is textureExportNode, set isSync false", beginNode->GetId());
+        isSync = false;
+    }
+    if (!((beginNode->GetType() == RSUINodeType::ROOT_NODE) ||
+          (beginNode->GetType() == RSUINodeType::CANVAS_NODE) ||
+          (beginNode->GetType() == RSUINodeType::CANVAS_DRAWING_NODE) ||
+          (beginNode->GetType() == RSUINodeType::SURFACE_NODE))) {
+        ROSEN_LOGE("RSInterfaces::TakeUICaptureInRange unsupported node type return");
+        return false;
+    }
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = scaleX;
+    captureConfig.scaleY = scaleY;
+    captureConfig.captureType = SurfaceCaptureType::UICAPTURE;
+    captureConfig.isSync = isSync;
+    captureConfig.uiCaptureInRangeParam.endNodeId = endNode->GetId();
+    captureConfig.uiCaptureInRangeParam.useBeginNodeSize = useBeginNodeSize;
+    if (RSSystemProperties::GetUniRenderEnabled()) {
+        if (isSync) {
+            beginNode->SetTakeSurfaceForUIFlag();
+        }
+        return renderServiceClient_->TakeUICaptureInRange(beginNode->GetId(), callback, captureConfig);
+    } else {
+        return TakeSurfaceCaptureForUIWithoutUni(beginNode->GetId(), callback, scaleX, scaleY);
     }
 }
 
@@ -521,6 +563,11 @@ int32_t RSInterfaces::SetVirtualScreenResolution(ScreenId id, uint32_t width, ui
 bool RSInterfaces::SetVirtualMirrorScreenCanvasRotation(ScreenId id, bool canvasRotation)
 {
     return renderServiceClient_->SetVirtualMirrorScreenCanvasRotation(id, canvasRotation);
+}
+
+int32_t RSInterfaces::SetVirtualScreenAutoRotation(ScreenId id, bool isAutoRotation)
+{
+    return renderServiceClient_->SetVirtualScreenAutoRotation(id, isAutoRotation);
 }
 
 bool RSInterfaces::SetVirtualMirrorScreenScaleMode(ScreenId id, ScreenScaleMode scaleMode)
@@ -701,6 +748,11 @@ int32_t RSInterfaces::GetScreenHDRFormat(ScreenId id, ScreenHDRFormat& hdrFormat
     return renderServiceClient_->GetScreenHDRFormat(id, hdrFormat);
 }
 
+int32_t RSInterfaces::GetScreenHDRStatus(ScreenId id, HdrStatus& hdrStatus)
+{
+    return renderServiceClient_->GetScreenHDRStatus(id, hdrStatus);
+}
+
 int32_t RSInterfaces::SetScreenHDRFormat(ScreenId id, int32_t modeIdx)
 {
     return renderServiceClient_->SetScreenHDRFormat(id, modeIdx);
@@ -739,6 +791,16 @@ int32_t RSInterfaces::SetScreenSkipFrameInterval(ScreenId id, uint32_t skipFrame
 uint32_t RSInterfaces::SetScreenActiveRect(ScreenId id, const Rect& activeRect)
 {
     return renderServiceClient_->SetScreenActiveRect(id, activeRect);
+}
+
+void RSInterfaces::SetScreenOffset(ScreenId id, int32_t offSetX, int32_t offSetY)
+{
+    return renderServiceClient_->SetScreenOffset(id, offSetX, offSetY);
+}
+
+void RSInterfaces::SetScreenFrameGravity(ScreenId id, int32_t gravity)
+{
+    return renderServiceClient_->SetScreenFrameGravity(id, gravity);
 }
 
 int32_t RSInterfaces::SetVirtualScreenRefreshRate(ScreenId id, uint32_t maxRefreshRate, uint32_t& actualRefreshRate)
@@ -817,8 +879,16 @@ void RSInterfaces::SetAppWindowNum(uint32_t num)
     renderServiceClient_->SetAppWindowNum(num);
 }
 
+/**
+ * @brief Display safe Watermark
+ * @param watermarkImg, The image width and height are less than twice the screen size
+ * @param isShow, flag indicating whether to display the watermark identifier(true) or hide it(false)
+ */
 void RSInterfaces::ShowWatermark(const std::shared_ptr<Media::PixelMap> &watermarkImg, bool isShow)
 {
+    if (watermarkImg == nullptr) {
+        ROSEN_LOGE("RSInterfaces::ShowWatermark watermarkImg is nullptr");
+    }
     renderServiceClient_->ShowWatermark(watermarkImg, isShow);
 }
 
@@ -1032,6 +1102,13 @@ void RSInterfaces::SetFreeMultiWindowStatus(bool enable)
     renderServiceClient_->SetFreeMultiWindowStatus(enable);
 }
 
+bool RSInterfaces::RegisterTransactionDataCallback(uint64_t token, uint64_t timeStamp, std::function<void()> callback)
+{
+    RS_LOGD("interface::RegisterTransactionDataCallback, timeStamp: %{public}"
+        PRIu64 " token: %{public}" PRIu64, timeStamp, token);
+    return renderServiceClient_->RegisterTransactionDataCallback(token, timeStamp, callback);
+}
+
 bool RSInterfaces::RegisterSurfaceBufferCallback(pid_t pid, uint64_t uid,
     std::shared_ptr<SurfaceBufferCallback> callback)
 {
@@ -1058,9 +1135,19 @@ bool RSInterfaces::UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid)
     return renderServiceClient_->UnregisterSurfaceBufferCallback(pid, uid);
 }
 
+void RSInterfaces::SetLayerTopForHWC(NodeId nodeId, bool isTop, uint32_t zOrder)
+{
+    renderServiceClient_->SetLayerTopForHWC(nodeId, isTop, zOrder);
+}
+
 void RSInterfaces::SetLayerTop(const std::string &nodeIdStr, bool isTop)
 {
     renderServiceClient_->SetLayerTop(nodeIdStr, isTop);
+}
+
+void RSInterfaces::SetForceRefresh(const std::string &nodeIdStr, bool isForceRefresh)
+{
+    renderServiceClient_->SetForceRefresh(nodeIdStr, isForceRefresh);
 }
 
 void RSInterfaces::SetColorFollow(const std::string &nodeIdStr, bool isColorFollow)
@@ -1080,10 +1167,19 @@ void RSInterfaces::SetWindowContainer(NodeId nodeId, bool value)
     renderServiceClient_->SetWindowContainer(nodeId, value);
 }
 
-int32_t RSInterfaces::RegisterSelfDrawingNodeRectChangeCallback(const SelfDrawingNodeRectChangeCallback& callback)
+int32_t RSInterfaces::RegisterSelfDrawingNodeRectChangeCallback(
+    const RectConstraint& constraint, const SelfDrawingNodeRectChangeCallback& callback)
 {
-    RS_TRACE_NAME("RSInterfaces::RegisterSelfDrawingNodeRectChangeCallback");
-    return renderServiceClient_->RegisterSelfDrawingNodeRectChangeCallback(callback);
+    RS_LOGD("RSInterfaces::RegisterSelfDrawingNodeRectChangeCallback lowLimit_width: %{public}d lowLimit_height: "
+            "%{public}d highLimit_width: %{public}d highLimit_height: %{public}d",
+            constraint.range.lowLimit.width, constraint.range.lowLimit.height, constraint.range.highLimit.width,
+            constraint.range.highLimit.height);
+    return renderServiceClient_->RegisterSelfDrawingNodeRectChangeCallback(constraint, callback);
+}
+
+int32_t RSInterfaces::UnRegisterSelfDrawingNodeRectChangeCallback()
+{
+    return renderServiceClient_->UnRegisterSelfDrawingNodeRectChangeCallback();
 }
 
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
@@ -1105,6 +1201,13 @@ void RSInterfaces::NotifyPageName(const std::string &packageName, const std::str
     }
 }
 
+int32_t RSInterfaces::GetPidGpuMemoryInMB(pid_t pid, float &gpuMemInMB)
+{
+    auto ret = renderServiceClient_->GetPidGpuMemoryInMB(pid, gpuMemInMB);
+    ROSEN_LOGD("RSInterfaces::GetpidGpuMemoryInMB called!");
+    return ret;
+}
+
 bool RSInterfaces::GetHighContrastTextState()
 {
     return renderServiceClient_->GetHighContrastTextState();
@@ -1118,6 +1221,11 @@ bool RSInterfaces::SetBehindWindowFilterEnabled(bool enabled)
 bool RSInterfaces::GetBehindWindowFilterEnabled(bool& enabled)
 {
     return renderServiceClient_->GetBehindWindowFilterEnabled(enabled);
+}
+
+void RSInterfaces::ClearUifirstCache(NodeId id)
+{
+    renderServiceClient_->ClearUifirstCache(id);
 }
 } // namespace Rosen
 } // namespace OHOS

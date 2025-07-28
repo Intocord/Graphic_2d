@@ -35,6 +35,13 @@
 namespace OHOS {
 namespace Rosen {
 
+/**
+ * @class RSDisplayNode
+ *
+ * @brief Represents a display node in the rendering service.
+ *
+ * Each screen corresponds to a display node.
+ */
 class RSC_EXPORT RSDisplayNode : public RSNode {
 public:
     using WeakPtr = std::weak_ptr<RSDisplayNode>;
@@ -103,14 +110,6 @@ public:
      * @param screenId Indicates the unique identifier of the screen.
      */
     void SetScreenId(uint64_t screenId);
-
-    /**
-     * @brief Sets the display offset for the screen.
-     *
-     * @param offsetX Indicates the X-axis offset to be applied to the screen.
-     * @param offsetY Indicates the Y-axis offset to be applied to the screen.
-     */
-    void SetDisplayOffset(int32_t offsetX, int32_t offsetY);
 
     /**
      * @brief Sets whether it is a security screen.
@@ -194,16 +193,13 @@ protected:
     RSDisplayNode(const RSDisplayNode&&) = delete;
     RSDisplayNode& operator=(const RSDisplayNode&) = delete;
     RSDisplayNode& operator=(const RSDisplayNode&&) = delete;
-    void OnBoundsSizeChanged() const override;
 
 private:
     bool CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId);
     void RegisterNodeMap() override;
     uint64_t screenId_;
-    int32_t offsetX_;
-    int32_t offsetY_;
     bool isSecurityDisplay_ = false;
-    bool isMirroredDisplay_ = false;
+    bool isMirrorDisplay_ = false;
     bool isBootAnimation_ = false;
 };
 } // namespace Rosen

@@ -14,6 +14,9 @@
  */
 #ifndef UIEFFECT_FILTER_EDGE_LIGHT_PARA_H
 #define UIEFFECT_FILTER_EDGE_LIGHT_PARA_H
+
+#include <optional>
+
 #include "common/rs_vector4.h"
 #include "filter_para.h"
 #include "ui_effect/mask/include/mask_para.h"
@@ -49,22 +52,38 @@ public:
         return alpha_;
     }
 
+    void SetBloom(bool bloom)
+    {
+        bloom_ = bloom;
+    }
+
+    bool GetBloom() const
+    {
+        return bloom_;
+    }
+
     // color: red, green, blue, alpha
-    void SetColor(const std::optional<Vector4f>& color)
+    void SetColor(const Vector4f& color)
     {
         color_ = color;
     }
 
     // return: red, green, blue, alpha
-    const std::optional<Vector4f>& GetColor() const
+    const Vector4f& GetColor() const
     {
         return color_;
     }
 
+    void SetUseRawColor(bool useRawColor) { useRawColor_ = useRawColor; }
+
+    bool GetUseRawColor() const { return useRawColor_; }
+
 private:
     std::shared_ptr<MaskPara> maskPara_ = nullptr;
-    std::optional<Vector4f> color_ = std::nullopt;
+    Vector4f color_;
     float alpha_ = 0.f;
+    bool bloom_ = true;
+    bool useRawColor_ = false;
 };
 } // namespace Rosen
 } // namespace OHOS

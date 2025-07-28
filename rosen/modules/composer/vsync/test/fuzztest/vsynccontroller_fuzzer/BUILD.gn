@@ -37,8 +37,12 @@ ohos_fuzztest("VsyncControllerFuzzTest") {
   sources = [ "vsynccontroller_fuzzer.cpp" ]
   deps = [
     "//foundation/graphic/graphic_2d/rosen/modules/composer/vsync:libvsync",
+    "$graphic_2d_root/utils:socketpair",
   ]
-  external_deps = [ "c_utils:utils" ]
+  external_deps = [
+    "c_utils:utils",
+    "samgr:samgr_proxy",
+  ]
   defines = []
   if (graphic_2d_feature_enable_dvsync) {
     defines += [ "RS_ENABLE_DVSYNC_2" ]

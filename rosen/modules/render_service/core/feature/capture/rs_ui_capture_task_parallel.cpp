@@ -31,7 +31,7 @@
 #include "params/rs_surface_render_params.h"
 #include "pipeline/render_thread/rs_uni_render_util.h"
 #include "pipeline/rs_base_render_node.h"
-#include "pipeline/rs_display_render_node.h"
+#include "pipeline/rs_screen_render_node.h"
 #include "pipeline/main_thread/rs_main_thread.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/main_thread/rs_render_service_connection.h"
@@ -45,7 +45,6 @@
 #include "screen_manager/rs_screen_mode_info.h"
 #include "drawable/rs_canvas_render_node_drawable.h"
 #include "pipeline/rs_canvas_render_node.h"
-#include "utils/graphic_coretrace.h"
 
 #ifdef RS_ENABLE_VK
 #include "platform/ohos/backend/native_buffer_utils.h"
@@ -57,7 +56,7 @@
 
 namespace OHOS {
 namespace Rosen {
-
+constexpr uint32_t ALPHA_MASK = 0xFF000000;
 namespace {
     const std::string UICAPTURE_TASK_PREFIX = "uicapture_task_";
 };
@@ -79,6 +78,21 @@ static inline void DrawCapturedImg(Drawing::Image& image,
     surface.FlushAndSubmit(true);
 }
 #endif
+
+uint32_t PixelMapSamplingDump(std::unique_ptr<Media::PixelMap>& pixelmap, int32_t x, int32_t y)
+{
+    if (pixelmap == nullptr) {
+        RS_LOGE("RSUiCaptureTaskParallel::PixelMapSamplingDump fail: pixelmap is nullptr");
+        return 0;
+    }
+    if (x < 0 || y < 0 || x >= pixelmap->GetWidth() || y >= pixelmap->GetHeight()) {
+        RS_LOGE("RSUiCaptureTaskParallel::PixelMapSamplingDump fail: x or y invalid");
+        return 0;
+    }
+    uint32_t pixel = 0;
+    pixelmap->ReadPixel({x, y}, pixel);
+    return pixel;
+}
 
 bool RSUiCaptureTaskParallel::IsRectValid(NodeId nodeId, const Drawing::Rect& specifiedAreaRect)
 {
@@ -110,18 +124,22 @@ bool RSUiCaptureTaskParallel::IsRectValid(NodeId nodeId, const Drawing::Rect& sp
 void RSUiCaptureTaskParallel::Capture(NodeId id, sptr<RSISurfaceCaptureCallback> callback,
     const RSSurfaceCaptureConfig& captureConfig, const Drawing::Rect& specifiedAreaRect)
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        RS_RSUICAPTURETASKPARALLEL_CAPTURE);
     if (callback == nullptr) {
         RS_LOGE("RSUiCaptureTaskParallel::Capture nodeId:[%{public}" PRIu64 "], callback is nullptr", id);
         return;
     }
+
     RS_LOGI("RSUiCaptureTaskParallel::Capture nodeId:[%{public}" PRIu64 "]", id);
     captureCount_++;
     std::shared_ptr<RSUiCaptureTaskParallel> captureHandle =
         std::make_shared<RSUiCaptureTaskParallel>(id, captureConfig);
     if (captureHandle == nullptr) {
         RS_LOGE("RSUiCaptureTaskParallel::Capture captureHandle is nullptr!");
+        ProcessUiCaptureCallback(callback, id, captureConfig, nullptr);
+        return;
+    }
+    if (!captureConfig.uiCaptureInRangeParam.useBeginNodeSize && !captureHandle->UpdateStartAndEndNodeRect()) {
+        RS_LOGE("RSUICapRSUiCaptureTaskParallel::Capture UpdateStartAndEndNodeRect error!");
         ProcessUiCaptureCallback(callback, id, captureConfig, nullptr);
         return;
     }
@@ -138,6 +156,7 @@ void RSUiCaptureTaskParallel::Capture(NodeId id, sptr<RSISurfaceCaptureCallback>
     } else {
         chosenRect = specifiedAreaRect;
     }
+    captureHandle->IsStartEndSameNode();
     auto taskName = UICAPTURE_TASK_PREFIX + std::to_string(id);
     std::function<void()> captureTask = [captureHandle, id, captureConfig, callback, chosenRect]() -> void {
         RSSystemProperties::SetForceHpsBlurDisabled(true);
@@ -171,6 +190,26 @@ bool RSUiCaptureTaskParallel::CreateResources(const Drawing::Rect& specifiedArea
         RS_LOGE("RSUiCaptureTaskParallel::CreateResources: Invalid RSRenderNodeType!");
         return false;
     }
+    Drawing::RectF targetRect = specifiedAreaRect;
+    if (HasEndNodeRect() && !isStartEndNodeSame_) {
+        auto endNode = RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode(endNodeId_);
+        if (endNode == nullptr) {
+            RS_LOGE("RSUiCaptureTaskParallel::CreateResources: Invalid endNodeId:[%{public}" PRIu64 "]", endNodeId_);
+            return false;
+        }
+        if (auto surfaceNode = endNode->ReinterpretCastTo<RSSurfaceRenderNode>()) {
+            endNodeDrawable_ = std::static_pointer_cast<DrawableV2::RSRenderNodeDrawable>(
+                DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(surfaceNode));
+        } else if (auto canvasNode = endNode->ReinterpretCastTo<RSCanvasRenderNode>()) {
+            endNodeDrawable_ = std::static_pointer_cast<DrawableV2::RSRenderNodeDrawable>(
+                DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(canvasNode));
+        } else {
+            RS_LOGE("RSUiCaptureTaskParallel::CreateResources: Invalid RSRenderEndNode");
+            return false;
+        }
+        const auto& endNodeParams = endNodeDrawable_->GetRenderParams();
+        targetRect = endNodeParams->GetBounds();
+    }
 #ifdef RS_ENABLE_VK
     float nodeBoundsWidth = node->GetRenderProperties().GetBoundsWidth();
     float nodeBoundsHeight = node->GetRenderProperties().GetBoundsHeight();
@@ -196,16 +235,16 @@ bool RSUiCaptureTaskParallel::CreateResources(const Drawing::Rect& specifiedArea
 
         nodeDrawable_ = std::static_pointer_cast<DrawableV2::RSRenderNodeDrawable>(
             DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(curNode));
-        if (IsRectValid(nodeId_, specifiedAreaRect)) {
-            pixelMap_ = CreatePixelMapByRect(specifiedAreaRect);
+        if (IsRectValid(nodeId_, targetRect)) {
+            pixelMap_ = CreatePixelMapByRect(targetRect);
         } else {
             pixelMap_ = CreatePixelMapByNode(curNode);
         }
     } else if (auto canvasNode = node->ReinterpretCastTo<RSCanvasRenderNode>()) {
         nodeDrawable_ = std::static_pointer_cast<DrawableV2::RSRenderNodeDrawable>(
             DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(canvasNode));
-        if (IsRectValid(nodeId_, specifiedAreaRect)) {
-            pixelMap_ = CreatePixelMapByRect(specifiedAreaRect);
+        if (IsRectValid(nodeId_, targetRect)) {
+            pixelMap_ = CreatePixelMapByRect(targetRect);
         } else {
             pixelMap_ = CreatePixelMapByNode(canvasNode);
         }
@@ -213,6 +252,7 @@ bool RSUiCaptureTaskParallel::CreateResources(const Drawing::Rect& specifiedArea
         RS_LOGE("RSUiCaptureTaskParallel::CreateResources: Invalid RSRenderNode!");
         return false;
     }
+
     if (pixelMap_ == nullptr) {
         RS_LOGE("RSUiCaptureTaskParallel::CreateResources: pixelMap_ is nullptr!");
         return false;
@@ -222,8 +262,6 @@ bool RSUiCaptureTaskParallel::CreateResources(const Drawing::Rect& specifiedArea
 
 bool RSUiCaptureTaskParallel::Run(sptr<RSISurfaceCaptureCallback> callback, const Drawing::Rect& specifiedAreaRect)
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        RS_RSUICAPTURETASKPARALLEL_RUN);
     RS_TRACE_NAME_FMT("RSUiCaptureTaskParallel::TakeSurfaceCapture. NodeId: [%" PRIu64 "], from pid: [%d]",
         nodeId_, ExtractPid(nodeId_));
 
@@ -253,35 +291,77 @@ bool RSUiCaptureTaskParallel::Run(sptr<RSISurfaceCaptureCallback> callback, cons
         RS_LOGE("RSUiCaptureTaskParallel::Run: RenderParams is nullptr!");
         return false;
     }
+#ifdef RS_PROFILER_ENABLED
     // check if capturing was triggered, if so - add the recording canvas
     if (auto canvasRec = RSCaptureRecorder::GetInstance().TryComponentScreenshotCapture(
         static_cast<float>(canvas.GetWidth()), static_cast<float>(canvas.GetHeight()))) {
         canvas.AddCanvas(canvasRec);
     }
+#endif
     Drawing::Matrix relativeMatrix = Drawing::Matrix();
     relativeMatrix.Set(Drawing::Matrix::Index::SCALE_X, captureConfig_.scaleX);
     relativeMatrix.Set(Drawing::Matrix::Index::SCALE_Y, captureConfig_.scaleY);
     int32_t rectLeft = specifiedAreaRect.GetLeft();
     int32_t rectTop = specifiedAreaRect.GetTop();
-    const Drawing::scalar x_offset = static_cast<Drawing::scalar>(-1 * rectLeft);
-    const Drawing::scalar y_offset = static_cast<Drawing::scalar>(-1 * rectTop);
-    relativeMatrix.Set(Drawing::Matrix::Index::TRANS_X, x_offset);
-    relativeMatrix.Set(Drawing::Matrix::Index::TRANS_Y, y_offset);
+    Drawing::scalar xOffset = static_cast<Drawing::scalar>(-1 * rectLeft);
+    Drawing::scalar yOffset = static_cast<Drawing::scalar>(-1 * rectTop);
+    relativeMatrix.Set(Drawing::Matrix::Index::TRANS_X, xOffset);
+    relativeMatrix.Set(Drawing::Matrix::Index::TRANS_Y, yOffset);
     RS_LOGD("RSUiCaptureTaskParallel::Run: specifiedAreaRect offsetX is [%{public}f], offsetY is [%{public}f]",
-        x_offset, y_offset);
+        xOffset, yOffset);
     Drawing::Matrix invertMatrix;
-    if (nodeParams->GetMatrix().Invert(invertMatrix)) {
-        relativeMatrix.PreConcat(invertMatrix);
+    if (HasEndNodeRect()) {
+        if (endMatrix_.Invert(invertMatrix)) {
+            relativeMatrix.PreConcat(invertMatrix);
+        }
+        relativeMatrix.PreConcat(startMatrix_);
+    } else {
+        if (nodeParams->GetMatrix().Invert(invertMatrix)) {
+            relativeMatrix.PreConcat(invertMatrix);
+        }
     }
     canvas.SetMatrix(relativeMatrix);
 
     RSUiFirstProcessStateCheckerHelper stateCheckerHepler(
         nodeParams->GetFirstLevelNodeId(), nodeParams->GetUifirstRootNodeId());
-    RSUniRenderThread::SetCaptureParam(CaptureParam(true, true, false));
-    nodeDrawable_->OnCapture(canvas);
+    RSUniRenderThread::SetCaptureParam(CaptureParam(true, true, false, false, false, false, false, false,
+        captureConfig_.uiCaptureInRangeParam.endNodeId));
+    if (HasEndNodeRect() && !isStartEndNodeSame_) {
+        auto offScreenWidth = nodeParams->GetBounds().GetWidth();
+        auto offScreenHeight = nodeParams->GetBounds().GetHeight();
+        auto originSurface = canvas.GetSurface();
+        if (originSurface == nullptr) {
+            RS_LOGE("RSUiCaptureTaskParallel::Run: originSurface is nullptr");
+            return false;
+        }
+        auto offScreenSurface = originSurface->MakeSurface(offScreenWidth, offScreenHeight);
+        if (offScreenSurface == nullptr) {
+            RS_LOGE("RSUiCaptureTaskParallel::Run: offScreenSurface is nullptr");
+            return false;
+        }
+        RSPaintFilterCanvas offScreenCanvas(offScreenSurface.get());
+        offScreenCanvas.SetDisableFilterCache(true);
+        offScreenCanvas.SetUICapture(true);
+        offScreenCanvas.CopyHDRConfiguration(canvas);
+        offScreenCanvas.CopyConfigurationToOffscreenCanvas(canvas);
+        offScreenCanvas.ResetMatrix();
+        nodeDrawable_->OnCapture(offScreenCanvas);
+        auto image = offScreenSurface->GetImageSnapshot();
+        if (!image) {
+            RS_LOGE("RSUiCaptureTaskParallel::Run: image is nullptr");
+            return false;
+        }
+        RS_LOGD("RSUiCaptureTaskParallel::Run: offScreenSurface width: %{public}d, height: %{public}d",
+            offScreenSurface->Width(), offScreenSurface->Height());
+        canvas.DrawImage(*image, 0, 0, Drawing::SamplingOptions());
+    } else {
+        nodeDrawable_->OnCapture(canvas);
+    }
     RSUniRenderThread::ResetCaptureParam();
+#ifdef RS_PROFILER_ENABLED
     // finish capturing if started
     RSCaptureRecorder::GetInstance().EndComponentScreenshotCapture();
+#endif
 #if (defined (RS_ENABLE_GL) || defined (RS_ENABLE_VK)) && (defined RS_ENABLE_EGLIMAGE)
 #ifdef RS_ENABLE_UNI_RENDER
     bool snapshotDmaEnabled = system::GetBoolParameter("rosen.snapshotDma.enabled", true);
@@ -399,8 +479,6 @@ std::function<void()> RSUiCaptureTaskParallel::CreateSurfaceSyncCopyTask(
     NodeId id, const RSSurfaceCaptureConfig& captureConfig, sptr<RSISurfaceCaptureCallback> callback,
     int32_t rotation)
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        RS_RSUICAPTURETASKPARALLEL_CREATESURFACESYNCCOPYTASK);
     Drawing::BackendTexture backendTexture = surface->GetBackendTexture();
     if (!backendTexture.IsValid()) {
         RS_LOGE("RSUiCaptureTaskParallel: SkiaSurface bind Image failed: BackendTexture is invalid");
@@ -458,6 +536,9 @@ std::function<void()> RSUiCaptureTaskParallel::CreateSurfaceSyncCopyTask(
             }
             auto tmpImg = std::make_shared<Drawing::Image>();
             DrawCapturedImg(*tmpImg, *surface, backendTexture, textureOrigin, bitmapFormat);
+            RS_LOGI("RSUiCaptureTaskParallel::Capture DMA success nodeId:[%{public}" PRIu64
+                "], pixelMap width: %{public}d, height: %{public}d",
+                id, pixelmap->GetWidth(), pixelmap->GetHeight());
         } else {
 #else
         {
@@ -479,6 +560,14 @@ std::function<void()> RSUiCaptureTaskParallel::CreateSurfaceSyncCopyTask(
         // To get dump image
         // execute "param set rosen.dumpsurfacetype.enabled 3 && setenforce 0"
         RSBaseRenderUtil::WritePixelMapToPng(*pixelmap);
+        auto pixelDump = PixelMapSamplingDump(pixelmap, pixelmap->GetWidth() / 2, 0) |
+                         PixelMapSamplingDump(pixelmap, 0, pixelmap->GetHeight() / 2) |
+                         PixelMapSamplingDump(pixelmap, pixelmap->GetWidth() / 2, pixelmap->GetHeight() / 2) |
+                         PixelMapSamplingDump(pixelmap, pixelmap->GetWidth() - 1, pixelmap->GetHeight() / 2) |
+                         PixelMapSamplingDump(pixelmap, pixelmap->GetWidth() / 2, pixelmap->GetHeight() - 1);
+        if ((pixelDump & ALPHA_MASK) == 0) {
+            RS_LOGW("RSUiCaptureTaskParallel::CreateSurfaceSyncCopyTask pixelmap is transparent");
+        }
         RS_LOGI("RSUiCaptureTaskParallel::Capture capture success nodeId:[%{public}" PRIu64
                 "], pixelMap width: %{public}d, height: %{public}d",
             id, pixelmap->GetWidth(), pixelmap->GetHeight());
@@ -497,6 +586,56 @@ void RSUiCaptureTaskParallel::ProcessUiCaptureCallback(sptr<RSISurfaceCaptureCal
     callback->OnSurfaceCapture(id, captureConfig, pixelmap);
     RSUiCaptureTaskParallel::captureCount_--;
     RSMainThread::Instance()->RequestNextVSync();
+}
+
+bool RSUiCaptureTaskParallel::HasEndNodeRect() const
+{
+    return captureConfig_.uiCaptureInRangeParam.endNodeId != INVALID_NODEID &&
+        !captureConfig_.uiCaptureInRangeParam.useBeginNodeSize;
+}
+
+bool RSUiCaptureTaskParallel::UpdateStartAndEndNodeRect()
+{
+    auto startNode = RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode(nodeId_);
+    if (!startNode) {
+        RS_LOGE("RSUiCaptureTaskParallel::UpdateStartAndEndNodeRect start node nullptr %{public}" PRIu64, nodeId_);
+        return false;
+    }
+    startRect_ = startNode->GetRenderProperties().GetBoundsGeometry()->GetAbsRect();
+    RS_LOGI("RSUiCaptureTaskParallel::UpdateStartAndEndNodeRect startRect %{public}s", startRect_.ToString().c_str());
+
+    NodeId endNodeId = captureConfig_.uiCaptureInRangeParam.endNodeId;
+    endNodeId_ = endNodeId;
+    if (!HasEndNodeRect()) {
+        RS_LOGE("RSUiCaptureTaskParallel::UpdateStartAndEndNodeRect end node invalid %{public}" PRIu64, endNodeId);
+        return false;
+    }
+
+    auto endNode = RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode(endNodeId);
+    if (!endNode) {
+        RS_LOGE("RSUiCaptureTaskParallel::UpdateStartAndEndNodeRect end node nullptr %{public}" PRIu64, endNodeId);
+        return false;
+    }
+    std::vector<NodeId> nodeIdVec;
+    startNode->CollectAllChildren(startNode, nodeIdVec);
+    if (std::find(nodeIdVec.begin(), nodeIdVec.end(), endNodeId) == nodeIdVec.end()) {
+        RS_LOGE("RSUiCaptureTaskParallel::UpdateStartAndEndNodeRect endNode not on tree %{public}" PRIu64, endNodeId);
+        return false;
+    }
+
+    endRect_ = endNode->GetRenderProperties().GetBoundsGeometry()->GetAbsRect();
+    RS_LOGI("RSUiCaptureTaskParallel::UpdateStartAndEndNodeRect endRect %{public}s", endRect_.ToString().c_str());
+    startMatrix_ = startNode->GetRenderProperties().GetBoundsGeometry()->GetAbsMatrix();
+    endMatrix_ = endNode->GetRenderProperties().GetBoundsGeometry()->GetAbsMatrix();
+
+    return true;
+}
+
+bool RSUiCaptureTaskParallel::IsStartEndSameNode()
+{
+    isStartEndNodeSame_ = (nodeId_ == captureConfig_.uiCaptureInRangeParam.endNodeId);
+    RS_LOGD("RSUiCaptureTaskParallel::IsStartEndSameNode isStartEndNodeSame_: %{public}d", isStartEndNodeSame_);
+    return isStartEndNodeSame_;
 }
 } // namespace Rosen
 } // namespace OHOS

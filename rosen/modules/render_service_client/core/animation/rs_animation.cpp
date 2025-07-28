@@ -69,7 +69,7 @@ void RSAnimation::SetFinishCallback(const std::shared_ptr<AnimationFinishCallbac
     finishCallback_ = finishCallback;
     auto target = target_.lock();
     if (target != nullptr) {
-        RSAnimationTraceUtils::GetInstance().addAnimationFinishTrace(
+        RSAnimationTraceUtils::GetInstance().AddAnimationFinishTrace(
             "Animation Set FinishCallback", target->GetId(), id_, true);
     }
 }
@@ -92,10 +92,10 @@ void RSAnimation::CallFinishCallback()
     state_ = AnimationState::FINISHED;
     OnCallFinishCallback();
     auto target = target_.lock();
-    if (target != nullptr) {
-        RSAnimationTraceUtils::GetInstance().addAnimationFinishTrace(
-            "Animation Call FinishCallback", target->GetId(), id_, true);
+    if (target == nullptr) {
+        return;
     }
+    RSAnimationTraceUtils::GetInstance().AddAnimationCallFinishTrace(target->GetId(), id_, GetPropertyType(), true);
 }
 
 void RSAnimation::CallRepeatCallback()
@@ -551,12 +551,12 @@ void RSAnimation::StartCustomAnimation(const std::shared_ptr<RSRenderAnimation>&
 std::string RSAnimation::DumpAnimation() const
 {
     std::string dumpInfo;
-    dumpInfo += "[id:" + std::to_string(GetId());
-    dumpInfo += ", AnimationState:" + std::to_string(static_cast<int>(state_));
+    dumpInfo.append("[id:").append(std::to_string(GetId()));
+    dumpInfo.append(", AnimationState:").append(std::to_string(static_cast<int>(state_)));
     DumpAnimationInfo(dumpInfo);
-    dumpInfo += ", Duration:" + std::to_string(GetDuration());
-    dumpInfo += ", StartDelay:" + std::to_string(GetStartDelay());
-    dumpInfo += ", RepeatCount:" + std::to_string(GetRepeatCount()) + "]";
+    dumpInfo.append(", Duration:").append(std::to_string(GetDuration()));
+    dumpInfo.append(", StartDelay:").append(std::to_string(GetStartDelay()));
+    dumpInfo.append(", RepeatCount:").append(std::to_string(GetRepeatCount())).append("]");
     return dumpInfo;
 }
 

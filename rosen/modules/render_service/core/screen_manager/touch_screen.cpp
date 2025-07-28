@@ -20,7 +20,7 @@
 namespace OHOS {
 namespace Rosen {
 namespace {
-constexpr std::string_view TOUCHSCREEN_WRAPPER_PATH = "../../vendor/lib64/chipsetsdk/libhw_touchscreen.default.so";
+constexpr std::string_view TOUCHSCREEN_WRAPPER_PATH = "libthp_extra_innerapi.z.so";
 
 template<typename Handle>
 void GetHandleBySymbol(void* dlHandle, Handle& handle, const char* symbol)
@@ -50,12 +50,12 @@ void TouchScreen::InitTouchScreen()
 {
     touchScreenHandle_ = dlopen(TOUCHSCREEN_WRAPPER_PATH.data(), RTLD_NOW);
     if (touchScreenHandle_ == nullptr) {
-        RS_LOGE("libhw_touchscreen.default.so was not loaded, error: %{public}s", dlerror());
+        RS_LOGE("%{public}s load library failed, error: %{public}s", __func__, dlerror());
         return;
     }
 
-    GetHandleBySymbol(touchScreenHandle_, setFeatureConfigHandle_, "ts_set_feature_config");
-    GetHandleBySymbol(touchScreenHandle_, setAftConfigHandle_, "ts_set_aft_config");
+    GetHandleBySymbol(touchScreenHandle_, setFeatureConfigHandle_, "SetFeatureConfig");
+    GetHandleBySymbol(touchScreenHandle_, setAftConfigHandle_, "SetAftConfig");
 }
 } // namespace Rosen
 } // namespace OHOS

@@ -23,11 +23,13 @@
 #include "effect/runtime_shader_builder.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
+#include "rs_profiler.h"
 
 namespace OHOS {
 namespace Rosen {
 
 static constexpr uint32_t MAX_SURFACE_SIZE = 10000;
+constexpr float MAX_ALPHA = 255.0f;
 static std::shared_ptr<Drawing::RuntimeEffect> g_mixEffect;
 std::mutex g_mixEffectMutex;
 
@@ -72,8 +74,30 @@ std::shared_ptr<Drawing::RuntimeEffect> HpsBlurFilter::GetMixEffect() const
     return g_mixEffect;
 }
 
+float HpsBlurFilter::ApplyMaskColorFilter(Drawing::Canvas& offscreenCanvas, float alpha,
+    const RSColor& maskColor) const
+{
+    float newAlpha = alpha;
+    if(maskColor != RgbPalette::Transparent()) {
+        float maskColorAlpha = static_cast<float>(maskColor.GetAlpha()) / MAX_ALPHA;
+        newAlpha += maskColorAlpha - alpha * maskColorAlpha;
+        Drawing::Brush maskBrush;
+        maskBrush.SetColor(maskColor.AsArgbInt());
+        if (ROSEN_EQ(newAlpha, 0.f)) {
+            maskBrush.SetAlphaF(0.f);
+        } else {
+            maskBrush.SetAlphaF(maskColorAlpha / newAlpha);
+        }
+        ROSEN_LOGD("HpsBlurFilter::ApplyHpsBlur newMaskColor %{public}#x, alpha = %{public}f",
+            maskColor.AsArgbInt(), alpha);
+        offscreenCanvas.DrawBackground(maskBrush);
+    }
+    return newAlpha;
+}
+
 bool HpsBlurFilter::ApplyHpsBlur(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
-    const Drawing::HpsBlurParameter& param, float alpha, std::shared_ptr<Drawing::ColorFilter> colorFilter) const
+    const Drawing::HpsBlurParameter& param, float alpha, std::shared_ptr<Drawing::ColorFilter> colorFilter,
+    const RSColor& maskColor) const
 {
     auto surface = canvas.GetSurface();
     if (surface == nullptr || image == nullptr) {
@@ -100,6 +124,9 @@ bool HpsBlurFilter::ApplyHpsBlur(Drawing::Canvas& canvas, const std::shared_ptr<
     if (!offscreenCanvas->DrawBlurImage(*image, offscreenHpsParam)) {
         return false;
     }
+    RS_PROFILER_ADD_HPS_BLUR_METRICS(static_cast<uint32_t>(image->GetWidth() * image->GetHeight()));
+
+    alpha = ApplyMaskColorFilter(*offscreenCanvas, alpha, maskColor);
 
     auto imageCache = offscreenSurface->GetImageSnapshot();
     if (imageCache == nullptr) {

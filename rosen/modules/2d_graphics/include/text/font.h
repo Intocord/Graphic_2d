@@ -18,6 +18,7 @@
 
 #include <memory>
 #include <cstdint>
+#include <unordered_map>
 
 #include "impl_interface/font_impl.h"
 #include "text/font_metrics.h"
@@ -25,10 +26,13 @@
 #include "text/typeface.h"
 #include "utils/rect.h"
 #include "utils/scalar.h"
+#include "draw/brush.h"
+#include "draw/pen.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
+using DrawingFontFeatures = std::vector<std::unordered_map<std::string, double>>;
 class DRAWING_API Font {
 public:
     Font();
@@ -213,6 +217,15 @@ public:
     uint16_t UnicharToGlyph(int32_t uni) const;
 
     /**
+     * @brief                  Returns glyph index for Unicode character with DrawingFontFeatures.
+     * @param uni              Unicode character.
+     * @param fontFeatures     Font Features.
+     * @return                 Glyph index.
+     */
+    uint16_t UnicharToGlyphWithFeatures(const char* uni,
+        std::shared_ptr<Drawing::DrawingFontFeatures> fontFeatures) const;
+
+    /**
      * @brief               Converts text into glyph indices.
      * @param text          Character storage encoded with TextEncoding.
      * @param byteLength    Length of character storage in bytes.
@@ -234,11 +247,62 @@ public:
     scalar MeasureText(const void* text, size_t byteLength, TextEncoding encoding, Rect* bounds = nullptr) const;
 
     /**
+     * @brief             Measures the width of text with brush or pen, brush and pen are both not nullptr.
+     * @param text        Character storage encoded with TextEncoding
+     * @param byteLength  Length of character storage in bytes
+     * @param encoding    Text encoding.
+     * @param bounds      Bounding box relative to (0, 0)
+     * @param Brush       Brush to apply transparency, filtering, and so on.
+     * @param Pen         Pen to apply transparency, filtering, and so on.
+     * @return            The width of text.
+     */
+    scalar MeasureText(const void* text, size_t byteLength, TextEncoding encoding, Rect* bounds, const Brush* brush,
+        const Pen* pen) const;
+
+    /**
+     * @brief           Retrieves the positions for each glyph, beginning at the specified origin,
+     *                  brush and pen are both not nullptr.
+     * @param glyphs    Indicates the array of glyph indices to be measured.
+     * @param count     Indicates the number of glyphs.
+     * @param widths    Indicates the text advances for each glyph returned to the caller.
+     * @param bounds    Indicates the text bounding box for each glyph returned to caller.
+     * @param brush     Brush to apply transparency, filtering, and so on.
+     * @param pen       Pen to apply transparency, filtering, and so on.
+     */
+    void GetWidthsBounds(
+        const uint16_t glyphs[], int count, float widths[], Rect bounds[], const Brush* brush, const Pen* pen) const;
+
+    /**
+     * @brief           Retrieves the positions for each glyph, beginning at the specified origin.
+     * @param glyphs    Indicates the array of glyph indices to be measured.
+     * @param count     Indicates the number of glyphs.
+     * @param origin    Indicates the location of the first glyph.
+     * @param points    Indicates the relative position for each glyph returned to tha caller.
+     */
+    void GetPos(const uint16_t glyphs[], int count, Point points[], Point origin) const;
+
+    /**
+     * @brief     Returns the recommended spacing between lines.
+     * @return    Spacing between lines.
+     */
+    float GetSpacing() const;
+
+    /**
      * @brief          Measure the width of a single character.
      * @param unicode  unicode encoding of a single character.
      * @return         The width of a single character.
      */
     scalar MeasureSingleCharacter(int32_t unicode) const;
+
+    /**
+     * @brief              Measure the width of a single character.
+     * @param unicode      unicode encoding of a single character.
+     * @param unicodeId    unicode encoding id of a single character.
+     * @param fontFeatures font features to be applied.
+     * @return             The width of a single character.
+     */
+    scalar MeasureSingleCharacterWithFeatures(const char* unicode, int32_t unicodeId,
+        std::shared_ptr<Drawing::DrawingFontFeatures> fontFeatures) const;
 
     /**
      * @brief          Gets a font where you can draw a single character.

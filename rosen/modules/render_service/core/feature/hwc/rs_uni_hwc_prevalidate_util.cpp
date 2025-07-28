@@ -26,11 +26,14 @@
 
 #include "common/rs_common_hook.h"
 #include "common/rs_obj_abs_geometry.h"
-#include "drawable/rs_display_render_node_drawable.h"
+#include "drawable/rs_screen_render_node_drawable.h"
 #include "feature_cfg/graphic_feature_param_manager.h"
 #include "feature/round_corner_display/rs_rcd_surface_render_node_drawable.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "platform/common/rs_log.h"
+
+#undef LOG_TAG
+#define LOG_TAG "RSUniHwcPrevalidateUtil"
 
 namespace OHOS {
 namespace Rosen {
@@ -53,10 +56,13 @@ RSUniHwcPrevalidateUtil::RSUniHwcPrevalidateUtil()
         return;
     }
     preValidateFunc_ = reinterpret_cast<PreValidateFunc>(dlsym(preValidateHandle_, "RequestLayerStrategy"));
-    if (preValidateFunc_ == nullptr) {
+    handleEventFunc_ = reinterpret_cast<HandleEventFunc>(dlsym(preValidateHandle_, "HandleHWCEvent"));
+    if (preValidateFunc_ == nullptr || handleEventFunc_ == nullptr) {
         RS_LOGW("[%{public}s_%{public}d]:load func failed, reason: %{public}s", __func__, __LINE__, dlerror());
         dlclose(preValidateHandle_);
         preValidateHandle_ = nullptr;
+        preValidateFunc_ = nullptr;
+        handleEventFunc_ = nullptr;
         return;
     }
     RS_LOGI("[%{public}s_%{public}d]:load success", __func__, __LINE__);
@@ -66,11 +72,34 @@ RSUniHwcPrevalidateUtil::RSUniHwcPrevalidateUtil()
     isCopybitSupported_ = RSSystemParameters::GetIsCopybitSupported();
 }
 
+void RSUniHwcPrevalidateUtil::Init()
+{
+    if (handleEventFunc_ == nullptr) {
+        return;
+    }
+    auto hdiBackend = HdiBackend::GetInstance();
+    if (hdiBackend && hdiBackend->RegHwcEventCallback(&RSUniHwcPrevalidateUtil::OnHwcEvent, this) != 0) {
+        RS_LOGW("[%{public}s]:Failed to register OnHwcEvent Func", __func__);
+    }
+}
+ 
+void RSUniHwcPrevalidateUtil::OnHwcEvent(
+    uint32_t devId, uint32_t eventId, const std::vector<int32_t>& eventData, void* data)
+{
+    if (!GetInstance().handleEventFunc_) {
+        RS_LOGI_IF(DEBUG_PREVALIDATE, "RSUniHwcPrevalidateUtil::HandleEvent handleEventFunc is null");
+        return;
+    }
+    GetInstance().handleEventFunc_(devId, eventId, eventData);
+}
+
 RSUniHwcPrevalidateUtil::~RSUniHwcPrevalidateUtil()
 {
     if (preValidateHandle_) {
         dlclose(preValidateHandle_);
         preValidateHandle_ = nullptr;
+        preValidateFunc_ = nullptr;
+        handleEventFunc_ = nullptr;
     }
 }
 
@@ -83,23 +112,11 @@ bool RSUniHwcPrevalidateUtil::PreValidate(
     ScreenId id, std::vector<RequestLayerInfo> infos, std::map<uint64_t, RequestCompositionType> &strategy)
 {
     if (!preValidateFunc_) {
-        RS_LOGI_IF(DEBUG_PREVALIDATE, "RSUniHwcPrevalidateUtil::PreValidate preValidateFunc is null");
-        ClearCldInfo(infos);
+        RS_LOGI_IF(DEBUG_PREVALIDATE, "PreValidate preValidateFunc is null");
         return false;
     }
     int32_t ret = preValidateFunc_(id, infos, strategy);
-    ClearCldInfo(infos);
     return ret == 0;
-}
-
-void RSUniHwcPrevalidateUtil::ClearCldInfo(std::vector<RequestLayerInfo>& infos)
-{
-    for (auto& info: infos) {
-        if (info.cldInfo != nullptr) {
-            delete info.cldInfo;
-            info.cldInfo = nullptr;
-        }
-    }
 }
 
 bool RSUniHwcPrevalidateUtil::CreateSurfaceNodeLayerInfo(uint32_t zorder,
@@ -127,13 +144,14 @@ bool RSUniHwcPrevalidateUtil::CreateSurfaceNodeLayerInfo(uint32_t zorder,
     }
     info.dstRect = {dst.left_, dst.top_, dst.width_, dst.height_};
     info.zOrder = zorder;
-    auto usage = node->GetRSSurfaceHandler()->GetBuffer()->GetUsage();
-    info.usage = node->IsHardwareEnabledTopSurface() &&
+    info.bufferUsage = node->GetRSSurfaceHandler()->GetBuffer()->GetUsage();
+    info.layerUsage = node->IsHardwareEnabledTopSurface() &&
         RSPointerWindowManager::Instance().CheckHardCursorSupport(node->GetScreenId()) ?
-        usage | USAGE_HARDWARE_CURSOR : usage;
+        info.layerUsage | USAGE_HARDWARE_CURSOR : info.layerUsage;
     info.format = node->GetRSSurfaceHandler()->GetBuffer()->GetFormat();
     info.fps = fps;
     info.transform = static_cast<int>(transform);
+    info.bufferHandle = buffer->GetBufferHandle();
 
     if (RsCommonHook::Instance().GetVideoSurfaceFlag() && IsYUVBufferFormat(node)) {
         info.perFrameParameters["SourceCropTuning"] = std::vector<int8_t> {1};
@@ -146,12 +164,14 @@ bool RSUniHwcPrevalidateUtil::CreateSurfaceNodeLayerInfo(uint32_t zorder,
         node->SetArsrTag(true);
     }
     CheckIfDoCopybit(node, transform, info);
-    RS_LOGD_IF(DEBUG_PREVALIDATE, "RSUniHwcPrevalidateUtil::CreateSurfaceNodeLayerInfo %{public}s,"
+    node->SetDeviceOfflineEnable(false);
+    RS_LOGD_IF(DEBUG_PREVALIDATE, "CreateSurfaceNodeLayerInfo %{public}s,"
         " %{public}" PRIu64 ", src: %{public}s, dst: %{public}s, z: %{public}" PRIu32 ","
-        " usage: %{public}" PRIu64 ", format: %{public}d, transform: %{public}d, fps: %{public}d",
+        " bufferUsage: %{public}" PRIu64 ", layerUsage: %{public}" PRIu64 ","
+        " format: %{public}d, transform: %{public}d, fps: %{public}d",
         node->GetName().c_str(), node->GetId(),
         node->GetSrcRect().ToString().c_str(), node->GetDstRect().ToString().c_str(),
-        zorder, info.usage, info.format, info.transform, fps);
+        zorder, info.bufferUsage, info.layerUsage, info.format, info.transform, fps);
     return true;
 }
 
@@ -179,8 +199,8 @@ bool RSUniHwcPrevalidateUtil::IsNeedDssRotate(GraphicTransformType transform) co
     return false;
 }
 
-bool RSUniHwcPrevalidateUtil::CreateDisplayNodeLayerInfo(uint32_t zorder,
-    RSDisplayRenderNode::SharedPtr node, const ScreenInfo &screenInfo, uint32_t fps, RequestLayerInfo &info)
+bool RSUniHwcPrevalidateUtil::CreateScreenNodeLayerInfo(uint32_t zorder,
+    RSScreenRenderNode::SharedPtr node, const ScreenInfo &screenInfo, uint32_t fps, RequestLayerInfo &info)
 {
     if (!node) {
         return false;
@@ -189,8 +209,8 @@ bool RSUniHwcPrevalidateUtil::CreateDisplayNodeLayerInfo(uint32_t zorder,
     if (!drawable) {
         return false;
     }
-    auto displayDrawable = std::static_pointer_cast<DrawableV2::RSDisplayRenderNodeDrawable>(drawable);
-    auto surfaceHandler = displayDrawable->GetRSSurfaceHandlerOnDraw();
+    auto screenDrawable = std::static_pointer_cast<DrawableV2::RSScreenRenderNodeDrawable>(drawable);
+    auto surfaceHandler = screenDrawable->GetRSSurfaceHandlerOnDraw();
     if (!surfaceHandler->GetConsumer() || !surfaceHandler->GetBuffer()) {
         return false;
     }
@@ -199,17 +219,19 @@ bool RSUniHwcPrevalidateUtil::CreateDisplayNodeLayerInfo(uint32_t zorder,
     info.srcRect = {0, 0, buffer->GetSurfaceBufferWidth(), buffer->GetSurfaceBufferHeight()};
     info.dstRect = {0, 0, screenInfo.GetRotatedPhyWidth(), screenInfo.GetRotatedPhyHeight()};
     info.zOrder = zorder;
-    info.usage = buffer->GetUsage() | USAGE_UNI_LAYER;
+    info.bufferUsage = buffer->GetUsage();
+    info.layerUsage = info.layerUsage | USAGE_UNI_LAYER;
     info.format = buffer->GetFormat();
     info.fps = fps;
     LayerRotate(info, surfaceHandler->GetConsumer(), screenInfo);
-    RS_LOGD_IF(DEBUG_PREVALIDATE, "RSUniHwcPrevalidateUtil::CreateDisplayNodeLayerInfo %{public}" PRIu64 ","
+    RS_LOGD_IF(DEBUG_PREVALIDATE, "CreateScreenNodeLayerInfo %{public}" PRIu64 ","
         " src: %{public}d,%{public}d,%{public}d,%{public}d"
         " dst: %{public}d,%{public}d,%{public}d,%{public}d, z: %{public}" PRIu32 ","
-        " usage: %{public}" PRIu64 ", format: %{public}d, transform: %{public}d, fps: %{public}d",
+        " bufferUsage: %{public}" PRIu64 ", layerUsage: %{public}" PRIu64 ","
+        " format: %{public}d, transform: %{public}d, fps: %{public}d",
         node->GetId(), info.srcRect.x, info.srcRect.y, info.srcRect.w, info.srcRect.h,
         info.dstRect.x, info.dstRect.y, info.dstRect.w, info.dstRect.h,
-        zorder, info.usage, info.format, info.transform, fps);
+        zorder, info.bufferUsage, info.layerUsage, info.format, info.transform, fps);
     return true;
 }
 
@@ -231,19 +253,20 @@ bool RSUniHwcPrevalidateUtil::CreateRCDLayerInfo(
     info.dstRect.w = static_cast<uint32_t>(static_cast<float>(dst.width_) * screenInfo.GetRogWidthRatio());
     info.dstRect.h = static_cast<uint32_t>(static_cast<float>(dst.height_) * screenInfo.GetRogHeightRatio());
     info.zOrder = static_cast<uint32_t>(surfaceHandler->GetGlobalZOrder());
-    info.usage = surfaceHandler->GetBuffer()->GetUsage();
+    info.bufferUsage = surfaceHandler->GetBuffer()->GetUsage();
     info.format = surfaceHandler->GetBuffer()->GetFormat();
     info.fps = fps;
     CopyCldInfo(node->GetCldInfo(), info);
     LayerRotate(info, surfaceHandler->GetConsumer(), screenInfo);
-    RS_LOGD_IF(DEBUG_PREVALIDATE, "RSUniHwcPrevalidateUtil::CreateRCDLayerInfo %{public}" PRIu64 ","
+    RS_LOGD_IF(DEBUG_PREVALIDATE, "CreateRCDLayerInfo %{public}" PRIu64 ","
         " src: %{public}d,%{public}d,%{public}d,%{public}d"
         " dst: %{public}d,%{public}d,%{public}d,%{public}d, z: %{public}" PRIu32 ","
-        " usage: %{public}" PRIu64 ", format: %{public}d, transform: %{public}d, fps: %{public}d",
+        " bufferUsage: %{public}" PRIu64 ", layerUsage: %{public}" PRIu64 ","
+        " format: %{public}d, transform: %{public}d, fps: %{public}d",
         node->GetId(),
         info.srcRect.x, info.srcRect.y, info.srcRect.w, info.srcRect.h,
         info.dstRect.x, info.dstRect.y, info.dstRect.w, info.dstRect.h,
-        info.zOrder, info.usage, info.format, info.transform, fps);
+        info.zOrder, info.bufferUsage, info.layerUsage, info.format, info.transform, fps);
     return true;
 }
 
@@ -336,17 +359,16 @@ void RSUniHwcPrevalidateUtil::LayerRotate(
     info.transform = rotateEnum;
 }
 
-void RSUniHwcPrevalidateUtil::CopyCldInfo(CldInfo src, RequestLayerInfo& info)
+void RSUniHwcPrevalidateUtil::CopyCldInfo(const CldInfo& src, RequestLayerInfo& info)
 {
-    info.cldInfo = new CldInfo();
-    info.cldInfo->cldDataOffset = src.cldDataOffset;
-    info.cldInfo->cldSize = src.cldSize;
-    info.cldInfo->cldWidth = src.cldWidth;
-    info.cldInfo->cldHeight = src.cldHeight;
-    info.cldInfo->cldStride = src.cldStride;
-    info.cldInfo->exWidth = src.exWidth;
-    info.cldInfo->exHeight = src.exHeight;
-    info.cldInfo->baseColor = src.baseColor;
+    info.cldInfo.cldDataOffset = src.cldDataOffset;
+    info.cldInfo.cldSize = src.cldSize;
+    info.cldInfo.cldWidth = src.cldWidth;
+    info.cldInfo.cldHeight = src.cldHeight;
+    info.cldInfo.cldStride = src.cldStride;
+    info.cldInfo.exWidth = src.exWidth;
+    info.cldInfo.exHeight = src.exHeight;
+    info.cldInfo.baseColor = src.baseColor;
 }
 
 bool RSUniHwcPrevalidateUtil::CheckIfDoArsrPre(const RSSurfaceRenderNode::SharedPtr node)

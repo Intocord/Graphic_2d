@@ -19,6 +19,7 @@
 
 #include "modifier/rs_modifier_type.h"
 #include "modifier/rs_property_modifier.h"
+#include "modifier_ng/rs_modifier_ng.h"
 #include "pipeline/rs_node_map.h"
 #include "ui/rs_node.h"
 #include "platform/common/rs_log.h"
@@ -32,8 +33,9 @@ RSShowingPropertiesFreezer::RSShowingPropertiesFreezer(NodeId id, std::shared_pt
 template<typename T, RSModifierType Type>
 std::optional<T> RSShowingPropertiesFreezer::GetPropertyImpl() const
 {
-    auto node = rsUIContext_.lock() ? rsUIContext_.lock()->GetNodeMap().GetNode<RSNode>(id_)
-            : RSNodeMap::Instance().GetNode<RSNode>(id_);
+    auto rsUIContextPtr = rsUIContext_.lock();
+    auto node = rsUIContextPtr ? rsUIContextPtr->GetNodeMap().GetNode<RSNode>(id_)
+                               : RSNodeMap::Instance().GetNode<RSNode>(id_);
     if (node == nullptr) {
         return std::nullopt;
     }
@@ -61,204 +63,256 @@ std::optional<T> RSShowingPropertiesFreezer::GetPropertyImpl() const
     return property->Get();
 }
 
+template<typename T, ModifierNG::RSModifierType ModifierType, ModifierNG::RSPropertyType PropertyType>
+std::optional<T> RSShowingPropertiesFreezer::GetPropertyImplNG() const
+{
+    auto context = rsUIContext_.lock();
+    auto node = context ? context->GetNodeMap().GetNode<RSNode>(id_) : RSNodeMap::Instance().GetNode<RSNode>(id_);
+    if (!node) {
+        return std::nullopt;
+    }
+    std::unique_lock<std::recursive_mutex> lock(node->propertyMutex_);
+    auto& modifier = node->modifiersNGCreatedBySetter_[static_cast<uint16_t>(ModifierType)];
+    if (!modifier) {
+        ROSEN_LOGE("RSShowingPropertiesFreezer::GetPropertyImplNG Type %{public}d failed, modifierNG is null!",
+            static_cast<int>(ModifierType));
+        return std::nullopt;
+    }
+    auto property = std::static_pointer_cast<RSAnimatableProperty<T>>(modifier->GetProperty(PropertyType));
+    if (!property) {
+        ROSEN_LOGE("RSShowingPropertiesFreezer::GetPropertyImplNG Type %{public}d failed, no such modifierNG!",
+            static_cast<int>(ModifierType));
+        return std::nullopt;
+    }
+    bool success = property->GetShowingValueAndCancelAnimation();
+    if (!success) {
+        ROSEN_LOGE("RSShowingPropertiesFreezer::GetPropertyImplNG Type %{public}d failed, cancel animation failed!",
+            static_cast<int>(PropertyType));
+        return std::nullopt;
+    }
+    return property->Get();
+}
+
 std::optional<Vector4f> RSShowingPropertiesFreezer::GetBounds() const
 {
-    return GetPropertyImpl<Vector4f, RSModifierType::BOUNDS>();
+    return GetPropertyImplNG<Vector4f, ModifierNG::RSModifierType::BOUNDS, ModifierNG::RSPropertyType::BOUNDS>();
 }
 
 std::optional<Vector4f> RSShowingPropertiesFreezer::GetFrame() const
 {
-    return GetPropertyImpl<Vector4f, RSModifierType::FRAME>();
+    return GetPropertyImplNG<Vector4f, ModifierNG::RSModifierType::FRAME, ModifierNG::RSPropertyType::FRAME>();
 }
 
 std::optional<float> RSShowingPropertiesFreezer::GetPositionZ() const
 {
-    return GetPropertyImpl<float, RSModifierType::POSITION_Z>();
+    return GetPropertyImplNG<float, ModifierNG::RSModifierType::TRANSFORM, ModifierNG::RSPropertyType::POSITION_Z>();
 }
 
 std::optional<Vector2f> RSShowingPropertiesFreezer::GetPivot() const
 {
-    return GetPropertyImpl<Vector2f, RSModifierType::PIVOT>();
+    return GetPropertyImplNG<Vector2f, ModifierNG::RSModifierType::TRANSFORM, ModifierNG::RSPropertyType::PIVOT>();
 }
 
 std::optional<float> RSShowingPropertiesFreezer::GetPivotZ() const
 {
-    return GetPropertyImpl<float, RSModifierType::PIVOT_Z>();
+    return GetPropertyImplNG<float, ModifierNG::RSModifierType::TRANSFORM, ModifierNG::RSPropertyType::PIVOT_Z>();
 }
 
 std::optional<Quaternion> RSShowingPropertiesFreezer::GetQuaternion() const
 {
-    return GetPropertyImpl<Quaternion, RSModifierType::QUATERNION>();
+    return GetPropertyImplNG<Quaternion, ModifierNG::RSModifierType::TRANSFORM,
+        ModifierNG::RSPropertyType::QUATERNION>();
 }
 
 std::optional<float> RSShowingPropertiesFreezer::GetRotation() const
 {
-    return GetPropertyImpl<float, RSModifierType::ROTATION>();
+    return GetPropertyImplNG<float, ModifierNG::RSModifierType::TRANSFORM, ModifierNG::RSPropertyType::ROTATION>();
 }
 
 std::optional<float> RSShowingPropertiesFreezer::GetRotationX() const
 {
-    return GetPropertyImpl<float, RSModifierType::ROTATION_X>();
+    return GetPropertyImplNG<float, ModifierNG::RSModifierType::TRANSFORM, ModifierNG::RSPropertyType::ROTATION_X>();
 }
 
 std::optional<float> RSShowingPropertiesFreezer::GetRotationY() const
 {
-    return GetPropertyImpl<float, RSModifierType::ROTATION_Y>();
+    return GetPropertyImplNG<float, ModifierNG::RSModifierType::TRANSFORM, ModifierNG::RSPropertyType::ROTATION_Y>();
 }
 
 std::optional<float> RSShowingPropertiesFreezer::GetCameraDistance() const
 {
-    return GetPropertyImpl<float, RSModifierType::CAMERA_DISTANCE>();
+    return GetPropertyImplNG<float, ModifierNG::RSModifierType::TRANSFORM,
+        ModifierNG::RSPropertyType::CAMERA_DISTANCE>();
 }
 
 std::optional<Vector2f> RSShowingPropertiesFreezer::GetTranslate() const
 {
-    return GetPropertyImpl<Vector2f, RSModifierType::TRANSLATE>();
+    return GetPropertyImplNG<Vector2f, ModifierNG::RSModifierType::TRANSFORM, ModifierNG::RSPropertyType::TRANSLATE>();
 }
 
 std::optional<float> RSShowingPropertiesFreezer::GetTranslateZ() const
 {
-    return GetPropertyImpl<float, RSModifierType::TRANSLATE_Z>();
+    return GetPropertyImplNG<float, ModifierNG::RSModifierType::TRANSFORM, ModifierNG::RSPropertyType::TRANSLATE_Z>();
 }
 
 std::optional<Vector2f> RSShowingPropertiesFreezer::GetScale() const
 {
-    return GetPropertyImpl<Vector2f, RSModifierType::SCALE>();
+    return GetPropertyImplNG<Vector2f, ModifierNG::RSModifierType::TRANSFORM, ModifierNG::RSPropertyType::SCALE>();
 }
 
 std::optional<float> RSShowingPropertiesFreezer::GetScaleZ() const
 {
-    return GetPropertyImpl<float, RSModifierType::SCALE_Z>();
+    return GetPropertyImplNG<float, ModifierNG::RSModifierType::TRANSFORM, ModifierNG::RSPropertyType::SCALE_Z>();
 }
 
 std::optional<Vector3f> RSShowingPropertiesFreezer::GetSkew() const
 {
-    return GetPropertyImpl<Vector3f, RSModifierType::SKEW>();
+    return GetPropertyImplNG<Vector3f, ModifierNG::RSModifierType::TRANSFORM, ModifierNG::RSPropertyType::SKEW>();
 }
 
 std::optional<Vector4f> RSShowingPropertiesFreezer::GetPersp() const
 {
-    return GetPropertyImpl<Vector4f, RSModifierType::PERSP>();
+    return GetPropertyImplNG<Vector4f, ModifierNG::RSModifierType::TRANSFORM, ModifierNG::RSPropertyType::PERSP>();
 }
 
 std::optional<float> RSShowingPropertiesFreezer::GetAlpha() const
 {
-    return GetPropertyImpl<float, RSModifierType::ALPHA>();
+    return GetPropertyImplNG<float, ModifierNG::RSModifierType::ALPHA, ModifierNG::RSPropertyType::ALPHA>();
 }
 
 std::optional<Vector4f> RSShowingPropertiesFreezer::GetCornerRadius() const
 {
-    return GetPropertyImpl<Vector4f, RSModifierType::CORNER_RADIUS>();
+    return GetPropertyImplNG<Vector4f, ModifierNG::RSModifierType::CLIP_TO_BOUNDS,
+        ModifierNG::RSPropertyType::CORNER_RADIUS>();
 }
 
 std::optional<Color> RSShowingPropertiesFreezer::GetForegroundColor() const
 {
-    return GetPropertyImpl<Color, RSModifierType::FOREGROUND_COLOR>();
+    return GetPropertyImplNG<Color, ModifierNG::RSModifierType::FOREGROUND_COLOR,
+        ModifierNG::RSPropertyType::FOREGROUND_COLOR>();
 }
 
 std::optional<Color> RSShowingPropertiesFreezer::GetBackgroundColor() const
 {
-    return GetPropertyImpl<Color, RSModifierType::BACKGROUND_COLOR>();
-}
-
-std::optional<Color> RSShowingPropertiesFreezer::GetSurfaceBgColor() const
-{
-    return GetPropertyImpl<Color, RSModifierType::SURFACE_BG_COLOR>();
+    return GetPropertyImplNG<Color, ModifierNG::RSModifierType::BACKGROUND_COLOR,
+        ModifierNG::RSPropertyType::BACKGROUND_COLOR>();
 }
 
 std::optional<float> RSShowingPropertiesFreezer::GetBgImageWidth() const
 {
-    return GetPropertyImpl<float, RSModifierType::BG_IMAGE_WIDTH>();
+    auto rect = GetPropertyImplNG<Vector4f, ModifierNG::RSModifierType::BACKGROUND_IMAGE,
+        ModifierNG::RSPropertyType::BG_IMAGE_RECT>();
+    if (!rect.has_value()) {
+        return std::nullopt;
+    }
+    return rect.value()[2]; // 2 index of width
 }
 
 std::optional<float> RSShowingPropertiesFreezer::GetBgImageHeight() const
 {
-    return GetPropertyImpl<float, RSModifierType::BG_IMAGE_HEIGHT>();
+    auto rect = GetPropertyImplNG<Vector4f, ModifierNG::RSModifierType::BACKGROUND_IMAGE,
+        ModifierNG::RSPropertyType::BG_IMAGE_RECT>();
+    if (!rect.has_value()) {
+        return std::nullopt;
+    }
+    return rect.value()[3]; // 3 index of height
 }
 
 std::optional<float> RSShowingPropertiesFreezer::GetBgImagePositionX() const
 {
-    return GetPropertyImpl<float, RSModifierType::BG_IMAGE_POSITION_X>();
+    auto rect = GetPropertyImplNG<Vector4f, ModifierNG::RSModifierType::BACKGROUND_IMAGE,
+        ModifierNG::RSPropertyType::BG_IMAGE_RECT>();
+    if (!rect.has_value()) {
+        return std::nullopt;
+    }
+    return rect.value()[0]; // 0 index of position x
 }
 
 std::optional<float> RSShowingPropertiesFreezer::GetBgImagePositionY() const
 {
-    return GetPropertyImpl<float, RSModifierType::BG_IMAGE_POSITION_Y>();
+    auto rect = GetPropertyImplNG<Vector4f, ModifierNG::RSModifierType::BACKGROUND_IMAGE,
+        ModifierNG::RSPropertyType::BG_IMAGE_RECT>();
+    if (!rect.has_value()) {
+        return std::nullopt;
+    }
+    return rect.value()[1]; // 1 index of position y
 }
 
 std::optional<Vector4<Color>> RSShowingPropertiesFreezer::GetBorderColor() const
 {
-    return GetPropertyImpl<Vector4<Color>, RSModifierType::BORDER_COLOR>();
+    return GetPropertyImplNG<Vector4<Color>, ModifierNG::RSModifierType::BORDER,
+        ModifierNG::RSPropertyType::BORDER_COLOR>();
 }
 
 std::optional<Vector4f> RSShowingPropertiesFreezer::GetBorderWidth() const
 {
-    return GetPropertyImpl<Vector4f, RSModifierType::BORDER_WIDTH>();
-}
-
-std::optional<std::shared_ptr<RSFilter>> RSShowingPropertiesFreezer::GetBackgroundFilter() const
-{
-    return GetPropertyImpl<std::shared_ptr<RSFilter>, RSModifierType::BACKGROUND_FILTER>();
-}
-
-std::optional<std::shared_ptr<RSFilter>> RSShowingPropertiesFreezer::GetFilter() const
-{
-    return GetPropertyImpl<std::shared_ptr<RSFilter>, RSModifierType::FILTER>();
+    return GetPropertyImplNG<Vector4f, ModifierNG::RSModifierType::BORDER, ModifierNG::RSPropertyType::BORDER_WIDTH>();
 }
 
 std::optional<Color> RSShowingPropertiesFreezer::GetShadowColor() const
 {
-    return GetPropertyImpl<Color, RSModifierType::SHADOW_COLOR>();
+    return GetPropertyImplNG<Color, ModifierNG::RSModifierType::SHADOW, ModifierNG::RSPropertyType::SHADOW_COLOR>();
 }
 
 std::optional<float> RSShowingPropertiesFreezer::GetShadowOffsetX() const
 {
-    return GetPropertyImpl<float, RSModifierType::SHADOW_OFFSET_X>();
+    return GetPropertyImplNG<float, ModifierNG::RSModifierType::SHADOW, ModifierNG::RSPropertyType::SHADOW_OFFSET_X>();
 }
 
 std::optional<float> RSShowingPropertiesFreezer::GetShadowOffsetY() const
 {
-    return GetPropertyImpl<float, RSModifierType::SHADOW_OFFSET_Y>();
+    return GetPropertyImplNG<float, ModifierNG::RSModifierType::SHADOW, ModifierNG::RSPropertyType::SHADOW_OFFSET_Y>();
 }
 
 std::optional<float> RSShowingPropertiesFreezer::GetShadowAlpha() const
 {
-    return GetPropertyImpl<float, RSModifierType::SHADOW_ALPHA>();
+    return GetPropertyImplNG<float, ModifierNG::RSModifierType::SHADOW, ModifierNG::RSPropertyType::SHADOW_ALPHA>();
 }
 
 std::optional<float> RSShowingPropertiesFreezer::GetShadowElevation() const
 {
-    return GetPropertyImpl<float, RSModifierType::SHADOW_ELEVATION>();
+    return GetPropertyImplNG<float, ModifierNG::RSModifierType::SHADOW, ModifierNG::RSPropertyType::SHADOW_ELEVATION>();
 }
 
 std::optional<float> RSShowingPropertiesFreezer::GetShadowRadius() const
 {
-    return GetPropertyImpl<float, RSModifierType::SHADOW_RADIUS>();
+    return GetPropertyImplNG<float, ModifierNG::RSModifierType::SHADOW, ModifierNG::RSPropertyType::SHADOW_RADIUS>();
 }
 
 std::optional<float> RSShowingPropertiesFreezer::GetSpherizeDegree() const
 {
-    return GetPropertyImpl<float, RSModifierType::SPHERIZE>();
+    return GetPropertyImplNG<float, ModifierNG::RSModifierType::FOREGROUND_FILTER,
+        ModifierNG::RSPropertyType::SPHERIZE>();
+}
+
+std::optional<float> RSShowingPropertiesFreezer::GetHDRUIBrightness() const
+{
+    return GetPropertyImplNG<float, ModifierNG::RSModifierType::HDR_BRIGHTNESS,
+        ModifierNG::RSPropertyType::HDR_UI_BRIGHTNESS>();
 }
 
 std::optional<float> RSShowingPropertiesFreezer::GetAttractionFractionValue() const
 {
-    return GetPropertyImpl<float, RSModifierType::ATTRACTION_FRACTION>();
+    return GetPropertyImplNG<float, ModifierNG::RSModifierType::FOREGROUND_FILTER,
+        ModifierNG::RSPropertyType::ATTRACTION_FRACTION>();
 }
 
 std::optional<Vector2f> RSShowingPropertiesFreezer::GetAttractionDstPointValue() const
 {
-    return GetPropertyImpl<Vector2f, RSModifierType::ATTRACTION_DSTPOINT>();
+    return GetPropertyImplNG<Vector2f, ModifierNG::RSModifierType::FOREGROUND_FILTER,
+        ModifierNG::RSPropertyType::ATTRACTION_DSTPOINT>();
 }
 
 std::optional<float> RSShowingPropertiesFreezer::GetLightUpEffectDegree() const
 {
-    return GetPropertyImpl<float, RSModifierType::LIGHT_UP_EFFECT>();
+    return GetPropertyImplNG<float, ModifierNG::RSModifierType::COMPOSITING_FILTER,
+        ModifierNG::RSPropertyType::LIGHT_UP_EFFECT_DEGREE>();
 }
 
 std::optional<float> RSShowingPropertiesFreezer::GetDynamicDimDegree() const
 {
-    return GetPropertyImpl<float, RSModifierType::DYNAMIC_DIM_DEGREE>();
+    return GetPropertyImplNG<float, ModifierNG::RSModifierType::COMPOSITING_FILTER,
+        ModifierNG::RSPropertyType::DYNAMIC_DIM_DEGREE>();
 }
 } // namespace Rosen
 } // namespace OHOS

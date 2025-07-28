@@ -140,6 +140,10 @@ void HdiOutput::SetLayerInfo(const std::vector<LayerInfoPtr> &layerInfos)
             HLOGE("current layerInfo is null");
             continue;
         }
+        if (layerInfo->IsMaskLayer()) {
+            DirtyRegions(solidLayerCount, layerInfo);
+            continue;
+        }
         if (layerInfo->GetSurface() == nullptr) {
             if (layerInfo->GetCompositionType() != GraphicCompositionType::GRAPHIC_COMPOSITION_SOLID_COLOR) {
                 continue;
@@ -163,14 +167,26 @@ void HdiOutput::SetLayerInfo(const std::vector<LayerInfoPtr> &layerInfos)
             continue;
         }
 
-        int32_t ret = CreateLayerLocked(surfaceId, layerInfo);
-        if (ret != GRAPHIC_DISPLAY_SUCCESS) {
-            return;
-        }
+        CreateLayerLocked(surfaceId, layerInfo);
     }
 
     DeletePrevLayersLocked();
     ResetLayerStatusLocked();
+}
+
+void HdiOutput::DirtyRegions(uint32_t solidLayerCount, const LayerInfoPtr &layerInfo)
+{
+    std::vector<GraphicIRect> dirtyRegions;
+    if (maskLayer_) {
+        dirtyRegions.emplace_back(GraphicIRect {0, 0, 0, 0});
+        layerInfo->SetDirtyRegions(dirtyRegions);
+        maskLayer_->UpdateLayerInfo(layerInfo);
+    } else {
+        auto laysize = layerInfo->GetLayerSize();
+        dirtyRegions.emplace_back(laysize);
+        layerInfo->SetDirtyRegions(dirtyRegions);
+        CreateLayerLocked(solidLayerCount++, layerInfo);
+    }
 }
 
 void HdiOutput::CleanLayerBufferBySurfaceId(uint64_t surfaceId)
@@ -189,6 +205,9 @@ void HdiOutput::CleanLayerBufferBySurfaceId(uint64_t surfaceId)
 
 void HdiOutput::DeletePrevLayersLocked()
 {
+    if (maskLayer_ && !maskLayer_->GetLayerStatus()) {
+        maskLayer_ = nullptr;
+    }
     auto solidSurfaceIter = solidSurfaceIdMap_.begin();
     while (solidSurfaceIter != solidSurfaceIdMap_.end()) {
         const LayerPtr& layer = solidSurfaceIter->second;
@@ -218,12 +237,28 @@ void HdiOutput::DeletePrevLayersLocked()
             ++layerIter;
         }
     }
+
+    auto iter = layersTobeRelease_.begin();
+    while (iter != layersTobeRelease_.end()) {
+        const LayerPtr &layer = *iter;
+        if (!layer->GetLayerStatus()) {
+            layersTobeRelease_.erase(iter++);
+        } else {
+            ++iter;
+        }
+    }
 }
 
 void HdiOutput::ResetLayerStatusLocked()
 {
     for (auto iter = layerIdMap_.begin(); iter != layerIdMap_.end(); ++iter) {
         iter->second->SetLayerStatus(false);
+    }
+    for (auto iter = layersTobeRelease_.begin(); iter != layersTobeRelease_.end(); ++iter) {
+        (*iter)->SetLayerStatus(false);
+    }
+    if (maskLayer_) {
+        maskLayer_->SetLayerStatus(false);
     }
 }
 
@@ -248,7 +283,9 @@ bool HdiOutput::CheckSupportCopybitMetadata()
 int32_t HdiOutput::CreateLayerLocked(uint64_t surfaceId, const LayerInfoPtr &layerInfo)
 {
     LayerPtr layer = HdiLayer::CreateHdiLayer(screenId_);
-    if (layer == nullptr || !layer->Init(layerInfo)) {
+    if (!layer->Init(layerInfo)) {
+        layer->UpdateLayerInfo(layerInfo);
+        layersTobeRelease_.emplace_back(layer);
         HLOGE("Init hdiLayer failed");
         return GRAPHIC_DISPLAY_FAILURE;
     }
@@ -261,6 +298,10 @@ int32_t HdiOutput::CreateLayerLocked(uint64_t surfaceId, const LayerInfoPtr &lay
 
     layer->UpdateLayerInfo(layerInfo);
     uint32_t layerId = layer->GetLayerId();
+
+    if (layerInfo->IsMaskLayer()) {
+        maskLayer_ = layer;
+    }
 
     layerIdMap_[layerId] = layer;
 
@@ -578,7 +619,9 @@ int32_t HdiOutput::UpdateInfosAfterCommit(sptr<SyncFence> fbFence)
     if (sampler_ == nullptr) {
         sampler_ = CreateVSyncSampler();
     }
+    RS_TRACE_BEGIN("HdiOutput::SyncFileReadTimestamp");
     int64_t timestamp = thirdFrameAheadPresentFence_->SyncFileReadTimestamp();
+    RS_TRACE_END();
     bool startSample = false;
     if (timestamp != SyncFence::FENCE_PENDING_TIMESTAMP) {
         startSample = sampler_->GetVsyncSamplerEnabled() && sampler_->AddPresentFenceTime(screenId_, timestamp);
@@ -587,6 +630,7 @@ int32_t HdiOutput::UpdateInfosAfterCommit(sptr<SyncFence> fbFence)
         LayerPtr uniRenderLayer = nullptr;
         for (auto iter = layerIdMap_.begin(); iter != layerIdMap_.end(); ++iter) {
             const LayerPtr &layer = iter->second;
+            RS_TRACE_NAME_FMT("HdiOutput::Iterate layerIdMap_ %u", iter->first);
             if (layer->RecordPresentTime(timestamp)) {
                 presentTimeUpdated = true;
             }
@@ -595,6 +639,7 @@ int32_t HdiOutput::UpdateInfosAfterCommit(sptr<SyncFence> fbFence)
             }
         }
         if (presentTimeUpdated && uniRenderLayer) {
+            RS_TRACE_NAME_FMT("HdiOutput::RecordMergedPresentTime %llu", timestamp);
             uniRenderLayer->RecordMergedPresentTime(timestamp);
         }
     }
@@ -603,6 +648,7 @@ int32_t HdiOutput::UpdateInfosAfterCommit(sptr<SyncFence> fbFence)
     if (startSample) {
         ret = StartVSyncSampler();
     }
+    RS_TRACE_NAME_FMT("presentFenceIndex_ = %d", presentFenceIndex_);
     if (historicalPresentfences_.size() == NUMBER_OF_HISTORICAL_FRAMES) {
         thirdFrameAheadPresentFence_ = historicalPresentfences_[presentFenceIndex_];
         historicalPresentfences_[presentFenceIndex_] = fbFence;
@@ -655,7 +701,7 @@ void HdiOutput::ReleaseSurfaceBuffer(sptr<SyncFence>& releaseFence)
     auto releaseBuffer = [](sptr<SurfaceBuffer> buffer, sptr<SyncFence> releaseFence,
         sptr<IConsumerSurface> cSurface) -> void {
         if (cSurface == nullptr) {
-            HLOGE("HdiOutput:: ReleaseBuffer failed, no consumer!");
+            HLOGD("HdiOutput:: ReleaseBuffer failed, no consumer!");
             return;
         }
         if (buffer == nullptr) {
@@ -677,7 +723,7 @@ void HdiOutput::ReleaseSurfaceBuffer(sptr<SyncFence>& releaseFence)
         for (const auto& [id, layer] : layerIdMap_) {
             if (layer == nullptr || layer->GetLayerInfo() == nullptr ||
                 layer->GetLayerInfo()->GetSurface() == nullptr) {
-                HLOGW("HdiOutput::ReleaseLayers: layer or layerInfo or layer's cSurface is nullptr");
+                HLOGD("HdiOutput::ReleaseLayers: layer or layerInfo or layer's cSurface is nullptr");
                 continue;
             }
             auto preBuffer = layer->GetLayerInfo()->GetPreBuffer();
@@ -690,11 +736,21 @@ void HdiOutput::ReleaseSurfaceBuffer(sptr<SyncFence>& releaseFence)
         if (layer != nullptr) {
             auto preBuffer = layer->GetPreBuffer();
             auto consumer = layer->GetSurface();
+            ANCOTransactionOnComplete(layer, fence);
             releaseBuffer(preBuffer, fence, consumer);
             if (layer->GetUniRenderFlag()) {
                 releaseFence = fence;
             }
         }
+    }
+    for (const auto& layer : layersTobeRelease_) {
+        if (layer == nullptr || layer->GetLayerInfo() == nullptr ||
+            layer->GetLayerInfo()->GetSurface() == nullptr) {
+            continue;
+        }
+        auto preBuffer = layer->GetLayerInfo()->GetPreBuffer();
+        auto consumer = layer->GetLayerInfo()->GetSurface();
+        releaseBuffer(preBuffer, SyncFence::InvalidFence(), consumer);
     }
 }
 
@@ -981,6 +1037,21 @@ void HdiOutput::InitLoadOptParams(LoadOptParamsForHdiOutput& loadOptParamsForHdi
                                ? switchParams.at(IS_MERGE_FENCE_SKIPPED)
                                : false;
     HLOGD("[%{public}s] %{public}s is %{public}d", __func__, IS_MERGE_FENCE_SKIPPED.c_str(), isMergeFenceSkipped_);
+}
+
+void HdiOutput::ANCOTransactionOnComplete(const LayerInfoPtr& layerInfo, const sptr<SyncFence>& previousReleaseFence)
+{
+    if (layerInfo == nullptr) {
+        return;
+    }
+    if (layerInfo->IsAncoNative()) {
+        auto consumer = layerInfo->GetSurface();
+        auto curBuffer = layerInfo->GetBuffer();
+        if (consumer == nullptr || curBuffer == nullptr) {
+            return;
+        }
+        consumer->ReleaseBuffer(curBuffer, previousReleaseFence);
+    }
 }
 } // namespace Rosen
 } // namespace OHOS

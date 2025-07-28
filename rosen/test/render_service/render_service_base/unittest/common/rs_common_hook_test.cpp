@@ -93,4 +93,34 @@ HWTEST_F(RsCommonHookTest, SetAdaptiveColorGamutEnableTest, TestSize.Level1)
     RsCommonHook::Instance().SetAdaptiveColorGamutEnable(false);
     ASSERT_EQ(RsCommonHook::Instance().IsAdaptiveColorGamutEnabled(), false);
 }
+
+/**
+ * @tc.name: SetAndGetBundleNameTest
+ * @tc.desc: test results of SetTvPlayerBundleName and GetTvPlayerBundleName
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RsCommonHookTest, SetAndGetBundleNameTest, TestSize.Level1)
+{
+    const std::string testBundleName = "com.example.tvplayer";
+    RsCommonHook::Instance().SetTvPlayerBundleName(testBundleName);
+    auto result = RsCommonHook::Instance().GetTvPlayerBundleName();
+    EXPECT_EQ(result, testBundleName);
+}
+
+/**
+ * @tc.name: SetFilterUnderHwcConfigByAppTest
+ * @tc.desc: test results of SetFilterUnderHwcConfigByApp and GetFilterUnderHwcConfigByApp
+ * @tc.type:FUNC
+ * @tc.require: issuesICKNNB
+ */
+HWTEST_F(RsCommonHookTest, SetAndGetFilterUnderHwcConfigByAppTest, TestSize.Level1)
+{
+    const std::string collaborationBundleName = "com.example.devicecollaboration";
+    auto result = RsCommonHook::Instance().GetFilterUnderHwcConfigByApp(collaborationBundleName);
+    EXPECT_EQ(result, "");
+    RsCommonHook::Instance().SetFilterUnderHwcConfigByApp(collaborationBundleName, "1");
+    auto result1 = RsCommonHook::Instance().GetFilterUnderHwcConfigByApp(collaborationBundleName);
+    EXPECT_EQ(result1, "1");
+}
 } // namespace OHOS::Rosen

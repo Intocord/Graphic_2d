@@ -20,6 +20,11 @@
 #include "include/core/SkBitmap.h"
 #include "include/core/SkCanvas.h"
 #include "include/core/HMSymbol.h"
+#ifdef USE_M133_SKIA
+#include "include/gpu/ganesh/GrDirectContext.h"
+#else
+#include "include/gpu/GrDirectContext.h"
+#endif
 #include "include/core/SkImage.h"
 #include "include/core/SkMatrix.h"
 #include "include/core/SkPaint.h"
@@ -62,8 +67,9 @@ public:
     void Bind(const Bitmap& bitmap) override;
 
     void InheriteState(Canvas* canvas) override;
-    void SetParallelRender(bool parallelEnable) override;
 
+    void RecordState(Canvas* canvas) override;
+    void SetParallelRender(bool parallelEnable) override;
     Matrix GetTotalMatrix() const override;
     Rect GetLocalClipBounds() const override;
     RectI GetDeviceClipBounds() const override;
@@ -176,6 +182,8 @@ public:
 
     void BuildNoDraw(int32_t width, int32_t height) override;
 
+    void BuildStateRecord(int32_t width, int32_t height) override;
+
     void BuildStateInherite(int32_t width, int32_t height) override;
 
     void Reset(int32_t width, int32_t height) override;
@@ -183,6 +191,9 @@ public:
     void SetGrContextToSkiaImage(SkiaImage* skiaImage);
 
     bool DrawBlurImage(const Image& image, const Drawing::HpsBlurParameter& blurParams) override;
+
+    bool DrawImageEffectHPS(const Image& image,
+        const std::vector<std::shared_ptr<Drawing::HpsEffectParameter>>& hpsEffectParams) override;
 
     std::array<int, 2> CalcHpsBluredImageDimension(const Drawing::HpsBlurParameter& blurParams) override;
 

@@ -23,11 +23,12 @@ ohos_unittest("RSRenderServiceBaseParamsTest") {
 
   sources = [
     "rs_canvas_drawing_render_params_test.cpp",
-    "rs_display_render_params_test.cpp",
     "rs_effect_render_params_test.cpp",
     "rs_rcd_render_params_test.cpp",
     "rs_render_params_test.cpp",
+    "rs_screen_render_params_test.cpp",
     "rs_surface_render_params_test.cpp",
+    "rs_logical_display_render_params_test.cpp"
   ]
 
   configs = [
@@ -54,6 +55,7 @@ ohos_unittest("RSRenderServiceBaseParamsTest") {
 
   external_deps = [
     "c_utils:utils",
+    "eventhandler:libeventhandler",
     "googletest:gtest_main",
     "hilog:libhilog",
     "init:libbegetutil",

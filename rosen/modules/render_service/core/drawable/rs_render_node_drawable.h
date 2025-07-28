@@ -62,6 +62,16 @@ public:
         return isOpDropped_;
     }
 
+    inline bool IsOcclusionCullingEnabled() const
+    {
+        return occlusionCullingEnabled_;
+    }
+
+    inline void SetOcclusionCullingEnabled(bool enabled)
+    {
+        occlusionCullingEnabled_ = enabled;
+    }
+
     bool ShouldPaint() const;
 
     static int GetTotalProcessedNodeCount();
@@ -71,12 +81,23 @@ public:
     static void SnapshotProcessedNodeCountInc();
     static void ClearSnapshotProcessedNodeCount();
 
+    static void ClearOpincState();
     // opinc dfx
     std::string GetNodeDebugInfo();
 
     void SetCacheImageByCapture(std::shared_ptr<Drawing::Image> image);
 
     std::shared_ptr<Drawing::Image> GetCacheImageByCapture() const;
+    
+    inline void SetSubTreeParallel(bool isParallel)
+    {
+        subTreeParallel_ = isParallel;
+    }
+
+    inline bool GetSubTreeParallel() const
+    {
+        return subTreeParallel_;
+    }
 
     // dfx
     static void InitDfxForCacheInfo();
@@ -86,11 +107,17 @@ public:
     {
         return opincDrawCache_;
     }
+
+    RSRenderNodeDrawableType GetDrawableType() const override
+    {
+        return RSRenderNodeDrawableType::RS_NODE_DRAWABLE;
+    }
 protected:
     explicit RSRenderNodeDrawable(std::shared_ptr<const RSRenderNode>&& node);
     using Registrar = RenderNodeDrawableRegistrar<RSRenderNodeType::RS_NODE, OnGenerate>;
     static Registrar instance_;
-
+    // indicate whether this drawable is generate from parallel node.
+    bool subTreeParallel_ = false;
     // Only use in RSRenderNode::DrawCacheSurface to calculate scale factor
     float boundsWidth_ = 0.0f;
     float boundsHeight_ = 0.0f;
@@ -130,6 +157,7 @@ protected:
     bool CheckIfNeedUpdateCache(RSRenderParams& params, int32_t& updateTimes);
     void UpdateCacheSurface(Drawing::Canvas& canvas, const RSRenderParams& params);
     void TraverseSubTreeAndDrawFilterWithClip(Drawing::Canvas& canvas, const RSRenderParams& params);
+    bool DealWithWhiteListNodes(Drawing::Canvas& canvas);
 
     static int GetProcessedNodeCount();
     static void ProcessedNodeCountInc();
@@ -158,6 +186,7 @@ private:
     static inline std::unordered_map<NodeId, int32_t> drawingCacheContinuousUpdateTimeMap_;
 
     static thread_local bool isOpDropped_;
+    static thread_local bool occlusionCullingEnabled_;
     static thread_local bool isOffScreenWithClipHole_;
     static inline std::atomic<int> totalProcessedNodeCount_ = 0;
     static inline int snapshotProcessedNodeCount_ = 0;
@@ -180,8 +209,11 @@ private:
     friend class RsSubThreadCache;
     RSOpincDrawCache opincDrawCache_;
 
-    // Used to skip nodes that were culled by the control-level occlusion.
-    bool SkipCulledNodeAndDrawChildren(Drawing::Canvas& canvas, Drawing::Rect& bounds);
+    // Used to skip nodes or entire subtree that were culled by the control-level occlusion.
+    bool SkipCulledNodeOrEntireSubtree(Drawing::Canvas& canvas, Drawing::Rect& bounds);
+
+    // update hdr brightness for all effect filter applied
+    void UpdateFilterDisplayHeadroom(Drawing::Canvas& canvas);
 };
 } // namespace DrawableV2
 } // namespace OHOS::Rosen

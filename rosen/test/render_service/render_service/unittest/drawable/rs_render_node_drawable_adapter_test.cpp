@@ -14,13 +14,12 @@
  */
 
 #include "gtest/gtest.h"
-
 #include "drawable/rs_misc_drawable.h"
 #include "drawable/rs_render_node_drawable.h"
 #include "params/rs_render_params.h"
 #include "pipeline/rs_canvas_drawing_render_node.h"
 #include "pipeline/rs_context.h"
-#include "pipeline/rs_display_render_node.h"
+#include "pipeline/rs_screen_render_node.h"
 #include "pipeline/rs_effect_render_node.h"
 #include "pipeline/rs_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
@@ -466,6 +465,7 @@ HWTEST(RSRenderNodeDrawableAdapterTest, DrawImplTest, TestSize.Level1)
 HWTEST(RSRenderNodeDrawableAdapterTest, InitRenderParamsTest, TestSize.Level1)
 {
     NodeId id = 13;
+    ScreenId screenId = 0;
     auto node = std::make_shared<RSRenderNode>(id);
     auto adapter =
         std::dynamic_pointer_cast<RSRenderNodeDrawableAdapter>(std::make_shared<RSRenderNodeDrawable>(std::move(node)));
@@ -476,8 +476,8 @@ HWTEST(RSRenderNodeDrawableAdapterTest, InitRenderParamsTest, TestSize.Level1)
     EXPECT_TRUE(adapter->renderParams_ != nullptr);
     adapter->renderParams_.reset(nullptr);
 
-    RSDisplayNodeConfig config;
-    auto rSDisplayRenderNode = std::make_shared<const RSDisplayRenderNode>(id, config);
+    std::shared_ptr<RSContext> context = std::make_shared<RSContext>();
+    auto rSDisplayRenderNode = std::make_shared<const RSScreenRenderNode>(id, screenId, context);
     EXPECT_TRUE(adapter->renderParams_ == nullptr);
     RSRenderNodeDrawableAdapter::InitRenderParams(rSDisplayRenderNode, adapter);
     EXPECT_TRUE(adapter->renderParams_ != nullptr);
@@ -622,4 +622,67 @@ HWTEST(RSRenderNodeDrawableAdapterTest, GetFilterCachedRegionTest, TestSize.Leve
     EXPECT_EQ(adapter->GetFilterCachedRegion(), RectI());
 }
 
-} // namespace OHOS::Rosen
+/**
+ * @tc.name: DrawableOnDrawMultiAccessEventReportTest
+ * @tc.desc: Test RSRenderNodeSingleDrawableLocker::DrawableOnDrawMultiAccessEventReport
+ * @tc.type: FUNC
+ * @tc.require: issueIALKED
+ */
+HWTEST(RSRenderNodeDrawableAdapterTest, DrawableOnDrawMultiAccessEventReportTest, TestSize.Level1)
+{
+    NodeId id = 20;
+    auto node = std::make_shared<RSRenderNode>(id);
+    auto adapter =
+        std::dynamic_pointer_cast<RSRenderNodeDrawableAdapter>(std::make_shared<RSRenderNodeDrawable>(std::move(node)));
+    ASSERT_NE(adapter, nullptr);
+
+    RSRenderNodeSingleDrawableLocker singleLocker(adapter.get());
+    singleLocker.DrawableOnDrawMultiAccessEventReport(" ");
+}
+
+#ifdef SUBTREE_PARALLEL_ENABLE
+/**
+ * @tc.name: DrawQuickImplTest
+ * @tc.desc: Test RSRenderNodeSingleDrawableLocker::DrawQuickImpl
+ * @tc.type: FUNC
+ * @tc.require: IC8TIV
+ */
+HWTEST(RSRenderNodeDrawableAdapterTest, DrawQuickImplTest, TestSize.Level1)
+{
+    NodeId id = 21;
+    auto node = std::make_shared<RSRenderNode>(id);
+    auto adapter = std::static_pointer_cast<RSRenderNodeDrawableAdapter>(
+        std::make_shared<RSRenderNodeDrawable>(std::move(node)));
+    Drawing::RecordingCanvas::DrawFunc drawFuncCallBack = [](Drawing::Canvas* canvas, const Drawing::Rect* rect) {
+        printf("DrawQuickImplTest drawFuncCallBack\n");
+    };
+    adapter->drawCmdList_.emplace_back(drawFuncCallBack);
+    Drawing::Canvas canvas;
+    Drawing::Rect rect;
+    adapter->DrawQuickImpl(canvas, rect);
+    ASSERT_EQ(adapter->drawCmdList_.size(), 1);
+    adapter->drawCmdIndex_.transitionIndex_ = 0;
+    adapter->DrawQuickImpl(canvas, rect);
+
+    adapter->drawCmdIndex_.envForeGroundColorIndex_ = 0;
+    adapter->drawCmdIndex_.bgSaveBoundsIndex_ = 0;
+    adapter->DrawQuickImpl(canvas, rect);
+
+    adapter->drawCmdIndex_.bgSaveBoundsIndex_ = -1;
+    adapter->drawCmdIndex_.clipToBoundsIndex_ = 0;
+    adapter->drawCmdIndex_.backgroudStyleIndex_ = 0;
+    adapter->drawCmdIndex_.envForegroundColorStrategyIndex_ = 0;
+    adapter->DrawQuickImpl(canvas, rect);
+
+    adapter->drawCmdIndex_.contentIndex_ = 0;
+    adapter->DrawQuickImpl(canvas, rect);
+    adapter->drawCmdIndex_.frameOffsetIndex_ = 0;
+    adapter->drawCmdIndex_.clipToFrameIndex_ = 0;
+    adapter->drawCmdIndex_.customClipToFrameIndex_ = 0;
+    adapter->DrawQuickImpl(canvas, rect);
+
+    adapter->drawCmdList_.clear();
+    adapter->DrawQuickImpl(canvas, rect);
+}
+#endif
+}
