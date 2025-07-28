@@ -17,6 +17,7 @@
 #define ROSEN_RENDER_SERVICE_BASE_TRANSACTION_RS_IRENDER_SERVICE_H
 
 #include "rs_irender_service_connection.h"
+#include "rs_irender_process_connection.h"
 
 namespace OHOS {
 namespace Rosen {

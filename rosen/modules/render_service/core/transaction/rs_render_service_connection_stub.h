@@ -35,18 +35,9 @@ public:
 
     int OnRemoteRequest(uint32_t code, MessageParcel& data, MessageParcel& reply, MessageOption& option) override;
 
-    void SetOnRemoteDiedCallback(const OnRemoteDiedCallback& callback) override {};
-    void RunOnRemoteDiedCallback() override {};
-
 private:
     static const RSInterfaceCodeSecurityManager securityManager_;
 
-    bool ReadDataBaseRs(DataBaseRs& info, MessageParcel& data);
-    bool ReadAppInfo(AppInfo& info, MessageParcel& data);
-    bool ReadGameStateDataRs(GameStateData& info, MessageParcel& data);
-    bool ReadSurfaceCaptureConfig(RSSurfaceCaptureConfig& captureConfig, MessageParcel& data);
-    bool ReadSurfaceCaptureBlurParam(RSSurfaceCaptureBlurParam& blurParam, MessageParcel& data);
-    bool ReadSurfaceCaptureAreaRect(Drawing::Rect& specifiedAreaRect, MessageParcel& data);
     void SetQos();
     RSRenderServiceSecurityUtils securityUtils_;
     std::unordered_set<int> tids_;

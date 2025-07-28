@@ -568,100 +568,6 @@ ErrCode RSRenderServiceConnection::CreateVSyncConnection(sptr<IVSyncConnection>&
     return ERR_OK;
 }
 
-ErrCode RSRenderServiceConnection::GetPixelMapByProcessId(
-    std::vector<PixelMapInfo>& pixelMapInfoVector, pid_t pid, int32_t& repCode)
-{
-    if (mainThread_ == nullptr) {
-        repCode = INVALID_ARGUMENTS;
-        return ERR_INVALID_VALUE;
-    }
-    std::vector<std::tuple<sptr<SurfaceBuffer>, std::string, RectI>> sfBufferInfoVector;
-    std::function<void()> getSurfaceBufferByPidTask = [weakThis = wptr<RSRenderServiceConnection>(this),
-                                                          &sfBufferInfoVector, pid]() -> void {
-        sptr<RSRenderServiceConnection> connection = weakThis.promote();
-        if (connection == nullptr || connection->mainThread_ == nullptr) {
-            return;
-        }
-        RS_TRACE_NAME_FMT("RSRenderServiceConnection::GetPixelMapByProcessId getSurfaceBufferByPidTask pid: %d", pid);
-        auto selfDrawingNodeVector =
-            connection->mainThread_->GetContext().GetMutableNodeMap().GetSelfDrawingNodeInProcess(pid);
-        for (auto iter = selfDrawingNodeVector.rbegin(); iter != selfDrawingNodeVector.rend(); ++iter) {
-            auto node = RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode(*iter);
-            if (auto surfaceNode = node->ReinterpretCastTo<RSSurfaceRenderNode>()) {
-                auto surfaceBuffer = surfaceNode->GetRSSurfaceHandler()->GetBuffer();
-                auto surfaceBufferInfo = std::make_tuple(surfaceBuffer, surfaceNode->GetName(),
-                    surfaceNode->GetRenderProperties().GetBoundsGeometry()->GetAbsRect());
-                sfBufferInfoVector.push_back(surfaceBufferInfo);
-            }
-        }
-    };
-    mainThread_->PostSyncTask(getSurfaceBufferByPidTask);
-
-    for (uint32_t i = 0; i < sfBufferInfoVector.size(); i++) {
-        auto surfaceBuffer = std::get<0>(sfBufferInfoVector[i]);
-        if (surfaceBuffer) {
-            OHOS::Media::Rect rect = {0, 0, surfaceBuffer->GetWidth(), surfaceBuffer->GetHeight()};
-            std::shared_ptr<Media::PixelMap> pixelmap = nullptr;
-            RSBackgroundThread::Instance().PostSyncTask([&surfaceBuffer, rect, &pixelmap]() {
-                pixelmap = Rosen::CreatePixelMapFromSurfaceBuffer(surfaceBuffer, rect);
-            });
-            PixelMapInfo info;
-            info.pixelMap = pixelmap;
-            RectI absRect = std::get<2>(sfBufferInfoVector[i]);
-            info.location = {absRect.GetLeft(), absRect.GetTop(), absRect.GetWidth(), absRect.GetHeight(), i};
-            info.nodeName = std::get<1>(sfBufferInfoVector[i]);
-            pixelMapInfoVector.push_back(info);
-        } else {
-            RS_LOGE("CreatePixelMapFromSurface surfaceBuffer is null");
-        }
-    }
-    repCode = SUCCESS;
-    return ERR_OK;
-}
-
-ErrCode RSRenderServiceConnection::CreatePixelMapFromSurface(sptr<Surface> surface,
-    const Rect &srcRect, std::shared_ptr<Media::PixelMap> &pixelMap)
-{
-    OHOS::Media::Rect rect = {
-        .left = srcRect.x,
-        .top = srcRect.y,
-        .width = srcRect.w,
-        .height = srcRect.h,
-    };
-    RSBackgroundThread::Instance().PostSyncTask([surface, rect, &pixelMap]() {
-        pixelMap = Rosen::CreatePixelMapFromSurface(surface, rect);
-    });
-    return ERR_OK;
-}
-
-ErrCode RSRenderServiceConnection::SetFocusAppInfo(const FocusAppInfo& info, int32_t& repCode)
-{
-    if (mainThread_ == nullptr) {
-        repCode = INVALID_ARGUMENTS;
-        return ERR_INVALID_VALUE;
-    }
-    mainThread_->ScheduleTask(
-        [info, mainThread = mainThread_]() {
-            // don't use 'this' to get mainThread poninter
-            mainThread->SetFocusAppInfo(info);
-        }
-    );
-    repCode = SUCCESS;
-    return ERR_OK;
-}
-
-ErrCode RSRenderServiceConnection::SetWatermark(const std::string& name, std::shared_ptr<Media::PixelMap> watermark,
-    bool& success)
-{
-    if (!mainThread_) {
-        success = false;
-        return ERR_INVALID_VALUE;
-    }
-    mainThread_->SetWatermark(name, watermark);
-    success = true;
-    return ERR_OK;
-}
-
 ErrCode RSRenderServiceConnection::GetDefaultScreenId(uint64_t& screenId)
 {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -717,104 +623,6 @@ ScreenId RSRenderServiceConnection::CreateVirtualScreen(
     return newVirtualScreenId;
 }
 
-int32_t RSRenderServiceConnection::SetVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector)
-{
-    if (blackListVector.empty()) {
-        RS_LOGW("SetVirtualScreenBlackList blackList is empty.");
-    }
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (!screenManager_) {
-        return StatusCode::SCREEN_NOT_FOUND;
-    }
-    return screenManager_->SetVirtualScreenBlackList(id, blackListVector);
-}
-
-ErrCode RSRenderServiceConnection::SetVirtualScreenTypeBlackList(
-    ScreenId id, std::vector<NodeType>& typeBlackListVector, int32_t& repCode)
-{
-    if (typeBlackListVector.empty()) {
-        RS_LOGW("SetVirtualScreenTypeBlackList typeBlackList is empty.");
-    }
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (!screenManager_) {
-        repCode = StatusCode::SCREEN_NOT_FOUND;
-        return ERR_INVALID_VALUE;
-    }
-    repCode = screenManager_->SetVirtualScreenTypeBlackList(id, typeBlackListVector);
-    return ERR_OK;
-}
-
-ErrCode RSRenderServiceConnection::AddVirtualScreenBlackList(
-    ScreenId id, std::vector<NodeId>& blackListVector, int32_t& repCode)
-{
-    if (blackListVector.empty()) {
-        RS_LOGW("AddVirtualScreenBlackList blackList is empty.");
-        repCode = StatusCode::BLACKLIST_IS_EMPTY;
-        return ERR_INVALID_VALUE;
-    }
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (!screenManager_) {
-        repCode = StatusCode::SCREEN_NOT_FOUND;
-        return ERR_INVALID_VALUE;
-    }
-    repCode = screenManager_->AddVirtualScreenBlackList(id, blackListVector);
-    return ERR_OK;
-}
-
-ErrCode RSRenderServiceConnection::RemoveVirtualScreenBlackList(
-    ScreenId id, std::vector<NodeId>& blackListVector, int32_t& repCode)
-{
-    if (blackListVector.empty()) {
-        RS_LOGW("RemoveVirtualScreenBlackList blackList is empty.");
-        repCode = StatusCode::BLACKLIST_IS_EMPTY;
-        return ERR_INVALID_VALUE;
-    }
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (!screenManager_) {
-        repCode = StatusCode::SCREEN_NOT_FOUND;
-        return ERR_INVALID_VALUE;
-    }
-    repCode = screenManager_->RemoveVirtualScreenBlackList(id, blackListVector);
-    return ERR_OK;
-}
-
-int32_t RSRenderServiceConnection::SetVirtualScreenSecurityExemptionList(
-    ScreenId id,
-    const std::vector<NodeId>& securityExemptionList)
-{
-    if (!screenManager_) {
-        return StatusCode::SCREEN_NOT_FOUND;
-    }
-    return screenManager_->SetVirtualScreenSecurityExemptionList(id, securityExemptionList);
-}
-
-int32_t RSRenderServiceConnection::SetScreenSecurityMask(ScreenId id,
-    std::shared_ptr<Media::PixelMap> securityMask)
-{
-    if (!screenManager_) {
-        return StatusCode::SCREEN_NOT_FOUND;
-    }
-    return screenManager_->SetScreenSecurityMask(id, std::move(securityMask));
-}
-
-int32_t RSRenderServiceConnection::SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect,
-    bool supportRotation)
-{
-    if (screenManager_ == nullptr) {
-        return StatusCode::SCREEN_NOT_FOUND;
-    }
-    return screenManager_->SetMirrorScreenVisibleRect(id, mainScreenRect, supportRotation);
-}
-
-int32_t RSRenderServiceConnection::SetCastScreenEnableSkipWindow(ScreenId id, bool enable)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (!screenManager_) {
-        return StatusCode::SCREEN_NOT_FOUND;
-    }
-    return screenManager_->SetCastScreenEnableSkipWindow(id, enable);
-}
-
 int32_t RSRenderServiceConnection::SetVirtualScreenSurface(ScreenId id, sptr<Surface> surface)
 {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -823,39 +631,6 @@ int32_t RSRenderServiceConnection::SetVirtualScreenSurface(ScreenId id, sptr<Sur
     }
     return screenManager_->SetVirtualScreenSurface(id, surface);
 }
-
-#ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
-int32_t RSRenderServiceConnection::SetPointerColorInversionConfig(float darkBuffer,
-    float brightBuffer, int64_t interval, int32_t rangeSize)
-{
-    RSMagicPointerRenderManager::GetInstance().SetPointerColorInversionConfig(darkBuffer, brightBuffer,
-        interval, rangeSize);
-    return StatusCode::SUCCESS;
-}
-
-int32_t RSRenderServiceConnection::SetPointerColorInversionEnabled(bool enable)
-{
-    RSMagicPointerRenderManager::GetInstance().SetPointerColorInversionEnabled(enable);
-    return StatusCode::SUCCESS;
-}
-
-int32_t RSRenderServiceConnection::RegisterPointerLuminanceChangeCallback(
-    sptr<RSIPointerLuminanceChangeCallback> callback)
-{
-    if (!callback) {
-        RS_LOGE("RegisterPointerLuminanceChangeCallback: callback is nullptr");
-        return StatusCode::INVALID_ARGUMENTS;
-    }
-    RSMagicPointerRenderManager::GetInstance().RegisterPointerLuminanceChangeCallback(remotePid_, callback);
-    return StatusCode::SUCCESS;
-}
-
-int32_t RSRenderServiceConnection::UnRegisterPointerLuminanceChangeCallback()
-{
-    RSMagicPointerRenderManager::GetInstance().UnRegisterPointerLuminanceChangeCallback(remotePid_);
-    return StatusCode::SUCCESS;
-}
-#endif
 
 void RSRenderServiceConnection::RemoveVirtualScreen(ScreenId id)
 {
@@ -939,50 +714,6 @@ void RSRenderServiceConnection::SetRefreshRateMode(int32_t refreshRateMode)
         }
     });
     ROSEN_TRACE_END(HITRACE_TAG_GRAPHIC_AGP);
-}
-
-void RSRenderServiceConnection::SyncFrameRateRange(FrameRateLinkerId id,
-    const FrameRateRange& range, int32_t animatorExpectedFrameRate)
-{
-    if (!mainThread_) {
-        return;
-    }
-    mainThread_->ScheduleTask(
-        [weakThis = wptr<RSRenderServiceConnection>(this), id, &range, animatorExpectedFrameRate]() {
-            sptr<RSRenderServiceConnection> connection = weakThis.promote();
-            if (connection == nullptr || connection->mainThread_ == nullptr) {
-                return;
-            }
-            auto& context = connection->mainThread_->GetContext();
-            auto& linkerMap = context.GetMutableFrameRateLinkerMap();
-            auto linker = linkerMap.GetFrameRateLinker(id);
-            if (linker == nullptr) {
-                RS_LOGW("SyncFrameRateRange there is no frameRateLinker for id %{public}" PRIu64, id);
-                return;
-            }
-            linker->SetExpectedRange(range);
-            linker->SetAnimatorExpectedFrameRate(animatorExpectedFrameRate);
-            if (range.type_ != OHOS::Rosen::NATIVE_VSYNC_FRAME_RATE_TYPE) {
-                return;
-            }
-            auto appVSyncDistributor = connection->appVSyncDistributor_;
-            if (appVSyncDistributor == nullptr) {
-                return;
-            }
-            auto conn = appVSyncDistributor->GetVSyncConnection(id);
-            if (conn == nullptr) {
-                return;
-            }
-            std::weak_ptr<RSRenderFrameRateLinker> weakPtr = linker;
-            conn->RegisterRequestNativeVSyncCallback([weakPtr]() {
-                RS_TRACE_NAME("NativeVSync request frame, update timepoint");
-                auto linker = weakPtr.lock();
-                if (linker == nullptr) {
-                    return;
-                }
-                linker->UpdateNativeVSyncTimePoint();
-            });
-        }).wait();
 }
 
 void RSRenderServiceConnection::UnregisterFrameRateLinker(FrameRateLinkerId id)
@@ -1149,26 +880,6 @@ int32_t RSRenderServiceConnection::SetVirtualScreenResolution(ScreenId id, uint3
     }
 }
 
-ErrCode RSRenderServiceConnection::MarkPowerOffNeedProcessOneFrame()
-{
-    auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
-    if (renderType != UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-        return ERR_INVALID_VALUE;
-    }
-#ifdef RS_ENABLE_GPU
-    renderThread_.PostTask(
-        [weakThis = wptr<RSRenderServiceConnection>(this)]() {
-            sptr<RSRenderServiceConnection> connection = weakThis.promote();
-            if (connection == nullptr || connection->screenManager_ == nullptr) {
-                return;
-            }
-            connection->screenManager_->MarkPowerOffNeedProcessOneFrame();
-        }
-    );
-#endif
-    return ERR_OK;
-}
-
 ErrCode RSRenderServiceConnection::RepaintEverything()
 {
     if (mainThread_ == nullptr) {
@@ -1182,45 +893,6 @@ ErrCode RSRenderServiceConnection::RepaintEverything()
     };
     mainThread_->PostTask(task);
     return ERR_OK;
-}
-
-ErrCode RSRenderServiceConnection::ForceRefreshOneFrameWithNextVSync()
-{
-    if (!mainThread_) {
-        RS_LOGE("%{public}s mainThread_ is nullptr, return", __func__);
-        return ERR_INVALID_VALUE;
-    }
-
-    auto task = [weakThis = wptr<RSRenderServiceConnection>(this)]() -> void {
-        sptr<RSRenderServiceConnection> connection = weakThis.promote();
-        if (connection == nullptr || connection->mainThread_ == nullptr) {
-            return;
-        }
-
-        RS_LOGI("ForceRefreshOneFrameWithNextVSync, setDirtyflag, forceRefresh in mainThread");
-        connection->mainThread_->SetDirtyFlag();
-        connection->mainThread_->RequestNextVSync();
-    };
-    mainThread_->PostTask(task);
-    return ERR_OK;
-}
-
-void RSRenderServiceConnection::DisablePowerOffRenderControl(ScreenId id)
-{
-    auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
-    if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-#ifdef RS_ENABLE_GPU
-        renderThread_.PostTask(
-            [weakThis = wptr<RSRenderServiceConnection>(this), id]() {
-                sptr<RSRenderServiceConnection> connection = weakThis.promote();
-                if (connection == nullptr || connection->screenManager_ == nullptr) {
-                    return;
-                }
-                connection->screenManager_->DisablePowerOffRenderControl(id);
-            }
-        );
-#endif
-    }
 }
 
 void RSRenderServiceConnection::SetScreenPowerStatus(ScreenId id, ScreenPowerStatus status)
@@ -1248,260 +920,6 @@ void RSRenderServiceConnection::SetScreenPowerStatus(ScreenId id, ScreenPowerSta
     }
 }
 
-namespace {
-void TakeSurfaceCaptureForUiParallel(
-    NodeId id, sptr<RSISurfaceCaptureCallback> callback, const RSSurfaceCaptureConfig& captureConfig,
-    const Drawing::Rect& specifiedAreaRect)
-{
-#ifdef RS_ENABLE_GPU
-    RS_LOGI("TakeSurfaceCaptureForUiParallel nodeId:[%{public}" PRIu64 "], issync:%{public}s", id,
-        captureConfig.isSync ? "true" : "false");
-    std::function<void()> captureTask = [id, callback, captureConfig, specifiedAreaRect]() {
-        RSUiCaptureTaskParallel::Capture(id, callback, captureConfig, specifiedAreaRect);
-    };
-    auto& context = RSMainThread::Instance()->GetContext();
-    if (captureConfig.isSync) {
-        context.GetUiCaptureHelper().InsertUiCaptureCmdsExecutedFlag(id, false);
-        RSMainThread::Instance()->AddUiCaptureTask(id, captureTask);
-        return;
-    }
-
-    auto node = RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode<RSRenderNode>(id);
-    if (!node) {
-        RS_LOGE("TakeSurfaceCaptureForUiParallel node is nullptr");
-        callback->OnSurfaceCapture(id, captureConfig, nullptr);
-        return;
-    }
-
-    if (node->IsOnTheTree() && !node->IsDirty() && !node->IsSubTreeDirty()) {
-        RSMainThread::Instance()->PostTask(captureTask);
-    } else {
-        RSMainThread::Instance()->AddUiCaptureTask(id, captureTask);
-    }
-#endif
-}
-
-void TakeSurfaceCaptureForUIWithUni(NodeId id, sptr<RSISurfaceCaptureCallback> callback,
-    const RSSurfaceCaptureConfig& captureConfig)
-{
-#ifdef RS_ENABLE_GPU
-    std::function<void()> offscreenRenderTask = [id, callback, captureConfig]() -> void {
-        RS_LOGD("RSRenderService::TakeSurfaceCaptureForUIWithUni callback->OnOffscreenRender"
-            " nodeId:[%{public}" PRIu64 "]", id);
-        ROSEN_TRACE_BEGIN(HITRACE_TAG_GRAPHIC_AGP, "RSRenderService::TakeSurfaceCaptureForUIWithUni");
-        std::shared_ptr<RSUniUICapture> rsUniUICapture = std::make_shared<RSUniUICapture>(id, captureConfig);
-        std::shared_ptr<Media::PixelMap> pixelmap = rsUniUICapture->TakeLocalCapture();
-        callback->OnSurfaceCapture(id, captureConfig, pixelmap.get());
-        ROSEN_TRACE_END(HITRACE_TAG_GRAPHIC_AGP);
-    };
-    if (!captureConfig.isSync) {
-        RSOffscreenRenderThread::Instance().PostTask(offscreenRenderTask);
-    } else {
-        auto node = RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode<RSRenderNode>(id);
-        if (node == nullptr || !node->GetCommandExecuted()) {
-            RSOffscreenRenderThread::Instance().InSertCaptureTask(id, offscreenRenderTask);
-            return;
-        }
-        RSOffscreenRenderThread::Instance().PostTask(offscreenRenderTask);
-        node->SetCommandExecuted(false);
-    }
-#endif
-}
-}
-
-void RSRenderServiceConnection::TakeSurfaceCapture(NodeId id, sptr<RSISurfaceCaptureCallback> callback,
-    const RSSurfaceCaptureConfig& captureConfig, const RSSurfaceCaptureBlurParam& blurParam,
-    const Drawing::Rect& specifiedAreaRect, RSSurfaceCapturePermissions permissions)
-{
-    if (!mainThread_) {
-        RS_LOGE("%{public}s mainThread_ is nullptr", __func__);
-        return;
-    }
-
-    std::function<void()> captureTask = [id, callback, captureConfig, blurParam, specifiedAreaRect,
-        screenCapturePermission = permissions.screenCapturePermission,
-        isSystemCalling = permissions.isSystemCalling,
-        selfCapture = permissions.selfCapture]() -> void {
-        RS_TRACE_NAME_FMT("RSRenderServiceConnection::TakeSurfaceCapture captureTask nodeId:[%" PRIu64 "]", id);
-        RS_LOGD("TakeSurfaceCapture captureTask begin nodeId:[%{public}" PRIu64 "]", id);
-        if (captureConfig.captureType == SurfaceCaptureType::UICAPTURE) {
-            // When the isSync flag in captureConfig is true, UI capture processes commands before capture.
-            // When the isSync flag in captureConfig is false, UI capture will check null node independently.
-            // Therefore, a null node is valid for UI capture.
-            auto uiCaptureHasPermission = selfCapture || isSystemCalling;
-            if (!uiCaptureHasPermission) {
-                RS_LOGE("TakeSurfaceCapture uicapture failed, nodeId:[%{public}" PRIu64
-                        "], isSystemCalling: %{public}u, selfCapture: %{public}u",
-                    id, isSystemCalling, selfCapture);
-                callback->OnSurfaceCapture(id, captureConfig, nullptr);
-                return;
-            }
-            if (RSUniRenderJudgement::IsUniRender()) {
-                TakeSurfaceCaptureForUiParallel(id, callback, captureConfig, specifiedAreaRect);
-            } else {
-                TakeSurfaceCaptureForUIWithUni(id, callback, captureConfig);
-            }
-            return;
-        }
-        auto node = RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode(id);
-        if (node == nullptr) {
-            RS_LOGE("TakeSurfaceCapture failed, node is nullptr");
-            callback->OnSurfaceCapture(id, captureConfig, nullptr);
-            return;
-        }
-        auto displayCaptureHasPermission = screenCapturePermission && isSystemCalling;
-        auto surfaceCaptureHasPermission = blurParam.isNeedBlur ? isSystemCalling : (selfCapture || isSystemCalling);
-        if ((node->GetType() == RSRenderNodeType::LOGICAL_DISPLAY_NODE && !displayCaptureHasPermission) ||
-            (node->GetType() == RSRenderNodeType::SURFACE_NODE && !surfaceCaptureHasPermission)) {
-            RS_LOGE("TakeSurfaceCapture failed, node type: %{public}u, "
-                "screenCapturePermission: %{public}u, isSystemCalling: %{public}u, selfCapture: %{public}u",
-                node->GetType(), screenCapturePermission, isSystemCalling, selfCapture);
-            callback->OnSurfaceCapture(id, captureConfig, nullptr);
-            return;
-        }
-        if (RSUniRenderJudgement::GetUniRenderEnabledType() == UniRenderEnabledType::UNI_RENDER_DISABLED) {
-            RS_LOGD("RSRenderService::TakeSurfaceCapture captureTaskInner nodeId:[%{public}" PRIu64 "]", id);
-            ROSEN_TRACE_BEGIN(HITRACE_TAG_GRAPHIC_AGP, "RSRenderService::TakeSurfaceCapture");
-            RSSurfaceCaptureTask task(id, captureConfig);
-            if (!task.Run(callback)) {
-                callback->OnSurfaceCapture(id, captureConfig, nullptr);
-            }
-            ROSEN_TRACE_END(HITRACE_TAG_GRAPHIC_AGP);
-        } else {
-#ifdef RS_ENABLE_GPU
-            RSSurfaceCaptureParam captureParam;
-            captureParam.id = id;
-            captureParam.config = captureConfig;
-            captureParam.isSystemCalling = isSystemCalling;
-            captureParam.blurParam = blurParam;
-            RSSurfaceCaptureTaskParallel::CheckModifiers(id, captureConfig.useCurWindow);
-            RSSurfaceCaptureTaskParallel::Capture(callback, captureParam);
-#endif
-        }
-    };
-    mainThread_->PostTask(captureTask);
-}
-
-std::vector<std::pair<NodeId, std::shared_ptr<Media::PixelMap>>> RSRenderServiceConnection::TakeSurfaceCaptureSoloNode(
-    NodeId id, const RSSurfaceCaptureConfig& captureConfig, RSSurfaceCapturePermissions permissions)
-{
-    RS_LOGI("TakeSurfaceCaptureSoloNode nodeId:[%{public}" PRIu64 "]", id);
-    std::vector<std::pair<NodeId, std::shared_ptr<Media::PixelMap>>> pixelMapIdPairVector;
-    std::function<void()> captureTask = [id, captureConfig, &pixelMapIdPairVector,
-        isSystemCalling = permissions.isSystemCalling,
-        selfCapture = permissions.selfCapture]() {
-        RS_TRACE_NAME_FMT("RSRenderServiceConnection::TakeSurfaceCaptureSoloNode captureTask"
-            " nodeId:[%" PRIu64 "]", id);
-        RS_LOGI("TakeSurfaceCaptureSoloNode captureTask begin "
-            "nodeId:[%{public}" PRIu64 "]", id);
-        auto uiCaptureHasPermission = selfCapture || isSystemCalling;
-        if (!uiCaptureHasPermission) {
-            RS_LOGE("TakeSurfaceCaptureSoloNode "
-                "uicapturesolo failed, nodeId:[%{public}" PRIu64
-                "], isSystemCalling: %{public}u, selfCapture: %{public}u", id, isSystemCalling, selfCapture);
-            return;
-        }
-        pixelMapIdPairVector = RSUiCaptureSoloTaskParallel::CaptureSoloNode(id, captureConfig);
-    };
-    RSMainThread::Instance()->PostSyncTask(captureTask);
-    return pixelMapIdPairVector;
-}
-
-void RSRenderServiceConnection::TakeSelfSurfaceCapture(
-    NodeId id, sptr<RSISurfaceCaptureCallback> callback, const RSSurfaceCaptureConfig& captureConfig)
-{
-    if (!mainThread_) {
-        RS_LOGE("%{public}s mainThread_ is nullptr", __func__);
-        return;
-    }
-    bool isSystemCalling = RSInterfaceCodeAccessVerifierBase::IsSystemCalling(
-        RSIRenderServiceConnectionInterfaceCodeAccessVerifier::codeEnumTypeName_ + "::TAKE_SELF_SURFACE_CAPTURE");
-    std::function<void()> selfCaptureTask = [id, callback, captureConfig, isSystemCalling]() -> void {
-        auto node = RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode(id);
-        if (node == nullptr) {
-            RS_LOGE("TakeSelfSurfaceCapture failed, node is nullptr");
-            if (callback) {
-                callback->OnSurfaceCapture(id, captureConfig, nullptr);
-            }
-            return;
-        }
-        RSSurfaceCaptureParam captureParam;
-        captureParam.id = id;
-        captureParam.config = captureConfig;
-        captureParam.isSystemCalling = isSystemCalling;
-        captureParam.isSelfCapture = true;
-        RSSurfaceCaptureTaskParallel::CheckModifiers(id, captureConfig.useCurWindow);
-        RSSurfaceCaptureTaskParallel::Capture(callback, captureParam);
-    };
-    mainThread_->PostTask(selfCaptureTask);
-}
-
-ErrCode RSRenderServiceConnection::SetWindowFreezeImmediately(NodeId id, bool isFreeze,
-    sptr<RSISurfaceCaptureCallback> callback, const RSSurfaceCaptureConfig& captureConfig,
-    const RSSurfaceCaptureBlurParam& blurParam)
-{
-    if (!mainThread_) {
-        RS_LOGE("%{public}s mainThread_ is nullptr", __func__);
-        return ERR_INVALID_VALUE;
-    }
-    bool isSystemCalling = RSInterfaceCodeAccessVerifierBase::IsSystemCalling(
-        RSIRenderServiceConnectionInterfaceCodeAccessVerifier::codeEnumTypeName_ + "::SET_WINDOW_FREEZE_IMMEDIATELY");
-    std::function<void()> setWindowFreezeTask =
-        [id, isFreeze, callback, captureConfig, blurParam, isSystemCalling]() -> void {
-        auto node = RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode(id);
-        if (node == nullptr) {
-            RS_LOGE("SetWindowFreezeImmediately failed, node is nullptr");
-            if (callback) {
-                callback->OnSurfaceCapture(id, captureConfig, nullptr);
-            }
-            return;
-        }
-        node->SetStaticCached(isFreeze);
-        if (isFreeze) {
-            RSSurfaceCaptureParam captureParam;
-            captureParam.id = id;
-            captureParam.config = captureConfig;
-            captureParam.isSystemCalling = isSystemCalling;
-            captureParam.isFreeze = isFreeze;
-            captureParam.blurParam = blurParam;
-            RSSurfaceCaptureTaskParallel::CheckModifiers(id, captureConfig.useCurWindow);
-            RSSurfaceCaptureTaskParallel::Capture(callback, captureParam);
-        } else {
-            RSSurfaceCaptureTaskParallel::ClearCacheImageByFreeze(id);
-        }
-    };
-    mainThread_->PostTask(setWindowFreezeTask);
-    return ERR_OK;
-}
-
-void RSRenderServiceConnection::TakeUICaptureInRange(
-    NodeId id, sptr<RSISurfaceCaptureCallback> callback, const RSSurfaceCaptureConfig& captureConfig)
-{
-    TakeSurfaceCaptureForUiParallel(id, callback, captureConfig, {});
-}
-
-ErrCode RSRenderServiceConnection::SetHwcNodeBounds(int64_t rsNodeId, float positionX, float positionY,
-    float positionZ, float positionW)
-{
-    if (mainThread_ == nullptr || screenManager_ == nullptr) {
-        return ERR_INVALID_VALUE;
-    }
-
-    // adapt video scene pointer
-    if (screenManager_->GetCurrentVirtualScreenNum() > 0 ||
-        !RSPointerWindowManager::Instance().GetIsPointerEnableHwc()) {
-        // when has virtual screen or pointer is enable hwc, we can't skip
-        RSPointerWindowManager::Instance().SetIsPointerCanSkipFrame(false);
-        RSMainThread::Instance()->RequestNextVSync();
-    } else {
-        RSPointerWindowManager::Instance().SetIsPointerCanSkipFrame(true);
-    }
-
-    RSPointerWindowManager::Instance().SetHwcNodeBounds(rsNodeId, positionX, positionY,
-        positionZ, positionW);
-    return ERR_OK;
-}
-
 ErrCode RSRenderServiceConnection::RegisterApplicationAgent(uint32_t pid, sptr<IApplicationAgent> app)
 {
     if (!mainThread_) {
@@ -1520,24 +938,6 @@ ErrCode RSRenderServiceConnection::RegisterApplicationAgent(uint32_t pid, sptr<I
 
     app->AsObject()->AddDeathRecipient(applicationDeathRecipient_);
     return ERR_OK;
-}
-
-void RSRenderServiceConnection::UnRegisterApplicationAgent(sptr<IApplicationAgent> app)
-{
-    auto captureTask = [=]() -> void {
-        RSMainThread::Instance()->UnRegisterApplicationAgent(app);
-    };
-    RSMainThread::Instance()->ScheduleTask(captureTask).wait();
-}
-
-RSVirtualScreenResolution RSRenderServiceConnection::GetVirtualScreenResolution(ScreenId id)
-{
-    RSVirtualScreenResolution virtualScreenResolution;
-    if (!screenManager_) {
-        return virtualScreenResolution;
-    }
-    screenManager_->GetVirtualScreenResolution(id, virtualScreenResolution);
-    return virtualScreenResolution;
 }
 
 ErrCode RSRenderServiceConnection::GetScreenActiveMode(uint64_t id, RSScreenModeInfo& screenModeInfo)
@@ -1922,23 +1322,6 @@ int32_t RSRenderServiceConnection::SetScreenCorrection(ScreenId id, ScreenRotati
     return screenManager_->SetScreenCorrection(id, screenRotation);
 }
 
-bool RSRenderServiceConnection::SetVirtualMirrorScreenCanvasRotation(ScreenId id, bool canvasRotation)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (!screenManager_) {
-        return false;
-    }
-    return screenManager_->SetVirtualMirrorScreenCanvasRotation(id, canvasRotation);
-}
-
-int32_t RSRenderServiceConnection::SetVirtualScreenAutoRotation(ScreenId id, bool isAutoRotation)
-{
-    if (!screenManager_) {
-        return StatusCode::SCREEN_MANAGER_NULL;
-    }
-    return screenManager_->SetVirtualScreenAutoRotation(id, isAutoRotation);
-}
-
 ErrCode RSRenderServiceConnection::SetGlobalDarkColorMode(bool isDark)
 {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -1955,15 +1338,6 @@ ErrCode RSRenderServiceConnection::SetGlobalDarkColorMode(bool isDark)
     };
     mainThread_->PostTask(task);
     return ERR_OK;
-}
-
-bool RSRenderServiceConnection::SetVirtualMirrorScreenScaleMode(ScreenId id, ScreenScaleMode scaleMode)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (!screenManager_) {
-        return false;
-    }
-    return screenManager_->SetVirtualMirrorScreenScaleMode(id, scaleMode);
 }
 
 int32_t RSRenderServiceConnection::GetScreenGamutMap(ScreenId id, ScreenGamutMap& mode)
@@ -1984,146 +1358,6 @@ int32_t RSRenderServiceConnection::GetScreenGamutMap(ScreenId id, ScreenGamutMap
             [=, &mode]() { return screenManager_->GetScreenGamutMap(id, mode); }).get();
     } else {
         return StatusCode::SCREEN_NOT_FOUND;
-    }
-}
-
-int32_t RSRenderServiceConnection::GetScreenHDRCapability(ScreenId id, RSScreenHDRCapability& screenHdrCapability)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (!screenManager_) {
-        return StatusCode::SCREEN_NOT_FOUND;
-    }
-    return screenManager_->GetScreenHDRCapability(id, screenHdrCapability);
-}
-
-ErrCode RSRenderServiceConnection::GetPixelFormat(ScreenId id, GraphicPixelFormat& pixelFormat, int32_t& resCode)
-{
-    if (!screenManager_) {
-        resCode = StatusCode::SCREEN_NOT_FOUND;
-        return ERR_INVALID_VALUE;
-    }
-    auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
-    if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-#ifdef RS_ENABLE_GPU
-        resCode = RSHardwareThread::Instance().ScheduleTask(
-            [=, &pixelFormat]() { return screenManager_->GetPixelFormat(id, pixelFormat); }).get();
-        return ERR_OK;
-#else
-        resCode = StatusCode::SCREEN_NOT_FOUND;
-        return ERR_INVALID_VALUE;
-#endif
-    } else if (mainThread_ != nullptr) {
-        resCode = mainThread_->ScheduleTask(
-            [=, &pixelFormat]() { return screenManager_->GetPixelFormat(id, pixelFormat); }).get();
-        return ERR_OK;
-    } else {
-        resCode = StatusCode::SCREEN_NOT_FOUND;
-        return ERR_INVALID_VALUE;
-    }
-}
-
-ErrCode RSRenderServiceConnection::SetPixelFormat(ScreenId id, GraphicPixelFormat pixelFormat, int32_t& resCode)
-{
-    if (!screenManager_) {
-        resCode = StatusCode::SCREEN_NOT_FOUND;
-        return ERR_INVALID_VALUE;
-    }
-    auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
-    if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-#ifdef RS_ENABLE_GPU
-        resCode = RSHardwareThread::Instance().ScheduleTask(
-            [=]() { return screenManager_->SetPixelFormat(id, pixelFormat); }).get();
-        return ERR_OK;
-#else
-        resCode = StatusCode::SCREEN_NOT_FOUND;
-        return ERR_INVALID_VALUE;
-#endif
-    } else if (mainThread_ != nullptr) {
-        resCode = mainThread_->ScheduleTask(
-            [=]() { return screenManager_->SetPixelFormat(id, pixelFormat); }).get();
-        return ERR_OK;
-    } else {
-        resCode = StatusCode::SCREEN_NOT_FOUND;
-        return ERR_INVALID_VALUE;
-    }
-}
-
-ErrCode RSRenderServiceConnection::GetScreenSupportedHDRFormats(
-    ScreenId id, std::vector<ScreenHDRFormat>& hdrFormats, int32_t& resCode)
-{
-    if (!screenManager_) {
-        resCode = StatusCode::SCREEN_NOT_FOUND;
-        return ERR_INVALID_VALUE;
-    }
-    auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
-    if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-#ifdef RS_ENABLE_GPU
-        resCode = RSHardwareThread::Instance().ScheduleTask(
-            [=, &hdrFormats]() { return screenManager_->GetScreenSupportedHDRFormats(id, hdrFormats); }).get();
-        return ERR_OK;
-#else
-        resCode = StatusCode::SCREEN_NOT_FOUND;
-        return ERR_INVALID_VALUE;
-#endif
-    } else if (mainThread_ != nullptr) {
-        resCode = mainThread_->ScheduleTask(
-            [=, &hdrFormats]() { return screenManager_->GetScreenSupportedHDRFormats(id, hdrFormats); }).get();
-        return ERR_OK;
-    } else {
-        resCode = StatusCode::SCREEN_NOT_FOUND;
-        return ERR_INVALID_VALUE;
-    }
-}
-
-ErrCode RSRenderServiceConnection::GetScreenHDRFormat(ScreenId id, ScreenHDRFormat& hdrFormat, int32_t& resCode)
-{
-    if (!screenManager_) {
-        resCode = StatusCode::SCREEN_NOT_FOUND;
-        return ERR_INVALID_VALUE;
-    }
-    auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
-    if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-#ifdef RS_ENABLE_GPU
-        resCode = RSHardwareThread::Instance().ScheduleTask(
-            [=, &hdrFormat]() { return screenManager_->GetScreenHDRFormat(id, hdrFormat); }).get();
-        return ERR_OK;
-#else
-        resCode = StatusCode::SCREEN_NOT_FOUND;
-        return ERR_INVALID_VALUE;
-#endif
-    } else if (mainThread_ != nullptr) {
-        resCode = mainThread_->ScheduleTask(
-            [=, &hdrFormat]() { return screenManager_->GetScreenHDRFormat(id, hdrFormat); }).get();
-        return ERR_OK;
-    } else {
-        resCode = StatusCode::SCREEN_NOT_FOUND;
-        return ERR_INVALID_VALUE;
-    }
-}
-
-ErrCode RSRenderServiceConnection::SetScreenHDRFormat(ScreenId id, int32_t modeIdx, int32_t& resCode)
-{
-    if (!screenManager_) {
-        resCode = StatusCode::SCREEN_NOT_FOUND;
-        return ERR_INVALID_VALUE;
-    }
-    auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
-    if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-#ifdef RS_ENABLE_GPU
-        resCode = RSHardwareThread::Instance().ScheduleTask(
-            [=]() { return screenManager_->SetScreenHDRFormat(id, modeIdx); }).get();
-        return ERR_OK;
-#else
-        resCode = StatusCode::SCREEN_NOT_FOUND;
-        return ERR_INVALID_VALUE;
-#endif
-    } else if (mainThread_ != nullptr) {
-        resCode = mainThread_->ScheduleTask(
-            [=]() { return screenManager_->SetScreenHDRFormat(id, modeIdx); }).get();
-        return ERR_OK;
-    } else {
-        resCode = StatusCode::SCREEN_NOT_FOUND;
-        return ERR_INVALID_VALUE;
     }
 }
 
@@ -2357,24 +1591,6 @@ ErrCode RSRenderServiceConnection::GetPixelmap(NodeId id, const std::shared_ptr<
     return ERR_OK;
 }
 
-bool RSRenderServiceConnection::RegisterTypeface(uint64_t globalUniqueId,
-    std::shared_ptr<Drawing::Typeface>& typeface)
-{
-    RS_LOGI("reg typeface, pid[%{public}d], familyname:%{public}s, uniqueid:%{public}u",
-        RSTypefaceCache::GetTypefacePid(globalUniqueId), typeface->GetFamilyName().c_str(),
-        RSTypefaceCache::GetTypefaceId(globalUniqueId));
-    RSTypefaceCache::Instance().CacheDrawingTypeface(globalUniqueId, typeface);
-    return true;
-}
-
-bool RSRenderServiceConnection::UnRegisterTypeface(uint64_t globalUniqueId)
-{
-    RS_LOGW("uneg typeface: pid[%{public}d], uniqueid:%{public}u",
-        RSTypefaceCache::GetTypefacePid(globalUniqueId), RSTypefaceCache::GetTypefaceId(globalUniqueId));
-    RSTypefaceCache::Instance().AddDelayDestroyQueue(globalUniqueId);
-    return true;
-}
-
 int32_t RSRenderServiceConnection::GetDisplayIdentificationData(ScreenId id, uint8_t& outPort,
     std::vector<uint8_t>& edidData)
 {
@@ -2383,42 +1599,6 @@ int32_t RSRenderServiceConnection::GetDisplayIdentificationData(ScreenId id, uin
         return StatusCode::SCREEN_NOT_FOUND;
     }
     return screenManager_->GetDisplayIdentificationData(id, outPort, edidData);
-}
-
-ErrCode RSRenderServiceConnection::SetScreenSkipFrameInterval(uint64_t id, uint32_t skipFrameInterval, int32_t& resCode)
-{
-    if (!screenManager_) {
-        resCode = StatusCode::SCREEN_NOT_FOUND;
-        return ERR_INVALID_VALUE;
-    }
-    auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
-    if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-#ifdef RS_ENABLE_GPU
-        resCode = RSHardwareThread::Instance().ScheduleTask(
-            [=]() { return screenManager_->SetScreenSkipFrameInterval(id, skipFrameInterval); }).get();
-#else
-        resCode = StatusCode::SCREEN_NOT_FOUND;
-#endif
-    } else {
-        if (!mainThread_) {
-            resCode = StatusCode::INVALID_ARGUMENTS;
-            return ERR_INVALID_VALUE;
-        }
-        resCode = mainThread_->ScheduleTask(
-            [=]() { return screenManager_->SetScreenSkipFrameInterval(id, skipFrameInterval); }).get();
-    }
-    return ERR_OK;
-}
-
-ErrCode RSRenderServiceConnection::SetVirtualScreenRefreshRate(
-    ScreenId id, uint32_t maxRefreshRate, uint32_t& actualRefreshRate, int32_t& retVal)
-{
-    if (!screenManager_) {
-        retVal = StatusCode::SCREEN_NOT_FOUND;
-        return ERR_INVALID_VALUE;
-    }
-    retVal = screenManager_->SetVirtualScreenRefreshRate(id, maxRefreshRate, actualRefreshRate);
-    return ERR_OK;
 }
 
 ErrCode RSRenderServiceConnection::SetScreenActiveRect(ScreenId id, const Rect& activeRect, uint32_t& repCode)
@@ -2478,242 +1658,6 @@ void RSRenderServiceConnection::SetScreenFrameGravity(ScreenId id, int32_t gravi
     mainThread_->PostTask(task);
 }
 
-ErrCode RSRenderServiceConnection::RegisterOcclusionChangeCallback(
-    sptr<RSIOcclusionChangeCallback> callback, int32_t& repCode)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (!mainThread_) {
-        repCode = StatusCode::INVALID_ARGUMENTS;
-        return ERR_INVALID_VALUE;
-    }
-    if (!callback) {
-        RS_LOGD("RegisterOcclusionChangeCallback: callback is nullptr");
-        repCode = StatusCode::INVALID_ARGUMENTS;
-        return ERR_INVALID_VALUE;
-    }
-    mainThread_->RegisterOcclusionChangeCallback(remotePid_, callback);
-    repCode = StatusCode::SUCCESS;
-    return ERR_OK;
-}
-
-int32_t RSRenderServiceConnection::RegisterSurfaceOcclusionChangeCallback(
-    NodeId id, sptr<RSISurfaceOcclusionChangeCallback> callback, std::vector<float>& partitionPoints)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (!mainThread_) {
-        return StatusCode::INVALID_ARGUMENTS;
-    }
-    if (!callback) {
-        RS_LOGD("RegisterSurfaceOcclusionChangeCallback: callback is nullptr");
-        return StatusCode::INVALID_ARGUMENTS;
-    }
-    mainThread_->RegisterSurfaceOcclusionChangeCallback(id, remotePid_, callback, partitionPoints);
-    return StatusCode::SUCCESS;
-}
-
-int32_t RSRenderServiceConnection::UnRegisterSurfaceOcclusionChangeCallback(NodeId id)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (!mainThread_) {
-        return StatusCode::INVALID_ARGUMENTS;
-    }
-    mainThread_->UnRegisterSurfaceOcclusionChangeCallback(id);
-    return StatusCode::SUCCESS;
-}
-
-int32_t RSRenderServiceConnection::RegisterHgmConfigChangeCallback(sptr<RSIHgmConfigChangeCallback> callback)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (!callback) {
-        RS_LOGD("RegisterHgmConfigChangeCallback: callback is nullptr");
-        return StatusCode::INVALID_ARGUMENTS;
-    }
-
-    HgmTaskHandleThread::Instance().PostSyncTask([this, &callback] () {
-        HgmConfigCallbackManager::GetInstance()->RegisterHgmConfigChangeCallback(remotePid_, callback);
-    });
-    return StatusCode::SUCCESS;
-}
-
-int32_t RSRenderServiceConnection::RegisterHgmRefreshRateModeChangeCallback(
-    sptr<RSIHgmConfigChangeCallback> callback)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (!callback) {
-        RS_LOGD("RegisterHgmRefreshRateModeChangeCallback: callback is nullptr");
-        return StatusCode::INVALID_ARGUMENTS;
-    }
-
-    HgmTaskHandleThread::Instance().PostSyncTask([this, &callback] () {
-        HgmConfigCallbackManager::GetInstance()->RegisterHgmRefreshRateModeChangeCallback(remotePid_, callback);
-    });
-    return StatusCode::SUCCESS;
-}
-
-int32_t RSRenderServiceConnection::RegisterHgmRefreshRateUpdateCallback(
-    sptr<RSIHgmConfigChangeCallback> callback)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-
-    HgmTaskHandleThread::Instance().PostSyncTask([this, &callback] () {
-        HgmConfigCallbackManager::GetInstance()->RegisterHgmRefreshRateUpdateCallback(remotePid_, callback);
-    });
-    return StatusCode::SUCCESS;
-}
-
-int32_t RSRenderServiceConnection::RegisterFirstFrameCommitCallback(
-    sptr<RSIFirstFrameCommitCallback> callback)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    RSFirstFrameNotifier::GetInstance().RegisterFirstFrameCommitCallback(remotePid_, callback);
-    return StatusCode::SUCCESS;
-}
-
-int32_t RSRenderServiceConnection::RegisterFrameRateLinkerExpectedFpsUpdateCallback(int32_t dstPid,
-    sptr<RSIFrameRateLinkerExpectedFpsUpdateCallback> callback)
-{
-    if (dstPid == 0) {
-        return StatusCode::INVALID_ARGUMENTS;
-    }
-
-    HgmTaskHandleThread::Instance().PostTask([remotePid = remotePid_, dstPid, callback] () {
-        HgmConfigCallbackManager::GetInstance()->RegisterXComponentExpectedFrameRateCallback(
-            remotePid, dstPid, callback);
-    });
-
-    return StatusCode::SUCCESS;
-}
-
-ErrCode RSRenderServiceConnection::SetAppWindowNum(uint32_t num)
-{
-    if (!mainThread_) {
-        return ERR_INVALID_VALUE;
-    }
-    auto task = [weakThis = wptr<RSRenderServiceConnection>(this), num]() -> void {
-        sptr<RSRenderServiceConnection> connection = weakThis.promote();
-        if (!connection || !connection->mainThread_) {
-            return;
-        }
-        connection->mainThread_->SetAppWindowNum(num);
-    };
-    mainThread_->PostTask(task);
-
-    return ERR_OK;
-}
-
-ErrCode RSRenderServiceConnection::SetSystemAnimatedScenes(
-    SystemAnimatedScenes systemAnimatedScenes, bool isRegularAnimation, bool& success)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (!mainThread_) {
-        success = false;
-        return ERR_INVALID_VALUE;
-    }
-#ifdef RS_ENABLE_GPU
-    RSUifirstManager::Instance().OnProcessAnimateScene(systemAnimatedScenes);
-    success = mainThread_->SetSystemAnimatedScenes(systemAnimatedScenes, isRegularAnimation);
-    return ERR_OK;
-#else
-    success = false;
-    return ERR_INVALID_VALUE;
-#endif
-}
-
-void RSRenderServiceConnection::ShowWatermark(const std::shared_ptr<Media::PixelMap> &watermarkImg, bool isShow)
-{
-    if (!mainThread_) {
-        return;
-    }
-    auto task = [weakThis = wptr<RSRenderServiceConnection>(this), watermarkImg, isShow]() -> void {
-        sptr<RSRenderServiceConnection> connection = weakThis.promote();
-        if (connection == nullptr || connection->mainThread_ == nullptr) {
-            return;
-        }
-        connection->mainThread_->ShowWatermark(watermarkImg, isShow);
-    };
-    mainThread_->PostTask(task);
-}
-
-int32_t RSRenderServiceConnection::ResizeVirtualScreen(ScreenId id, uint32_t width, uint32_t height)
-{
-    if (!screenManager_) {
-        return StatusCode::SCREEN_NOT_FOUND;
-    }
-    auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
-    if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-#ifdef RS_ENABLE_GPU
-        return RSHardwareThread::Instance().ScheduleTask(
-            [weakThis = wptr<RSRenderServiceConnection>(this), id, width, height]() -> int32_t {
-                sptr<RSRenderServiceConnection> connection = weakThis.promote();
-                if (connection == nullptr || connection->screenManager_ == nullptr) {
-                    return RS_CONNECTION_ERROR;
-                }
-                return connection->screenManager_->ResizeVirtualScreen(id, width, height);
-            }
-        ).get();
-#else
-        return StatusCode::SCREEN_NOT_FOUND;
-#endif
-    } else if (mainThread_ != nullptr) {
-        return mainThread_->ScheduleTask(
-            [weakThis = wptr<RSRenderServiceConnection>(this), id, width, height]() -> int32_t {
-                sptr<RSRenderServiceConnection> connection = weakThis.promote();
-                if (connection == nullptr || connection->screenManager_ == nullptr) {
-                    return RS_CONNECTION_ERROR;
-                }
-                return connection->screenManager_->ResizeVirtualScreen(id, width, height);
-            }
-        ).get();
-    } else {
-        return StatusCode::SCREEN_NOT_FOUND;
-    }
-}
-
-ErrCode RSRenderServiceConnection::ReportJankStats()
-{
-#ifdef RS_ENABLE_GPU
-    auto task = []() -> void { RSJankStats::GetInstance().ReportJankStats(); };
-    renderThread_.PostTask(task);
-#endif
-    return ERR_OK;
-}
-
-ErrCode RSRenderServiceConnection::NotifyLightFactorStatus(int32_t lightFactorStatus)
-{
-    HgmTaskHandleThread::Instance().PostTask([pid = remotePid_, lightFactorStatus]() {
-        auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
-        if (frameRateMgr != nullptr) {
-            frameRateMgr->HandleLightFactorStatus(pid, lightFactorStatus);
-        }
-    });
-    return ERR_OK;
-}
-
-void RSRenderServiceConnection::NotifyPackageEvent(uint32_t listSize, const std::vector<std::string>& packageList)
-{
-    if (!mainThread_) {
-        return;
-    }
-    mainThread_->NotifyPackageEvent(packageList);
-    HgmTaskHandleThread::Instance().PostTask([pid = remotePid_, listSize, packageList]() {
-        auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
-        if (frameRateMgr != nullptr) {
-            frameRateMgr->HandlePackageEvent(pid, packageList);
-        }
-    });
-}
-
-void RSRenderServiceConnection::NotifyAppStrategyConfigChangeEvent(const std::string& pkgName, uint32_t listSize,
-    const std::vector<std::pair<std::string, std::string>>& newConfig)
-{
-    HgmTaskHandleThread::Instance().PostTask([pid = remotePid_, listSize, pkgName, newConfig] () {
-        auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
-        if (frameRateMgr != nullptr) {
-            frameRateMgr->HandleAppStrategyConfigEvent(pid, pkgName, newConfig);
-        }
-    });
-}
-
 void RSRenderServiceConnection::NotifyRefreshRateEvent(const EventInfo& eventInfo)
 {
     if (VOTER_SCENE_BLUR == eventInfo.eventName) {
@@ -2768,43 +1712,6 @@ ErrCode RSRenderServiceConnection::NotifySoftVsyncEvent(uint32_t pid, uint32_t r
     return ERR_OK;
 }
 
-bool RSRenderServiceConnection::NotifySoftVsyncRateDiscountEvent(uint32_t pid,
-    const std::string &name, uint32_t rateDiscount)
-{
-    if (!appVSyncDistributor_) {
-        return false;
-    }
-
-    std::vector<uint64_t> linkerIds = appVSyncDistributor_->GetVsyncNameLinkerIds(pid, name);
-    if (linkerIds.empty()) {
-        RS_LOGW("NotifySoftVsyncRateDiscountEvent: pid=%{public}d linkerIds is nullptr.",
-            pid);
-        return false;
-    }
-
-    auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
-    if (frameRateMgr == nullptr) {
-        RS_LOGW("NotifySoftVsyncRateDiscountEvent: pid=%{public}d frameRateMgr is nullptr.",
-            pid);
-        return false;
-    }
-
-    if (!frameRateMgr->SetVsyncRateDiscountLTPO(linkerIds, rateDiscount)) {
-        RS_LOGW("NotifySoftVsyncRateDiscountEvent: pid=%{public}d Set LTPO fail.",
-            pid);
-        return false;
-    }
-
-    VsyncError ret = appVSyncDistributor_->SetVsyncRateDiscountLTPS(pid, name, rateDiscount);
-    if (ret != VSYNC_ERROR_OK) {
-        RS_LOGW("NotifySoftVsyncRateDiscountEvent: pid=%{public}d Set LTPS fail.",
-            pid);
-        return false;
-    }
-
-    return true;
-}
-
 ErrCode RSRenderServiceConnection::NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt)
 {
     if (mainThread_ != nullptr) {
@@ -2830,105 +1737,12 @@ void RSRenderServiceConnection::NotifyDynamicModeEvent(bool enableDynamicModeEve
     });
 }
 
-ErrCode RSRenderServiceConnection::NotifyHgmConfigEvent(const std::string &eventName, bool state)
-{
-    HgmTaskHandleThread::Instance().PostTask([eventName, state] () {
-        auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
-        if (frameRateMgr == nullptr) {
-            RS_LOGW("NotifyHgmConfigEvent: frameRateMgr is nullptr.");
-            return;
-        }
-        RS_LOGI("NotifyHgmConfigEvent: recive notify %{public}s, %{public}d",
-            eventName.c_str(), state);
-        if (eventName == "HGMCONFIG_HIGH_TEMP") {
-            frameRateMgr->HandleScreenExtStrategyChange(state, HGM_CONFIG_TYPE_THERMAL_SUFFIX);
-        } else if (eventName == "IA_DRAG_SLIDE") {
-            frameRateMgr->HandleScreenExtStrategyChange(state, HGM_CONFIG_TYPE_DRAGSLIDE_SUFFIX);
-        } else if (eventName == "IL_THROW_SLIDE") {
-            frameRateMgr->HandleScreenExtStrategyChange(state, HGM_CONFIG_TYPE_THROWSLIDE_SUFFIX);
-        }
-    });
-    return ERR_OK;
-}
-
 ErrCode RSRenderServiceConnection::NotifyXComponentExpectedFrameRate(const std::string& id, int32_t expectedFrameRate)
 {
     HgmTaskHandleThread::Instance().PostTask([remotePid = remotePid_, id, expectedFrameRate] () {
         HgmConfigCallbackManager::GetInstance()->SyncXComponentExpectedFrameRateCallback(
             remotePid, id, expectedFrameRate);
     });
-    return ERR_OK;
-}
-
-ErrCode RSRenderServiceConnection::ReportEventResponse(DataBaseRs info)
-{
-    auto task = [weakThis = wptr<RSRenderServiceConnection>(this), info]() -> void {
-        RSJankStats::GetInstance().SetReportEventResponse(info);
-        sptr<RSRenderServiceConnection> connection = weakThis.promote();
-        if (connection == nullptr || connection->mainThread_ == nullptr) {
-            return;
-        }
-        std::unordered_map<std::string, std::string> forceRsDVsyncConfig_ = DVSyncParam::GetForceRsDVsyncConfig();
-        if (!forceRsDVsyncConfig_.empty() && forceRsDVsyncConfig_.find(info.sceneId) != forceRsDVsyncConfig_.end()) {
-            connection->mainThread_->SetForceRsDVsync();
-        }
-    };
-#ifdef RS_ENABLE_GPU
-    renderThread_.PostTask(task);
-    RSUifirstManager::Instance().OnProcessEventResponse(info);
-#endif
-    RSUifirstFrameRateControl::Instance().SetAnimationStartInfo(info);
-    return ERR_OK;
-}
-
-ErrCode RSRenderServiceConnection::ReportEventComplete(DataBaseRs info)
-{
-    auto task = [info]() -> void {
-        RSJankStats::GetInstance().SetReportEventComplete(info);
-    };
-#ifdef RS_ENABLE_GPU
-    renderThread_.PostTask(task);
-    RSUifirstManager::Instance().OnProcessEventComplete(info);
-#endif
-    return ERR_OK;
-}
-
-ErrCode RSRenderServiceConnection::ReportEventJankFrame(DataBaseRs info)
-{
-#ifdef RS_ENABLE_GPU
-    bool isReportTaskDelayed = renderThread_.IsMainLooping();
-    auto task = [info, isReportTaskDelayed]() -> void {
-        RSJankStats::GetInstance().SetReportEventJankFrame(info, isReportTaskDelayed);
-    };
-    renderThread_.PostTask(task);
-#endif
-    RSUifirstFrameRateControl::Instance().SetAnimationEndInfo(info);
-    return ERR_OK;
-}
-
-void RSRenderServiceConnection::ReportRsSceneJankStart(AppInfo info)
-{
-    auto task = [info]() -> void {
-        RSJankStats::GetInstance().SetReportRsSceneJankStart(info);
-    };
-    renderThread_.PostTask(task);
-}
-
-void RSRenderServiceConnection::ReportRsSceneJankEnd(AppInfo info)
-{
-    auto task = [info]() -> void {
-        RSJankStats::GetInstance().SetReportRsSceneJankEnd(info);
-    };
-    renderThread_.PostTask(task);
-}
-
-ErrCode RSRenderServiceConnection::ReportGameStateData(GameStateData info)
-{
-    RS_LOGD("ReportGameStateData = %{public}s, uid = %{public}d, state = %{public}d, "
-            "pid = %{public}d renderTid = %{public}d ",
-        info.bundleName.c_str(), info.uid, info.state, info.pid, info.renderTid);
-
-    FrameReport::GetInstance().SetGameScene(info.pid, info.state);
     return ERR_OK;
 }
 
@@ -2976,40 +1790,6 @@ ErrCode RSRenderServiceConnection::SetHidePrivacyContent(NodeId id, bool needHid
     return ERR_OK;
 }
 
-ErrCode RSRenderServiceConnection::SetCacheEnabledForRotation(bool isEnabled)
-{
-    if (!mainThread_) {
-        return ERR_INVALID_VALUE;
-    }
-    auto task = [isEnabled]() {
-        RSSystemProperties::SetCacheEnabledForRotation(isEnabled);
-    };
-    mainThread_->PostTask(task);
-    return ERR_OK;
-}
-
-std::vector<ActiveDirtyRegionInfo> RSRenderServiceConnection::GetActiveDirtyRegionInfo()
-{
-#ifdef RS_ENABLE_GPU
-    const auto& activeDirtyRegionInfos = GpuDirtyRegionCollection::GetInstance().GetActiveDirtyRegionInfo();
-    GpuDirtyRegionCollection::GetInstance().ResetActiveDirtyRegionInfo();
-    return activeDirtyRegionInfos;
-#else
-    return {};
-#endif
-}
-
-GlobalDirtyRegionInfo RSRenderServiceConnection::GetGlobalDirtyRegionInfo()
-{
-#ifdef RS_ENABLE_GPU
-    const auto& globalDirtyRegionInfo = GpuDirtyRegionCollection::GetInstance().GetGlobalDirtyRegionInfo();
-    GpuDirtyRegionCollection::GetInstance().ResetGlobalDirtyRegionInfo();
-    return globalDirtyRegionInfo;
-#else
-    return {};
-#endif
-}
-
 LayerComposeInfo RSRenderServiceConnection::GetLayerComposeInfo()
 {
     const auto& layerComposeInfo = LayerComposeCollection::GetInstance().GetLayerComposeInfo();
@@ -3020,25 +1800,6 @@ LayerComposeInfo RSRenderServiceConnection::GetLayerComposeInfo()
 HwcDisabledReasonInfos RSRenderServiceConnection::GetHwcDisabledReasonInfo()
 {
     return HwcDisabledReasonCollection::GetInstance().GetHwcDisabledReasonInfo();
-}
-
-ErrCode RSRenderServiceConnection::GetHdrOnDuration(int64_t& hdrOnDuration)
-{
-    auto rsHdrCollection = RsHdrCollection::GetInstance();
-    if (rsHdrCollection == nullptr) {
-        return ERR_INVALID_VALUE;
-    }
-    hdrOnDuration = rsHdrCollection->GetHdrOnDuration();
-    rsHdrCollection->ResetHdrOnDuration();
-    return ERR_OK;
-}
-
-ErrCode RSRenderServiceConnection::SetVmaCacheStatus(bool flag)
-{
-#ifdef RS_ENABLE_GPU
-    renderThread_.SetVmaCacheStatus(flag);
-#endif
-    return ERR_OK;
 }
 
 #ifdef TP_FEATURE_ENABLE
@@ -3076,118 +1837,6 @@ ErrCode RSRenderServiceConnection::SetTpFeatureConfig(int32_t feature, const cha
     }
 }
 #endif
-
-void RSRenderServiceConnection::SetVirtualScreenUsingStatus(bool isVirtualScreenUsingStatus)
-{
-    if (isVirtualScreenUsingStatus) {
-        EventInfo event = { "VOTER_VIRTUALDISPLAY", ADD_VOTE, OLED_60_HZ, OLED_60_HZ };
-        NotifyRefreshRateEvent(event);
-    } else {
-        EventInfo event = { "VOTER_VIRTUALDISPLAY", REMOVE_VOTE };
-        NotifyRefreshRateEvent(event);
-    }
-    return;
-}
-
-ErrCode RSRenderServiceConnection::SetCurtainScreenUsingStatus(bool isCurtainScreenOn)
-{
-    if (!mainThread_) {
-        return ERR_INVALID_VALUE;
-    }
-    auto task = [weakThis = wptr<RSRenderServiceConnection>(this), isCurtainScreenOn]() -> void {
-        sptr<RSRenderServiceConnection> connection = weakThis.promote();
-        if (connection == nullptr || connection->mainThread_ == nullptr) {
-            return;
-        }
-        connection->mainThread_->SetCurtainScreenUsingStatus(isCurtainScreenOn);
-    };
-    mainThread_->PostTask(task);
-    return ERR_OK;
-}
-
-ErrCode RSRenderServiceConnection::DropFrameByPid(const std::vector<int32_t> pidList)
-{
-    if (!mainThread_) {
-        return ERR_INVALID_VALUE;
-    }
-    mainThread_->ScheduleTask(
-        [weakThis = wptr<RSRenderServiceConnection>(this), pidList]() {
-            // don't use 'this' directly
-            sptr<RSRenderServiceConnection> connection = weakThis.promote();
-            if (connection == nullptr || connection->mainThread_ == nullptr) {
-                return;
-            }
-            connection->mainThread_->AddPidNeedDropFrame(pidList);
-        }
-    );
-    return ERR_OK;
-}
-
-int32_t RSRenderServiceConnection::RegisterUIExtensionCallback(uint64_t userId, sptr<RSIUIExtensionCallback> callback,
-    bool unobscured)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (!mainThread_) {
-        return StatusCode::INVALID_ARGUMENTS;
-    }
-    if (!callback) {
-        RS_LOGE("RegisterUIExtensionCallback register null callback, failed.");
-        return StatusCode::INVALID_ARGUMENTS;
-    }
-    mainThread_->RegisterUIExtensionCallback(remotePid_, userId, callback, unobscured);
-    return StatusCode::SUCCESS;
-}
-
-ErrCode RSRenderServiceConnection::SetVirtualScreenStatus(ScreenId id,
-    VirtualScreenStatus screenStatus, bool& success)
-{
-    if (!screenManager_) {
-        success = false;
-        return StatusCode::SCREEN_NOT_FOUND;
-    }
-    RS_LOGD("SetVirtualScreenStatus ScreenId:%{public}" PRIu64 " screenStatus:%{public}d",
-        id, screenStatus);
-    success = screenManager_->SetVirtualScreenStatus(id, screenStatus);
-    return StatusCode::SUCCESS;
-}
-
-ErrCode RSRenderServiceConnection::SetAncoForceDoDirect(bool direct, bool& res)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (mainThread_ == nullptr) {
-        res = false;
-        return ERR_INVALID_VALUE;
-    }
-    mainThread_->SetAncoForceDoDirect(direct);
-    res = true;
-    return ERR_OK;
-}
-
-void RSRenderServiceConnection::SetFreeMultiWindowStatus(bool enable)
-{
-#ifdef RS_ENABLE_GPU
-    if (mainThread_ == nullptr) {
-        return;
-    }
-    auto task = [enable]() -> void {
-        RSUifirstManager::Instance().SetFreeMultiWindowStatus(enable);
-    };
-    mainThread_->PostTask(task);
-#endif
-}
-
-ErrCode RSRenderServiceConnection::RegisterSurfaceBufferCallback(pid_t pid, uint64_t uid,
-    sptr<RSISurfaceBufferCallback> callback)
-{
-    RSSurfaceBufferCallbackManager::Instance().RegisterSurfaceBufferCallback(pid, uid, callback);
-    return ERR_OK;
-}
-
-ErrCode RSRenderServiceConnection::UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid)
-{
-    RSSurfaceBufferCallbackManager::Instance().UnregisterSurfaceBufferCallback(pid, uid);
-    return ERR_OK;
-}
 
 ErrCode RSRenderServiceConnection::SetLayerTopForHWC(NodeId nodeId, bool isTop, uint32_t zOrder)
 {
@@ -3241,59 +1890,10 @@ ErrCode RSRenderServiceConnection::SetLayerTop(const std::string &nodeIdStr, boo
     return ERR_OK;
 }
 
-ErrCode RSRenderServiceConnection::SetForceRefresh(const std::string &nodeIdStr, bool isForceRefresh)
-{
-    if (mainThread_ == nullptr) {
-        return ERR_INVALID_VALUE;
-    }
-    auto task = [weakThis = wptr<RSRenderServiceConnection>(this), nodeIdStr, isForceRefresh]() -> void {
-        sptr<RSRenderServiceConnection> connection = weakThis.promote();
-        if (connection == nullptr || connection->mainThread_ == nullptr) {
-            return;
-        }
-        auto& context = connection->mainThread_->GetContext();
-        context.GetNodeMap().TraverseSurfaceNodes(
-            [&nodeIdStr, &isForceRefresh](const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) mutable {
-            if ((surfaceNode != nullptr) && (surfaceNode->GetName() == nodeIdStr) &&
-                (surfaceNode->GetSurfaceNodeType() == RSSurfaceNodeType::SELF_DRAWING_NODE)) {
-                surfaceNode->SetForceRefresh(isForceRefresh);
-                return;
-            }
-        });
-    };
-    mainThread_->PostTask(task);
-    return ERR_OK;
-}
-
 void RSRenderServiceConnection::RegisterTransactionDataCallback(uint64_t token,
     uint64_t timeStamp, sptr<RSITransactionDataCallback> callback)
 {
     RSTransactionDataCallbackManager::Instance().RegisterTransactionDataCallback(token, timeStamp, callback);
-}
-
-void RSRenderServiceConnection::SetColorFollow(const std::string &nodeIdStr, bool isColorFollow)
-{
-    if (mainThread_ == nullptr) {
-        return;
-    }
-    auto task = [weakThis = wptr<RSRenderServiceConnection>(this), nodeIdStr, isColorFollow]() -> void {
-        sptr<RSRenderServiceConnection> connection = weakThis.promote();
-        if (connection == nullptr || connection->mainThread_ == nullptr) {
-            return;
-        }
-        auto& context = connection->mainThread_->GetContext();
-        context.GetNodeMap().TraverseSurfaceNodes(
-            [&nodeIdStr, &isColorFollow](const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) mutable {
-            if ((surfaceNode != nullptr) && (surfaceNode->GetName() == nodeIdStr) &&
-                (surfaceNode->GetSurfaceNodeType() == RSSurfaceNodeType::SELF_DRAWING_NODE)) {
-                surfaceNode->SetColorFollow(isColorFollow);
-                return;
-            }
-        });
-        connection->mainThread_->SetDirtyFlag();
-        connection->mainThread_->RequestNextVSync();
-    };
-    mainThread_->PostTask(task);
 }
 
 ErrCode RSRenderServiceConnection::NotifyScreenSwitched()
@@ -3306,36 +1906,6 @@ ErrCode RSRenderServiceConnection::NotifyScreenSwitched()
     RS_LOGI("NotifyScreenSwitched SetScreenSwitchStatus true");
     RS_TRACE_NAME_FMT("NotifyScreenSwitched");
     screenManager_->SetScreenSwitchStatus(true);
-    return ERR_OK;
-}
-
-ErrCode RSRenderServiceConnection::SetWindowContainer(NodeId nodeId, bool value)
-{
-    if (!mainThread_) {
-        return ERR_INVALID_VALUE;
-    }
-    auto task = [weakThis = wptr<RSRenderServiceConnection>(this), nodeId, value]() -> void {
-        sptr<RSRenderServiceConnection> connection = weakThis.promote();
-        if (connection == nullptr || connection->mainThread_ == nullptr) {
-            return;
-        }
-        auto& nodeMap = connection->mainThread_->GetContext().GetNodeMap();
-        if (auto node = nodeMap.GetRenderNode<RSCanvasRenderNode>(nodeId)) {
-            auto displayNodeId = node->GetLogicalDisplayNodeId();
-            if (auto displayNode = nodeMap.GetRenderNode<RSLogicalDisplayRenderNode>(displayNodeId)) {
-                RS_LOGD("SetWindowContainer nodeId: %{public}" PRIu64 ", value: %{public}d",
-                    nodeId, value);
-                displayNode->SetWindowContainer(value ? node : nullptr);
-            } else {
-                RS_LOGE("SetWindowContainer displayNode is nullptr, nodeId: %{public}"
-                    PRIu64, displayNodeId);
-            }
-        } else {
-            RS_LOGE("SetWindowContainer node is nullptr, nodeId: %{public}" PRIu64,
-                nodeId);
-        }
-    };
-    mainThread_->PostTask(task);
     return ERR_OK;
 }
 
@@ -3391,11 +1961,6 @@ ErrCode RSRenderServiceConnection::NotifyPageName(const std::string &packageName
     return StatusCode::SUCCESS;
 }
 
-bool RSRenderServiceConnection::GetHighContrastTextState()
-{
-    return RSBaseRenderEngine::IsHighContrastEnabled();
-}
-
 ErrCode RSRenderServiceConnection::AvcodecVideoStart(
     uint64_t uniqueId, std::string& surfaceName, uint32_t fps, uint64_t reportTime)
 {
@@ -3406,63 +1971,6 @@ ErrCode RSRenderServiceConnection::AvcodecVideoStart(
 ErrCode RSRenderServiceConnection::AvcodecVideoStop(uint64_t uniqueId, std::string& surfaceName, uint32_t fps)
 {
     RSJankStats::GetInstance().AvcodecVideoStop(uniqueId, surfaceName, fps);
-    return ERR_OK;
-}
-
-ErrCode RSRenderServiceConnection::SetBehindWindowFilterEnabled(bool enabled)
-{
-    if (!mainThread_) {
-        RS_LOGE("SetBehindWindowFilterEnabled mainThread_ is nullptr.");
-        return ERR_INVALID_VALUE;
-    }
-    auto task = [weakThis = wptr<RSRenderServiceConnection>(this), enabled]() -> void {
-        sptr<RSRenderServiceConnection> connection = weakThis.promote();
-        if (connection == nullptr || connection->mainThread_ == nullptr) {
-            return;
-        }
-        if (RSSystemProperties::GetBehindWindowFilterEnabled() == enabled) {
-            return;
-        }
-        RSSystemProperties::SetBehindWindowFilterEnabled(enabled);
-        auto& nodeMap = connection->mainThread_->GetContext().GetNodeMap();
-        bool needRequestNextVSync = false;
-        nodeMap.TraverseSurfaceNodes(
-            [&needRequestNextVSync](const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) mutable {
-                if (!surfaceNode) {
-                    return;
-                }
-                if (!surfaceNode->NeedUpdateDrawableBehindWindow()) {
-                    return;
-                }
-                surfaceNode->SetContentDirty();
-                needRequestNextVSync = true;
-            });
-        if (needRequestNextVSync) {
-            connection->mainThread_->RequestNextVSync();
-            connection->mainThread_->SetForceUpdateUniRenderFlag(true);
-        }
-    };
-    mainThread_->PostTask(task);
-    return ERR_OK;
-}
-
-ErrCode RSRenderServiceConnection::GetBehindWindowFilterEnabled(bool& enabled)
-{
-    enabled = RSSystemProperties::GetBehindWindowFilterEnabled();
-    return ERR_OK;
-}
-
-int32_t RSRenderServiceConnection::GetPidGpuMemoryInMB(pid_t pid, float &gpuMemInMB)
-{
-    MemorySnapshotInfo memorySnapshotInfo;
-
-    bool ret = MemorySnapshot::Instance().GetMemorySnapshotInfoByPid(pid, memorySnapshotInfo);
-    if (!ret) {
-        RS_LOGD("RSRenderServiceConnection::GetPidGpuMemoryInMB fail to find pid!");
-        return ERR_INVALID_VALUE;
-    }
-    gpuMemInMB = static_cast<float>(memorySnapshotInfo.gpuMemory) / MEM_BYTE_TO_MB;
-    RS_LOGD("RSRenderServiceConnection::GetPidGpuMemoryInMB called succ");
     return ERR_OK;
 }
 
