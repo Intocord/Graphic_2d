@@ -133,6 +133,7 @@ void RSCanvasRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     }
 
     if (LIKELY(isDrawingCacheEnabled_)) {
+        RS_OPTIONAL_TRACE_NAME_FMT("drawable_opinc %s", GetNodeDebugInfo().c_str());
         GetOpincDrawCache().BeforeDrawCache(canvas, *params, isOpincDropNodeExt_);
         if (!drawBlurForCache_) {
             GenerateCacheIfNeed(canvas, *params);
