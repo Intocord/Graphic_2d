@@ -298,6 +298,13 @@ ohos_shared_library("librender_service") {
       "core/pipeline/render_thread/rs_uni_render_util.cpp",
       "core/pipeline/render_thread/rs_uni_render_virtual_processor.cpp",
     ]
+    #composer
+    sources += [
+      "composer/pipeline/src/rs_render_composer_agent.cpp",
+      "composer/pipeline/src/rs_render_composer_context.cpp",
+      "composer/pipeline/src/rs_render_composer_manager.cpp",
+      "composer/pipeline/src/rs_render_composer.cpp",
+    ]
   }
 
   if (graphic_2d_feature_enable_rdo) {
@@ -356,6 +363,7 @@ ohos_shared_library("librender_service") {
   }
 
   include_dirs = [
+    "composer/pipeline/include",
     "core",
     "core/feature_cfg",
     "core/feature_cfg/feature_param",
