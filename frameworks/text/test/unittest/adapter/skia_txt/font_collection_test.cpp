@@ -47,9 +47,9 @@ private:
 void OH_Drawing_FontCollectionTest::SetUp()
 {
     OHOS::Rosen::Drawing::Typeface::RegisterCallBackFunc([](auto) { return true; });
-    auto callback = [](const FontCollection* fc, const std::string& family) {
+    auto callback = [](const FontCollection* fc, const UnloadInfo& unloadInfo) {
         EXPECT_NE(fc, nullptr);
-        EXPECT_FALSE(family.empty());
+        EXPECT_FALSE(unloadInfo.familyName.empty());
     };
     FontCollection::RegisterLoadFontStartCallback(callback);
     FontCollection::RegisterUnloadFontStartCallback(callback);
