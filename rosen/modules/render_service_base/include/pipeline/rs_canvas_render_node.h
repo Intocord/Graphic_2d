@@ -67,7 +67,10 @@ public:
     void OnTreeStateChanged() override;
 
     void SetHDRPresent(bool hasHdrPresent);
-    bool GetHDRPresent() const;
+    bool GetHDRPresent() const
+    {
+        return hasHdrPresent_;
+    }
 
     void SetColorGamut(uint32_t colorGamut);
     uint32_t GetColorGamut();
@@ -75,7 +78,11 @@ public:
 
     // [Attention] Only used in PC window resize scene now
     void SetLinkedRootNodeId(NodeId rootNodeId);
-    RSB_EXPORT NodeId GetLinkedRootNodeId() const;
+    // [Attention] Only used in PC window resize scene now
+    NodeId GetLinkedRootNodeId() const
+    {
+        return linkedRootNodeId_;
+    }
 
     void UpdateScreenHDRNodeList(bool flag, NodeId screenNodeId) const;
 
