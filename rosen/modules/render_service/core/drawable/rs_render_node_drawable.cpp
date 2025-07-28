@@ -1069,7 +1069,6 @@ bool RSRenderNodeDrawable::ShouldPaint() const
 std::string RSRenderNodeDrawable::GetNodeDebugInfo()
 {
     std::string ret("");
-#ifdef DDGR_ENABLE_FEATURE_OPINC_DFX
     const auto& params = GetRenderParams();
     if (!params) {
         return ret;
@@ -1086,7 +1085,6 @@ std::string RSRenderNodeDrawable::GetNodeDebugInfo()
         0.f, 0.f, bounds.GetWidth(), bounds.GetHeight());
     AppendFormat(ret, ", ur{%.1f %.1f %.1f %.1f}",
         unionRect.GetLeft(), unionRect.GetTop(), unionRect.GetWidth(), unionRect.GetHeight());
-#endif
     return ret;
 }
 void RSRenderNodeDrawable::ClearOpincState()
