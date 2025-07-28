@@ -83,10 +83,11 @@ private:
         FontCallbackGuard(const FontCollection* fc, const std::string& familyName, const FontCallback& begin,
             const FontCallback& end);
         ~FontCallbackGuard();
+        void AddTypefaceUniqueID(uint32_t uniqueID);
 
     private:
         const FontCollection* fc_;
-        const std::string& familyName_;
+        UnloadInfo unloadInfo_;
         const FontCallback& begin_;
         const FontCallback& end_;
     };

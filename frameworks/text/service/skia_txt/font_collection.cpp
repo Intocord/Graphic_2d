@@ -200,11 +200,13 @@ void FontCollection::ClearThemeFont()
     std::unique_lock lock(mutex_);
     for (const auto& themeFamily : SPText::DefaultFamilyNameMgr::GetInstance().GetThemeFontFamilies()) {
         std::shared_ptr<Drawing::Typeface> face(dfmanager_->MatchFamilyStyle(themeFamily.c_str(), {}));
-        TypefaceWithAlias ta(themeFamily, face);
-        typefaceSet_.erase(ta);
+        if (face != nullptr) {
+            TypefaceWithAlias ta(themeFamily, face);
+            typefaceSet_.erase(ta);
+            fontCollection_->RemoveCacheByUniqueID(face->GetUniqueID());
+        }
         dfmanager_->LoadThemeFont("", themeFamily, nullptr, 0);
     }
-    ClearCaches();
     SPText::DefaultFamilyNameMgr::GetInstance().ModifyThemeFontFamilies(0);
 }
 
@@ -234,7 +236,7 @@ bool FontCollection::UnloadFont(const std::string& familyName)
         if (it->GetAlias() == familyName) {
             dfmanager_->LoadDynamicFont(familyName, nullptr, 0);
             FontDescriptorMgrInstance.DeleteDynamicTypefaceFromCache(familyName);
-            ClearCaches();
+            cb.AddTypefaceUniqueID(it->GetTypeface()->GetUniqueID());
             typefaceSet_.erase(it++);
         } else {
             ++it;
@@ -246,14 +248,19 @@ bool FontCollection::UnloadFont(const std::string& familyName)
 
 FontCollection::FontCallbackGuard::FontCallbackGuard(
     const FontCollection* fc, const std::string& familyName, const FontCallback& begin, const FontCallback& end)
-    : fc_(fc), familyName_(familyName), begin_(begin), end_(end)
+    : fc_(fc), unloadInfo_(familyName), begin_(begin), end_(end)
 {
-    begin_.ExecuteCallback(fc_, familyName_);
+    begin_.ExecuteCallback(fc_, unloadInfo_);
 }
 
 FontCollection::FontCallbackGuard::~FontCallbackGuard()
 {
-    end_.ExecuteCallback(fc_, familyName_);
+    end_.ExecuteCallback(fc_, unloadInfo_);
+}
+
+void FontCollection::FontCallbackGuard::AddTypefaceUniqueID(uint32_t uniqueID)
+{
+    unloadInfo_.uniqueIDs.push_back(uniqueID);
 }
 
 TypefaceWithAlias::TypefaceWithAlias(const std::string& alias, const std::shared_ptr<Drawing::Typeface>& typeface)
@@ -327,11 +334,11 @@ void FontCollection::FontCallback::AddCallback(FontCallbackType cb)
     }
 }
 
-void FontCollection::FontCallback::ExecuteCallback(const FontCollection* fc, const std::string& family) const
+void FontCollection::FontCallback::ExecuteCallback(const FontCollection* fc, const UnloadInfo& unloadinfo) const
 {
     std::lock_guard lock(mutex_);
     for (auto& cb : callback_) {
-        cb(fc, family);
+        cb(fc, unloadinfo);
     }
 }
 } // namespace Rosen

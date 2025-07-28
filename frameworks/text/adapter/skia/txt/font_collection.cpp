@@ -145,4 +145,12 @@ void FontCollection::UpdateDefaultFamilies()
         sktFontCollection_->setDefaultFontManager(defaultFontManager_, std::move(defaultFontFamilies));
     }
 }
+
+void FontCollection::RemoveCacheByUniqueID(uint32_t uniqueID)
+{
+    if (sktFontCollection_) {
+        sktFontCollection_->removeCacheByUniqueID(uniqueID);
+    }
+}
+
 } // namespace txt

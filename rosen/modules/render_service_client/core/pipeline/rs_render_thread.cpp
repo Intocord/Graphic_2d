@@ -107,10 +107,10 @@ RSRenderThread& RSRenderThread::Instance()
 
 RSRenderThread::RSRenderThread()
 {
-    FontCollection::RegisterUnloadFontFinishCallback([](const FontCollection*, const std::string&) {
+    FontCollection::RegisterUnloadFontFinishCallback([](const FontCollection*, const UnloadInfo& unloadInfo) {
         auto context = RSRenderThread::Instance().GetRenderContext()->GetDrGPUContext();
-        if (context) {
-            context->FreeCpuCache();
+        for (size_t i = 0; i < unloadInfo.uniqueIDs.size() && context; i += 1) {
+            context->FreeCpuCache(unloadInfo.uniqueIDs[i]);
         }
     });
     mainFunc_ = [&]() {

@@ -50,6 +50,8 @@ public:
 
     void UpdateDefaultFamilies();
 
+    void RemoveCacheByUniqueID(uint32_t uniqueID);
+
 private:
     std::shared_ptr<RSFontMgr> defaultFontManager_;
     std::shared_ptr<RSFontMgr> assetFontManager_;
