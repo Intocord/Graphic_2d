@@ -140,9 +140,9 @@ void GPUContext::FreeGpuResources()
     impl_->FreeGpuResources();
 }
 
-void GPUContext::FreeCpuCache()
+void GPUContext::FreeCpuCache(uint32_t uniqueID)
 {
-    impl_->FreeCpuCache();
+    impl_->FreeCpuCache(uniqueID);
 }
 
 void GPUContext::ReclaimResources()

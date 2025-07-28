@@ -71,7 +71,7 @@ public:
 
     virtual void FreeGpuResources() = 0;
 
-    virtual void FreeCpuCache() = 0;
+    virtual void FreeCpuCache(uint32_t uniqueID = 0) = 0;
 
     virtual void ReclaimResources() = 0;
 

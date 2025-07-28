@@ -199,14 +199,14 @@ public:
     void DumpAllResource(std::stringstream& dump) const;
 
     /**
-     * @brief                   Free GPU created by the contetx.
+     * @brief                   Free GPU created by the context.
      */
     void FreeGpuResources();
 
     /**
-     * @brief                   Free CPU cache in the contetx.
+     * @brief                   Free CPU cache in the context.
      */
-    void FreeCpuCache();
+    void FreeCpuCache(uint32_t uniqueID = 0);
 
     /**
      * @brief                   Deeply clean resources in Relcaim.

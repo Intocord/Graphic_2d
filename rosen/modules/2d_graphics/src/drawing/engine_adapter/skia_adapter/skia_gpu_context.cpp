@@ -273,13 +273,13 @@ void SkiaGPUContext::FreeGpuResources()
     grContext_->freeGpuResources();
 }
 
-void SkiaGPUContext::FreeCpuCache()
+void SkiaGPUContext::FreeCpuCache(uint32_t uniqueID)
 {
     if (!grContext_) {
         LOGD("SkiaGPUContext::FreeCpuCache, grContext_ is nullptr");
         return;
     }
-    grContext_->freeCpuCache();
+    grContext_->freeCpuCache(uniqueID);
 }
 
 void SkiaGPUContext::ReclaimResources()

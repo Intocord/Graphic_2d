@@ -88,7 +88,7 @@ public:
 
     void FreeGpuResources() override;
 
-    void FreeCpuCache() override;
+    void FreeCpuCache(uint32_t uniqueID = 0) override;
 
     void ReclaimResources() override;
 
