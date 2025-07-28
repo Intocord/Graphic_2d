@@ -22,8 +22,23 @@
 
 #include "text/typeface.h"
 
+#ifndef TEXTING_API
+#ifdef _WIN32
+#define TEXTING_EXPORT __attribute__((dllexport))
+#define TEXTING_IMPORT __attribute__((dllimport))
+#else
+#define TEXTING_EXPORT __attribute__((visibility("default")))
+#define TEXTING_IMPORT __attribute__((visibility("default")))
+#endif
+#ifdef MODULE_TEXTING
+#define TEXTING_API TEXTING_EXPORT
+#else
+#define TEXTING_API TEXTING_IMPORT
+#endif
+#endif
+
 namespace OHOS::Rosen {
-class TypefaceMap {
+class TEXTING_API TypefaceMap {
 public:
     static TypefaceMap& GetInstance();
     static std::shared_ptr<Drawing::Typeface> GetTypefaceByUniqueID(uint64_t uniqueID);
