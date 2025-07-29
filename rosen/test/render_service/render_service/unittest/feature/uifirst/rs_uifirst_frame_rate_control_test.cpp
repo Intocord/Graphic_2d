@@ -12,7 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 #include "feature/uifirst/rs_uifirst_frame_rate_control.h"
 #include "gtest/gtest.h"
 #include "variable_frame_rate/rs_variable_frame_rate.h"
@@ -33,12 +32,11 @@ public:
 
 void RSUifirstFrameRateControlTest::SetUpTestCase()
 {
-    //Initialize eventInfo_ with default values
+    // Initialize eventInfo_ with default values
     EventInfo eventInfo_;
     eventInfo_.description = "";
     eventInfo_.eventStatus = 0;
 }
-
 void RSUifirstFrameRateControlTest::TearDownTestCase() {}
 void RSUifirstFrameRateControlTest::SetUp() {}
 void RSUifirstFrameRateControlTest::TearDown() {}
@@ -51,8 +49,21 @@ void RSUifirstFrameRateControlTest::TearDown() {}
  */
 HWTEST_F(RSUifirstFrameRateControlTest, InstanceTest001, TestSize.Level1)
 {
-    OHOS::Rosen::RSUifirstFrameRateControl& instance = OHOS::Rosen::RSUifirstFrameRateControl::InstanceTest();
-    EXPECT_NE(&instance, nullptr); // check if the instance is not null
+    OHOS::Rosen::RSUifirstFrameRateControl& instance = OHOS::Rosen::RSUifirstFrameRateControl::Instance();
+    EXPECT_NE(&instance, nullptr); // Check if the instance is not null
+}
+
+/**
+ * @tc.name: InstanceTest002
+ * @tc.desc: Test Instance
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSUifirstFrameRateControlTest, InstanceTest002, TestSize.Level1)
+{
+    OHOS::Rosen::RSUifirstFrameRateControl& instance1 = OHOS::Rosen::RSUifirstFrameRateControl::Instance();
+    OHOS::Rosen::RSUifirstFrameRateControl& instance2 = OHOS::Rosen::RSUifirstFrameRateControl::Instance();
+    EXPECT_EQ(&instance1, &instance2); // Check if both instances are the same
 }
 
 /**
@@ -70,11 +81,11 @@ HWTEST_F(RSUifirstFrameRateControlTest, GetSceneIdTest001, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetSceneIdTest002
- * @tc.desc: Test GetSceneId
- * @tc.type: FUNC
- * @tc.require:
- */
+* @tc.name: GetSceneIdTest002
+* @tc.desc: Test GetSceneId
+* @tc.type: FUNC
+* @tc.require:
+*/
 HWTEST_F(RSUifirstFrameRateControlTest, GetSceneIdTest002, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
@@ -84,11 +95,11 @@ HWTEST_F(RSUifirstFrameRateControlTest, GetSceneIdTest002, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetSceneIdTest003
- * @tc.desc: Test GetSceneId
- * @tc.type: FUNC
- * @tc.require:
- */
+* @tc.name: GetSceneIdTest003
+* @tc.desc: Test GetSceneId
+* @tc.type: FUNC
+* @tc.require:
+*/
 HWTEST_F(RSUifirstFrameRateControlTest, GetSceneIdTest003, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
@@ -98,11 +109,11 @@ HWTEST_F(RSUifirstFrameRateControlTest, GetSceneIdTest003, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetSceneIdTest004
- * @tc.desc: Test GetSceneId
- * @tc.type: FUNC
- * @tc.require:
- */
+* @tc.name: GetSceneIdTest004
+* @tc.desc: Test GetSceneId
+* @tc.type: FUNC
+* @tc.require:
+*/
 HWTEST_F(RSUifirstFrameRateControlTest, GetSceneIdTest004, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
@@ -112,11 +123,11 @@ HWTEST_F(RSUifirstFrameRateControlTest, GetSceneIdTest004, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetSceneIdTest005
- * @tc.desc: Test GetSceneId
- * @tc.type: FUNC
- * @tc.require:
- */
+* @tc.name: GetSceneIdTest005
+* @tc.desc: Test GetSceneId
+* @tc.type: FUNC
+* @tc.require:
+*/
 HWTEST_F(RSUifirstFrameRateControlTest, GetSceneIdTest005, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
@@ -126,11 +137,11 @@ HWTEST_F(RSUifirstFrameRateControlTest, GetSceneIdTest005, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetSceneIdTest006
- * @tc.desc: Test GetSceneId
- * @tc.type: FUNC
- * @tc.require:
- */
+* @tc.name: GetSceneIdTest006
+* @tc.desc: Test GetSceneId
+* @tc.type: FUNC
+* @tc.require:
+*/
 HWTEST_F(RSUifirstFrameRateControlTest, GetSceneIdTest006, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
@@ -140,25 +151,25 @@ HWTEST_F(RSUifirstFrameRateControlTest, GetSceneIdTest006, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetSceneIdTest007
- * @tc.desc: Test GetSceneId
- * @tc.type: FUNC
- * @tc.require:
- */
+* @tc.name: GetSceneIdTest007
+* @tc.desc: Test GetSceneId
+* @tc.type: FUNC
+* @tc.require:
+*/
 HWTEST_F(RSUifirstFrameRateControlTest, GetSceneIdTest007, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
-    std::string sceneId = "CLEAR_ALL_RECENT_ANI";
+    std::string sceneId = "CLEAR_All_RECENT_ANI";
     auto result = control.GetSceneId(sceneId);
     EXPECT_EQ(result, RSUifirstFrameRateControl::SceneId::CLEAR_ALL_RECENT_ANI);
 }
 
 /**
- * @tc.name: GetSceneIdTest008
- * @tc.desc: Test GetSceneId
- * @tc.type: FUNC
- * @tc.require:
- */
+* @tc.name: GetSceneIdTest008
+* @tc.desc: Test GetSceneId
+* @tc.type: FUNC
+* @tc.require:
+*/
 HWTEST_F(RSUifirstFrameRateControlTest, GetSceneIdTest008, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
@@ -168,11 +179,11 @@ HWTEST_F(RSUifirstFrameRateControlTest, GetSceneIdTest008, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetSceneIdTest009
- * @tc.desc: Test GetSceneId
- * @tc.type: FUNC
- * @tc.require:
- */
+* @tc.name: GetSceneIdTest009
+* @tc.desc: Test GetSceneId
+* @tc.type: FUNC
+* @tc.require:
+*/
 HWTEST_F(RSUifirstFrameRateControlTest, GetSceneIdTest009, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
@@ -182,12 +193,12 @@ HWTEST_F(RSUifirstFrameRateControlTest, GetSceneIdTest009, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetSceneIdTest010
- * @tc.desc: Test GetSceneId
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(RSUifirstFrameRateControlTest, GetSceneIdTest010, TestSize.Level1)
+* @tc.name: GetSceneIdTest010
+* @tc.desc: Test GetSceneId
+* @tc.type: FUNC
+* @tc.require:
+*/
+HWTEST_F(RSUifirstFrameRateControlTest, GetSceneIdTest0010, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
     std::string sceneId = "UNKNOWN_SCENE_ID";
@@ -196,11 +207,11 @@ HWTEST_F(RSUifirstFrameRateControlTest, GetSceneIdTest010, TestSize.Level1)
 }
 
 /**
- * @tc.name: SetAnimationStartInfo001
- * @tc.desc: Test SetAnimationStartInfo
- * @tc.type: FUNC
- * @tc.require:
- */
+* @tc.name: SetAnimationStartInfo001
+* @tc.desc: Test SetAnimationStartInfo
+* @tc.type: FUNC
+* @tc.require:
+*/
 HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationStartInfo001, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
@@ -211,11 +222,11 @@ HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationStartInfo001, TestSize.Level
 }
 
 /**
- * @tc.name: SetAnimationStartInfo002
- * @tc.desc: Test SetAnimationStartInfo
- * @tc.type: FUNC
- * @tc.require:
- */
+* @tc.name: SetAnimationStartInfo002
+* @tc.desc: Test SetAnimationStartInfo
+* @tc.type: FUNC
+* @tc.require:
+*/
 HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationStartInfo002, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
@@ -226,11 +237,11 @@ HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationStartInfo002, TestSize.Level
 }
 
 /**
- * @tc.name: SetAnimationStartInfo003
- * @tc.desc: Test SetAnimationStartInfo
- * @tc.type: FUNC
- * @tc.require:
- */
+* @tc.name: SetAnimationStartInfo003
+* @tc.desc: Test SetAnimationStartInfo
+* @tc.type: FUNC
+* @tc.require:
+*/
 HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationStartInfo003, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
@@ -241,11 +252,11 @@ HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationStartInfo003, TestSize.Level
 }
 
 /**
- * @tc.name: SetAnimationStartInfo004
- * @tc.desc: Test SetAnimationStartInfo
- * @tc.type: FUNC
- * @tc.require:
- */
+* @tc.name: SetAnimationStartInfo004
+* @tc.desc: Test SetAnimationStartInfo
+* @tc.type: FUNC
+* @tc.require:
+*/
 HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationStartInfo004, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
@@ -256,11 +267,11 @@ HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationStartInfo004, TestSize.Level
 }
 
 /**
- * @tc.name: SetAnimationStartInfo005
- * @tc.desc: Test SetAnimationStartInfo
- * @tc.type: FUNC
- * @tc.require:
- */
+* @tc.name: SetAnimationStartInfo005
+* @tc.desc: Test SetAnimationStartInfo
+* @tc.type: FUNC
+* @tc.require:
+*/
 HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationStartInfo005, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
@@ -271,11 +282,11 @@ HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationStartInfo005, TestSize.Level
 }
 
 /**
- * @tc.name: SetAnimationStartInfo006
- * @tc.desc: Test SetAnimationStartInfo
- * @tc.type: FUNC
- * @tc.require:
- */
+* @tc.name: SetAnimationStartInfo006
+* @tc.desc: Test SetAnimationStartInfo
+* @tc.type: FUNC
+* @tc.require:
+*/
 HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationStartInfo006, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
@@ -286,11 +297,11 @@ HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationStartInfo006, TestSize.Level
 }
 
 /**
- * @tc.name: SetAnimationStartInfo007
- * @tc.desc: Test SetAnimationStartInfo
- * @tc.type: FUNC
- * @tc.require:
- */
+* @tc.name: SetAnimationStartInfo007
+* @tc.desc: Test SetAnimationStartInfo
+* @tc.type: FUNC
+* @tc.require:
+*/
 HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationStartInfo007, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
@@ -301,11 +312,11 @@ HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationStartInfo007, TestSize.Level
 }
 
 /**
- * @tc.name: SetAnimationStartInfo008
- * @tc.desc: Test SetAnimationStartInfo
- * @tc.type: FUNC
- * @tc.require:
- */
+* @tc.name: SetAnimationStartInfo008
+* @tc.desc: Test SetAnimationStartInfo
+* @tc.type: FUNC
+* @tc.require:
+*/
 HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationStartInfo008, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
@@ -316,11 +327,11 @@ HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationStartInfo008, TestSize.Level
 }
 
 /**
- * @tc.name: SetAnimationEndInfo001
- * @tc.desc: Test SetAnimationEndInfo
- * @tc.type: FUNC
- * @tc.require:
- */
+* @tc.name: SetAnimationEndInfo001
+* @tc.desc: Test SetAnimationEndInfo
+* @tc.type: FUNC
+* @tc.require:
+*/
 HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationEndInfo001, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
@@ -331,11 +342,11 @@ HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationEndInfo001, TestSize.Level1)
 }
 
 /**
- * @tc.name: SetAnimationEndInfo002
- * @tc.desc: Test SetAnimationEndInfo
- * @tc.type: FUNC
- * @tc.require:
- */
+* @tc.name: SetAnimationEndInfo002
+* @tc.desc: Test SetAnimationEndInfo
+* @tc.type: FUNC
+* @tc.require:
+*/
 HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationEndInfo002, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
@@ -346,11 +357,11 @@ HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationEndInfo002, TestSize.Level1)
 }
 
 /**
- * @tc.name: SetAnimationEndInfo003
- * @tc.desc: Test SetAnimationEndInfo
- * @tc.type: FUNC
- * @tc.require:
- */
+* @tc.name: SetAnimationEndInfo003
+* @tc.desc: Test SetAnimationEndInfo
+* @tc.type: FUNC
+* @tc.require:
+*/
 HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationEndInfo003, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
@@ -361,11 +372,11 @@ HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationEndInfo003, TestSize.Level1)
 }
 
 /**
- * @tc.name: SetAnimationEndInfo004
- * @tc.desc: Test SetAnimationEndInfo
- * @tc.type: FUNC
- * @tc.require:
- */
+* @tc.name: SetAnimationEndInfo004
+* @tc.desc: Test SetAnimationEndInfo
+* @tc.type: FUNC
+* @tc.require:
+*/
 HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationEndInfo004, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
@@ -376,11 +387,11 @@ HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationEndInfo004, TestSize.Level1)
 }
 
 /**
- * @tc.name: SetAnimationEndInfo005
- * @tc.desc: Test SetAnimationEndInfo
- * @tc.type: FUNC
- * @tc.require:
- */
+* @tc.name: SetAnimationEndInfo005
+* @tc.desc: Test SetAnimationEndInfo
+* @tc.type: FUNC
+* @tc.require:
+*/
 HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationEndInfo005, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
@@ -391,11 +402,11 @@ HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationEndInfo005, TestSize.Level1)
 }
 
 /**
- * @tc.name: SetAnimationEndInfo006
- * @tc.desc: Test SetAnimationEndInfo
- * @tc.type: FUNC
- * @tc.require:
- */
+* @tc.name: SetAnimationEndInfo006
+* @tc.desc: Test SetAnimationEndInfo
+* @tc.type: FUNC
+* @tc.require:
+*/
 HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationEndInfo006, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
@@ -406,11 +417,11 @@ HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationEndInfo006, TestSize.Level1)
 }
 
 /**
- * @tc.name: SetAnimationEndInfo007
- * @tc.desc: Test SetAnimationEndInfo
- * @tc.type: FUNC
- * @tc.require:
- */
+* @tc.name: SetAnimationEndInfo007
+* @tc.desc: Test SetAnimationEndInfo
+* @tc.type: FUNC
+* @tc.require:
+*/
 HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationEndInfo007, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
