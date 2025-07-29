@@ -29,12 +29,10 @@ void RSUifirstFrameRateControl::SetAnimationStartInfo(const DataBaseRs& eventInf
             forceRefreshOnce_ = true;
             SetStartAnimation(true);
             break;
-
         case SceneId::LAUNCHER_APP_SWIPE_TO_HOME:
             forceRefreshOnce_ = true;
             SetStopAnimation(true);
             break;
-
         case SceneId::GESTURE_TO_RECENTS:
             forceRefreshOnce_ = true;
             SetMultTaskAnimation(true);
@@ -64,9 +62,11 @@ void RSUifirstFrameRateControl::SetAnimationEndInfo(const DataBaseRs& eventInfo)
         case SceneId::LAUNCHER_APP_LAUNCH_FROM_ICON:
             SetStartAnimation(false);
             break;
+
         case SceneId::LAUNCHER_APP_SWIPE_TO_HOME:
             SetStopAnimation(false);
             break;
+
         case SceneId::LAUNCHER_APP_LAUNCH_FROM_RECENT:
             forceRefreshOnce_ = true;
             SetMultTaskAnimation(false);
@@ -94,7 +94,7 @@ bool RSUifirstFrameRateControl::GetUifirstFrameDropInternal(int frameInterval)
         callCount_ = 0;
         return false;
     }
-    
+
     return true;
 }
 
