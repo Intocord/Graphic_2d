@@ -112,7 +112,7 @@ private:
     RSUifirstFrameRateControl& operator=(const RSUifirstFrameRateControl&) = delete;
     RSUifirstFrameRateControl() : startAnimationStatus_(false),
         stopAnimationStatus_(false), multTaskAnimationStatus_(false) {}
-    std::atomic<int32> callCount_ = 0;
+    std::atomic<int32_t> callCount_ = 0;
     std::atomic<bool> startAnimationStatus_;
     std::atomic<bool> stopAnimationStatus_;
     std::atomic<bool> multTaskAnimationStatus_;
