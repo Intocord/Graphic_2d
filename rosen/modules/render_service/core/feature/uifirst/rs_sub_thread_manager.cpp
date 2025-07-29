@@ -283,7 +283,6 @@ void RSSubThreadManager::ScheduleRenderNodeDrawable(
             defaultThreadIndex_ = 0;
         }
     }
-
     auto subThread = threadList_[nowIdx];
     auto tid = reThreadIndexMap_[nowIdx];
     {
