@@ -187,7 +187,7 @@ public:
     UiFirstModeType GetUiFirstMode();
     void ReadUIFirstCcmParam();
     void RefreshUIFirstParam();
-    
+
     bool IsSubTreeNeedPrepareForSnapshot(RSSurfaceRenderNode& node);
     bool IsSubHighPriorityType(RSSurfaceRenderNode& node) const;
     void CheckHwcChildrenType(RSSurfaceRenderNode& node, SurfaceHwcNodeType& enabledType);
@@ -257,7 +257,7 @@ private:
     // check if non-focus window enable uifirst
     static bool IsNonFocusWindowCache(RSSurfaceRenderNode& node, bool animation);
     void SyncHDRDisplayParam(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> drawable,
-        const GraphicColorGamut& colorGamut);
+        const GraphicColorGamut& curColorGamut);
 
     // update node's uifirst state
     void UifirstStateChange(RSSurfaceRenderNode& node, MultiThreadCacheType currentFrameCacheType);
@@ -408,7 +408,7 @@ public:
     RSUiFirstProcessStateCheckerHelper(NodeId curFirsLevelNodeId, NodeId curUifirstRootNodeId)
     {
         isCurUifirstRootNodeId_ = true;
-        isCurFirsLevelNodeId_ = true;
+        isCurFirsLevelNodeId_  = true;
         curUifirstRootNodeId_ = curUifirstRootNodeId;
         curFirstLevelNodeId_ = curFirsLevelNodeId;
     }
