@@ -107,16 +107,10 @@ enum RSNodeCommandType : uint16_t {
 
 class RSB_EXPORT RSNodeCommandHelper {
 public:
-#if defined(MODIFIER_NG)
     static void AddModifierNG(
         RSContext& context, NodeId nodeId, const std::shared_ptr<ModifierNG::RSRenderModifier>& modifier);
     static void RemoveModifierNG(RSContext& context, NodeId nodeId, ModifierNG::RSModifierType type, ModifierId id);
     static void RemoveAllModifiersNG(RSContext& context, NodeId nodeId);
-#else
-    static void AddModifier(RSContext& context, NodeId nodeId, const std::shared_ptr<RSRenderModifier>& modifier);
-    static void RemoveModifier(RSContext& context, NodeId nodeId, PropertyId propertyId);
-    static void RemoveAllModifiers(RSContext& context, NodeId nodeId);
-#endif
 
     template<typename T>
     static void UpdateProperty(RSContext& context, NodeId nodeId, T value, PropertyId id, PropertyUpdateType type)
@@ -132,41 +126,10 @@ public:
         if (auto property = node->GetProperty(id)) {
             std::static_pointer_cast<RSRenderProperty<T>>(property)->Set(value, type);
         }
-#if defined(MODIFIER_NG)
-#else
-        else if (auto modifier = node->GetModifier(id)) {
-
-            std::shared_ptr<RSRenderPropertyBase> prop = std::make_shared<RSRenderProperty<T>>(value, id);
-            bool isDelta = (type == UPDATE_TYPE_INCREMENTAL);
-            modifier->Update(prop, isDelta);
-        }
-#endif
     }
 
-#if defined(MODIFIER_NG)
     static void UpdateModifierNGDrawCmdList(
         RSContext& context, NodeId nodeId, Drawing::DrawCmdListPtr value, PropertyId propertyId);
-#else
-    static void UpdateModifierDrawCmdList(
-        RSContext& context, NodeId nodeId, Drawing::DrawCmdListPtr value, PropertyId id, bool isDelta)
-    {
-        std::shared_ptr<RSRenderPropertyBase> prop =
-            std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>(value, id);
-        auto& nodeMap = context.GetNodeMap();
-        auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
-        if (!node) {
-            return;
-        }
-        auto modifier = node->GetModifier(id);
-        if (!modifier) {
-            return;
-        }
-        modifier->Update(prop, isDelta);
-        if (value) {
-            value->UpdateNodeIdToPicture(nodeId);
-        }
-    }
-#endif
     static void SetFreeze(RSContext& context, NodeId nodeId, bool isFreeze);
     static void SetNodeName(RSContext& context, NodeId nodeId, std::string& nodeName);
     static void MarkNodeGroup(RSContext& context, NodeId nodeId, bool isNodeGroup, bool isForced, bool includeProperty);
@@ -206,23 +169,12 @@ public:
         ModifierNG::RSModifierType modifierType, ModifierNG::RSPropertyType type);
 };
 
-#if defined(MODIFIER_NG)
 ADD_COMMAND(RSAddModifierNG, ARG(PERMISSION_APP, RS_NODE, ADD_MODIFIER_NG, RSNodeCommandHelper::AddModifierNG, NodeId,
                                  std::shared_ptr<ModifierNG::RSRenderModifier>))
 ADD_COMMAND(RSRemoveModifierNG, ARG(PERMISSION_APP, RS_NODE, REMOVE_MODIFIER_NG, RSNodeCommandHelper::RemoveModifierNG,
                                     NodeId, ModifierNG::RSModifierType, ModifierId))
 ADD_COMMAND(RSRemoveAllModifiersNG,
     ARG(PERMISSION_APP, RS_NODE, REMOVE_ALL_MODIFIERS_NG, RSNodeCommandHelper::RemoveAllModifiersNG, NodeId))
-#else
-ADD_COMMAND(RSAddModifier,
-    ARG(PERMISSION_APP, RS_NODE, ADD_MODIFIER,
-        RSNodeCommandHelper::AddModifier, NodeId, std::shared_ptr<RSRenderModifier>))
-ADD_COMMAND(RSRemoveModifier,
-    ARG(PERMISSION_APP, RS_NODE, REMOVE_MODIFIER,
-        RSNodeCommandHelper::RemoveModifier, NodeId, PropertyId))
-ADD_COMMAND(RSRemoveAllModifiers,
-    ARG(PERMISSION_APP, RS_NODE, REMOVE_ALL_MODIFIERS, RSNodeCommandHelper::RemoveAllModifiers, NodeId))
-#endif
 
 ADD_COMMAND(RSUpdatePropertyBool,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_BOOL,
@@ -327,16 +279,9 @@ ADD_COMMAND(RSUpdatePropertyVector4f,
 ADD_COMMAND(RSUpdatePropertyRRect,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_RRECT,
         RSNodeCommandHelper::UpdateProperty<RRect>, NodeId, RRect, PropertyId, PropertyUpdateType))
-#if defined(MODIFIER_NG)
 ADD_COMMAND(RSUpdatePropertyDrawCmdListNG,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_DRAW_CMD_LIST_NG, RSNodeCommandHelper::UpdateModifierNGDrawCmdList,
         NodeId, Drawing::DrawCmdListPtr, PropertyId))
-#else
-ADD_COMMAND(RSUpdatePropertyDrawCmdList,
-    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_DRAW_CMD_LIST,
-        RSNodeCommandHelper::UpdateModifierDrawCmdList,
-        NodeId, Drawing::DrawCmdListPtr, PropertyId, PropertyUpdateType))
-#endif
 ADD_COMMAND(RSUpdatePropertyDrawingMatrix,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_DRAWING_MATRIX,
         RSNodeCommandHelper::UpdateProperty<Drawing::Matrix>, NodeId, Drawing::Matrix, PropertyId, PropertyUpdateType))

@@ -828,15 +828,7 @@ void RSSurfaceRenderNode::SetContextMatrix(const std::optional<Drawing::Matrix>&
     }
     contextMatrix_ = matrix;
     SetContentDirty();
-#if defined(MODIFIER_NG)
     AddDirtyType(ModifierNG::RSModifierType::TRANSFORM);
-#else
-    AddDirtyType(RSModifierType::SCALE);
-    AddDirtyType(RSModifierType::SKEW);
-    AddDirtyType(RSModifierType::SCALE_Z);
-    AddDirtyType(RSModifierType::PERSP);
-    AddDirtyType(RSModifierType::TRANSLATE);
-#endif
     if (!sendMsg) {
         return;
     }
@@ -852,11 +844,7 @@ void RSSurfaceRenderNode::SetContextAlpha(float alpha, bool sendMsg)
     }
     contextAlpha_ = alpha;
     SetContentDirty();
-#if defined(MODIFIER_NG)
     AddDirtyType(ModifierNG::RSModifierType::ALPHA);
-#else
-    AddDirtyType(RSModifierType::ALPHA);
-#endif
     if (!sendMsg) {
         return;
     }
@@ -872,11 +860,7 @@ void RSSurfaceRenderNode::SetContextClipRegion(const std::optional<Drawing::Rect
     }
     contextClipRect_ = clipRegion;
     SetContentDirty();
-#if defined(MODIFIER_NG)
     AddDirtyType(ModifierNG::RSModifierType::BOUNDS);
-#else
-    AddDirtyType(RSModifierType::BOUNDS);
-#endif
     if (!sendMsg) {
         return;
     }

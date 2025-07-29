@@ -22,13 +22,8 @@
 #include "animation/rs_render_particle.h"
 #include "common/rs_common_def.h"
 #include "common/rs_common_hook.h"
-#if defined(MODIFIER_NG)
 #include "modifier_ng/appearance/rs_particle_effect_render_modifier.h"
 #include "modifier_ng/rs_render_modifier_ng.h"
-#else
-#include "modifier/rs_render_modifier.h"
-#include "modifier/rs_render_property.h"
-#endif
 #include "platform/common/rs_log.h"
 
 namespace OHOS {
@@ -83,15 +78,9 @@ void AnimationCommandHelper::CreateAnimation(
     }
     RsCommonHook::Instance().OnStartNewAnimation(animation->GetFrameRateRange().GetComponentName());
     node->GetAnimationManager().AddAnimation(animation);
-#if defined(MODIFIER_NG)
     if (auto property = node->GetProperty(animation->GetPropertyId())) {
         animation->AttachRenderProperty(property);
     }
- #else
-    if (auto modifier = node->GetModifier(animation->GetPropertyId())) {
-        animation->AttachRenderProperty(modifier->GetProperty());
-    }
-#endif
     auto currentTime = context.GetCurrentTimestamp();
     animation->SetStartTime(currentTime);
     animation->Attach(node.get());
@@ -99,7 +88,6 @@ void AnimationCommandHelper::CreateAnimation(
     context.RegisterAnimatingRenderNode(node);
 }
 
-#if defined(MODIFIER_NG)
 void AnimationCommandHelper::CreateParticleAnimationNG(RSContext& context, NodeId targetId, ModifierId modifierId,
     const std::shared_ptr<RSRenderParticleAnimation>& animation)
 {
@@ -124,33 +112,6 @@ void AnimationCommandHelper::CreateParticleAnimationNG(RSContext& context, NodeI
     // register node as animating node
     context.RegisterAnimatingRenderNode(node);
 }
-#else
-void AnimationCommandHelper::CreateParticleAnimation(
-    RSContext& context, NodeId targetId, const std::shared_ptr<RSRenderParticleAnimation>& animation)
-{
-    if (animation == nullptr) {
-        RS_LOGE("AnimationCommandHelper::CreateParticleAnimation, animation is nullptr");
-        return;
-    }
-    auto node = context.GetNodeMap().GetRenderNode<RSRenderNode>(targetId);
-    if (node == nullptr) {
-        return;
-    }
-    RsCommonHook::Instance().OnStartNewAnimation(animation->GetFrameRateRange().GetComponentName());
-    auto propertyId = animation->GetPropertyId();
-    node->GetAnimationManager().AddAnimation(animation);
-    auto property = std::make_shared<RSRenderProperty<RSRenderParticleVector>>(
-        animation->GetRenderParticle(), propertyId);
-    auto modifier = std::make_shared<RSParticlesRenderModifier>(property);
-    node->AddModifier(modifier);
-    animation->AttachRenderProperty(property);
-    auto currentTime = context.GetCurrentTimestamp();
-    animation->SetStartTime(currentTime);
-    animation->Attach(node.get());
-    // register node as animating node
-    context.RegisterAnimatingRenderNode(node);
-}
-#endif
 
 void AnimationCommandHelper::CancelAnimation(RSContext& context, NodeId targetId, PropertyId propertyId)
 {

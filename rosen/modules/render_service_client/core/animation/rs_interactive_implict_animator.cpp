@@ -333,13 +333,8 @@ void RSInteractiveImplictAnimator::FinishOnCurrent()
             continue;
         }
         std::shared_ptr<RSPropertyBase> property = nullptr;
-#if defined(MODIFIER_NG)
         if (auto prop = node->GetPropertyById(propertyId)) {
             property = prop;
-#else
-        if (auto modifier = node->GetModifier(propertyId)) {
-            property = modifier->GetProperty();
-#endif
         } else {
             // do nothing
         }

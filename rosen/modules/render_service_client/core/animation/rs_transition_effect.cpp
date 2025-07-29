@@ -124,22 +124,10 @@ void RSCustomTransitionEffect::Custom(const std::shared_ptr<RSPropertyBase>& pro
 
 void RSCustomTransitionEffect::Active()
 {
-#if defined(MODIFIER_NG)
-#else
-    if (modifier_) {
-        modifier_->Active();
-    }
-#endif
 }
 
 void RSCustomTransitionEffect::Identity()
 {
-#if defined(MODIFIER_NG)
-#else
-    if (modifier_) {
-        modifier_->Identity();
-    }
-#endif
 }
 } // namespace Rosen
 } // namespace OHOS

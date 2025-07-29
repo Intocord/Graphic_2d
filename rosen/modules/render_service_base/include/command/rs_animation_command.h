@@ -105,13 +105,8 @@ public:
     }
     static void CreateAnimation(
         RSContext& context, NodeId targetId, const std::shared_ptr<RSRenderAnimation>& animation);
-#if defined(MODIFIER_NG)
     static void CreateParticleAnimationNG(RSContext& context, NodeId targetId, ModifierId modifierId,
         const std::shared_ptr<RSRenderParticleAnimation>& animation);
-#else
-    static void CreateParticleAnimation(
-        RSContext& context, NodeId targetId, const std::shared_ptr<RSRenderParticleAnimation>& animation);
-#endif
     using AnimationCallbackProcessor = void (*)(NodeId, AnimationId, uint64_t, AnimationCallbackEvent);
     static void AnimationCallback(RSContext& context,
                                   NodeId targetId, AnimationId animId, uint64_t token,
@@ -171,17 +166,10 @@ ADD_COMMAND(RSAnimationCreateCurve,
     ARG(PERMISSION_APP, ANIMATION, ANIMATION_CREATE_CURVE, AnimationCommandHelper::CreateAnimation,
         NodeId, std::shared_ptr<RSRenderCurveAnimation>))
 
-#if defined(MODIFIER_NG)
 // create particle animation NG
 ADD_COMMAND(RSAnimationCreateParticleNG,
     ARG(PERMISSION_APP, ANIMATION, ANIMATION_CREATE_PARTICLE_NG, AnimationCommandHelper::CreateParticleAnimationNG,
         NodeId, ModifierId, std::shared_ptr<RSRenderParticleAnimation>))
-#else
-// create particle animation
-ADD_COMMAND(RSAnimationCreateParticle,
-    ARG(PERMISSION_APP, ANIMATION, ANIMATION_CREATE_PARTICLE, AnimationCommandHelper::CreateParticleAnimation, NodeId,
-        std::shared_ptr<RSRenderParticleAnimation>))
-#endif
 
 // create keyframe animation
 ADD_COMMAND(RSAnimationCreateKeyframe,
