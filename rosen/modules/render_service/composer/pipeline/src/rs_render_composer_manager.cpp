@@ -31,6 +31,7 @@ void RSRenderComposerManager::OnScreenConnect(const OutputPtr& output)
     }
     RS_LOGI("OnScreenConnect screenId: %{public}u", output->GetScreenId());
     std::function<void()> task = [this, output = output]() {
+        std::unique_lock<std::mutex> lock(mutex_);
         auto renderComposer = std::make_shared<RSRenderComposer>(output);
         rsRenderComposerMap_.insert(std::pair(output->GetScreenId(), renderComposer));
     };
@@ -44,6 +45,7 @@ void RSRenderComposerManager::OnScreenDisconnect(const OutputPtr& output)
     }
     RS_LOGI("OnScreenDisconnect screenId: %{public}u", output->GetScreenId());
     std::function<void()> task = [this, output = output]() {
+        std::unique_lock<std::mutex> lock(mutex_);
         rsRenderComposerMap_.erase(output->GetScreenId());
     };
     PostTask(task);
@@ -56,18 +58,13 @@ void RSRenderComposerManager::OnScreenChange(const OutputPtr& output)
 
 std::shared_ptr<RSRenderComposer> RSRenderComposerManager::GetRSRenderComposer(ScreenId screenId)
 {
-    std::shared_ptr<RSRenderComposer> rsRenderComposer = nullptr;
-    std::function<void()> task = [this, screenId = screenId, &rsRenderComposer]() {
-        auto iter = rsRenderComposerMap_.find(screenId);
-        if (iter == rsRenderComposerMap_.end()) {
-            RS_LOGE("Not find screenId: %{public}" PRIu64, screenId);
-            rsRenderComposer = nullptr;
-            return;
-        }
-        rsRenderComposer = iter->second;
-    };
-    PostSyncTask(task);
-    return rsRenderComposer;
+    std::unique_lock<std::mutex> lock(mutex_);
+    auto iter = rsRenderComposerMap_.find(screenId);
+    if (iter == rsRenderComposerMap_.end()) {
+        RS_LOGE("Not find screenId: %{public}" PRIu64, screenId);
+        return nullptr;
+    }
+    return iter->second;
 }
 
 void RSRenderComposerManager::PostTask(const std::function<void()>& task)
