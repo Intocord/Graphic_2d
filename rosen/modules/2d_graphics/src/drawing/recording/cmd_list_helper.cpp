@@ -465,6 +465,8 @@ std::shared_ptr<TextBlob> CmdListHelper::GetTextBlobFromCmdList(const CmdList& c
     std::shared_ptr<Drawing::Typeface> typeface = nullptr;
     if (DrawOpItem::customTypefaceQueryfunc_) {
         typeface = DrawOpItem::customTypefaceQueryfunc_(globalUniqueId);
+    } else if (Drawing::Typeface::GetUniqueIDCallBack()) {
+        typeface = Drawing::Typeface::GetUniqueIDCallBack()(globalUniqueId);
     }
     TextBlob::Context customCtx {typeface, false};
 

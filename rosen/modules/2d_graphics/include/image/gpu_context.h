@@ -199,9 +199,14 @@ public:
     void DumpAllResource(std::stringstream& dump) const;
 
     /**
-     * @brief                   Free GPU created by the contetx.
+     * @brief                   Free GPU created by the context.
      */
     void FreeGpuResources();
+
+    /**
+     * @brief                   Free CPU cache in the context.
+     */
+    void FreeCpuCache(uint32_t uniqueID = 0);
 
     /**
      * @brief                   Deeply clean resources in Relcaim.
@@ -331,7 +336,7 @@ public:
     void FlushGpuMemoryInWaitQueue();
 
     void SetEarlyZFlag(bool flag);
-    
+
     void GetHpsEffectSupport(std::vector<const char*>& instanceExtensions);
 
     void SuppressGpuCacheBelowCertainRatio(const std::function<bool(void)>& nextFrameHasArrived);

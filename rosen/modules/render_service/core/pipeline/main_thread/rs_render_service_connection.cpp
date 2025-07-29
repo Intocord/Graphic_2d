@@ -2371,6 +2371,14 @@ bool RSRenderServiceConnection::UnRegisterTypeface(uint64_t globalUniqueId)
 {
     RS_LOGW("uneg typeface: pid[%{public}d], uniqueid:%{public}u",
         RSTypefaceCache::GetTypefacePid(globalUniqueId), RSTypefaceCache::GetTypefaceId(globalUniqueId));
+    auto typeface = RSTypefaceCache::Instance().GetDrawingTypefaceCache(globalUniqueId);
+    auto task = [typeface]() {
+        auto context = RSUniRenderThread::Instance().GetRenderEngine()->GetRenderContext()->GetDrGPUContext();
+        if (context && typeface) {
+            context->FreeCpuCache(typeface->GetUniqueID());
+        }
+    };
+    RSUniRenderThread::Instance().PostTask(task);
     RSTypefaceCache::Instance().AddDelayDestroyQueue(globalUniqueId);
     return true;
 }

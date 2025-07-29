@@ -85,7 +85,7 @@ void FontCollection::SetTestFontManager(std::shared_ptr<RSFontMgr> fontManager)
 
 std::vector<std::shared_ptr<RSFontMgr>> FontCollection::GetFontManagerOrder() const
 {
-    std::unique_lock lock(collectionMutex_);
+    std::shared_lock lock(collectionMutex_);
     std::vector<std::shared_ptr<RSFontMgr>> order;
     if (dynamicFontManager_)
         order.push_back(dynamicFontManager_);
@@ -100,7 +100,7 @@ std::vector<std::shared_ptr<RSFontMgr>> FontCollection::GetFontManagerOrder() co
 
 void FontCollection::DisableFontFallback()
 {
-    std::unique_lock lock(collectionMutex_);
+    std::shared_lock lock(collectionMutex_);
     enableFontFallback_ = false;
     if (sktFontCollection_) {
         sktFontCollection_->disableFontFallback();
@@ -109,7 +109,7 @@ void FontCollection::DisableFontFallback()
 
 void FontCollection::ClearFontFamilyCache()
 {
-    std::unique_lock lock(collectionMutex_);
+    std::shared_lock lock(collectionMutex_);
     if (sktFontCollection_) {
         sktFontCollection_->clearCaches();
     }
@@ -145,4 +145,13 @@ void FontCollection::UpdateDefaultFamilies()
         sktFontCollection_->setDefaultFontManager(defaultFontManager_, std::move(defaultFontFamilies));
     }
 }
+
+void FontCollection::RemoveCacheByUniqueID(uint32_t uniqueID)
+{
+    std::shared_lock lock(collectionMutex_);
+    if (sktFontCollection_) {
+        sktFontCollection_->removeCacheByUniqueID(uniqueID);
+    }
+}
+
 } // namespace txt
