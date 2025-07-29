@@ -12,18 +12,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+#ifndef GRAPHIC_DLSYM_MOCK_H
+#define GRAPHIC_DLSYM_MOCK_H
 
-#include "loadoptimization_param.h"
+namespace OHOS {
+namespace Rosen {
 
-namespace OHOS::Rosen {
+extern bool g_handleEventFuncNull;
+extern bool g_preValidateFuncNull;
 
-bool LoadOptimizationParam::IsMergeFenceSkipped()
-{
-    return isMergeFenceSkipped_;
-}
-
-void LoadOptimizationParam::SetMergeFenceSkipped(bool isEnabled)
-{
-    isMergeFenceSkipped_ = isEnabled;
-}
-} // namespace OHOS::Rosen
+}  // namespace Rosen
+}  // namespace OHOS
+#endif // GRAPHIC_DLSYM_MOCK_H

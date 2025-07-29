@@ -13,26 +13,14 @@
  * limitations under the License.
  */
 
-#ifndef LOADOPTIMIZATION_PARAM_H
-#define LOADOPTIMIZATION_PARAM_H
+#ifndef TEST_FLIP_EFFECT_FUZZER_H
+#define TEST_FLIP_EFFECT_FUZZER_H
 
-#include "feature_param.h"
+#include <climits>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 
-namespace OHOS::Rosen {
-class LoadOptimizationParam : public FeatureParam {
-public:
-    LoadOptimizationParam() = default;
-    ~LoadOptimizationParam() = default;
+#define FUZZ_PROJECT_NAME "textflipeffect_fuzzer"
 
-    static bool IsMergeFenceSkipped();
-
-protected:
-    static void SetMergeFenceSkipped(bool isEnabled);
-
-private:
-    inline static bool isMergeFenceSkipped_ = false;
-
-    friend class LoadOptimizationParamParse;
-};
-} // namespace OHOS::Rosen
-#endif // LOADOPTIMIZATION_PARAM_H
+#endif // TEST_FLIP_EFFECT_FUZZER_H

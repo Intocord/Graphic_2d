@@ -371,6 +371,8 @@ public:
 
     uint64_t GetRealTimeOffsetOfDvsync(int64_t time);
 
+    static bool GetMultiDisplay(const std::shared_ptr<RSBaseRenderNode>& rootNode);
+
     bool GetMultiDisplayChange() const
     {
         return isMultiDisplayChange_;
@@ -857,6 +859,7 @@ private:
 
     std::function<void(const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode)> consumeAndUpdateNode_;
     HgmContext hgmContext_;
+    std::mutex dumpInfoMutex_;
 };
 } // namespace OHOS::Rosen
 #endif // RS_MAIN_THREAD

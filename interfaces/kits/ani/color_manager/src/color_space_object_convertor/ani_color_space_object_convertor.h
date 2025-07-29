@@ -13,22 +13,16 @@
  * limitations under the License.
  */
 
-#ifndef LOADOPTIMIZATION_PARAM_PARSE_H
-#define LOADOPTIMIZATION_PARAM_PARSE_H
+#ifndef OHOS_ANI_COLOR_SPACE_OBJECT_CONVERTOR_H
+#define OHOS_ANI_COLOR_SPACE_OBJECT_CONVERTOR_H
 
-#include "loadoptimization_param.h"
-#include "xml_parser_base.h"
+#include "ani.h"
+#include "color_space.h"
 
-namespace OHOS::Rosen {
-class LoadOptimizationParamParse : public XMLParserBase {
-public:
-    LoadOptimizationParamParse() = default;
-    ~LoadOptimizationParamParse() = default;
+namespace OHOS {
+namespace ColorManager {
+std::shared_ptr<ColorSpace> GetColorSpaceByAniObject(ani_env *env, ani_object object);
+}  // namespace ColorManager
+}  // namespace OHOS
 
-    int32_t ParseFeatureParam(FeatureParamMapType& featureMap, xmlNode& node) override;
-
-private:
-    int32_t ParseLoadOptimizationInternal(xmlNode& node);
-};
-} // namespace OHOS::Rosen
-#endif // LOADOPTIMIZATION_PARAM_PARSE_H
+#endif // OHOS_ANI_COLOR_SPACE_OBJECT_CONVERTOR_H
