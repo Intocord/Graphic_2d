@@ -43,14 +43,12 @@ public:
     void ForceReleaseResource();
     void DumpMem(DfxString& log);
     float GetAppGpuMemoryInMB();
-    std::vector<MemoryGraphic> CountSubMem(int pid);
     void ReleaseSurface(uint32_t threadIndex) const;
     void AddToReleaseQueue(std::shared_ptr<Drawing::Surface>&& surface, uint32_t threadIndex);
     std::unordered_map<uint32_t, pid_t> GetReThreadIndexMap() const;
     void ScheduleRenderNodeDrawable(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable);
     void ScheduleReleaseCacheSurfaceOnly(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable);
     std::shared_ptr<Drawing::GPUContext> GetGrContextFromSubThread(pid_t tid);
-    void GetGpuMemoryForReport(std::unordered_map<pid_t, size_t>& gpuMemoryOfPid);
 
 private:
     RSSubThreadManager() = default;
