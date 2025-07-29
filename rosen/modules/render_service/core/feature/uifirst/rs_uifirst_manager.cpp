@@ -529,7 +529,6 @@ bool RSUifirstManager::CheckVisibleDirtyRegionIsEmpty(const std::shared_ptr<RSSu
 void RSUifirstManager::SyncHDRDisplayParam(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> drawable,
     const GraphicColorGamut& colorGamut)
 {
-#ifdef RS_ENABLE_GPU
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(drawable->GetRenderParams().get());
     if (!surfaceParams || !surfaceParams->GetAncestorScreenNode().lock()) {
         return;
@@ -555,7 +554,7 @@ void RSUifirstManager::SyncHDRDisplayParam(std::shared_ptr<DrawableV2::RSSurface
         if ((isScRGBEnable || ColorGamutParam::IsAdaptiveColorGamutEnabled()) && changeColorSpace) {
             RS_LOGI("UIFirstHDR SyncDisplayParam: ColorSpace change, ClearCacheSurface,"
                 "nodeID: [%{public}" PRIu64"]", id);
-            RS_TRACE_NAME_FMT("UIFirstHDR SyncScreenParam: ColorSpace change, ClearCacheSurface,"
+            RS_TRACE_NAME_FMT("UIFirstHDR SyncDisplayParam: ColorSpace change, ClearCacheSurface,"
                 "nodeID: [%{public}" PRIu64"]", id);
             drawable->GetRsSubThreadCache().ClearCacheSurfaceInThread();
         }
@@ -564,7 +563,6 @@ void RSUifirstManager::SyncHDRDisplayParam(std::shared_ptr<DrawableV2::RSSurface
     }
     RS_LOGD("UIFirstHDR SyncDisplayParam:%{public}d, ratio:%{public}f", rsSubThreadCache.GetHDRPresent(),
         surfaceParams->GetBrightnessRatio());
-#endif
 }
 
 bool RSUifirstManager::SubThreadControlFrameRate(NodeId id,
@@ -702,14 +700,14 @@ bool RSUifirstManager::IsBehindWindowOcclusion(const std::shared_ptr<RSSurfaceRe
     }
     return false;
 }
-
+ 
 uint64_t RSUifirstManager::GetTimeDiffBehindWindow(uint64_t currentTime, NodeId id)
 {
     uint64_t timeDiff = currentTime - pendingNodeBehindWindow_[id].curTime;
     RS_OPTIONAL_TRACE_NAME_FMT("timeDiff is %lu", timeDiff);
     return timeDiff;
 }
-
+ 
 uint64_t RSUifirstManager::GetMainThreadVsyncTime()
 {
     uint64_t mainThreadVsyncTime = RSMainThread::Instance()->GetCurrentVsyncTime();
@@ -944,7 +942,7 @@ CM_INLINE bool RSUifirstManager::CollectSkipSyncNode(const std::shared_ptr<RSRen
         return true;
     } else {
         return false;
-    }   
+    }
 }
 
 void RSUifirstManager::RestoreSkipSyncNode()
@@ -1595,7 +1593,7 @@ void RSUifirstManager::ProcessFirstFrameCache(RSSurfaceRenderNode& node, MultiTh
             node.SetSubThreadAssignable(true); // mark as assignable to uifirst next frame
             node.SetNeedCacheSurface(true); // mark as that needs cache win in RT
             node.SetHwcChildrenDisabledState();
-            RS_OPTIONAL_TRACE_FMT("name:%s id:%" PRIu64 " children disabled by uifirst first frame",
+            RS_OPTIONAL_TRACE_NAME_FMT("name:%s id:%" PRIu64 " children disabled by uifirst first frame",
                 node.GetName().c_str(), node.GetId());
             // delte caches when node is not on the tree.
             auto func = &RSUifirstManager::ProcessTreeStateChange;
@@ -1614,7 +1612,7 @@ bool RSUifirstManager::IsArkTsCardCache(RSSurfaceRenderNode& node, bool animatio
         return false;
     }
     auto curScreenNode = baseNode->ReinterpretCastTo<RSScreenRenderNode>();
-    if (curScreenNode != nullptr) {
+    if (curScreenNode == nullptr) {
         RS_LOGE("surfaceNode GetAncestorScreenNode().lock() return nullptr");
         return false;
     }
@@ -2147,7 +2145,6 @@ void RSUifirstManager::SetUiFirstType(int type)
 
 void RSUifirstManager::RefreshUIFirstParam()
 {
-#ifdef RS_ENABLE_GPU
     RSUifirstManager::Instance().SetPurgeEnable(RSSystemParameters::GetUIFirstPurgeEnabled());
     const std::shared_ptr<RSBaseRenderNode> rootNode = RSMainThread::Instance()->GetContext()
         .GetGlobalRootRenderNode();
@@ -2163,7 +2160,6 @@ void RSUifirstManager::RefreshUIFirstParam()
         return;
     }
     isUiFirstSupportFlag_ = true;
-#endif
 }
 
 bool RSUifirstManager::IsSubTreeNeedPrepareForSnapshot(RSSurfaceRenderNode& node)
