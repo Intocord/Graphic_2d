@@ -496,6 +496,20 @@ bool RSUniRenderVisitor::IsHardwareComposerEnabled()
     return !isHardwareForcedDisabled_;
 }
 
+void RSUniRenderVisitor::DealWithSpecialLayer(RSSurfaceRenderNode& node)
+{
+    if (node.IsCloneCrossNode()) {
+        auto sourceNode = node.GetSourceCrossNode().lock();
+        auto sourceSurface = sourceNode ? sourceNode->ReinterpretCastTo<RSSurfaceRenderNode>() : nullptr;
+        if (sourceSurface == nullptr) {
+            return;
+        }
+        UpdateSpecialLayersRecord(*sourceSurface);
+    } else {
+        UpdateSpecialLayersRecord(node);
+    }
+}
+
 void RSUniRenderVisitor::UpdateSpecialLayersRecord(RSSurfaceRenderNode& node)
 {
     if (node.ShouldPaint() == false) {
@@ -987,7 +1001,7 @@ void RSUniRenderVisitor::QuickPrepareSurfaceRenderNode(RSSurfaceRenderNode& node
     }
 
     // avoid cross node subtree visited twice or more
-    UpdateSpecialLayersRecord(node);
+    DealWithSpecialLayer(node);
     if (CheckSkipAndPrepareForCrossNode(node)) {
         return;
     }
