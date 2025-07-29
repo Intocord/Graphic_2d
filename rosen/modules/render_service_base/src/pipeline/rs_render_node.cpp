@@ -1318,7 +1318,11 @@ void RSRenderNode::SetContentDirty()
 
 void RSRenderNode::SetDirty(bool forceAddToActiveList)
 {
-    bool dirtyEmpty = dirtyTypes_.none() && dirtyTypesNG_.none();
+#if defined(MODIFIER_NG)
+    bool dirtyEmpty = dirtyTypesNG_.none();
+#else
+    bool dirtyEmpty = dirtyTypes_.none();
+#endif
     // TO avoid redundant add, only add if both: 1. on-tree node 2. newly dirty node (or forceAddToActiveList = true)
     if (dirtyStatus_ == NodeDirty::CLEAN || dirtyEmpty || forceAddToActiveList) {
         if (auto context = GetContext().lock()) {
@@ -1743,6 +1747,10 @@ const RectI& RSRenderNode::GetAbsDrawRect() const
 
 bool RSRenderNode::CheckAndUpdateGeoTrans(std::shared_ptr<RSObjAbsGeometry>& geoPtr)
 {
+#if defined(MODIFIER_NG)
+    // RSGeometryTransModifier is not used in any node, so ModifierNG dosen't need to check it.
+    return false;
+#else
     if (drawCmdModifiers_.find(RSModifierType::GEOMETRYTRANS) == drawCmdModifiers_.end()) {
         return false;
     }
@@ -1751,6 +1759,7 @@ bool RSRenderNode::CheckAndUpdateGeoTrans(std::shared_ptr<RSObjAbsGeometry>& geo
         modifier->Apply(context);
     }
     return true;
+#endif
 }
 
 void RSRenderNode::UpdateAbsDirtyRegion(RSDirtyRegionManager& dirtyManager, const RectI& clipRect)
@@ -1950,12 +1959,15 @@ bool RSRenderNode::Update(RSDirtyRegionManager& dirtyManager, const std::shared_
     parentDirty = parentDirty || (dirtyStatus_ != NodeDirty::CLEAN);
     auto parentProperties = parent ? &parent->GetRenderProperties() : nullptr;
     bool dirty = GetMutableRenderProperties().UpdateGeometry(parentProperties, parentDirty, offset);
+#if defined(MODIFIER_NG)
+#else
     if ((IsDirty() || dirty) && (drawCmdModifiers_.find(RSModifierType::GEOMETRYTRANS) != drawCmdModifiers_.end())) {
         RSModifierContext context = { GetMutableRenderProperties() };
         for (auto& modifier : drawCmdModifiers_[RSModifierType::GEOMETRYTRANS]) {
             modifier->Apply(context);
         }
     }
+#endif
     isDirtyRegionUpdated_ = false;
     isLastVisible_ = ShouldPaint();
     GetMutableRenderProperties().ResetDirty();
@@ -2392,8 +2404,11 @@ void RSRenderNode::UpdateFilterCacheWithBackgroundDirty()
     auto hasBackground = drawableVec_[static_cast<int32_t>(RSDrawableSlot::BACKGROUND_COLOR)] ||
                          drawableVec_[static_cast<int32_t>(RSDrawableSlot::BACKGROUND_SHADER)] ||
                          drawableVec_[static_cast<int32_t>(RSDrawableSlot::BACKGROUND_IMAGE)];
-    auto alphaDirty = dirtyTypes_.test(static_cast<size_t>(RSModifierType::ALPHA)) ||
-                      dirtyTypesNG_.test(static_cast<size_t>(ModifierNG::RSModifierType::ALPHA));
+#if defined(MODIFIER_NG)
+    auto alphaDirty = dirtyTypesNG_.test(static_cast<size_t>(ModifierNG::RSModifierType::ALPHA));
+#else
+    auto alphaDirty = dirtyTypes_.test(static_cast<size_t>(RSModifierType::ALPHA));
+#endif
     if (alphaDirty && hasBackground) {
         RS_OPTIONAL_TRACE_NAME_FMT(
             "RSRenderNode[%llu] background color or shader or image is dirty due to changes in alpha", GetId());
@@ -2712,6 +2727,102 @@ void RSRenderNode::UnregisterProperty(PropertyId id)
     properties_.erase(id);
 }
 
+#if defined(MODIFIER_NG)
+void RSRenderNode::AddModifier(
+    const std::shared_ptr<ModifierNG::RSRenderModifier>& modifier, bool isSingleFrameComposer)
+{
+    if (modifier == nullptr) {
+        ROSEN_LOGW("RSRenderNode::AddModifier: null modifier, add failed.");
+        return;
+    }
+    if (RSSystemProperties::GetSingleFrameComposerEnabled() && GetNodeIsSingleFrameComposer() &&
+        isSingleFrameComposer) {
+        SetDirty();
+        if (singleFrameComposer_ == nullptr) {
+            singleFrameComposer_ = std::make_shared<RSSingleFrameComposer>();
+        }
+        singleFrameComposer_->SingleFrameAddModifierNG(modifier);
+        ROSEN_LOGI_IF(DEBUG_MODIFIER,
+            "RSRenderNode:add modifierNG for single frame, node id: %{public}" PRIu64 ","
+            "type: %{public}d",
+            GetId(), (int)modifier->GetType());
+        return;
+    }
+    if (modifier->IsAttached()) {
+        // other cleanup
+        modifier->OnDetachModifier();
+    }
+    // bounds and frame modifiers must be unique
+    if (modifier->GetType() == ModifierNG::RSModifierType::BOUNDS) {
+        boundsModifierNG_ = modifier;
+    }
+    if (modifier->GetType() == ModifierNG::RSModifierType::FRAME) {
+        frameModifierNG_ = modifier;
+    }
+    if (modifier->IsCustom()) {
+        modifier->SetSingleFrameModifier(false);
+    }
+    modifiersNG_[static_cast<uint16_t>(modifier->GetType())].emplace_back(modifier);
+    modifier->OnAttachModifier(*this);
+}
+
+void RSRenderNode::RemoveModifier(ModifierNG::RSModifierType type, ModifierId id)
+{
+    auto& slot = modifiersNG_[static_cast<uint16_t>(type)];
+    auto it =
+        std::find_if(slot.begin(), slot.end(), [id](const auto& modifier) -> bool { return modifier->GetId() == id; });
+    if (it == slot.end()) {
+        return;
+    }
+    (*it)->OnDetachModifier();
+    slot.erase(it);
+}
+
+void RSRenderNode::RemoveModifierNG(ModifierId id)
+{
+    SetDirty();
+    for (auto& slot : modifiersNG_) {
+        auto it = std::find_if(
+            slot.begin(), slot.end(), [id](const auto& modifier) -> bool { return modifier->GetId() == id; });
+        if (it == slot.end()) {
+            continue;
+        }
+        AddDirtyType((*it)->GetType());
+        (*it)->OnDetachModifier();
+        slot.erase(it);
+    }
+}
+
+void RSRenderNode::RemoveAllModifiersNG()
+{
+    for (auto& slot : modifiersNG_) {
+        for (auto& modifier : slot) {
+            modifier->OnDetachModifier();
+        }
+        slot.clear();
+    }
+}
+
+std::shared_ptr<ModifierNG::RSRenderModifier> RSRenderNode::GetModifierNG(
+    ModifierNG::RSModifierType type, ModifierId id) const
+{
+    auto& slot = modifiersNG_[static_cast<uint16_t>(type)];
+    if (id == 0) {
+        return slot.empty() ? nullptr : slot.back();
+    }
+    auto it =
+        std::find_if(slot.begin(), slot.end(), [id](const auto& modifier) -> bool { return modifier->GetId() == id; });
+    if (it == slot.end()) {
+        return nullptr;
+    }
+    return *it;
+}
+
+const RSRenderNode::ModifierNGContainer& RSRenderNode::GetModifiersNG(ModifierNG::RSModifierType type) const
+{
+    return modifiersNG_[static_cast<uint16_t>(type)];
+}
+#else
 void RSRenderNode::AddModifier(const std::shared_ptr<RSRenderModifier>& modifier, bool isSingleFrameComposer)
 {
     if (!modifier) {
@@ -2837,6 +2948,22 @@ void RSRenderNode::RemoveAllModifiers()
     drawCmdModifiers_.clear();
 }
 
+std::shared_ptr<RSRenderModifier> RSRenderNode::GetModifier(const PropertyId& id)
+{
+    if (modifiers_.count(id)) {
+        return modifiers_[id];
+    }
+    for (const auto& [type, modifiers] : drawCmdModifiers_) {
+        auto it = std::find_if(modifiers.begin(), modifiers.end(),
+            [id](const auto& modifier) -> bool { return modifier->GetPropertyId() == id; });
+        if (it != modifiers.end()) {
+            return *it;
+        }
+    }
+    return nullptr;
+}
+#endif
+
 void RSRenderNode::DumpNodeInfo(DfxString& log)
 {
     // Drawing is not supported
@@ -2880,20 +3007,29 @@ void RSRenderNode::ResetAccumulateDirtyStatus()
 
 void RSRenderNode::RecordCurDirtyTypes()
 {
-    curDirtyTypes_ |= ~dirtyTypes_;
+#if defined(MODIFIER_NG)
     curDirtyTypesNG_ |= ~dirtyTypesNG_;
+#else
+    curDirtyTypes_ |= ~dirtyTypes_;
+#endif
 }
 
 void RSRenderNode::AccumulateDirtyTypes()
 {
-    dirtyTypes_ |= ~curDirtyTypes_;
+#if defined(MODIFIER_NG)
     dirtyTypesNG_ |= ~curDirtyTypesNG_;
+#else
+    dirtyTypes_ |= ~curDirtyTypes_;
+#endif
 }
 
 void RSRenderNode::ResetAccumulateDirtyTypes()
 {
-    dirtyTypes_.reset();
+#if defined(MODIFIER_NG)
     dirtyTypesNG_.reset();
+#else
+    dirtyTypes_.reset();
+#endif
 }
 
 void RSRenderNode::ApplyPositionZModifier()
@@ -2951,16 +3087,6 @@ void RSRenderNode::MarkForegroundFilterCache()
     } else if (nodeGroupType_ & NodeGroupType::GROUPED_BY_FOREGROUND_FILTER) { // clear foreground filter cache
         MarkNodeGroup(NodeGroupType::GROUPED_BY_FOREGROUND_FILTER, false, false);
     }
-}
-
-void RSRenderNode::ApplyModifier(RSModifierContext& context, std::shared_ptr<RSRenderModifier> modifier)
-{
-    auto modifierType = modifier->GetType();
-    if (!dirtyTypes_.test(static_cast<size_t>(modifierType))) {
-        return;
-    }
-    modifier->Apply(context);
-    isOnlyBasicGeoTransform_ = isOnlyBasicGeoTransform_ && BASIC_GEOTRANSFORM_ANIMATION_TYPE.count(modifierType);
 }
 
 void RSRenderNode::ResetAndApplyModifiers()
@@ -3039,32 +3165,48 @@ CM_INLINE void RSRenderNode::ApplyModifiers()
         sharedTransitionParam->UpdateHierarchy(GetId());
         SharedTransitionParam::UpdateUnpairedSharedTransitionMap(sharedTransitionParam);
     }
+#if defined(MODIFIER_NG)
     if (UNLIKELY(!isFullChildrenListValid_)) {
         GenerateFullChildrenList();
-        AddDirtyType(RSModifierType::CHILDREN);
         AddDirtyType(ModifierNG::RSModifierType::CHILDREN);
     } else if (UNLIKELY(!isChildrenSorted_)) {
         ResortChildren();
-        AddDirtyType(RSModifierType::CHILDREN);
         AddDirtyType(ModifierNG::RSModifierType::CHILDREN);
     } else if (UNLIKELY(childrenHasSharedTransition_)) {
         // if children has shared transition, force regenerate RSChildrenDrawable
-        AddDirtyType(RSModifierType::CHILDREN);
         AddDirtyType(ModifierNG::RSModifierType::CHILDREN);
-    } else if (!RSRenderNode::IsDirty() || (dirtyTypes_.none() && dirtyTypesNG_.none())) {
+    } else if (!RSRenderNode::IsDirty() || dirtyTypesNG_.none()) {
         RS_LOGD("RSRenderNode::apply modifiers RSRenderNode's dirty is false or dirtyTypes_ is none");
         // clean node, skip apply
         return;
     }
+#else
+    if (UNLIKELY(!isFullChildrenListValid_)) {
+        GenerateFullChildrenList();
+        AddDirtyType(RSModifierType::CHILDREN);
+    } else if (UNLIKELY(!isChildrenSorted_)) {
+        ResortChildren();
+        AddDirtyType(RSModifierType::CHILDREN);
+    } else if (UNLIKELY(childrenHasSharedTransition_)) {
+        // if children has shared transition, force regenerate RSChildrenDrawable
+        AddDirtyType(RSModifierType::CHILDREN);
+    } else if (!RSRenderNode::IsDirty() || dirtyTypes_.none()) {
+        RS_LOGD("RSRenderNode::apply modifiers RSRenderNode's dirty is false or dirtyTypes_ is none");
+        // clean node, skip apply
+        return;
+    }
+#endif
     RecordCurDirtyTypes();
     // Reset and re-apply all modifiers
     ResetAndApplyModifiers();
     MarkForegroundFilterCache();
     UpdateShouldPaint();
-
+#if defined(MODIFIER_NG)
+    if (dirtyTypesNG_.test(static_cast<size_t>(ModifierNG::RSModifierType::USE_EFFECT))) {
+#else
     if (dirtyTypes_.test(static_cast<size_t>(RSModifierType::USE_EFFECT)) ||
-        dirtyTypes_.test(static_cast<size_t>(RSModifierType::USE_EFFECT_TYPE)) ||
-        dirtyTypesNG_.test(static_cast<size_t>(ModifierNG::RSModifierType::USE_EFFECT))) {
+        dirtyTypes_.test(static_cast<size_t>(RSModifierType::USE_EFFECT_TYPE))) {
+#endif
         ProcessBehindWindowAfterApplyModifiers();
     }
 
@@ -3072,15 +3214,13 @@ CM_INLINE void RSRenderNode::ApplyModifiers()
         "RSRenderNode::apply modifiers RenderProperties's sandBox's hasValue is %{public}d"
         " isTextureExportNode_:%{public}d", GetRenderProperties().GetSandBox().has_value(),
         isTextureExportNode_);
-    if ((dirtyTypes_.test(static_cast<size_t>(RSModifierType::SANDBOX)) ||
-            dirtyTypesNG_.test(static_cast<size_t>(ModifierNG::RSModifierType::TRANSFORM))) &&
+#if defined(MODIFIER_NG)
+    if (dirtyTypesNG_.test(static_cast<size_t>(ModifierNG::RSModifierType::TRANSFORM)) &&
         !GetRenderProperties().GetSandBox().has_value() && sharedTransitionParam_) {
         auto paramCopy = sharedTransitionParam_;
         paramCopy->InternalUnregisterSelf();
     }
-    if (dirtyTypes_.test(static_cast<size_t>(RSModifierType::FOREGROUND_EFFECT_RADIUS)) ||
-        dirtyTypes_.test(static_cast<size_t>(RSModifierType::BOUNDS)) ||
-        dirtyTypesNG_.test(static_cast<size_t>(ModifierNG::RSModifierType::FOREGROUND_FILTER)) ||
+    if (dirtyTypesNG_.test(static_cast<size_t>(ModifierNG::RSModifierType::FOREGROUND_FILTER)) ||
         dirtyTypesNG_.test(static_cast<size_t>(ModifierNG::RSModifierType::BOUNDS))) {
         std::shared_ptr<RSFilter> foregroundFilter = nullptr;
         if (RSProperties::IS_UNI_RENDER) {
@@ -3092,6 +3232,25 @@ CM_INLINE void RSRenderNode::ApplyModifiers()
             GetMutableRenderProperties().SetForegroundEffectDirty(true);
         }
     }
+#else
+    if (dirtyTypes_.test(static_cast<size_t>(RSModifierType::SANDBOX)) &&
+        !GetRenderProperties().GetSandBox().has_value() && sharedTransitionParam_) {
+        auto paramCopy = sharedTransitionParam_;
+        paramCopy->InternalUnregisterSelf();
+    }
+    if (dirtyTypes_.test(static_cast<size_t>(RSModifierType::FOREGROUND_EFFECT_RADIUS)) ||
+        dirtyTypes_.test(static_cast<size_t>(RSModifierType::BOUNDS))) {
+        std::shared_ptr<RSFilter> foregroundFilter = nullptr;
+        if (RSProperties::IS_UNI_RENDER) {
+            foregroundFilter = GetRenderProperties().GetForegroundFilterCache();
+        } else {
+            foregroundFilter = GetRenderProperties().GetForegroundFilter();
+        }
+        if (foregroundFilter) {
+            GetMutableRenderProperties().SetForegroundEffectDirty(true);
+        }
+    }
+#endif
 
     // Temporary code, copy matrix into render params
     if (GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
@@ -3105,8 +3264,11 @@ CM_INLINE void RSRenderNode::ApplyModifiers()
     // Clear node some resource
     ClearResource();
     // update state
-    dirtyTypes_.reset();
+#if defined(MODIFIER_NG)
     dirtyTypesNG_.reset();
+#else
+    dirtyTypes_.reset();
+#endif
     AddToPendingSyncList();
 
     // update rate decider scale reference size and scale.
@@ -3116,6 +3278,19 @@ CM_INLINE void RSRenderNode::ApplyModifiers()
     auto& rect = GetRenderProperties().GetBoundsGeometry()->GetAbsRect();
     animationManager_.SetRateDeciderAbsRect(rect.GetWidth(), rect.GetHeight());
 }
+
+#if defined(MODIFIER_NG)
+#else
+void RSRenderNode::ApplyModifier(RSModifierContext& context, std::shared_ptr<RSRenderModifier> modifier)
+{
+    auto modifierType = modifier->GetType();
+    if (!dirtyTypes_.test(static_cast<size_t>(modifierType))) {
+        return;
+    }
+    modifier->Apply(context);
+    isOnlyBasicGeoTransform_ = isOnlyBasicGeoTransform_ && BASIC_GEOTRANSFORM_ANIMATION_TYPE.count(modifierType);
+}
+#endif
 
 void RSRenderNode::MarkParentNeedRegenerateChildren() const
 {
@@ -3330,21 +3505,6 @@ void RSRenderNode::UpdateEffectRegion(std::optional<Drawing::RectI>& region, boo
     region->Join(Drawing::RectI(absRect.GetLeft(), absRect.GetTop(), absRect.GetRight(), absRect.GetBottom()));
 }
 
-std::shared_ptr<RSRenderModifier> RSRenderNode::GetModifier(const PropertyId& id)
-{
-    if (modifiers_.count(id)) {
-        return modifiers_[id];
-    }
-    for (const auto& [type, modifiers] : drawCmdModifiers_) {
-        auto it = std::find_if(modifiers.begin(), modifiers.end(),
-            [id](const auto& modifier) -> bool { return modifier->GetPropertyId() == id; });
-        if (it != modifiers.end()) {
-            return *it;
-        }
-    }
-    return nullptr;
-}
-
 void RSRenderNode::FilterModifiersByPid(pid_t pid)
 {
 #if defined(MODIFIER_NG)
@@ -3389,8 +3549,11 @@ void RSRenderNode::SetSharedTransitionParam(const std::shared_ptr<SharedTransiti
     SetDirty();
     // tell parent to regenerate children drawable
     if (auto parent = parent_.lock()) {
-        parent->AddDirtyType(RSModifierType::CHILDREN);
+#if defined(MODIFIER_NG)
         parent->AddDirtyType(ModifierNG::RSModifierType::CHILDREN);
+#else
+        parent->AddDirtyType(RSModifierType::CHILDREN);
+#endif
         parent->SetDirty();
     }
 }
@@ -3784,6 +3947,27 @@ void RSRenderNode::CheckGroupableAnimation(const PropertyId& id, bool isAnimAdd)
         !context || !context->GetNodeMap().IsResidentProcessNode(GetId())) {
         return;
     }
+#if defined(MODIFIER_NG)
+    bool isGroupAnimationType = false;
+    bool isCacheableAnimationType = false;
+    if (isAnimAdd) {
+        if (auto property = GetProperty(id)) {
+            if (auto modifierNG = property->GetModifierNG().lock()) {
+                isGroupAnimationType = modifierNG->HasProperty(ModifierNG::RSPropertyType::ALPHA) ||
+                                       modifierNG->HasProperty(ModifierNG::RSPropertyType::ROTATION) ||
+                                       modifierNG->HasProperty(ModifierNG::RSPropertyType::SCALE);
+                isCacheableAnimationType = modifierNG->HasProperty(ModifierNG::RSPropertyType::BOUNDS) ||
+                                           modifierNG->HasProperty(ModifierNG::RSPropertyType::FRAME);
+            }
+        }
+        if (isGroupAnimationType) {
+            MarkNodeGroup(NodeGroupType::GROUPED_BY_ANIM, true, false);
+        } else if (isCacheableAnimationType) {
+            hasCacheableAnim_ = true;
+        }
+        return;
+    }
+#else
     auto target = modifiers_.find(id);
     if (target == modifiers_.end() || !target->second) {
         return;
@@ -3796,18 +3980,33 @@ void RSRenderNode::CheckGroupableAnimation(const PropertyId& id, bool isAnimAdd)
         }
         return;
     }
+#endif
     bool hasGroupableAnim = false;
     hasCacheableAnim_ = false;
     for (auto& [_, animation] : animationManager_.animations_) {
         if (!animation || id == animation->GetPropertyId()) {
             continue;
         }
+#if defined(MODIFIER_NG)
+        if (auto property = GetProperty(animation->GetPropertyId())) {
+            if (auto modifierNG = property->GetModifierNG().lock()) {
+                isGroupAnimationType = modifierNG->HasProperty(ModifierNG::RSPropertyType::ALPHA) ||
+                                       modifierNG->HasProperty(ModifierNG::RSPropertyType::ROTATION) ||
+                                       modifierNG->HasProperty(ModifierNG::RSPropertyType::SCALE);
+                isCacheableAnimationType = modifierNG->HasProperty(ModifierNG::RSPropertyType::BOUNDS) ||
+                                           modifierNG->HasProperty(ModifierNG::RSPropertyType::FRAME);
+                hasGroupableAnim = (hasGroupableAnim || isGroupAnimationType);
+                hasCacheableAnim_ = (hasCacheableAnim_ || isCacheableAnimationType);
+            }
+        }
+#else
         auto itr = modifiers_.find(animation->GetPropertyId());
         if (itr == modifiers_.end() || !itr->second) {
             continue;
         }
         hasGroupableAnim = (hasGroupableAnim || (GROUPABLE_ANIMATION_TYPE.count(itr->second->GetType()) != 0));
         hasCacheableAnim_ = (hasCacheableAnim_ || (CACHEABLE_ANIMATION_TYPE.count(itr->second->GetType()) != 0));
+#endif
     }
     MarkNodeGroup(NodeGroupType::GROUPED_BY_ANIM, hasGroupableAnim, false);
 }
@@ -3857,8 +4056,11 @@ void RSRenderNode::MarkNodeGroup(NodeGroupType type, bool isNodeGroup, bool incl
     nodeGroupIncludeProperty_ = includeProperty;
 #ifdef ROSEN_PREVIEW
     if (type == NodeGroupType::GROUPED_BY_USER) {
-        dirtyTypes_.set(static_cast<int>(RSModifierType::ALPHA), true);
+#if defined(MODIFIER_NG)
         dirtyTypesNG_.set(static_cast<int>(ModifierNG::RSModifierType::ALPHA), true);
+#else
+        dirtyTypes_.set(static_cast<int>(RSModifierType::ALPHA), true);
+#endif
         GetMutableRenderProperties().SetAlphaOffscreen(isNodeGroup);
     }
 #endif
@@ -5387,8 +5589,11 @@ void RSRenderNode::ProcessBehindWindowAfterApplyModifiers()
 
 void RSRenderNode::UpdateDrawableBehindWindow()
 {
-    AddDirtyType(RSModifierType::BACKGROUND_BLUR_RADIUS);
+#if defined(MODIFIER_NG)
     AddDirtyType(ModifierNG::RSModifierType::BACKGROUND_FILTER);
+#else
+    AddDirtyType(RSModifierType::BACKGROUND_BLUR_RADIUS);
+#endif
     SetContentDirty();
 #ifdef RS_ENABLE_GPU
 #if defined(MODIFIER_NG)
@@ -5418,6 +5623,16 @@ void RSRenderNode::UpdateDrawableBehindWindow()
 size_t RSRenderNode::GetAllModifierSize()
 {
     size_t totalSize = 0;
+#if defined(MODIFIER_NG)
+    for (auto& slot : modifiersNG_) {
+        for (auto& modifier : slot) {
+            if (modifier) {
+                totalSize += modifier->GetPropertySize();
+            }
+        }
+    }
+#else
+
     for (auto& [type, modifier] : modifiers_) {
         if (modifier) {
             totalSize += modifier->GetSize();
@@ -5431,15 +5646,7 @@ size_t RSRenderNode::GetAllModifierSize()
             }
         }
     }
-
-    for (auto& slot : modifiersNG_) {
-        for (auto& modifier : slot) {
-            if (modifier) {
-                totalSize += modifier->GetPropertySize();
-            }
-        }
-    }
-
+#endif
     return totalSize;
 }
 
@@ -5451,125 +5658,49 @@ void RSRenderNode::ClearDrawableVec2()
             if (isPurgeable_) {
                 drawableVec_[static_cast<int8_t>(RSDrawableSlot::CONTENT_STYLE)]->OnPurge();
             }
+#if defined(MODIFIER_NG)
             drawableVec_[static_cast<int8_t>(RSDrawableSlot::CONTENT_STYLE)].reset();
-            dirtyTypes_.set(static_cast<int>(RSModifierType::CONTENT_STYLE), true);
             dirtyTypesNG_.set(static_cast<int>(ModifierNG::RSModifierType::CONTENT_STYLE), true);
         }
         if (drawableVec_[static_cast<int8_t>(RSDrawableSlot::TRANSITION)]) {
             drawableVec_[static_cast<int8_t>(RSDrawableSlot::TRANSITION)].reset();
-            dirtyTypes_.set(static_cast<int>(RSModifierType::TRANSITION), true);
             dirtyTypesNG_.set(static_cast<int>(ModifierNG::RSModifierType::TRANSITION_STYLE), true);
         }
         if (drawableVec_[static_cast<int8_t>(RSDrawableSlot::BACKGROUND_STYLE)]) {
             drawableVec_[static_cast<int8_t>(RSDrawableSlot::BACKGROUND_STYLE)].reset();
-            dirtyTypes_.set(static_cast<int>(RSModifierType::BACKGROUND_STYLE), true);
             dirtyTypesNG_.set(static_cast<int>(ModifierNG::RSModifierType::BACKGROUND_STYLE), true);
         }
         if (drawableVec_[static_cast<int8_t>(RSDrawableSlot::FOREGROUND_STYLE)]) {
             drawableVec_[static_cast<int8_t>(RSDrawableSlot::FOREGROUND_STYLE)].reset();
-            dirtyTypes_.set(static_cast<int>(RSModifierType::FOREGROUND_STYLE), true);
             dirtyTypesNG_.set(static_cast<int>(ModifierNG::RSModifierType::FOREGROUND_STYLE), true);
         }
         if (drawableVec_[static_cast<int8_t>(RSDrawableSlot::OVERLAY)]) {
             drawableVec_[static_cast<int8_t>(RSDrawableSlot::OVERLAY)].reset();
-            dirtyTypes_.set(static_cast<int>(RSModifierType::OVERLAY_STYLE), true);
             dirtyTypesNG_.set(static_cast<int>(ModifierNG::RSModifierType::OVERLAY_STYLE), true);
         }
+#else
+            drawableVec_[static_cast<int8_t>(RSDrawableSlot::CONTENT_STYLE)].reset();
+            dirtyTypes_.set(static_cast<int>(RSModifierType::CONTENT_STYLE), true);
+        }
+        if (drawableVec_[static_cast<int8_t>(RSDrawableSlot::TRANSITION)]) {
+            drawableVec_[static_cast<int8_t>(RSDrawableSlot::TRANSITION)].reset();
+            dirtyTypes_.set(static_cast<int>(RSModifierType::TRANSITION), true);
+        }
+        if (drawableVec_[static_cast<int8_t>(RSDrawableSlot::BACKGROUND_STYLE)]) {
+            drawableVec_[static_cast<int8_t>(RSDrawableSlot::BACKGROUND_STYLE)].reset();
+            dirtyTypes_.set(static_cast<int>(RSModifierType::BACKGROUND_STYLE), true);
+        }
+        if (drawableVec_[static_cast<int8_t>(RSDrawableSlot::FOREGROUND_STYLE)]) {
+            drawableVec_[static_cast<int8_t>(RSDrawableSlot::FOREGROUND_STYLE)].reset();
+            dirtyTypes_.set(static_cast<int>(RSModifierType::FOREGROUND_STYLE), true);
+        }
+        if (drawableVec_[static_cast<int8_t>(RSDrawableSlot::OVERLAY)]) {
+            drawableVec_[static_cast<int8_t>(RSDrawableSlot::OVERLAY)].reset();
+            dirtyTypes_.set(static_cast<int>(RSModifierType::OVERLAY_STYLE), true);
+        }
+#endif
         drawableVecNeedClear_ = false;
     }
-}
-
-void RSRenderNode::AddModifier(
-    const std::shared_ptr<ModifierNG::RSRenderModifier>& modifier, bool isSingleFrameComposer)
-{
-    if (modifier == nullptr) {
-        ROSEN_LOGW("RSRenderNode::AddModifier: null modifier, add failed.");
-        return;
-    }
-    if (RSSystemProperties::GetSingleFrameComposerEnabled() &&
-        GetNodeIsSingleFrameComposer() && isSingleFrameComposer) {
-        SetDirty();
-        if (singleFrameComposer_ == nullptr) {
-            singleFrameComposer_ = std::make_shared<RSSingleFrameComposer>();
-        }
-        singleFrameComposer_->SingleFrameAddModifierNG(modifier);
-        ROSEN_LOGI_IF(DEBUG_MODIFIER, "RSRenderNode:add modifierNG for single frame, node id: %{public}" PRIu64 ","
-            "type: %{public}d", GetId(), (int)modifier->GetType());
-        return;
-    }
-    if (modifier->IsAttached()) {
-        // other cleanup
-        modifier->OnDetachModifier();
-    }
-    // bounds and frame modifiers must be unique
-    if (modifier->GetType() == ModifierNG::RSModifierType::BOUNDS) {
-        boundsModifierNG_ = modifier;
-    }
-    if (modifier->GetType() == ModifierNG::RSModifierType::FRAME) {
-        frameModifierNG_ = modifier;
-    }
-    if (modifier->IsCustom()) {
-        modifier->SetSingleFrameModifier(false);
-    }
-    modifiersNG_[static_cast<uint16_t>(modifier->GetType())].emplace_back(modifier);
-    modifier->OnAttachModifier(*this);
-}
-
-void RSRenderNode::RemoveModifier(ModifierNG::RSModifierType type, ModifierId id)
-{
-    auto& slot = modifiersNG_[static_cast<uint16_t>(type)];
-    auto it =
-        std::find_if(slot.begin(), slot.end(), [id](const auto& modifier) -> bool { return modifier->GetId() == id; });
-    if (it == slot.end()) {
-        return;
-    }
-    (*it)->OnDetachModifier();
-    slot.erase(it);
-}
-
-void RSRenderNode::RemoveModifierNG(ModifierId id)
-{
-    SetDirty();
-    for (auto& slot : modifiersNG_) {
-        auto it = std::find_if(
-            slot.begin(), slot.end(), [id](const auto& modifier) -> bool { return modifier->GetId() == id; });
-        if (it == slot.end()) {
-            continue;
-        }
-        AddDirtyType((*it)->GetType());
-        (*it)->OnDetachModifier();
-        slot.erase(it);
-    }
-}
-
-void RSRenderNode::RemoveAllModifiersNG()
-{
-    for (auto& slot : modifiersNG_) {
-        for (auto& modifier : slot) {
-            modifier->OnDetachModifier();
-        }
-        slot.clear();
-    }
-}
-
-std::shared_ptr<ModifierNG::RSRenderModifier> RSRenderNode::GetModifierNG(
-    ModifierNG::RSModifierType type, ModifierId id) const
-{
-    auto& slot = modifiersNG_[static_cast<uint16_t>(type)];
-    if (id == 0) {
-        return slot.empty() ? nullptr : slot.back();
-    }
-    auto it =
-        std::find_if(slot.begin(), slot.end(), [id](const auto& modifier) -> bool { return modifier->GetId() == id; });
-    if (it == slot.end()) {
-        return nullptr;
-    }
-    return *it;
-}
-
-const RSRenderNode::ModifierNGContainer& RSRenderNode::GetModifiersNG(ModifierNG::RSModifierType type) const
-{
-    return modifiersNG_[static_cast<uint16_t>(type)];
 }
 
 bool RSRenderNode::HasDrawCmdModifiers() const

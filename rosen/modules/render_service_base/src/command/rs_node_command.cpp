@@ -26,6 +26,36 @@ RSNodeCommandHelper::DumpNodeTreeProcessor gDumpNodeTreeProcessor = nullptr;
 RSNodeCommandHelper::CommitDumpNodeTreeProcessor gCommitDumpNodeTreeProcessor = nullptr;
 }
 
+#if defined(MODIFIER_NG)
+void RSNodeCommandHelper::AddModifierNG(
+    RSContext& context, NodeId nodeId, const std::shared_ptr<ModifierNG::RSRenderModifier>& modifier)
+{
+    auto& nodeMap = context.GetNodeMap();
+    auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
+    if (node) {
+        node->AddModifier(modifier);
+    }
+}
+
+void RSNodeCommandHelper::RemoveModifierNG(
+    RSContext& context, NodeId nodeId, ModifierNG::RSModifierType type, ModifierId id)
+{
+    auto& nodeMap = context.GetNodeMap();
+    auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
+    if (node) {
+        node->RemoveModifier(type, id);
+    }
+}
+
+void RSNodeCommandHelper::RemoveAllModifiersNG(RSContext& context, NodeId nodeId)
+{
+    auto& nodeMap = context.GetNodeMap();
+    auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
+    if (node) {
+        node->RemoveAllModifiersNG();
+    }
+}
+#else
 void RSNodeCommandHelper::AddModifier(RSContext& context, NodeId nodeId,
     const std::shared_ptr<RSRenderModifier>& modifier)
 {
@@ -53,6 +83,7 @@ void RSNodeCommandHelper::RemoveAllModifiers(RSContext& context, NodeId nodeId)
         node->RemoveAllModifiers();
     }
 }
+#endif
 
 void RSNodeCommandHelper::SetFreeze(RSContext& context, NodeId nodeId, bool isFreeze)
 {
@@ -259,26 +290,6 @@ void RSNodeCommandHelper::UpdateOcclusionCullingStatus(RSContext& context, NodeI
     }
 }
 
-void RSNodeCommandHelper::AddModifierNG(RSContext& context, NodeId nodeId,
-    const std::shared_ptr<ModifierNG::RSRenderModifier>& modifier)
-{
-    auto& nodeMap = context.GetNodeMap();
-    auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
-    if (node) {
-        node->AddModifier(modifier);
-    }
-}
-
-void RSNodeCommandHelper::RemoveModifierNG(
-    RSContext& context, NodeId nodeId, ModifierNG::RSModifierType type, ModifierId id)
-{
-    auto& nodeMap = context.GetNodeMap();
-    auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
-    if (node) {
-        node->RemoveModifier(type, id);
-    }
-}
-
 void RSNodeCommandHelper::ModifierNGAttachProperty(RSContext& context, NodeId nodeId, ModifierId modifierId,
     ModifierNG::RSModifierType modifierType, ModifierNG::RSPropertyType propertyType,
     std::shared_ptr<RSRenderPropertyBase> prop)
@@ -327,15 +338,6 @@ void RSNodeCommandHelper::ModifierNGDetachProperty(RSContext& context, NodeId no
         return;
     }
     modifier->DetachProperty(propertyType);
-}
-
-void RSNodeCommandHelper::RemoveAllModifiersNG(RSContext& context, NodeId nodeId)
-{
-    auto& nodeMap = context.GetNodeMap();
-    auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
-    if (node) {
-        node->RemoveAllModifiersNG();
-    }
 }
 } // namespace Rosen
 } // namespace OHOS

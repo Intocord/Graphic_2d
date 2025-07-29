@@ -614,6 +614,19 @@ std::shared_ptr<RSFilter> RSBackgroundFilterDrawable::GetBehindWindowFilter(cons
     return nullptr;
 }
 
+#if defined(MODIFIER_NG)
+template<typename T>
+bool RSBackgroundFilterDrawable::GetBehindWindowFilterProperty(
+    const RSRenderNode& node, ModifierNG::RSPropertyType type, T& property)
+{
+    const auto modifier = node.GetModifierNG(ModifierNG::RSModifierType::BEHIND_WINDOW_FILTER);
+    if (!modifier) {
+        return false;
+    }
+    property = modifier->Getter<T>(type, T());
+    return true;
+}
+#else
 template <typename T>
 bool RSBackgroundFilterDrawable::GetModifierProperty(const RSRenderNode& node, RSModifierType type, T& property)
 {
@@ -627,18 +640,7 @@ bool RSBackgroundFilterDrawable::GetModifierProperty(const RSRenderNode& node, R
     property = std::static_pointer_cast<RSRenderAnimatableProperty<T>>(modifier->GetProperty())->Get();
     return true;
 }
-
-template<typename T>
-bool RSBackgroundFilterDrawable::GetBehindWindowFilterProperty(
-    const RSRenderNode& node, ModifierNG::RSPropertyType type, T& property)
-{
-    const auto modifier = node.GetModifierNG(ModifierNG::RSModifierType::BEHIND_WINDOW_FILTER);
-    if (!modifier) {
-        return false;
-    }
-    property = modifier->Getter<T>(type, T());
-    return true;
-}
+#endif
 
 void RSBackgroundFilterDrawable::OnSync()
 {

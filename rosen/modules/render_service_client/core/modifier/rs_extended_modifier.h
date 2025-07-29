@@ -29,6 +29,8 @@
 #ifndef RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_EXTENDED_MODIFIER_H
 #define RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_EXTENDED_MODIFIER_H
 
+#if defined(MODIFIER_NG)
+#else
 #include "command/rs_node_command.h"
 #include "common/rs_common_def.h"
 #include "common/rs_macros.h"
@@ -483,5 +485,6 @@ private:
 } // namespace Rosen
 } // namespace OHOS
 
+#endif
 /** @} */
 #endif // RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_EXTENDED_MODIFIER_H

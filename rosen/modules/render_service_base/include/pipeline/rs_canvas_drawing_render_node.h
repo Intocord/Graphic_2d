@@ -61,17 +61,19 @@ public:
     }
 
     uint32_t GetTid() const;
-
-    void AddDirtyType(RSModifierType modifierType) override;
-    void AddDirtyType(ModifierNG::RSModifierType modifierType) override;
     void ClearOp();
     void ResetSurface(int width, int height);
     bool IsNeedProcess() const;
     void ContentStyleSlotUpdate();
     void SetNeedProcess(bool needProcess);
     void PlaybackInCorrespondThread();
-    const std::map<RSModifierType, ModifierCmdList>& GetDrawCmdLists() const;
+#if defined(MODIFIER_NG)
+    void AddDirtyType(ModifierNG::RSModifierType modifierType) override;
     const std::map<ModifierNG::RSModifierType, ModifierCmdList>& GetDrawCmdListsNG() const;
+#else
+    void AddDirtyType(RSModifierType modifierType) override;
+    const std::map<RSModifierType, ModifierCmdList>& GetDrawCmdLists() const;
+#endif
     void ClearResource() override;
     void ClearNeverOnTree() override;
     void CheckCanvasDrawingPostPlaybacked();
@@ -79,10 +81,13 @@ public:
 private:
     explicit RSCanvasDrawingRenderNode(
         NodeId id, const std::weak_ptr<RSContext>& context = {}, bool isTextureExportNode = false);
-    void ApplyDrawCmdModifier(RSModifierContext& context, RSModifierType type);
+#if defined(MODIFIER_NG)
     void ApplyDrawCmdModifierNG(RSModifierContext& context, ModifierNG::RSModifierType type);
-    void CheckDrawCmdListSize(RSModifierType type, size_t originCmdListSize);
     void CheckDrawCmdListSizeNG(ModifierNG::RSModifierType type, size_t originCmdListSize);
+#else
+    void ApplyDrawCmdModifier(RSModifierContext& context, RSModifierType type);
+    void CheckDrawCmdListSize(RSModifierType type, size_t originCmdListSize);
+#endif
     bool ResetSurface(int width, int height, RSPaintFilterCanvas& canvas);
     bool GetSizeFromDrawCmdModifiers(int& width, int& height);
     bool IsNeedResetSurface() const;
@@ -111,8 +116,11 @@ private:
     ThreadInfo preThreadInfo_ = { UNI_MAIN_THREAD_INDEX, std::function<void(std::shared_ptr<Drawing::Surface>)>() };
     std::mutex taskMutex_;
     std::mutex drawCmdListsMutex_;
-    std::map<RSModifierType, ModifierCmdList> drawCmdLists_;
+#if defined(MODIFIER_NG)
     std::map<ModifierNG::RSModifierType, ModifierCmdList> drawCmdListsNG_;
+#else
+    std::map<RSModifierType, ModifierCmdList> drawCmdLists_;
+#endif
     uint32_t cmdCount_ = 0;
 
     friend class RSCanvasDrawingNodeCommandHelper;

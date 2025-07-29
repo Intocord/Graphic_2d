@@ -37,11 +37,14 @@ public:
     static inline constexpr RSRenderNodeType Type = RSRenderNodeType::CANVAS_NODE;
 
     virtual ~RSCanvasRenderNode();
-
-    void UpdateRecording(std::shared_ptr<Drawing::DrawCmdList> drawCmds,
-        RSModifierType type, bool isSingleFrameComposer = false);
+#if defined(MODIFIER_NG)
     void UpdateRecordingNG(std::shared_ptr<Drawing::DrawCmdList> drawCmds,
         ModifierNG::RSModifierType type, bool isSingleFrameComposer = false);
+#else
+    void UpdateRecording(
+        std::shared_ptr<Drawing::DrawCmdList> drawCmds, RSModifierType type, bool isSingleFrameComposer = false);
+#endif
+
     void ClearRecording();
 
     void ProcessTransitionBeforeChildren(RSPaintFilterCanvas& canvas) override;
@@ -84,8 +87,11 @@ protected:
         const std::weak_ptr<RSContext>& context = {}, bool isTextureExportNode = false);
 
 private:
-    void ApplyDrawCmdModifier(RSModifierContext& context, RSModifierType type);
+#if defined(MODIFIER_NG)
     void ApplyDrawCmdModifier(RSModifierContext& context, ModifierNG::RSModifierType type);
+#else
+    void ApplyDrawCmdModifier(RSModifierContext& context, RSModifierType type);
+#endif
     void InternalDrawContent(RSPaintFilterCanvas& canvas, bool needApplyMatrix);
 
     void PropertyDrawableRender(RSPaintFilterCanvas& canvas, bool includeProperty);

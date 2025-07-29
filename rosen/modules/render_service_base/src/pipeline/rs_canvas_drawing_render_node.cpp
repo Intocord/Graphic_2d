@@ -372,21 +372,7 @@ bool RSCanvasDrawingRenderNode::ResetSurface(int width, int height, RSPaintFilte
     return true;
 }
 
-void RSCanvasDrawingRenderNode::ApplyDrawCmdModifier(RSModifierContext& context, RSModifierType type)
-{
-    std::lock_guard<std::mutex> lock(drawCmdListsMutex_);
-    auto it = drawCmdLists_.find(type);
-    if (it == drawCmdLists_.end() || it->second.empty()) {
-        return;
-    }
-    for (const auto& drawCmdList : it->second) {
-        drawCmdList->Playback(*context.canvas_);
-        drawCmdList->ClearOp();
-    }
-    context.canvas_->Flush();
-    it->second.clear();
-}
-
+#if defined(MODIFIER_NG)
 void RSCanvasDrawingRenderNode::ApplyDrawCmdModifierNG(RSModifierContext& context, ModifierNG::RSModifierType type)
 {
     std::lock_guard<std::mutex> lock(drawCmdListsMutex_);
@@ -401,6 +387,22 @@ void RSCanvasDrawingRenderNode::ApplyDrawCmdModifierNG(RSModifierContext& contex
     context.canvas_->Flush();
     it->second.clear();
 }
+#else
+void RSCanvasDrawingRenderNode::ApplyDrawCmdModifier(RSModifierContext& context, RSModifierType type)
+{
+    std::lock_guard<std::mutex> lock(drawCmdListsMutex_);
+    auto it = drawCmdLists_.find(type);
+    if (it == drawCmdLists_.end() || it->second.empty()) {
+        return;
+    }
+    for (const auto& drawCmdList : it->second) {
+        drawCmdList->Playback(*context.canvas_);
+        drawCmdList->ClearOp();
+    }
+    context.canvas_->Flush();
+    it->second.clear();
+}
+#endif
 
 uint32_t RSCanvasDrawingRenderNode::GetTid() const
 {
@@ -580,35 +582,7 @@ void RSCanvasDrawingRenderNode::InitRenderParams()
 #endif
 }
 
-void RSCanvasDrawingRenderNode::CheckDrawCmdListSize(RSModifierType type, size_t originCmdListSize)
-{
-    bool overflow = drawCmdLists_[type].size() > DRAWCMDLIST_COUNT_LIMIT;
-    if (overflow) {
-        RS_OPTIONAL_TRACE_NAME_FMT("AddDitryType id:[%llu] StateOnTheTree[%d] ModifierType[%d] ModifierCmdSize[%d]"
-            "originCmdListSize[%d], CmdCount[%d]", GetId(), IsOnTheTree(), type, drawCmdLists_[type].size(),
-            originCmdListSize, cmdCount_);
-        if (overflow != lastOverflowStatus_) {
-            RS_LOGE("AddDirtyType Out of Cmdlist Limit, This Node[%{public}" PRIu64 "] with Modifier[%{public}hd]"
-                    " have drawcmdlist:%{public}zu, StateOnTheTree[%{public}d], originCmdListSize[%{public}zu],"
-                    " CmdCount:[%{public}d]", GetId(), type, drawCmdLists_[type].size(), IsOnTheTree(),
-                    originCmdListSize, cmdCount_);
-        }
-        // If such nodes are not drawn, The drawcmdlists don't clearOp during recording, As a result, there are
-        // too many drawOp, so we need to add the limit of drawcmdlists.
-        while ((GetOldDirtyInSurface().IsEmpty() || !IsDirty() || renderDrawable_) &&
-                drawCmdLists_[type].size() > DRAWCMDLIST_COUNT_LIMIT) {
-                drawCmdLists_[type].pop_front();
-        }
-        if (drawCmdLists_[type].size() > DRAWCMDLIST_COUNT_LIMIT) {
-            RS_LOGE("AddDirtyType Cmdlist Protect Error, This Node[%{public}" PRIu64 "] with Modifier[%{public}hd]"
-                    " have drawcmdlist:%{public}zu, StateOnTheTree[%{public}d], originCmdListSize[%{public}zu],"
-                    " CmdCount:[%{public}d]", GetId(), type, drawCmdLists_[type].size(), IsOnTheTree(),
-                    originCmdListSize, cmdCount_);
-        }
-    }
-    lastOverflowStatus_ = overflow;
-}
-
+#if defined(MODIFIER_NG)
 void RSCanvasDrawingRenderNode::CheckDrawCmdListSizeNG(ModifierNG::RSModifierType type, size_t originCmdListSize)
 {
     bool overflow = drawCmdListsNG_[type].size() > DRAWCMDLIST_COUNT_LIMIT;
@@ -664,6 +638,40 @@ void RSCanvasDrawingRenderNode::AddDirtyType(ModifierNG::RSModifierType modifier
     CheckDrawCmdListSizeNG(modifierType, originCmdListSize);
 }
 
+const std::map<ModifierNG::RSModifierType, ModifierCmdList>& RSCanvasDrawingRenderNode::GetDrawCmdListsNG() const
+{
+    return drawCmdListsNG_;
+}
+#else
+void RSCanvasDrawingRenderNode::CheckDrawCmdListSize(RSModifierType type, size_t originCmdListSize)
+{
+    bool overflow = drawCmdLists_[type].size() > DRAWCMDLIST_COUNT_LIMIT;
+    if (overflow) {
+        RS_OPTIONAL_TRACE_NAME_FMT("AddDitryType id:[%llu] StateOnTheTree[%d] ModifierType[%d] ModifierCmdSize[%d]"
+                                   "originCmdListSize[%d], CmdCount[%d]",
+            GetId(), IsOnTheTree(), type, drawCmdLists_[type].size(), originCmdListSize, cmdCount_);
+        if (overflow != lastOverflowStatus_) {
+            RS_LOGE("AddDirtyType Out of Cmdlist Limit, This Node[%{public}" PRIu64 "] with Modifier[%{public}hd]"
+                    " have drawcmdlist:%{public}zu, StateOnTheTree[%{public}d], originCmdListSize[%{public}zu],"
+                    " CmdCount:[%{public}d]",
+                GetId(), type, drawCmdLists_[type].size(), IsOnTheTree(), originCmdListSize, cmdCount_);
+        }
+        // If such nodes are not drawn, The drawcmdlists don't clearOp during recording, As a result, there are
+        // too many drawOp, so we need to add the limit of drawcmdlists.
+        while ((GetOldDirtyInSurface().IsEmpty() || !IsDirty() || renderDrawable_) &&
+               drawCmdLists_[type].size() > DRAWCMDLIST_COUNT_LIMIT) {
+            drawCmdLists_[type].pop_front();
+        }
+        if (drawCmdLists_[type].size() > DRAWCMDLIST_COUNT_LIMIT) {
+            RS_LOGE("AddDirtyType Cmdlist Protect Error, This Node[%{public}" PRIu64 "] with Modifier[%{public}hd]"
+                    " have drawcmdlist:%{public}zu, StateOnTheTree[%{public}d], originCmdListSize[%{public}zu],"
+                    " CmdCount:[%{public}d]",
+                GetId(), type, drawCmdLists_[type].size(), IsOnTheTree(), originCmdListSize, cmdCount_);
+        }
+    }
+    lastOverflowStatus_ = overflow;
+}
+
 void RSCanvasDrawingRenderNode::AddDirtyType(RSModifierType modifierType)
 {
     dirtyTypes_.set(static_cast<int>(modifierType), true);
@@ -699,6 +707,12 @@ void RSCanvasDrawingRenderNode::AddDirtyType(RSModifierType modifierType)
     CheckDrawCmdListSize(modifierType, originCmdListSize);
 }
 
+const std::map<RSModifierType, ModifierCmdList>& RSCanvasDrawingRenderNode::GetDrawCmdLists() const
+{
+    return drawCmdLists_;
+}
+#endif
+
 void RSCanvasDrawingRenderNode::ReportOpCount(const std::list<Drawing::DrawCmdListPtr>& cmdLists) const
 {
     size_t totalOpCount = 0;
@@ -716,8 +730,11 @@ void RSCanvasDrawingRenderNode::ReportOpCount(const std::list<Drawing::DrawCmdLi
 void RSCanvasDrawingRenderNode::ClearOp()
 {
     std::lock_guard<std::mutex> lock(drawCmdListsMutex_);
-    drawCmdLists_.clear();
+#if defined(MODIFIER_NG)
     drawCmdListsNG_.clear();
+#else
+    drawCmdLists_.clear();
+#endif
 }
 
 void RSCanvasDrawingRenderNode::ResetSurface(int width, int height)
@@ -742,22 +759,15 @@ void RSCanvasDrawingRenderNode::ResetSurface(int width, int height)
 #endif
 }
 
-const std::map<RSModifierType, ModifierCmdList>& RSCanvasDrawingRenderNode::GetDrawCmdLists() const
-{
-    return drawCmdLists_;
-}
-
-const std::map<ModifierNG::RSModifierType, ModifierCmdList>& RSCanvasDrawingRenderNode::GetDrawCmdListsNG() const
-{
-    return drawCmdListsNG_;
-}
-
 void RSCanvasDrawingRenderNode::ClearResource()
 {
     if (RSUniRenderJudgement::IsUniRender() && !GetIsTextureExportNode()) {
         std::lock_guard<std::mutex> lock(drawCmdListsMutex_);
-        drawCmdLists_.clear();
+#if defined(MODIFIER_NG)
         drawCmdListsNG_.clear();
+#else
+        drawCmdLists_.clear();
+#endif
     }
 }
 
