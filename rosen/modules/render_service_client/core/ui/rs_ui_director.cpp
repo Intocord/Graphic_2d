@@ -622,7 +622,7 @@ void RSUIDirector::RecvMessages()
         return;
     }
     auto transactionDataPtr = RSMessageProcessor::Instance().GetTransaction(pid);
-    RecvMessages(transactionDataPtr);
+    RecvMessages(transactionDataPtr, RSSystemProperties::GetRSClientMultiInstanceEnabled());
 }
 
 void RSUIDirector::RecvMessages(std::shared_ptr<RSTransactionData> cmds, bool useMultiInstance)
@@ -632,7 +632,7 @@ void RSUIDirector::RecvMessages(std::shared_ptr<RSTransactionData> cmds, bool us
         return;
     }
     ROSEN_LOGD("ProcessMessages begin");
-    RSUIDirector::ProcessMessages(cmds, useMultiInstance);
+    RSUIDirector::ProcessMessages(cmds, RSSystemProperties::GetRSClientMultiInstanceEnabled());
 }
 
 void RSUIDirector::ProcessMessages(std::shared_ptr<RSTransactionData> cmds)
