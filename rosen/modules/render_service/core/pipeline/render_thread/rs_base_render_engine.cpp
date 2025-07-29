@@ -208,6 +208,7 @@ std::shared_ptr<Drawing::Image> RSBaseRenderEngine::CreateEglImageFromBuffer(RSP
         return nullptr;
     }
 #endif // RS_ENABLE_VK
+    RS_LOGE("yql RSBaseRenderEngine::CreateEglImageFromBuffer ");
     auto eglTextureId = eglImageManager_->MapEglImageFromSurfaceBuffer(buffer, acquireFence, threadIndex);
     if (eglTextureId == 0) {
         RS_LOGE("RSBaseRenderEngine::CreateEglImageFromBuffer MapEglImageFromSurfaceBuffer return invalid texture ID");
@@ -267,6 +268,12 @@ std::unique_ptr<RSRenderFrame> RSBaseRenderEngine::RequestFrame(
     const BufferRequestConfig& config, bool forceCPU, bool useAFBC,
     const FrameContextConfig& frameContextConfig)
 {
+    RS_LOGI("RSBaseRenderEngine::RequestFrame(RSSurface)");
+    if (eglImageManager_ != nullptr) {
+        eglImageManager_->PrintLog();
+    } else {
+        RS_LOGI("RSBaseRenderEngine::RequestFrame(RSSurface) eglImageManager_ == nullptr");
+    }
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
         RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
@@ -281,7 +288,7 @@ std::unique_ptr<RSRenderFrame> RSBaseRenderEngine::RequestFrame(
         RS_LOGE("RSBaseRenderEngine::RequestFrame: surface is null!");
         return nullptr;
     }
-    RS_OPTIONAL_TRACE_BEGIN("RSBaseRenderEngine::RequestFrame(RSSurface)");
+    RS_OPTIONAL_TRACE_BEGIN("yql --- RSBaseRenderEngine::RequestFrame(RSSurface)");
 #ifdef RS_ENABLE_VK
     RSTagTracker tagTracker(skContext_.get(), RSTagTracker::TAGTYPE::TAG_ACQUIRE_SURFACE);
 #endif
@@ -330,7 +337,13 @@ std::unique_ptr<RSRenderFrame> RSBaseRenderEngine::RequestFrame(const sptr<Surfa
     const BufferRequestConfig& config, bool forceCPU, bool useAFBC,
     const FrameContextConfig& frameContextConfig)
 {
-    RS_OPTIONAL_TRACE_BEGIN("RSBaseRenderEngine::RequestFrame(targetSurface)");
+    RS_LOGI("RSBaseRenderEngine::RequestFrame(targetSurface)");
+    if (eglImageManager_ != nullptr) {
+        eglImageManager_->PrintLog();
+    } else {
+        RS_LOGI("RSBaseRenderEngine::RequestFrame(targetSurface) eglImageManager_ == nullptr");
+    }
+    RS_OPTIONAL_TRACE_BEGIN("yql --- RSBaseRenderEngine::RequestFrame(targetSurface)");
     if (targetSurface == nullptr) {
         RS_LOGE("RSBaseRenderEngine::RequestFrame: surface is null!");
         RS_OPTIONAL_TRACE_END();
@@ -903,7 +916,9 @@ bool RSBaseRenderEngine::NeedBilinearInterpolation(const BufferDrawParam& params
 
 void RSBaseRenderEngine::RegisterDeleteBufferListener(const sptr<IConsumerSurface>& consumer, bool isForUniRedraw)
 {
+    RS_OPTIONAL_TRACE_NAME_FMT("yqlll -- RSBaseRenderEngine::RegisterDeleteBufferListener");
 #ifdef RS_ENABLE_VK
+    RS_OPTIONAL_TRACE_NAME_FMT("yqlll --vk RSBaseRenderEngine::RegisterDeleteBufferListener");
     if (RSSystemProperties::IsUseVulkan()) {
         auto regUnMapVkImageFunc = [this, isForUniRedraw](int32_t bufferId) {
             RSMainThread::Instance()->AddToUnmappedCacheSet(bufferId);
@@ -918,11 +933,17 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(const sptr<IConsumerSurfac
 #endif // #ifdef RS_ENABLE_VK
 
 #if (defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_GPU))
+    RS_OPTIONAL_TRACE_NAME_FMT("yqlll --egl RSBaseRenderEngine::RegisterDeleteBufferListener");
     auto regUnMapEglImageFunc = [this, isForUniRedraw](int32_t bufferId) {
+        RS_OPTIONAL_TRACE_NAME_FMT("yqlll --111 RSBaseRenderEngine::RegisterDeleteBufferListener");
         RSMainThread::Instance()->AddToUnmappedCacheSet(bufferId);
     };
+    if (consumer == nullptr) {
+        RS_OPTIONAL_TRACE_NAME_FMT("yqlll --111 RSBaseRenderEngine::RegisterDeleteBufferListener: consumer == nullptr");
+    }
     if (consumer == nullptr ||
         (consumer->RegisterDeleteBufferListener(regUnMapEglImageFunc, isForUniRedraw) != GSERROR_OK)) {
+        RS_OPTIONAL_TRACE_NAME_FMT("yqlll --111 RSBaseRenderEngine::RegisterDeleteBufferListener: failed to register UnMapEglImage callback ");  
         RS_LOGE("RSBaseRenderEngine::RegisterDeleteBufferListener: failed to register UnMapEglImage callback.");
     }
 #endif // #ifdef RS_ENABLE_EGLIMAGE
@@ -930,6 +951,7 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(const sptr<IConsumerSurfac
 
 void RSBaseRenderEngine::RegisterDeleteBufferListener(RSSurfaceHandler& handler)
 {
+    RS_OPTIONAL_TRACE_NAME_FMT("yqlll -- RSBaseRenderEngine::RegisterDeleteBufferListener(handler)");
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::IsUseVulkan()) {
         auto regUnMapVkImageFunc = [this](int32_t bufferId) {
@@ -942,6 +964,7 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(RSSurfaceHandler& handler)
 
 #if (defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_GPU))
     auto regUnMapEglImageFunc = [this](int32_t bufferId) {
+        RS_OPTIONAL_TRACE_NAME_FMT("yqlll --111 RSBaseRenderEngine::RegisterDeleteBufferListener(handler)");
         RSMainThread::Instance()->AddToUnmappedCacheSet(bufferId);
     };
     handler.RegisterDeleteBufferListener(regUnMapEglImageFunc);
@@ -968,6 +991,7 @@ void RSBaseRenderEngine::ShrinkCachesIfNeeded(bool isForUniRedraw)
 
 void RSBaseRenderEngine::ClearCacheSet(const std::set<uint32_t>& unmappedCache, bool isMatchVirtualScreen)
 {
+    RS_OPTIONAL_TRACE_NAME_FMT("yql --- RSBaseRenderEngine::ClearCacheSet");
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
         RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
@@ -982,6 +1006,7 @@ void RSBaseRenderEngine::ClearCacheSet(const std::set<uint32_t>& unmappedCache, 
 #if (defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_GPU))
     if (eglImageManager_ != nullptr) {
         for (auto id : unmappedCache) {
+            RS_OPTIONAL_TRACE_NAME_FMT("yql --- RSBaseRenderEngine::ClearCacheSet unmappedCache->id: ");
             eglImageManager_->UnMapEglImageFromSurfaceBuffer(id);
         }
     }

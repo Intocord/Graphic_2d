@@ -15,6 +15,8 @@
 
 #include "pipeline/rs_task_dispatcher.h"
 #include "platform/common/rs_log.h"
+#include "rs_trace.h"
+#include "common/rs_optional_trace.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -33,10 +35,14 @@ void RSTaskDispatcher::RegisterTaskDispatchFunc(pid_t tid, const std::function<v
 
 void RSTaskDispatcher::PostTask(pid_t tid, const RSTask& task, bool isSyncTask)
 {
+    RS_OPTIONAL_TRACE_NAME("RSTaskDispatcher::PostTask");
     if (taskDispatchFuncMap_.count(tid)) {
+        RS_OPTIONAL_TRACE_NAME("RSTaskDispatcher::PostTask 111 ");
         taskDispatchFuncMap_.at(tid)(task, isSyncTask);
     } else {
+        RS_OPTIONAL_TRACE_NAME("RSTaskDispatcher::PostTask 222");
         if (task) {
+            RS_OPTIONAL_TRACE_NAME("RSTaskDispatcher::PostTask 333");
             task();
         }
     }
