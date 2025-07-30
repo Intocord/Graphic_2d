@@ -44,7 +44,7 @@ private:
 
     int32_t windowWidth_;
     int32_t windowHeight_;
-    int32_t picCurNo_ = 0;
+    int32_t picCurNo_ = -1;
     int32_t realHeight_ = 0;
     int32_t realWidth_ = 0;
     int32_t pointX_ = 0;
