@@ -943,10 +943,12 @@ bool RsSubThreadCache::DrawUIFirstCache(DrawableV2::RSSurfaceRenderNodeDrawable*
         }
 #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
         RsFrameReport::GetInstance().SetFrameParam(
-             REQUEST_SET_FRAME_LOAD_ID, REQUEST_FRAME_AWARE_LOAD, 0, GetLastFrameUsedThreadIndex());
+             REQUEST_SET_FRAME_LOAD_ID, REQUEST_FRAME_AWARE_LOAD, 0,
+             GetLastFrameUsedThreadIndex());
         RSSubThreadManager::Instance()->WaitNodeTask(surfaceDrawable->nodeId_);
         RsFrameReport::GetInstance().SetFrameParam(
-            REQUEST_SET_FRAME_LOAD_ID, REQUEST_FRAME_STANDARD_LOAD, 0, GetLastFrameUsedThreadIndex());
+            REQUEST_SET_FRAME_LOAD_ID, REQUEST_FRAME_STANDARD_LOAD, 0,
+            GetLastFrameUsedThreadIndex());
         UpdateCompletedCacheSurface();
 #endif
     }
