@@ -15,10 +15,8 @@
 
 #include <gtest/gtest.h>
 
-#if defined(MODIFIER_NG)
 #include "modifier_ng/appearance/rs_alpha_render_modifier.h"
 #include "modifier_ng/geometry/rs_transform_render_modifier.h"
-#endif
 #include "common/rs_obj_abs_geometry.h"
 #include "dirty_region/rs_gpu_dirty_collector.h"
 #include "drawable/rs_property_drawable_foreground.h"
@@ -2446,7 +2444,6 @@ HWTEST_F(RSRenderNodeTest2, GenerateIDTest, TestSize.Level1)
     ASSERT_EQ(RSRenderNode::GenerateId() - id, 1);
 }
 
-#if defined(MODIFIER_NG)
 /**
  * @tc.name: DumpModifiersTest
  * @tc.desc: DumpModifiersTest test
@@ -2521,6 +2518,5 @@ HWTEST_F(RSRenderNodeTest2, FilterModifiersByPidTest, TestSize.Level1)
     node->FilterModifiersByPid(0);
     EXPECT_TRUE(node->modifiersNG_[transformModifierType].empty());
 }
-#endif
 } // namespace Rosen
 } // namespace OHOS

@@ -1660,15 +1660,6 @@ void RSProfiler::BuildTestTree(const ArgList& args)
 
 void RSProfiler::ClearTestTree(const ArgList& args)
 {
-#if defined(MODIFIER_NG)
-#else
-    for (auto iter = RSProfiler::testTree_.rbegin(); iter != RSProfiler::testTree_.rend(); ++iter) {
-        (*iter)->RemoveFromTree();
-        (*iter)->RemoveAllModifiers();
-    }
-    RSProfiler::testTree_.clear();
-    SendMessage("Test tree cleared");
-#endif
 }
 
 void RSProfiler::RecordStart(const ArgList& args)
