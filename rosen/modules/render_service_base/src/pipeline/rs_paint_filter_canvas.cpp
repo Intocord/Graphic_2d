@@ -1591,11 +1591,6 @@ void RSPaintFilterCanvas::SetIsParallelCanvas(bool isParallel)
     isParallelCanvas_ = isParallel;
 }
 
-bool RSPaintFilterCanvas::GetIsParallelCanvas() const
-{
-    return isParallelCanvas_;
-}
-
 // UNI_MAIN_THREAD_INDEX, UNI_RENDER_THREAD_INDEX, subthread 0 1 2.
 void RSPaintFilterCanvas::SetParallelThreadIdx(uint32_t idx)
 {
@@ -1616,12 +1611,6 @@ void RSPaintFilterCanvas::SetParallelThreadId(int idx)
 {
     threadId_ = idx;
 }
-
-void RSPaintFilterCanvas::SetDisableFilterCache(bool disable)
-{
-    disableFilterCache_ = disable;
-}
-
 bool RSPaintFilterCanvas::GetDisableFilterCache() const
 {
     return disableFilterCache_;

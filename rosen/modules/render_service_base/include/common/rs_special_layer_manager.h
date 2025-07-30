@@ -50,7 +50,10 @@ public:
     ~RSSpecialLayerManager() = default;
 
     bool Set(uint32_t type, bool set);
-    bool Find(uint32_t type) const;
+    bool Find(uint32_t type) const
+    {
+        return specialLayerType_ & type;
+    }
     uint32_t Get() const;
     void AddIds(uint32_t type, NodeId id);
     void RemoveIds(uint32_t type, NodeId id);

@@ -280,7 +280,10 @@ public:
     uint32_t GetParallelThreadId();
     void SetParallelThreadId(int idx);
     void SetIsParallelCanvas(bool isParallel);
-    bool GetIsParallelCanvas() const;
+    bool GetIsParallelCanvas() const
+    {
+        return isParallelCanvas_;
+    }
 
     void RecordState(const RSPaintFilterCanvas& other);
     std::weak_ptr<Drawing::Surface> GetWeakSurface();
@@ -295,7 +298,10 @@ public:
         return isQuickDraw_;
     }
 
-    void SetDisableFilterCache(bool disable);
+    void SetDisableFilterCache(bool disable)
+    {
+        disableFilterCache_ = disable;
+    }
     bool GetDisableFilterCache() const;
 
     void SetRecordDrawable(bool enable);
@@ -371,8 +377,17 @@ public:
     void SetScreenId(ScreenId screenId);
     GraphicColorGamut GetTargetColorGamut() const;
     void SetTargetColorGamut(GraphicColorGamut colorGamut);
-    float GetHDRBrightness() const;
-    void SetHDRBrightness(float hdrBrightness);
+
+    float GetHDRBrightness() const
+    {
+        return hdrProperties_.hdrBrightness;
+    }
+
+    void SetHDRBrightness(float hdrBrightness)
+    {
+        hdrProperties_.hdrBrightness = hdrBrightness;
+    }
+
     float GetBrightnessRatio() const;
     void SetBrightnessRatio(float brightnessRatio);
     void CopyHDRConfiguration(const RSPaintFilterCanvas& other);

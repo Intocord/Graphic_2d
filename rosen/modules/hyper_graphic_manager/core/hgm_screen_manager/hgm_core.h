@@ -269,7 +269,19 @@ public:
     uint32_t GetScreenCurrentRefreshRate(ScreenId id) const;
     int32_t GetCurrentRefreshRateMode() const;
     int32_t GetCurrentRefreshRateModeName() const;
-    sptr<HgmScreen> GetScreen(ScreenId id) const;
+
+    sptr<HgmScreen> HgmCore::GetScreen(ScreenId id) const
+    {
+        std::lock_guard<std::mutex> lock(listMutex_);
+        for (auto screen = screenList_.begin(); screen != screenList_.end(); ++screen) {
+            if ((*screen)->GetId() == id) {
+                return *screen;
+            }
+        }
+
+        return nullptr;
+    }
+
     sptr<HgmScreen> GetActiveScreen() const;
     std::vector<uint32_t> GetScreenSupportedRefreshRates(ScreenId id);
     std::vector<int32_t> GetScreenComponentRefreshRates(ScreenId id);

@@ -94,12 +94,6 @@ void RSRenderFrameRateLinker::SetExpectedRange(const FrameRateRange& range)
     }
 }
 
-const FrameRateRange& RSRenderFrameRateLinker::GetExpectedRange() const
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    return expectedRange_;
-}
-
 void RSRenderFrameRateLinker::SetFrameRate(uint32_t rate)
 {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -107,12 +101,6 @@ void RSRenderFrameRateLinker::SetFrameRate(uint32_t rate)
         frameRate_ = rate;
         Notify();
     }
-}
-
-uint32_t RSRenderFrameRateLinker::GetFrameRate() const
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    return frameRate_;
 }
 
 void RSRenderFrameRateLinker::SetAnimatorExpectedFrameRate(int32_t animatorExpectedFrameRate)

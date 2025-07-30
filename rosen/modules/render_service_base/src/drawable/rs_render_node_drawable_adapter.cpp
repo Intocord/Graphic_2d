@@ -53,17 +53,6 @@ RSRenderNodeDrawableAdapter::RSRenderNodeDrawableAdapter(std::shared_ptr<const R
 
 RSRenderNodeDrawableAdapter::~RSRenderNodeDrawableAdapter() = default;
 
-RSRenderNodeDrawableAdapter::SharedPtr RSRenderNodeDrawableAdapter::GetDrawableById(NodeId id)
-{
-    std::lock_guard<std::mutex> lock(cacheMapMutex_);
-    if (const auto cacheIt = RenderNodeDrawableCache_.find(id); cacheIt != RenderNodeDrawableCache_.end()) {
-        if (const auto ptr = cacheIt->second.lock()) {
-            return ptr;
-        }
-    }
-    return nullptr;
-}
-
 std::vector<RSRenderNodeDrawableAdapter::SharedPtr> RSRenderNodeDrawableAdapter::GetDrawableVectorById(
     const std::unordered_set<NodeId>& ids)
 {
@@ -208,44 +197,6 @@ RSRenderNodeDrawableAdapter::SharedPtr RSRenderNodeDrawableAdapter::OnGenerateSh
     return sharedPtr;
 }
 
-void RSRenderNodeDrawableAdapter::DrawRangeImpl(
-    Drawing::Canvas& canvas, const Drawing::Rect& rect, int8_t start, int8_t end) const
-{
-    if (drawCmdList_.empty() || start < 0 || end < 0 || start > end) {
-        return;
-    }
-
-    if (static_cast<uint32_t>(end) > drawCmdList_.size()) {
-        ROSEN_LOGE("RSRenderNodeDrawableAdapter::DrawRangeImpl, end is invalid");
-        return;
-    }
-
-    if (UNLIKELY(skipType_ != SkipType::NONE)) {
-        auto skipIndex_ = GetSkipIndex();
-        if (start <= skipIndex_ && end > skipIndex_) {
-            // skip index is in the range
-            for (auto i = start; i < skipIndex_; i++) {
-                drawCmdList_[i](&canvas, &rect);
-            }
-            for (auto i = skipIndex_ + 1; i < end; i++) {
-                drawCmdList_[i](&canvas, &rect);
-            }
-            return;
-        }
-        // skip index is not in the range, fall back to normal drawing
-    }
-
-    for (auto i = start; i < end; i++) {
-#ifdef RS_ENABLE_PREFETCH
-            int prefetchIndex = i + 2;
-            if (prefetchIndex < end) {
-                __builtin_prefetch(&drawCmdList_[prefetchIndex], 0, 1);
-            }
-#endif
-        drawCmdList_[i](&canvas, &rect);
-    }
-}
-
 void RSRenderNodeDrawableAdapter::DrawImpl(Drawing::Canvas& canvas, const Drawing::Rect& rect, int8_t index) const
 {
     if (drawCmdList_.empty() || index < 0 || static_cast<uint32_t>(index) >= drawCmdList_.size()) {
@@ -307,11 +258,6 @@ void RSRenderNodeDrawableAdapter::DrawQuickImpl(
 }
 #endif
 
-void RSRenderNodeDrawableAdapter::DrawBackground(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
-{
-    DrawRangeImpl(canvas, rect, 0, drawCmdIndex_.backgroundEndIndex_);
-}
-
 void RSRenderNodeDrawableAdapter::DrawLeashWindowBackground(Drawing::Canvas& canvas, const Drawing::Rect& rect,
     bool isStencilPixelOcclusionCullingEnabled, int64_t stencilVal) const
 {
@@ -324,32 +270,6 @@ void RSRenderNodeDrawableAdapter::DrawLeashWindowBackground(Drawing::Canvas& can
     DrawRangeImpl(canvas, rect, drawCmdIndex_.shadowIndex_, drawCmdIndex_.shadowIndex_ + 1);
     canvas.SetStencilVal(Drawing::Canvas::INVALID_STENCIL_VAL);
     DrawRangeImpl(canvas, rect, drawCmdIndex_.shadowIndex_ + 1, drawCmdIndex_.backgroundEndIndex_);
-}
-
-void RSRenderNodeDrawableAdapter::DrawContent(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
-{
-    if (drawCmdList_.empty()) {
-        return;
-    }
-
-    auto index = drawCmdIndex_.contentIndex_;
-    if (index == -1) {
-        return;
-    }
-    drawCmdList_[index](&canvas, &rect);
-}
-
-void RSRenderNodeDrawableAdapter::DrawChildren(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
-{
-    if (drawCmdList_.empty()) {
-        return;
-    }
-
-    auto index = drawCmdIndex_.childrenIndex_;
-    if (index == -1) {
-        return;
-    }
-    drawCmdList_[index](&canvas, &rect);
 }
 
 void RSRenderNodeDrawableAdapter::DrawUifirstContentChildren(Drawing::Canvas& canvas, const Drawing::Rect& rect)
@@ -376,11 +296,6 @@ void RSRenderNodeDrawableAdapter::DrawUifirstContentChildren(Drawing::Canvas& ca
     if (0 <= childrenIdx && childrenIdx < drawCmdList.size()) {
         drawCmdList[childrenIdx](&canvas, &rect);
     }
-}
-
-void RSRenderNodeDrawableAdapter::DrawForeground(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
-{
-    DrawRangeImpl(canvas, rect, drawCmdIndex_.foregroundBeginIndex_, drawCmdIndex_.endIndex_);
 }
 
 void RSRenderNodeDrawableAdapter::DrawAll(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
@@ -624,19 +539,6 @@ bool RSRenderNodeDrawableAdapter::HasFilterOrEffect() const
 {
     return drawCmdIndex_.shadowIndex_ != -1 || drawCmdIndex_.backgroundFilterIndex_ != -1 ||
            drawCmdIndex_.useEffectIndex_ != -1;
-}
-
-int8_t RSRenderNodeDrawableAdapter::GetSkipIndex() const
-{
-    switch (skipType_) {
-        case SkipType::SKIP_BACKGROUND_COLOR:
-            return drawCmdIndex_.backgroundColorIndex_;
-        case SkipType::SKIP_SHADOW:
-            return drawCmdIndex_.shadowIndex_;
-        case SkipType::NONE:
-        default:
-            return -1;
-    }
 }
 
 void RSRenderNodeDrawableAdapter::RemoveDrawableFromCache(const NodeId nodeId)

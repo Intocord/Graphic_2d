@@ -33,11 +33,6 @@ bool RSSpecialLayerManager::Set(uint32_t type, bool set)
     return true;
 }
 
-bool RSSpecialLayerManager::Find(uint32_t type) const
-{
-    return specialLayerType_ & type;
-}
-
 uint32_t RSSpecialLayerManager::Get() const
 {
     return specialLayerType_;
