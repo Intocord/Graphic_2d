@@ -28,6 +28,7 @@
 #include "common/rs_rect.h"
 #include "drawable/rs_property_drawable.h"
 #include "pipeline/rs_paint_filter_canvas.h"
+#include "platform/common/rs_log.h"
 #include "recording/recording_canvas.h"
 #include "utils/rect.h"
 
@@ -366,42 +367,7 @@ protected:
     void CollectInfoForUnobscuredUEC(Drawing::Canvas& canvas);
 
     // Note, the start is included, the end is excluded, so the range is [start, end)
-    void DrawRangeImpl(Drawing::Canvas& canvas, const Drawing::Rect& rect, int8_t start, int8_t end) const
-    {
-        if (drawCmdList_.empty() || start < 0 || end < 0 || start > end) {
-            return;
-        }
-
-        if (static_cast<uint32_t>(end) > drawCmdList_.size()) {
-            ROSEN_LOGE("RSRenderNodeDrawableAdapter::DrawRangeImpl, end is invalid");
-            return;
-        }
-
-        if (UNLIKELY(skipType_ != SkipType::NONE)) {
-            auto skipIndex_ = GetSkipIndex();
-            if (start <= skipIndex_ && end > skipIndex_) {
-                // skip index is in the range
-                for (auto i = start; i < skipIndex_; i++) {
-                    drawCmdList_[i](&canvas, &rect);
-                }
-                for (auto i = skipIndex_ + 1; i < end; i++) {
-                    drawCmdList_[i](&canvas, &rect);
-                }
-                return;
-            }
-            // skip index is not in the range, fall back to normal drawing
-        }
-
-        for (auto i = start; i < end; i++) {
-#ifdef RS_ENABLE_PREFETCH
-            int prefetchIndex = i + 2;
-            if (prefetchIndex < end) {
-                __builtin_prefetch(&drawCmdList_[prefetchIndex], 0, 1);
-            }
-#endif
-            drawCmdList_[i](&canvas, &rect);
-        }
-    }
+    void DrawRangeImpl(Drawing::Canvas& canvas, const Drawing::Rect& rect, int8_t start, int8_t end) const;
     void DrawImpl(Drawing::Canvas& canvas, const Drawing::Rect& rect, int8_t index) const;
 
     // Register utils

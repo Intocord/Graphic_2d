@@ -78,10 +78,7 @@ public:
 
     // [Attention] Only used in PC window resize scene now
     void SetLinkedRootNodeId(NodeId rootNodeId);
-    RSB_EXPORT NodeId GetLinkedRootNodeId() const
-    {
-        return linkedRootNodeId_;
-    }
+    RSB_EXPORT NodeId GetLinkedRootNodeId() const;
 
     void UpdateScreenHDRNodeList(bool flag, NodeId screenNodeId) const;
 

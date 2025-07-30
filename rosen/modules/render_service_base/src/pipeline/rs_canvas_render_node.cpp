@@ -389,5 +389,11 @@ void RSCanvasRenderNode::SetLinkedRootNodeId(NodeId rootNodeId)
 
     linkedRootNodeId_ = rootNodeId;
 }
+
+// [Attention] Only used in PC window resize scene now
+NodeId RSCanvasRenderNode::GetLinkedRootNodeId() const
+{
+    return linkedRootNodeId_;
+}
 } // namespace Rosen
 } // namespace OHOS

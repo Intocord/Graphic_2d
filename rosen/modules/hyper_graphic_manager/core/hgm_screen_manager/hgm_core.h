@@ -270,7 +270,7 @@ public:
     int32_t GetCurrentRefreshRateMode() const;
     int32_t GetCurrentRefreshRateModeName() const;
 
-    sptr<HgmScreen> HgmCore::GetScreen(ScreenId id) const
+    sptr<HgmScreen> GetScreen(ScreenId id) const
     {
         std::lock_guard<std::mutex> lock(listMutex_);
         for (auto screen = screenList_.begin(); screen != screenList_.end(); ++screen) {
