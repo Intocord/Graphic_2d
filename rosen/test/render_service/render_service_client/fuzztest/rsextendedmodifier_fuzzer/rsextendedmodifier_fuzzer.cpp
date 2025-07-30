@@ -13,6 +13,8 @@
  * limitations under the License.
  */
 
+#if defined(MODIFIER_NG)
+#else
 #include "rsextendedmodifier_fuzzer.h"
 
 #include <cstddef>
@@ -129,4 +131,4 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::DoFinishDrawing(data, size);
     return 0;
 }
-
+#endif
