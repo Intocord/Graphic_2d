@@ -250,8 +250,8 @@ void RSRenderPathAnimation::SetRotation(const float tangent)
         return;
     }
 
-    std::shared_ptr<RSRenderProperty<float>> property;
-    property = std::static_pointer_cast<RSRenderProperty<float>>(target->GetProperty(rotationId_));
+    std::shared_ptr<RSRenderProperty<float>> property =
+        std::static_pointer_cast<RSRenderProperty<float>>(target->GetProperty(rotationId_));
     if (property != nullptr) {
         property->Set(tangent);
     }
