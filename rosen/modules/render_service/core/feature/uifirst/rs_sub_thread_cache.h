@@ -93,12 +93,12 @@ public:
 
     bool HasCachedTexture() const;
 
-    float GetCacheSurfaceAlphaInfo()
+    float GetCacheSurfaceAlphaInfo() const
     {
         return cacheSurfaceInfo_.alpha;
     }
 
-    int GetCacheSurfaceProcessedNodes()
+    int GetCacheSurfaceProcessedNodes() const
     {
         return cacheSurfaceInfo_.processedNodeCount;
     }
