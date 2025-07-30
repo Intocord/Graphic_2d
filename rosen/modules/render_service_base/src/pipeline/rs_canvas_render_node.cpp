@@ -42,8 +42,11 @@
 namespace OHOS {
 namespace Rosen {
 namespace {
-constexpr PropertyId ANONYMOUS_MODIFIER_ID = 0;
+#if defined(MODIFIER_NG)
 constexpr ModifierId ANONYMOUS_MODIFIER_NG_ID = 0;
+#else
+constexpr PropertyId ANONYMOUS_MODIFIER_ID = 0;
+#endif
 } // namespace
 
 RSCanvasRenderNode::RSCanvasRenderNode(NodeId id, const std::weak_ptr<RSContext>& context, bool isTextureExportNode)
@@ -64,18 +67,7 @@ RSCanvasRenderNode::~RSCanvasRenderNode()
     MemorySnapshot::Instance().RemoveCpuMemory(ExtractPid(GetId()), sizeof(*this));
 }
 
-void RSCanvasRenderNode::UpdateRecording(
-    std::shared_ptr<Drawing::DrawCmdList> drawCmds, RSModifierType type, bool isSingleFrameComposer)
-{
-    if (!drawCmds || drawCmds->IsEmpty()) {
-        return;
-    }
-    auto renderProperty = std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>(drawCmds, ANONYMOUS_MODIFIER_ID);
-    auto renderModifier = std::make_shared<RSDrawCmdListRenderModifier>(renderProperty);
-    renderModifier->SetType(type);
-    AddModifier(renderModifier, isSingleFrameComposer);
-}
-
+#if defined(MODIFIER_NG)
 void RSCanvasRenderNode::UpdateRecordingNG(
     std::shared_ptr<Drawing::DrawCmdList> drawCmds, ModifierNG::RSModifierType type, bool isSingleFrameComposer)
 {
@@ -88,6 +80,19 @@ void RSCanvasRenderNode::UpdateRecordingNG(
         ModifierNG::RSRenderModifier::MakeRenderModifier<Drawing::DrawCmdListPtr>(type, renderProperty);
     AddModifier(renderModifier, isSingleFrameComposer);
 }
+#else
+void RSCanvasRenderNode::UpdateRecording(
+    std::shared_ptr<Drawing::DrawCmdList> drawCmds, RSModifierType type, bool isSingleFrameComposer)
+{
+    if (!drawCmds || drawCmds->IsEmpty()) {
+        return;
+    }
+    auto renderProperty = std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>(drawCmds, ANONYMOUS_MODIFIER_ID);
+    auto renderModifier = std::make_shared<RSDrawCmdListRenderModifier>(renderProperty);
+    renderModifier->SetType(type);
+    AddModifier(renderModifier, isSingleFrameComposer);
+}
+#endif
 
 void RSCanvasRenderNode::ClearRecording()
 {
@@ -233,6 +238,7 @@ void RSCanvasRenderNode::ProcessRenderAfterChildren(RSPaintFilterCanvas& canvas)
     DrawPropertyDrawableRange(RSDrawableSlot::FOREGROUND_STYLE, RSDrawableSlot::RESTORE_ALL, canvas);
 }
 
+#if defined(MODIFIER_NG)
 void RSCanvasRenderNode::ApplyDrawCmdModifier(RSModifierContext& context, ModifierNG::RSModifierType type)
 {
     const auto& modifiers = GetModifiersNG(type);
@@ -257,7 +263,7 @@ void RSCanvasRenderNode::ApplyDrawCmdModifier(RSModifierContext& context, Modifi
         }
     }
 }
-
+#else
 void RSCanvasRenderNode::ApplyDrawCmdModifier(RSModifierContext& context, RSModifierType type)
 {
     // temporary workaround, PLANNING: refactor single frame compose without modifing draw cmd list
@@ -284,6 +290,7 @@ void RSCanvasRenderNode::ApplyDrawCmdModifier(RSModifierContext& context, RSModi
         }
     }
 }
+#endif
 
 void RSCanvasRenderNode::InternalDrawContent(RSPaintFilterCanvas& canvas, bool needApplyMatrix)
 {

@@ -3403,8 +3403,11 @@ void RSUniRenderVisitor::ProcessUnpairedSharedTransitionNode()
         if (parent == nullptr) {
             return;
         }
-        parent->AddDirtyType(RSModifierType::CHILDREN);
+#if defined(MODIFIER_NG)
         parent->AddDirtyType(ModifierNG::RSModifierType::CHILDREN);
+#else
+        parent->AddDirtyType(RSModifierType::CHILDREN);
+#endif
         parent->ApplyModifiers();
         // avoid changing the paired status or unpairedShareTransitions_
         auto param = sptr->GetSharedTransitionParam();

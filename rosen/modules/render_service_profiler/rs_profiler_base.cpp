@@ -1112,6 +1112,8 @@ static RenderModifier* UnmarshalRenderModifier(std::stringstream& data, std::str
 
 static void SetupCanvasDrawingRenderNode(RSCanvasDrawingRenderNode& node)
 {
+#if defined(MODIFIER_NG)
+#else
     int32_t width = 0;
     int32_t height = 0;
     for (const auto& [type, modifiers] : node.GetDrawCmdModifiers()) {
@@ -1125,6 +1127,7 @@ static void SetupCanvasDrawingRenderNode(RSCanvasDrawingRenderNode& node)
     }
 
     node.ResetSurface(width, height);
+#endif
 }
 
 std::string RSProfiler::UnmarshalNodeModifiers(RSRenderNode& node, std::stringstream& data, uint32_t fileVersion)
@@ -1211,7 +1214,8 @@ std::string RSProfiler::DumpModifiers(const RSRenderNode& node)
 {
     std::string out;
     out += "<";
-
+#if defined(MODIFIER_NG)
+#else
     for (auto& [type, modifiers] : node.drawCmdModifiers_) {
         out += "(";
         out += std::to_string(static_cast<int32_t>(type));
@@ -1229,7 +1233,7 @@ std::string RSProfiler::DumpModifiers(const RSRenderNode& node)
         }
         out += ")";
     }
-
+#endif
     out += ">";
     return out;
 }
@@ -1394,6 +1398,8 @@ uint32_t RSProfiler::PerfTreeFlatten(const std::shared_ptr<RSRenderNode> node,
 uint32_t RSProfiler::CalcNodeCmdListCount(RSRenderNode& node)
 {
     uint32_t nodeCmdListCount = 0;
+#if defined(MODIFIER_NG)
+#else
     for (auto& [type, modifiers] : node.drawCmdModifiers_) {
         if (type >= RSModifierType::ENV_FOREGROUND_COLOR) {
             continue;
@@ -1408,6 +1414,7 @@ uint32_t RSProfiler::CalcNodeCmdListCount(RSRenderNode& node)
             }
         }
     }
+#endif
     return nodeCmdListCount;
 }
 

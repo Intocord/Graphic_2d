@@ -13,6 +13,8 @@
  * limitations under the License.
  */
 
+#if defined(MODIFIER_NG)
+#else
 #include "modifier/rs_extended_modifier.h"
 
 #include <memory>
@@ -73,3 +75,4 @@ std::shared_ptr<Drawing::DrawCmdList> RSExtendedModifierHelper::FinishDrawing(RS
 }
 } // namespace Rosen
 } // namespace OHOS
+#endif
