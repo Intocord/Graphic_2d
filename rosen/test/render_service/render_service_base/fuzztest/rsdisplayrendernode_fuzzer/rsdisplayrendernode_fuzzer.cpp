@@ -26,10 +26,10 @@
 #include <securec.h>
 #include <unistd.h>
 
-#include "pipeline/rs_screen_render_node.h"
+#include "params/rs_logical_display_render_params.h"
+#include "pipeline/rs_logical_display_render_node.h"
 #include "render_thread/rs_render_thread_visitor.cpp"
 #include "screen_manager/screen_types.h"
-#include "params/rs_screen_render_params.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -67,34 +67,83 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
 
     NodeId id = GetData<uint64_t>();
     ScreenId screenId = GetData<uint64_t>();
-    int32_t offsetX = GetData<int32_t>();
-    uint32_t refreshRate = GetData<uint32_t>();
-    uint32_t skipFrameInterval = GetData<uint32_t>();
-    CompositeType type = CompositeType::UNI_RENDER_COMPOSITE;
-    auto node = std::make_shared<RSBaseRenderNode>(id);
-    std::vector<std::shared_ptr<RSRenderNode>> vec;
     std::shared_ptr<RSRenderThreadVisitor> visitor;
-    std::shared_ptr<RSContext> context = std::make_shared<RSContext>();
-    std::string name = "text";
-    std::vector<std::string> windowsName;
-    windowsName.push_back(name);
-    RectI dirtyShadow;
-    Drawing::Matrix matrix;
-    RSScreenRenderNode rsScreenRenderNode(id, screenId, context);
-    rsScreenRenderNode.stagingRenderParams_ = std::make_unique<RSScreenRenderParams>(id);
-    auto sptr = std::make_shared<RSScreenRenderNode>(id, screenId, context);
-    rsScreenRenderNode.CollectSurface(node, vec, true, true);
-    rsScreenRenderNode.QuickPrepare(visitor);
-    rsScreenRenderNode.Prepare(visitor);
-    rsScreenRenderNode.Process(visitor);
-    rsScreenRenderNode.SetCompositeType(type);
-    rsScreenRenderNode.SetMirrorSource(sptr);
-    rsScreenRenderNode.SkipFrame(refreshRate, skipFrameInterval);
-    rsScreenRenderNode.UpdateDisplayDirtyManager(offsetX);
-    rsScreenRenderNode.UpdateSurfaceNodePos(id, dirtyShadow);
-    rsScreenRenderNode.SetInitMatrix(matrix);
-    auto cacheImgForCapture = std::make_shared<Drawing::Image>();
-    rsScreenRenderNode.SetOffScreenCacheImgForCapture(cacheImgForCapture);
+    ScreenRotation screenRotation = (ScreenRotation)(GetData<uint32_t>());
+    RSDisplayNodeConfig config;
+    config.mirrorNodeId = id;
+    config.screenId = id;
+    config.isMirrored = true;
+    RSLogicalDisplayRenderNode rsDisplayRenderNode(id, config);
+    rsDisplayRenderNode.stagingRenderParams_ = std::make_unique<RSLogicalDisplayRenderParams>(id);
+    auto sptr = std::make_shared<RSLogicalDisplayRenderNode>(id, config);
+    rsDisplayRenderNode.SetScreenRotation(screenRotation);
+    rsDisplayRenderNode.SetScreenId(screenId);
+    rsDisplayRenderNode.QuickPrepare(visitor);
+    rsDisplayRenderNode.Prepare(visitor);
+    rsDisplayRenderNode.Process(visitor);
+    rsDisplayRenderNode.SetMirrorSource(sptr);
+    return true;
+}
+
+bool DoOnSync(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    DATA = data;
+    g_size = size;
+    g_pos = 0;
+
+    NodeId id = GetData<uint64_t>();
+    RSDisplayNodeConfig config;
+    config.mirrorNodeId = id;
+    config.screenId = id;
+    config.isMirrored = true;
+    RSLogicalDisplayRenderNode rsDisplayRenderNode(id, config);
+    rsDisplayRenderNode.stagingRenderParams_ = std::make_unique<RSLogicalDisplayRenderParams>(id);
+    rsDisplayRenderNode.GetScreenId();
+    rsDisplayRenderNode.GetScreenRotation();
+    rsDisplayRenderNode.GetType();
+    rsDisplayRenderNode.IsMirrorDisplay();
+    rsDisplayRenderNode.ResetMirrorSource();
+    rsDisplayRenderNode.GetSecurityDisplay();
+    rsDisplayRenderNode.GetBootAnimation();
+    rsDisplayRenderNode.GetMirrorSource();
+    rsDisplayRenderNode.GetRotation();
+    rsDisplayRenderNode.UpdateRenderParams();
+    rsDisplayRenderNode.IsRotationChanged();
+    rsDisplayRenderNode.IsLastRotationChanged();
+    rsDisplayRenderNode.GetPreRotationStatus();
+    rsDisplayRenderNode.GetCurRotationStatus();
+    return true;
+}
+
+bool DoGetCurAllSurfaces(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    DATA = data;
+    g_size = size;
+    g_pos = 0;
+
+    NodeId id = GetData<uint64_t>();
+    RSDisplayNodeConfig config;
+    config.mirrorNodeId = id;
+    config.screenId = id;
+    config.isMirrored = true;
+    RSLogicalDisplayRenderNode rsDisplayRenderNode(id, config);
+    rsDisplayRenderNode.stagingRenderParams_ = std::make_unique<RSLogicalDisplayRenderParams>(id);
+    rsDisplayRenderNode.SetIsOnTheTree(true);
+    rsDisplayRenderNode.SetIsMirrorDisplay(true);
+    rsDisplayRenderNode.SetSecurityDisplay(true);
+    rsDisplayRenderNode.SetBootAnimation(true);
+    rsDisplayRenderNode.SetScreenId(id);
+    rsDisplayRenderNode.OnSync();
     return true;
 }
 
@@ -110,58 +159,15 @@ bool DoUpdateScreenRenderParams(const uint8_t* data, size_t size)
     g_pos = 0;
 
     NodeId id = GetData<uint64_t>();
-    ScreenId screenId = GetData<uint64_t>();
-    std::shared_ptr<RSContext> context = std::make_shared<RSContext>();
-    RSScreenRenderNode rsScreenRenderNode(id, screenId, context);
-    rsScreenRenderNode.stagingRenderParams_ = std::make_unique<RSScreenRenderParams>(id);
-    rsScreenRenderNode.UpdateScreenRenderParams();
-    rsScreenRenderNode.SetDisplayGlobalZOrder(GetData<uint64_t>());
-    rsScreenRenderNode.SetMainAndLeashSurfaceDirty(GetData<bool>());
-    rsScreenRenderNode.SetHDRPresent(GetData<bool>());
-    rsScreenRenderNode.GetSortedChildren();
-    rsScreenRenderNode.GetDisappearedSurfaceRegionBelowCurrent(GetData<uint64_t>());
-    return true;
-}
-
-bool DoHandleCurMainAndLeashSurfaceNodes(const uint8_t* data, size_t size)
-{
-    if (data == nullptr) {
-        return false;
-    }
-
-    // initialize
-    DATA = data;
-    g_size = size;
-    g_pos = 0;
-
-    NodeId id = GetData<uint64_t>();
-    ScreenId screenId = GetData<uint64_t>();
-    std::shared_ptr<RSContext> context = std::make_shared<RSContext>();
-    RSScreenRenderNode rsScreenRenderNode(id, screenId, context);
-    auto surface = std::make_shared<OHOS::Rosen::RSRenderNode>(id);
-    rsScreenRenderNode.RecordMainAndLeashSurfaces(surface);
-    rsScreenRenderNode.HandleCurMainAndLeashSurfaceNodes();
-    return true;
-}
-
-bool DoIsZoomStateChange(const uint8_t* data, size_t size)
-{
-    if (data == nullptr) {
-        return false;
-    }
-
-    // initialize
-    DATA = data;
-    g_size = size;
-    g_pos = 0;
-
-    NodeId id = GetData<uint64_t>();
-    ScreenId screenId = GetData<uint64_t>();
-    std::shared_ptr<RSContext> context = std::make_shared<RSContext>();
-    RSScreenRenderNode rsScreenRenderNode(id, screenId, context);
-    bool state = GetData<bool>();
-    rsScreenRenderNode.UpdateZoomState(state);
-    rsScreenRenderNode.IsZoomStateChange();
+    RSDisplayNodeConfig config;
+    config.mirrorNodeId = id;
+    config.screenId = id;
+    config.isMirrored = true;
+    RSLogicalDisplayRenderNode rsDisplayRenderNode(id, config);
+    rsDisplayRenderNode.stagingRenderParams_ = std::make_unique<RSLogicalDisplayRenderParams>(id);
+    rsDisplayRenderNode.UpdateOffscreenRenderParams(GetData<bool>());
+    rsDisplayRenderNode.UpdateRotation();
+    rsDisplayRenderNode.GetSortedChildren();
     return true;
 }
 
@@ -178,33 +184,16 @@ bool DoGetSortedChildren(const uint8_t* data, size_t size)
 
     NodeId id = GetData<NodeId>();
     uint64_t screenId = GetData<uint64_t>();
-    std::shared_ptr<RSContext> context = std::make_shared<RSContext>();
-    RSScreenRenderNode rsScreenRenderNode(id, screenId, context);
+    bool isMirrored = GetData<bool>();
+    NodeId mirrorNodeId = GetData<NodeId>();
+    RSDisplayNodeConfig config = { screenId, isMirrored, mirrorNodeId };
+    RSLogicalDisplayRenderNode rsDisplayRenderNode(id, config);
     auto oldScbPids = std::vector<int32_t>();
-    rsScreenRenderNode.GetSortedChildren();
-    rsScreenRenderNode.isNeedWaitNewScbPid_ = false;
-    rsScreenRenderNode.GetSortedChildren();
-    return true;
-}
-
-bool DoSetBrightnessRatio(const uint8_t* data, size_t size)
-{
-    if (data == nullptr) {
-        return false;
-    }
-
-    // initialize
-    DATA = data;
-    g_size = size;
-    g_pos = 0;
-
-    NodeId id = GetData<NodeId>();
-    uint64_t screenId = GetData<uint64_t>();
-    std::shared_ptr<RSContext> context = std::make_shared<RSContext>();
-    RSScreenRenderNode rsScreenRenderNode(id, screenId, context);
-    rsScreenRenderNode.stagingRenderParams_ = std::make_unique<RSScreenRenderParams>(id);
-    float brightnessRatio = GetData<float>();
-    rsScreenRenderNode.SetBrightnessRatio(brightnessRatio);
+    int32_t currentScbPid = GetData<int32_t>();
+    rsDisplayRenderNode.SetScbNodePid(oldScbPids, currentScbPid);
+    rsDisplayRenderNode.GetSortedChildren();
+    rsDisplayRenderNode.isNeedWaitNewScbPid_ = false;
+    rsDisplayRenderNode.GetSortedChildren();
     return true;
 }
 
@@ -221,12 +210,14 @@ bool DoOnSyncWithDrawable(const uint8_t* data, size_t size)
 
     NodeId id = GetData<NodeId>();
     uint64_t screenId = GetData<uint64_t>();
-    std::shared_ptr<RSContext> context = std::make_shared<RSContext>();
-    auto rsScreenRenderNode = std::make_shared<RSScreenRenderNode>(id, screenId, context);
-    rsScreenRenderNode->stagingRenderParams_ = std::make_unique<RSScreenRenderParams>(id);
-    auto node = std::static_pointer_cast<RSRenderNode>(rsScreenRenderNode);
-    rsScreenRenderNode->renderDrawable_ = DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(node);
-    rsScreenRenderNode->OnSync();
+    bool isMirrored = GetData<bool>();
+    NodeId mirrorNodeId = GetData<NodeId>();
+    RSDisplayNodeConfig config = { screenId, isMirrored, mirrorNodeId };
+    auto rsDisplayRenderNode = std::make_shared<RSLogicalDisplayRenderNode>(id, config);
+    rsDisplayRenderNode->stagingRenderParams_ = std::make_unique<RSLogicalDisplayRenderParams>(id);
+    auto node = std::static_pointer_cast<RSRenderNode>(rsDisplayRenderNode);
+    rsDisplayRenderNode->renderDrawable_ = DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(node);
+    rsDisplayRenderNode->OnSync();
     return true;
 }
 } // namespace Rosen
@@ -237,11 +228,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     /* Run your code on data */
     OHOS::Rosen::DoSomethingInterestingWithMyAPI(data, size);
+    OHOS::Rosen::DoOnSync(data, size);
+    OHOS::Rosen::DoGetCurAllSurfaces(data, size);
     OHOS::Rosen::DoUpdateScreenRenderParams(data, size);
-    OHOS::Rosen::DoHandleCurMainAndLeashSurfaceNodes(data, size);
-    OHOS::Rosen::DoIsZoomStateChange(data, size);
     OHOS::Rosen::DoGetSortedChildren(data, size);
-    OHOS::Rosen::DoSetBrightnessRatio(data, size);
     OHOS::Rosen::DoOnSyncWithDrawable(data, size);
     return 0;
 }
