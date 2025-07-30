@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+
 #include "rs_sub_thread_cache.h"
 
 #include <memory>
@@ -64,7 +65,6 @@ static const OHOS::Rosen::Drawing::Matrix IDENTITY_MATRIX = []() {
                      0.0f, 0.0f, 1.0f);
     return matrix;
 }();
-
 constexpr float SCALE_DIFF = 0.01f;
 }
 
@@ -72,6 +72,15 @@ namespace OHOS::Rosen::DrawableV2 {
 RsSubThreadCache::RsSubThreadCache()
     : syncUifirstDirtyManager_(std::make_shared<RSDirtyRegionManager>())
 {}
+
+bool RsSubThreadCache::BufferFormatNeedUpdate(std::shared_ptr<Drawing::Surface> cacheSurface,
+    bool isNeedFP16)
+{
+    bool bufferFormatNeedUpdate = cacheSurface ? isNeedFP16 &&
+        cacheSurface->GetImageInfo().GetColorType() != Drawing::ColorType::COLORTYPE_RGBA_F16 : false;
+    RS_LOGD("BufferFormatNeedUpdate: %{public}d", bufferFormatNeedUpdate);
+    return bufferFormatNeedUpdate;
+}
 
 CacheProcessStatus RsSubThreadCache::GetCacheSurfaceProcessedStatus() const
 {
@@ -280,7 +289,7 @@ void RsSubThreadCache::InitCacheSurface(Drawing::GPUContext* gpuContext,
     std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable,
     ClearCacheSurfaceFunc func, uint32_t threadIndex, bool isNeedFP16)
 {
-    RS_TRACE_NAME_FMT("InitCanvasSurface id:%" PRIu64" targetColorGamut:%d isNeedFP16:%d",
+    RS_TRACE_NAME_FMT("InitCacheSurface id:%" PRIu64" targetColorGamut:%d isNeedFP16:%d",
         nodeId_, targetColorGamut_, isNeedFP16);
     if (!nodeDrawable) {
         RS_LOGE("InitCacheSurface nodeDrawable is nullptr");
@@ -345,8 +354,9 @@ void RsSubThreadCache::InitCacheSurface(Drawing::GPUContext* gpuContext,
             colorType = Drawing::ColorType::COLORTYPE_RGBA_F16;
             RS_LOGD("InitCacheSurface colorType is FP16, take colorspace to sRGB");
         } else if (targetColorGamut_ != GRAPHIC_COLOR_GAMUT_SRGB) {
-            colorSpace =
-                Drawing::ColorSpace::CreateRGB(Drawing::CMSTransferFuncType::SRGB, Drawing::CMSMatrixType::DCIP3);
+            colorSpace = (targetColorGamut_ == GRAPHIC_COLOR_GAMUT_DISPLAY_P3) ?
+                Drawing::ColorSpace::CreateRGB(Drawing::CMSTransferFuncType::SRGB, Drawing::CMSMatrixType::DCIP3) :
+                Drawing::ColorSpace::CreateRGB(Drawing::CMSTransferFuncType::SRGB, Drawing::CMSMatrixType::REC2020);
         }
         cacheBackendTexture_ = NativeBufferUtils::MakeBackendTexture(
             width, height, ExtractPid(nodeDrawable->nodeId_), format);
@@ -503,7 +513,7 @@ std::shared_ptr<RSDirtyRegionManager> RsSubThreadCache::GetSyncUifirstDirtyManag
 }
 
 bool RsSubThreadCache::UpdateCacheSurfaceDirtyManager(DrawableV2::RSSurfaceRenderNodeDrawable* surfaceDrawable,
-    bool hasCompleteCache, bool isLastFrameSkip)
+    bool hasCompletateCache, bool isLastFrameSkip)
 {
     if (!surfaceDrawable) {
         RS_LOGE("UpdateCacheSurfaceDirtyManager surfaceDrawable is nullptr");
@@ -525,31 +535,18 @@ bool RsSubThreadCache::UpdateCacheSurfaceDirtyManager(DrawableV2::RSSurfaceRende
         RS_LOGE("UpdateCacheSurfaceDirtyManager surfaceParams is nullptr");
         return false;
     }
-    if (!hasCompleteCache) {
+    if (!hasCompletateCache) {
         curDirtyRegion = surfaceParams->GetAbsDrawRect();
     }
     RS_TRACE_NAME_FMT("UpdateCacheSurfaceDirtyManager[%s] %" PRIu64", curDirtyRegion[%d %d %d %d], hasCache:%d",
         surfaceDrawable->GetName().c_str(), surfaceDrawable->GetId(), curDirtyRegion.GetLeft(),
-        curDirtyRegion.GetTop(), curDirtyRegion.GetWidth(), curDirtyRegion.GetHeight(), hasCompleteCache);
+        curDirtyRegion.GetTop(), curDirtyRegion.GetWidth(), curDirtyRegion.GetHeight(), hasCompletateCache);
     syncUifirstDirtyManager_->MergeDirtyRect(curDirtyRegion);
     // set history dirty count
     syncUifirstDirtyManager_->SetBufferAge(1); // 1 means buffer age
     // update history dirty count
     syncUifirstDirtyManager_->UpdateDirty(false);
     return true;
-}
-
-void RsSubThreadCache::CheckSurfaceDrawableValidDfx(const DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr& drawable)
-{
-    if (UNLIKELY(!drawable)) {
-        RS_LOGE("CheckSurfaceDrawableValidDfx drawable is nullptr");
-        return;
-    }
-
-    if (UNLIKELY(drawable->GetNodeType() != RSRenderNodeType::SURFACE_NODE)) {
-        RS_LOGE("CheckSurfaceDrawableValidDfx error Type %{public}d %{public}" PRIu64,
-            static_cast<int>(drawable->GetNodeType()), drawable->GetId());
-    }
 }
 
 void RsSubThreadCache::UpdateUifirstDirtyManager(DrawableV2::RSSurfaceRenderNodeDrawable* surfaceDrawable)
@@ -574,7 +571,6 @@ void RsSubThreadCache::UpdateUifirstDirtyManager(DrawableV2::RSSurfaceRenderNode
     // nested surfacenode uifirstDirtyManager update is required
     for (const auto& nestedDrawable : surfaceDrawable->
         GetDrawableVectorById(surfaceParams->GetAllSubSurfaceNodeIds())) {
-        CheckSurfaceDrawableValidDfx(nestedDrawable);
         auto surfaceNodeDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(nestedDrawable);
         if (surfaceNodeDrawable) {
             isRecordCompletate = isRecordCompletate && surfaceNodeDrawable->GetRsSubThreadCache()
@@ -710,12 +706,11 @@ bool RsSubThreadCache::MergeUifirstAllSurfaceDirtyRegion(DrawableV2::RSSurfaceRe
     dirtyRects.Join(tempRect);
     for (const auto& nestedDrawable : surfaceDrawable->
         GetDrawableVectorById(surfaceParams->GetAllSubSurfaceNodeIds())) {
-        CheckSurfaceDrawableValidDfx(nestedDrawable);
         auto surfaceNodeDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(nestedDrawable);
         if (surfaceNodeDrawable) {
             tempRect = {};
-            isCalculateSucc = isCalculateSucc && surfaceNodeDrawable->GetRsSubThreadCache()
-                .CalculateUifirstDirtyRegion(surfaceNodeDrawable.get(), tempRect);
+            isCalculateSucc = isCalculateSucc && surfaceNodeDrawable->GetRsSubThreadCache().
+                CalculateUifirstDirtyRegion(surfaceNodeDrawable.get(), tempRect);
             Drawing::Region resultRegion;
             resultRegion.SetRect(tempRect);
             uifirstMergedDirtyRegion_.Op(resultRegion, Drawing::RegionOp::UNION);
@@ -745,13 +740,49 @@ void RsSubThreadCache::UpadteAllSurfaceUifirstDirtyEnableState(DrawableV2::RSSur
     }
     for (const auto& nestedDrawable : surfaceDrawable->
         GetDrawableVectorById(surfaceParams->GetAllSubSurfaceNodeIds())) {
-        CheckSurfaceDrawableValidDfx(nestedDrawable);
         auto surfaceNodeDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(nestedDrawable);
         if (surfaceNodeDrawable) {
             surfaceNodeDrawable->GetRsSubThreadCache().SetUifirstDirtyRegion(uifirstMergedDirtyRegion_);
             surfaceNodeDrawable->GetRsSubThreadCache().SetUifrstDirtyEnableFlag(isEnableDirtyRegion);
         }
     }
+}
+
+void RsSubThreadCache::PushDirtyRegionToStack(RSPaintFilterCanvas& canvas, Drawing::Region& resultRegion)
+{
+    if (canvas.GetIsParallelCanvas()) {
+        if (GetUifrstDirtyEnableFlag()) {
+            auto uifirstDirtyRegion = GetUifirstDirtyRegion();
+            canvas.PushDirtyRegion(uifirstDirtyRegion);
+        }
+    } else {
+        canvas.PushDirtyRegion(resultRegion);
+    }
+}
+
+void RsSubThreadCache::UifirstDirtyRegionDfx(Drawing::Canvas& canvas, Drawing::RectI& surfaceDrawRect)
+{
+    if (!RSSystemProperties::GetUIFirstDirtyDebugEnabled()) {
+        return;
+    }
+    const int defaultTextOffsetX = 6; // text position is 6 pixelSize right side of the Rect
+    const int defaultTextOffsetY = 30; // text position has 30 pixelSize under the Rect
+    Drawing::Brush rectBrush;
+    rectBrush.SetColor(Drawing::Color(0x80FFB6C1));
+    rectBrush.SetAntiAlias(true);
+    rectBrush.SetAlphaF(0.4f); // alpha 0.4 by default
+    std::shared_ptr<Drawing::Typeface> typeFace = nullptr;
+    std::string position = "pos:[" + surfaceDrawRect.ToString() + "]";
+    // font size: 24
+    std::shared_ptr<Drawing::TextBlob> textBlob =
+        Drawing::TextBlob::MakeFromString(position.c_str(), Drawing::Font(typeFace, 24.0f, 0.6f, 0.0f));
+    canvas.AttachBrush(rectBrush);
+    canvas.DrawRect(surfaceDrawRect);
+    canvas.DetachBrush();
+    canvas.AttachBrush(Drawing::Brush());
+    canvas.DrawTextBlob(textBlob.get(),
+        surfaceDrawRect.GetLeft() + defaultTextOffsetX, surfaceDrawRect.GetTop() + defaultTextOffsetY);
+    canvas.DetachBrush();
 }
 
 void RsSubThreadCache::SubDraw(DrawableV2::RSSurfaceRenderNodeDrawable* surfaceDrawable, Drawing::Canvas& canvas)
@@ -808,129 +839,6 @@ void RsSubThreadCache::SubDraw(DrawableV2::RSSurfaceRenderNodeDrawable* surfaceD
     RSRenderParams::SetParentSurfaceMatrix(parentSurfaceMatrix);
     // uifirst dirty dfx
     UifirstDirtyRegionDfx(*rscanvas, uifirstSurfaceDrawRects);
-}
-
-void RsSubThreadCache::PushDirtyRegionToStack(RSPaintFilterCanvas& canvas, Drawing::Region& resultRegion)
-{
-    if (canvas.GetIsParallelCanvas()) {
-        if (GetUifrstDirtyEnableFlag()) {
-            auto uifirstDirtyRegion = GetUifirstDirtyRegion();
-            canvas.PushDirtyRegion(uifirstDirtyRegion);
-        }
-    } else {
-        canvas.PushDirtyRegion(resultRegion);
-    }
-}
-
-void RsSubThreadCache::UifirstDirtyRegionDfx(Drawing::Canvas& canvas, Drawing::RectI& surfaceDrawRect)
-{
-    if (!RSSystemProperties::GetUIFirstDirtyDebugEnabled()) {
-        return;
-    }
-    const int defaultTextOffsetX = 6; // text position is 6 pixelSize right side of the Rect
-    const int defaultTextOffsetY = 30; // text position has 30 pixelSize under the Rect
-    Drawing::Brush rectBrush;
-    rectBrush.SetColor(Drawing::Color(0x80FFB6C1));
-    rectBrush.SetAntiAlias(true);
-    rectBrush.SetAlphaF(0.4f); // alpha 0.4 by default
-    std::shared_ptr<Drawing::Typeface> typeFace = nullptr;
-    std::string position = "pos:[" + surfaceDrawRect.ToString() + "]";
-    // font size: 24
-    std::shared_ptr<Drawing::TextBlob> textBlob =
-        Drawing::TextBlob::MakeFromString(position.c_str(), Drawing::Font(typeFace, 24.0f, 0.6f, 0.0f));
-    canvas.AttachBrush(rectBrush);
-    canvas.DrawRect(surfaceDrawRect);
-    canvas.DetachBrush();
-    canvas.AttachBrush(Drawing::Brush());
-    canvas.DrawTextBlob(textBlob.get(),
-        surfaceDrawRect.GetLeft() + defaultTextOffsetX, surfaceDrawRect.GetTop() + defaultTextOffsetY);
-    canvas.DetachBrush();
-}
-
-bool RsSubThreadCache::DrawUIFirstCache(DrawableV2::RSSurfaceRenderNodeDrawable* surfaceDrawable,
-    RSPaintFilterCanvas& rscanvas, bool canSkipWait)
-{
-    if (!surfaceDrawable) {
-        RS_LOGE("DrawUIFirstCache surfaceDrawable is nullptr");
-        return false;
-    }
-    RS_TRACE_NAME_FMT("DrawUIFirstCache_NOSTARTING");
-    const auto& params = surfaceDrawable->GetRenderParams();
-    if (!params) {
-        RS_LOGE("DrawUIFirstCache params is nullptr");
-        return false;
-    }
-
-    static constexpr int REQUEST_SET_FRAME_LOAD_ID = 100006;
-    static constexpr int REQUEST_FRAME_AWARE_LOAD = 90;
-    static constexpr int REQUEST_FRAME_STANDARD_LOAD = 50;
-    if (!HasCachedTexture()) {
-        RS_TRACE_NAME_FMT("HandleSubThreadNode wait %d %" PRIu64 "", canSkipWait, surfaceDrawable->nodeId_);
-        if (canSkipWait) {
-            RS_LOGI("uifirst skip wait id:%{public}" PRIu64 ",name:%{public}s", surfaceDrawable->nodeId_,
-                surfaceDrawable->name_.c_str());
-            return false; // draw nothing
-        }
-#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
-        bool frameParamEnable = RsFrameReport::GetInstance().GetEnable();
-        if (frameParamEnable) {
-            RsFrameReport::GetInstance().SetFrameParam(
-                REQUEST_SET_FRAME_LOAD_ID, REQUEST_FRAME_AWARE_LOAD, 0, GetLastFrameUsedThreadIndex());
-        }
-        RSSubThreadManager::Instance()->WaitNodeTask(surfaceDrawable->nodeId_);
-        if (frameParamEnable) {
-            RsFrameReport::GetInstance().SetFrameParam(
-                REQUEST_SET_FRAME_LOAD_ID, REQUEST_FRAME_STANDARD_LOAD, 0, GetLastFrameUsedThreadIndex());
-        }
-        UpdateCompletedCacheSurface();
-#endif
-    }
-    return DrawCacheSurface(surfaceDrawable, rscanvas, params->GetCacheSize(), UNI_MAIN_THREAD_INDEX, true);
-}
-
-bool RsSubThreadCache::DrawUIFirstCacheWithStarting(DrawableV2::RSSurfaceRenderNodeDrawable* surfaceDrawable,
-    RSPaintFilterCanvas& rscanvas, NodeId startingWindowId)
-{
-    if (!surfaceDrawable) {
-        RS_LOGE("DrawUIFirstCacheWithStarting surfaceDrawable is nullptr");
-        return false;
-    }
-    bool hasCachedTexture = HasCachedTexture();
-    RS_TRACE_NAME_FMT("DrawUIFirstCacheWithStarting hasCache:%d, nodeId:%" PRIu64, hasCachedTexture, startingWindowId);
-    auto startingNodeDrawable = RSRenderNodeDrawableAdapter::GetDrawableById(startingWindowId);
-    if (UNLIKELY(!hasCachedTexture && !startingNodeDrawable)) {
-        RS_LOGI("DrawUIFirstCacheWithStarting with no cache and no starting window. id:%{public}" PRIu64,
-            surfaceDrawable->GetId());
-        // no cache and starting window, we should wait subthread
-        return DrawUIFirstCache(surfaceDrawable, rscanvas, false);
-    }
-    bool ret = true;
-    if (startingNodeDrawable) {
-        const auto& startingParams = startingNodeDrawable->GetRenderParams();
-        if (!hasCachedTexture && startingParams && !ROSEN_EQ(startingParams->GetAlpha(), 1.0f)) {
-            // no cache and starting window alpha is not 1.0, we should wait subthread
-            ret = DrawUIFirstCache(surfaceDrawable, rscanvas, false);
-            RS_TRACE_NAME_FMT("wait and drawStarting, GetAlpha:%f, GetGlobalAlpha:%f",
-                startingParams->GetAlpha(), startingParams->GetGlobalAlpha());
-            startingNodeDrawable->Draw(rscanvas);
-            return ret;
-        }
-    }
-    const auto& params = surfaceDrawable->GetRenderParams();
-    if (!params) {
-        RS_LOGE("RSUniRenderUtil::HandleSubThreadNodeDrawable params is nullptr");
-        return false;
-    }
-    // draw surface content
-    if (hasCachedTexture) {
-        ret = DrawCacheSurface(surfaceDrawable, rscanvas, params->GetCacheSize(), UNI_MAIN_THREAD_INDEX, true);
-    }
-    // draw starting window
-    if (startingNodeDrawable) {
-        RS_TRACE_NAME_FMT("drawStarting");
-        startingNodeDrawable->Draw(rscanvas);
-    }
-    return ret;
 }
 
 void RsSubThreadCache::SetSubThreadSkip(bool isSubThreadSkip)
@@ -999,7 +907,6 @@ void RsSubThreadCache::SetHighPostPriority(bool postPriority)
 void RsSubThreadCache::UpdateCacheSurfaceInfo(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable)
 {
     if (!nodeDrawable) {
-        RS_LOGE("UpdateCacheSurfaceInfo nodeDrawable is nullptr");
         return;
     }
     const auto& params = nodeDrawable->GetRenderParams();
@@ -1008,6 +915,87 @@ void RsSubThreadCache::UpdateCacheSurfaceInfo(std::shared_ptr<DrawableV2::RSSurf
         cacheSurfaceInfo_.processedNodeCount = RSRenderNodeDrawable::GetProcessedNodeCount();
         cacheSurfaceInfo_.alpha = params->GetGlobalAlpha();
     }
+}
+
+bool RsSubThreadCache::DrawUIFirstCache(DrawableV2::RSSurfaceRenderNodeDrawable* surfaceDrawable,
+    RSPaintFilterCanvas& rscanvas, bool canSkipWait)
+{
+    if (!surfaceDrawable) {
+        RS_LOGE("DrawUIFirstCache surfaceDrawable is nullptr");
+        return false;
+    }
+    RS_TRACE_NAME_FMT("DrawUIFirstCache_NOSTARTING");
+    const auto& params = surfaceDrawable->GetRenderParams();
+    if (!params) {
+        RS_LOGE("DrawUIFirstCache params is nullptr");
+        return false;
+    }
+
+    static constexpr int REQUEST_SET_FRAME_LOAD_ID = 100006;
+    static constexpr int REQUEST_FRAME_AWARE_LOAD = 90;
+    static constexpr int REQUEST_FRAME_STANDARD_LOAD = 50;
+    if (!HasCachedTexture()) {
+        RS_TRACE_NAME_FMT("HandleSubThreadNode wait %d %" PRIu64 "", canSkipWait, surfaceDrawable->nodeId_);
+        if (canSkipWait) {
+            RS_LOGI("uifirst skip wait id:%{public}" PRIu64 ",name:%{public}s", surfaceDrawable->nodeId_,
+                surfaceDrawable->name_.c_str());
+            return false; // draw nothing
+        }
+#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
+        RsFrameReport::GetInstance().SetFrameParam(
+            REQUEST_SET_FRAME_LOAD_ID, REQUEST_FRAME_AWARE_LOAD, 0, GetLastFrameUsedThreadIndex());
+        RSSubThreadManager::Instance()->WaitNodeTask(surfaceDrawable->nodeId_);
+        RsFrameReport::GetInstance().SetFrameParam(
+            REQUEST_SET_FRAME_LOAD_ID, REQUEST_FRAME_STANDARD_LOAD, 0, GetLastFrameUsedThreadIndex());
+        UpdateCompletedCacheSurface();
+#endif
+    }
+    return DrawCacheSurface(surfaceDrawable, rscanvas, params->GetCacheSize(), UNI_MAIN_THREAD_INDEX, true);
+}
+
+bool RsSubThreadCache::DrawUIFirstCacheWithStarting(DrawableV2::RSSurfaceRenderNodeDrawable* surfaceDrawable,
+    RSPaintFilterCanvas& rscanvas, NodeId startingWindowId)
+{
+    if (!surfaceDrawable) {
+        RS_LOGE("DrawUIFirstCacheWithStarting surfaceDrawable is nullptr");
+        return false;
+    }
+    bool hasCachedTexture = HasCachedTexture();
+    RS_TRACE_NAME_FMT("DrawUIFirstCacheWithStarting hasCache:%d, nodeId:%" PRIu64, hasCachedTexture, startingWindowId);
+    auto startingNodeDrawable = RSRenderNodeDrawableAdapter::GetDrawableById(startingWindowId);
+    if (UNLIKELY(!hasCachedTexture && !startingNodeDrawable)) {
+        RS_LOGI("DrawUIFirstCacheWithStarting with no cache and no starting window. id:%{public}" PRIu64,
+            surfaceDrawable->GetId());
+        // no cache and starting window, we should wait subthread
+        return DrawUIFirstCache(surfaceDrawable, rscanvas, false);
+    }
+    bool ret = true;
+    if (startingNodeDrawable) {
+        const auto& startingParams = startingNodeDrawable->GetRenderParams();
+        if (!hasCachedTexture && startingParams && !ROSEN_EQ(startingParams->GetAlpha(), 1.0f)) {
+            // no cache and starting window alpha is not 1.0, we should wait subthread
+            ret = DrawUIFirstCache(surfaceDrawable, rscanvas, false);
+            RS_TRACE_NAME_FMT("wait and drawStarting, GetAlpha:%f, GetGlobalAlpha:%f",
+                startingParams->GetAlpha(), startingParams->GetGlobalAlpha());
+            startingNodeDrawable->Draw(rscanvas);
+            return ret;
+        }
+    }
+    const auto& params = surfaceDrawable->GetRenderParams();
+    if (!params) {
+        RS_LOGE("RSUniRenderUtil::HandleSubThreadNodeDrawable params is nullptr");
+        return false;
+    }
+    // draw surface content
+    if (hasCachedTexture) {
+        ret = DrawCacheSurface(surfaceDrawable, rscanvas, params->GetCacheSize(), UNI_MAIN_THREAD_INDEX, true);
+    }
+    // draw starting window
+    if (startingNodeDrawable) {
+        RS_TRACE_NAME_FMT("drawStarting");
+        startingNodeDrawable->Draw(rscanvas);
+    }
+    return ret;
 }
 
 bool RsSubThreadCache::DealWithUIFirstCache(DrawableV2::RSSurfaceRenderNodeDrawable* surfaceDrawable,
@@ -1108,15 +1096,6 @@ void RsSubThreadCache::DrawUIFirstDfx(RSPaintFilterCanvas& canvas, MultiThreadCa
     canvas.AttachBrush(rectBrush);
     canvas.DrawRect(Drawing::Rect(0, 0, sizeDebug.x_, sizeDebug.y_));
     canvas.DetachBrush();
-}
-
-bool RsSubThreadCache::BufferFormatNeedUpdate(std::shared_ptr<Drawing::Surface> cacheSurface,
-    bool isNeedFP16)
-{
-    bool bufferFormatNeedUpdate = cacheSurface ? isNeedFP16 &&
-        cacheSurface->GetImageInfo().GetColorType() != Drawing::ColorType::COLORTYPE_RGBA_F16 : false;
-    RS_LOGD("BufferFormatNeedUpdate: %{public}d", bufferFormatNeedUpdate);
-    return bufferFormatNeedUpdate;
 }
 
 void RsSubThreadCache::SetCacheBehindWindowData(const std::shared_ptr<RSPaintFilterCanvas::CacheBehindWindowData>& data)

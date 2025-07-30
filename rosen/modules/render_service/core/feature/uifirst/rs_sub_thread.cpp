@@ -14,7 +14,6 @@
  */
 
 #define EGL_EGLEXT_PROTOTYPES
-
 #include "rs_sub_thread.h"
 
 #include <string>
@@ -25,8 +24,6 @@
 #include "feature/uifirst/rs_uifirst_manager.h"
 #include "GLES3/gl3.h"
 #include "include/core/SkCanvas.h"
-
-#include "memory/rs_memory_graphic.h"
 #include "memory/rs_memory_manager.h"
 #include "memory/rs_tag_tracker.h"
 #include "pipeline/render_thread/rs_uni_render_thread.h"
@@ -220,7 +217,6 @@ void RSSubThread::DrawableCache(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeD
     // mark nodedrawable can release
     RSUifirstManager::Instance().AddProcessDoneNode(nodeId);
     doingCacheProcessNum_--;
-    UpdateGpuMemoryStatistics();
 }
 
 std::shared_ptr<Drawing::GPUContext> RSSubThread::CreateShareGrContext()
@@ -329,7 +325,6 @@ void RSSubThread::ResetGrContext()
     }
     grContext_->FlushAndSubmit(true);
     grContext_->FreeGpuResources();
-    UpdateGpuMemoryStatistics();
 }
 
 void RSSubThread::ThreadSafetyReleaseTexture()
@@ -338,7 +333,6 @@ void RSSubThread::ThreadSafetyReleaseTexture()
         return;
     }
     grContext_->FreeGpuResources();
-    UpdateGpuMemoryStatistics();
 }
 
 void RSSubThread::ReleaseSurface()
@@ -349,22 +343,12 @@ void RSSubThread::ReleaseSurface()
         tmpSurfaces_.pop();
         tmp = nullptr;
     }
-    UpdateGpuMemoryStatistics();
 }
 
 void RSSubThread::AddToReleaseQueue(std::shared_ptr<Drawing::Surface>&& surface)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     tmpSurfaces_.push(std::move(surface));
-}
-
-MemoryGraphic RSSubThread::CountSubMem(int pid)
-{
-    MemoryGraphic memoryGraphic;
-    PostSyncTask([&pid, &memoryGraphic, this]() {
-        memoryGraphic = MemoryManager::CountPidMemory(pid, grContext_.get());
-    });
-    return memoryGraphic;
 }
 
 void RSSubThread::ReleaseCacheSurfaceOnly(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable)
@@ -380,7 +364,6 @@ void RSSubThread::ReleaseCacheSurfaceOnly(std::shared_ptr<DrawableV2::RSSurfaceR
     RS_TRACE_NAME_FMT("ReleaseCacheSurfaceOnly id:" PRIu64, nodeId);
     RS_LOGI("ReleaseCacheSurfaceOnly id:%{public}" PRIu64, nodeId);
     nodeDrawable->GetRsSubThreadCache().ClearCacheSurfaceOnly();
-    UpdateGpuMemoryStatistics();
 }
 
 void RSSubThread::SetHighContrastIfEnabled(RSPaintFilterCanvas& canvas)
@@ -388,22 +371,6 @@ void RSSubThread::SetHighContrastIfEnabled(RSPaintFilterCanvas& canvas)
     auto renderEngine = RSUniRenderThread::Instance().GetRenderEngine();
     if (renderEngine) {
         canvas.SetHighContrast(renderEngine->IsHighContrastEnabled());
-    }
-}
-
-void RSSubThread::UpdateGpuMemoryStatistics()
-{
-    if (OHOS::Rosen::RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
-        return;
-    }
-    if (grContext_ == nullptr) {
-        return;
-    }
-    std::unordered_map<pid_t, size_t> gpuMemOfPid;
-    grContext_->GetUpdatedMemoryMap(gpuMemOfPid);
-    std::lock_guard<std::mutex> lock(memMutex_);
-    for (auto& [pid, size] : gpuMemOfPid) {
-        gpuMemoryOfPid_[pid] = size;
     }
 }
 }

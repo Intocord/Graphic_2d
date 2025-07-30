@@ -55,7 +55,7 @@ public:
         MultiThreadCacheType cacheType);
     void AddPendingResetNode(NodeId id, std::shared_ptr<RSSurfaceRenderNode>& node);
     void AddPendingNodeBehindWindow(NodeId id, std::shared_ptr<RSSurfaceRenderNode>& node,
-        MultiThreadCacheType currentFrameCacheType);
+    MultiThreadCacheType currentFrameCacheType);
 
     bool NeedNextDrawForSkippedNode();
 
@@ -96,11 +96,6 @@ public:
         return isUiFirstOn_ && isUiFirstSupportFlag_;
     }
 
-    void SetCardUiFirstSwitch(bool cardUiFirstSwitch)
-    {
-        isCardUiFirstOn_ = cardUiFirstSwitch;
-    }
-
     UiFirstCcmType GetUiFirstType() const
     {
         return uifirstType_;
@@ -111,6 +106,11 @@ public:
     void SetPurgeEnable(bool purgeEnable)
     {
         purgeEnable_ = purgeEnable;
+    }
+
+    void SetCardUiFirstSwitch(bool cardUiFirstSwitch)
+    {
+        isCardUiFirstOn_ = cardUiFirstSwitch;
     }
 
     void SetNodeNeedForceUpdateFlag(bool flag)
@@ -174,6 +174,12 @@ public:
     void PostReleaseCacheSurfaceSubTask(NodeId id);
     void TryReleaseTextureForIdleThread();
 
+    // only use in mainThread & RT onsync
+    inline void UifirstCurStateClear()
+    {
+        uifirstCacheState_.clear();
+    }
+
     void SetFreeMultiWindowStatus(bool enable)
     {
         isFreeMultiWindowEnabled_ = enable;
@@ -181,30 +187,21 @@ public:
     UiFirstModeType GetUiFirstMode();
     void ReadUIFirstCcmParam();
     void RefreshUIFirstParam();
-    // only use in mainThread & RT onsync
-    inline void UifirstCurStateClear()
-    {
-        uifirstCacheState_.clear();
-    }
 
     bool IsSubTreeNeedPrepareForSnapshot(RSSurfaceRenderNode& node);
     bool IsSubHighPriorityType(RSSurfaceRenderNode& node) const;
     void CheckHwcChildrenType(RSSurfaceRenderNode& node, SurfaceHwcNodeType& enabledType);
     void MarkSubHighPriorityType(RSSurfaceRenderNode& node);
     void MarkPostNodesPriority();
-    bool SubThreadControlFrameRate(NodeId id,
-    std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable>& drawable,
-    std::shared_ptr<RSSurfaceRenderNode>& node);
     void RecordScreenRect(RSSurfaceRenderNode& node, RectI rect);
     void RecordDirtyRegionMatrix(RSSurfaceRenderNode& node, const Drawing::Matrix& matrix);
     // get cache state of uifirst root node
     CacheProcessStatus GetCacheSurfaceProcessedStatus(const RSSurfaceRenderParams& surfaceParams);
+    bool SubThreadControlFrameRate(NodeId id,
+    std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable>& drawable,
+    std::shared_ptr<RSSurfaceRenderNode>& node);
     void AddMarkedClearCacheNode(NodeId id);
     void ProcessMarkedNodeSubThreadCache();
-    bool IsUiFirstWorking() const
-    {
-        return !subthreadProcessingNode_.empty();
-    }
 private:
     struct NodeDataBehindWindow {
         uint64_t curTime = 0;
@@ -257,10 +254,10 @@ private:
     static bool IsArkTsCardCache(RSSurfaceRenderNode& node, bool animation);
     // check if leash window enable uifirst
     static bool IsLeashWindowCache(RSSurfaceRenderNode& node, bool animation);
-    void SyncHDRDisplayParam(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> drawable,
-        const GraphicColorGamut& colorGamut);
     // check if non-focus window enable uifirst
     static bool IsNonFocusWindowCache(RSSurfaceRenderNode& node, bool animation);
+    void SyncHDRDisplayParam(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> drawable,
+        const GraphicColorGamut& curColorGamut);
 
     // update node's uifirst state
     void UifirstStateChange(RSSurfaceRenderNode& node, MultiThreadCacheType currentFrameCacheType);
@@ -286,7 +283,7 @@ private:
     bool CheckHasTransAndFilter(RSSurfaceRenderNode& node);
     bool HasBgNodeBelowRootNode(RSSurfaceRenderNode& appNode) const;
 
-    // starting
+    // stating
     void ProcessFirstFrameCache(RSSurfaceRenderNode& node, MultiThreadCacheType cacheType);
 
     bool IsFocusedNode(const RSSurfaceRenderNode& node) const;
@@ -300,7 +297,6 @@ private:
     bool purgeEnable_ = false;
     bool isCardUiFirstOn_ = false;
     UiFirstCcmType uifirstType_ = UiFirstCcmType::SINGLE;
-    bool hasForceUpdateNode_ = false;
     bool isFreeMultiWindowEnabled_ = false;
     std::atomic<bool> currentFrameCanSkipFirstWait_ = false;
     // for recents scene
@@ -353,6 +349,7 @@ private:
     std::vector<std::shared_ptr<RSSurfaceRenderNode>> pendingResetWindowCachedNodes_;
 
     std::set<NodeId> collectedCardNodes_;
+    bool hasForceUpdateNode_ = false;
     // event list
     std::mutex globalFrameEventMutex_;
     std::vector<EventInfo> globalFrameEvent_; // <time, data>
@@ -391,6 +388,9 @@ private:
     // uifirst mem opt.
     std::set<NodeId> markedClearCacheNodes_;
 };
+
+// If a subnode is delivered directly
+// record the firstLevelNodeId in the delivered subnode as the real one.
 class RSB_EXPORT RSUiFirstProcessStateCheckerHelper {
 public:
     RSUiFirstProcessStateCheckerHelper(NodeId curFirsLevelNodeId, NodeId curUifirstRootNodeId, NodeId curNodeId)
@@ -405,12 +405,10 @@ public:
         }
     }
 
-    // If a subnode is delivered directly
-    // record the firstLevelNodeId in the delivered subnode as the real one.
     RSUiFirstProcessStateCheckerHelper(NodeId curFirsLevelNodeId, NodeId curUifirstRootNodeId)
     {
         isCurUifirstRootNodeId_ = true;
-        isCurFirsLevelNodeId_ = true;
+        isCurFirsLevelNodeId_  = true;
         curUifirstRootNodeId_ = curUifirstRootNodeId;
         curFirstLevelNodeId_ = curFirsLevelNodeId;
     }

@@ -15,7 +15,7 @@
 
 #include "rs_uifirst_frame_rate_control.h"
 
-namespace OHOS{
+namespace OHOS {
 namespace Rosen {
 void RSUifirstFrameRateControl::SetAnimationStartInfo(const DataBaseRs& eventInfo)
 {
@@ -62,9 +62,11 @@ void RSUifirstFrameRateControl::SetAnimationEndInfo(const DataBaseRs& eventInfo)
         case SceneId::LAUNCHER_APP_LAUNCH_FROM_ICON:
             SetStartAnimation(false);
             break;
+
         case SceneId::LAUNCHER_APP_SWIPE_TO_HOME:
             SetStopAnimation(false);
             break;
+
         case SceneId::LAUNCHER_APP_LAUNCH_FROM_RECENT:
             forceRefreshOnce_ = true;
             SetMultTaskAnimation(false);
@@ -86,12 +88,13 @@ bool RSUifirstFrameRateControl::JudgeMultiSubSurface(const RSSurfaceRenderNode& 
 
 bool RSUifirstFrameRateControl::GetUifirstFrameDropInternal(int frameInterval)
 {
-    std::lock_guard<std::mutex> lock(incrementCallCount_);
     callCount_++;
-    if(callCount_ % (frameInterval + 1) == 0) {
+
+    if (callCount_ % (frameInterval + 1) == 0) {
         callCount_ = 0;
         return false;
     }
+
     return true;
 }
 
