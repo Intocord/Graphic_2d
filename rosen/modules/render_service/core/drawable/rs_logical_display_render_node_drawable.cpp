@@ -779,6 +779,10 @@ void RSLogicalDisplayRenderNodeDrawable::DrawWiredMirrorOnDraw(
     mirroredDrawable.RSRenderNodeDrawable::OnDraw(*curCanvas_);
     auto [__, screenParam] = GetScreenParams(params);
     bool displayP3Enable = screenParam ? screenParam->GetNewColorSpace() == GRAPHIC_COLOR_GAMUT_DISPLAY_P3 : false;
+    if (RSUniRenderThread::Instance().IsCurtainScreenOn()) {
+        RS_TRACE_NAME("DrawCurtainScreen");
+        curCanvas_->Clear(Drawing::Color::COLOR_BLACK);
+    }
     // 1.f: wired screen not use hdr, use default value 1.f
     RSUniRenderUtil::SwitchColorFilter(*curCanvas_, 1.f, displayP3Enable);
 

@@ -1504,6 +1504,29 @@ HWTEST_F(RSUniRenderUtilTest, GetYawFromQuaternionTest, TestSize.Level1)
 }
 
 /**
+ * @tc.name: DrawCurtainScreen
+ * @tc.desc: Test DrawCurtainScreen
+ * @tc.type: FUNC
+ * @tc.require: #I9NVOG
+ */
+HWTEST_F(RSUniRenderUtilTest, DrawCurtainScreen, TestSize.Level1)
+{
+    Drawing::Canvas drawingCanvas;
+    RSPaintFilterCanvas canvas(&drawingCanvas);
+    auto params = std::make_unique<RSRenderThreadParams>();
+    params->isCurtainScreenOn_ = true;
+    RSUniRenderThread::Instance().Sync(std::move(params));
+    EXPECT_TRUE(RSUniRenderThread::Instance().IsCurtainScreenOn());
+    RSUniRenderUtil::DrawCurtainScreen(canvas);
+    
+    params = std::make_unique<RSRenderThreadParams>();
+    params->isCurtainScreenOn_ = false;
+    RSUniRenderThread::Instance().Sync(std::move(params));
+    EXPECT_FALSE(RSUniRenderThread::Instance().IsCurtainScreenOn());
+    RSUniRenderUtil::DrawCurtainScreen(canvas);
+}
+
+/**
  * @tc.name: CreateBufferDrawParamTest
  * @tc.desc: test CreateBufferDrawParam
  * @tc.type: FUNC
