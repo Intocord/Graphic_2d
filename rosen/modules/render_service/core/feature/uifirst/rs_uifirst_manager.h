@@ -294,6 +294,8 @@ private:
     void DecreaseUifirstWindowCount(const RSSurfaceRenderNode& node);
     bool IsExceededWindowsThreshold(const RSSurfaceRenderNode& node) const;
 
+    void AddPendingClearMainThreadCacheNode(RSSurfaceRenderNode& node);
+
     bool rotationChanged_ = false;
     bool isUiFirstOn_ = false;
     bool isUiFirstSupportFlag_ = false;

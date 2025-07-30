@@ -2564,6 +2564,50 @@ HWTEST_F(RSUifirstManagerTest, CheckHasTransAndFilter002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: ProcessFirstFrameCache
+ * @tc.desc: Test main thread cache preprocess
+ * @tc.type: FUNC
+ * @tc.require: issueICPTT5
+ */
+HWTEST_F(RSUifirstManagerTest, ProcessFirstFrameCache, TestSize.Level1)
+{
+    auto surfaceNode = RSTestUtil::CreateSurfaceNode();
+
+    surfaceNode->SetLastFrameUifirstFlag(MultiThreadCacheType::NONE);
+    surfaceNode->SetSubThreadAssignable(false);
+    surfaceNode->SetSelfAndParentShouldPaint(true);
+    surfaceNode->SetSkipDraw(false);
+    uifirstManager_.ProcessFirstFrameCache(*surfaceNode, MultiThreadCacheType::ARKTS_CARD);
+    ASSERT_TRUE(surfaceNode->GetSubThreadAssignable());
+
+    surfaceNode->SetLastFrameUifirstFlag(MultiThreadCacheType::NONE);
+    surfaceNode->SetSubThreadAssignable(false);
+    surfaceNode->SetSelfAndParentShouldPaint(true);
+    surfaceNode->SetSkipDraw(false);
+    uifirstManager_.ProcessFirstFrameCache(*surfaceNode, MultiThreadCacheType::LEASH_WINDOW);
+    ASSERT_TRUE(surfaceNode->GetSubThreadAssignable());
+
+    NodeId id = 0;
+    std::shared_ptr<RSCanvasRenderNode> parent = std::make_shared<RSCanvasRenderNode>(id);
+    parent->SetDrawingCacheType(RSDrawingCacheType::TARGETED_CACHE);
+    surfaceNode->SetParent(parent);
+
+    surfaceNode->SetLastFrameUifirstFlag(MultiThreadCacheType::NONE);
+    surfaceNode->SetSubThreadAssignable(false);
+    surfaceNode->SetSelfAndParentShouldPaint(true);
+    surfaceNode->SetSkipDraw(false);
+    uifirstManager_.ProcessFirstFrameCache(*surfaceNode, MultiThreadCacheType::LEASH_WINDOW);
+    ASSERT_FALSE(parent->GetDrawingCacheType() == RSDrawingCacheType::DISABLED_CACHE);
+
+    surfaceNode->SetLastFrameUifirstFlag(MultiThreadCacheType::NONE);
+    surfaceNode->SetSubThreadAssignable(false);
+    surfaceNode->SetSelfAndParentShouldPaint(true);
+    surfaceNode->SetSkipDraw(false);
+    uifirstManager_.ProcessFirstFrameCache(*surfaceNode, MultiThreadCacheType::ARKTS_CARD);
+    ASSERT_TRUE(parent->GetDrawingCacheType() == RSDrawingCacheType::DISABLED_CACHE);
+}
+
+/**
  * @tc.name: IsArkTsCardCache
  * @tc.desc: Test if ArkTsCard node should enable uifirst
  * @tc.type: FUNC
@@ -2571,38 +2615,42 @@ HWTEST_F(RSUifirstManagerTest, CheckHasTransAndFilter002, TestSize.Level1)
  */
 HWTEST_F(RSUifirstManagerTest, IsArkTsCardCache, TestSize.Level1)
 {
-    RSSurfaceRenderNode node(100);
-    RSDisplayNodeConfig displayConfig;
-    auto displayNode = std::make_shared<RSLogicalDisplayRenderNode>(10, displayConfig);
-    node.SetAncestorScreenNode(displayNode);
+    auto node = std::make_shared<RSSurfaceRenderNode>(100);
+    auto screenNodeId = 10;
+    auto screenId = 1;
+    auto displayNode = std::make_shared<RSScreenRenderNode>(screenNodeId, screenId);
+    node->SetAncestorScreenNode(displayNode);
 
-    // leash window doesn't
+    // leash window doesn't match
     uifirstManager_.SetUiFirstType(static_cast<int>(UiFirstCcmType::SINGLE));
-    node.nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
-    node.name_ = "ArkTSCardNode";
-    EXPECT_FALSE(RSUifirstManager::IsArkTsCardCache(node, true));
+    node->nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
+    node->name_ = "ArkTSCardNode";
+    EXPECT_FALSE(RSUifirstManager::IsArkTsCardCache(*node, true));
 
     // uifirst type doesn't match
     uifirstManager_.SetUiFirstType(static_cast<int>(UiFirstCcmType::MULTI));
-    node.nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
-    node.name_ = "ArkTSCardNode";
-    EXPECT_FALSE(RSUifirstManager::IsArkTsCardCache(node, true));
+    node->nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
+    node->name_ = "ArkTSCardNode";
+    EXPECT_FALSE(RSUifirstManager::IsArkTsCardCache(*node, true));
 
     // node name doesn't match
     uifirstManager_.SetUiFirstType(static_cast<int>(UiFirstCcmType::SINGLE));
-    node.nodeType_ = RSSurfaceNodeType::ABILITY_COMPONENT_NODE;
-    node.name_ = "TestNode";
-    EXPECT_FALSE(RSUifirstManager::IsArkTsCardCache(node, true));
+    node->nodeType_ = RSSurfaceNodeType::ABILITY_COMPONENT_NODE;
+    node->name_ = "TestNode";
+    EXPECT_FALSE(RSUifirstManager::IsArkTsCardCache(*node, true));
 
     uifirstManager_.entryViewNodeId_ = 1;
     uifirstManager_.negativeScreenNodeId_ = 1;
-    node.instanceRootNodeId_ = 1;
-    node.shouldPaint_ = true;
-
+    node->instanceRootNodeId_ = 1;
     uifirstManager_.SetUiFirstType(static_cast<int>(UiFirstCcmType::SINGLE));
-    node.nodeType_ = RSSurfaceNodeType::ABILITY_COMPONENT_NODE;
-    node.name_ = "ArkTSCardNode";
-    EXPECT_FALSE(RSUifirstManager::IsArkTsCardCache(node, true));
+    node->nodeType_ = RSSurfaceNodeType::ABILITY_COMPONENT_NODE;
+    node->name_ = "ArkTSCardNode";
+
+    node->shouldPaint_ = false;
+    EXPECT_FALSE(RSUifirstManager::IsArkTsCardCache(*node, true));
+
+    node->shouldPaint_ = true;
+    EXPECT_TRUE(RSUifirstManager::IsArkTsCardCache(*node, true));
 }
 
 /**
@@ -2899,5 +2947,21 @@ HWTEST_F(RSUifirstManagerTest, ProcessMarkedNodeSubThreadCacheTest, TestSize.Lev
     // clear cachesurface
     uifirstManager_.ProcessMarkedNodeSubThreadCache();
     ASSERT_TRUE(rsSubThreadCache.cacheSurface_ == nullptr);
-    ASSERT_EQ(uifirstManager_.markedClearCacheNodes_.size(), 0);}
+    ASSERT_EQ(uifirstManager_.markedClearCacheNodes_.size(), 0);
+}
+
+/**
+ * @tc.name: AddPendingClearMainThreadCacheNodeTest
+ * @tc.desc: Test add pending clear cache node
+ * @tc.type: FUNC
+ * @tc.require: issueICPTT5
+ */
+HWTEST_F(RSUifirstManagerTest, AddPendingClearMainThreadCacheNodeTest, TestSize.Level1)
+{
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(1);
+    uifirstManager_.pendingResetWindowCachedNodes_.clear();
+    uifirstManager_.AddPendingClearMainThreadCacheNode(*surfaceNode);
+    EXPECT_EQ(uifirstManager_.pendingResetWindowCachedNodes_.size(), 1);
+    uifirstManager_.pendingResetWindowCachedNodes_.clear();
+}
 }

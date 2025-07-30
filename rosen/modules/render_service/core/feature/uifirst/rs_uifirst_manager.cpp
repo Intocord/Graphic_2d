@@ -1530,6 +1530,11 @@ void RSUifirstManager::ProcessFirstFrameCache(RSSurfaceRenderNode& node, MultiTh
         if (node.GetSelfAndParentShouldPaint() && !node.GetSkipDraw()) {
             node.SetSubThreadAssignable(true); // mark as assignable to uifirst next frame
             node.SetNeedCacheSurface(true); // mark as that needs cache win in RT
+            auto parent = node.GetParent().lock();
+            if (parent != nullptr && cacheType == MultiThreadCacheType::ARKTS_CARD) {
+                // disable render group for card
+                parent->SetDrawingCacheType(RSDrawingCacheType::DISABLED_CACHE);
+            }
             node.SetHwcChildrenDisabledState();
             RS_OPTIONAL_TRACE_FMT("name:%s id:%" PRIu64 " children disabled by uifirst first frame",
                 node.GetName().c_str(), node.GetId());
@@ -1616,6 +1621,9 @@ bool RSUifirstManager::IsArkTsCardCache(RSSurfaceRenderNode& node, bool animatio
     bool isWhiteListCard = RSUifirstManager::Instance().NodeIsInCardWhiteList(node);
     bool shouldPaint = node.ShouldPaint();
     bool isNeedAssignToSubThread = isWhiteListCard && shouldPaint;
+    if (!isNeedAssignToSubThread) {
+        RSUifirstManager::Instance().AddPendingClearMainThreadCacheNode(node);
+    }
     RS_TRACE_NAME_FMT("IsArkTsCardCache toSubThread[%d] whiteListCard[%d] shouldPaint[%d]",
         isNeedAssignToSubThread, isWhiteListCard, shouldPaint);
     return isNeedAssignToSubThread;
@@ -1972,8 +1980,7 @@ void RSUifirstManager::DisableUifirstNode(RSSurfaceRenderNode& node)
     RS_TRACE_NAME_FMT("DisableUifirstNode node[%lld] %s", node.GetId(), node.GetName().c_str());
     UifirstStateChange(node, MultiThreadCacheType::NONE);
 
-    auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(node.shared_from_this());
-    pendingResetWindowCachedNodes_.emplace_back(surfaceNode);
+    AddPendingClearMainThreadCacheNode(node);
 }
 
 void RSUifirstManager::AddCapturedNodes(NodeId id)
@@ -2317,6 +2324,12 @@ void RSUifirstManager::ProcessMarkedNodeSubThreadCache()
         }
     }
     markedClearCacheNodes_.clear();
+}
+
+void RSUifirstManager::AddPendingClearMainThreadCacheNode(RSSurfaceRenderNode& node)
+{
+    auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(node.shared_from_this());
+    RSUifirstManager::Instance().pendingResetWindowCachedNodes_.emplace_back(surfaceNode);
 }
 } // namespace Rosen
 } // namespace OHOS

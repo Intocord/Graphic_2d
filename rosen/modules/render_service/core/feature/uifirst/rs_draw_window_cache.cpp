@@ -76,8 +76,10 @@ void RSDrawWindowCache::DrawAndCacheWindowContent(DrawableV2::RSSurfaceRenderNod
     if (uniParams) {
         uniParams->SetOpDropped(false); // temporarily close partial render
     }
+    DrawableV2::RSRenderNodeDrawable::ClearTotalProcessedNodeCount();
     surfaceDrawable->DrawContent(*windowCanvas, bounds); // draw content
     surfaceDrawable->DrawChildren(*windowCanvas, bounds); // draw children
+    RS_TRACE_NAME_FMT("total ProcessedNodes: %d", DrawableV2::RSRenderNodeDrawable::GetTotalProcessedNodeCount());
     if (uniParams) {
         uniParams->SetOpDropped(isOpDropped);
     }
@@ -107,9 +109,12 @@ bool RSDrawWindowCache::DealWithCachedWindow(DrawableV2::RSSurfaceRenderNodeDraw
         ClearCache();
         return false;
     }
-    // Non-CrosNode not cache for uifirst need clear cahce
-    if (!surfaceParams.IsCrossNode() && surfaceParams.GetUifirstNodeEnableParam() == MultiThreadCacheType::NONE
-        && !surfaceParams.ClonedSourceNode()) {
+    // Non-CrosNode not cache for uifirst need clear cahce,
+    // and ArkTsCardNode should not clear cache here, because card may not execute prepare, resulting the type always
+    // MultiThreadCacheType::NONE
+    if (surfaceParams.GetUifirstNodeEnableParam() == MultiThreadCacheType::NONE &&
+        !surfaceParams.IsCrossNode() && !surfaceParams.ClonedSourceNode() &&
+        surfaceParams.GetSurfaceNodeType() != RSSurfaceNodeType::ABILITY_COMPONENT_NODE) {
         ClearCache();
         return false;
     }
