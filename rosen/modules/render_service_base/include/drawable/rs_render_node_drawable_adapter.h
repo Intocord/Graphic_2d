@@ -28,6 +28,7 @@
 #include "common/rs_rect.h"
 #include "drawable/rs_property_drawable.h"
 #include "pipeline/rs_paint_filter_canvas.h"
+#include "platform/common/rs_log.h"
 #include "recording/recording_canvas.h"
 #include "utils/rect.h"
 

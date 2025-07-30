@@ -1699,16 +1699,6 @@ void RSPaintFilterCanvas::SetHdrOn(bool isHdrOn)
     isHdrOn_ = isHdrOn;
 }
 
-float RSPaintFilterCanvas::GetHDRBrightness() const
-{
-    return hdrProperties_.hdrBrightness;
-}
-
-void RSPaintFilterCanvas::SetHDRBrightness(float hdrBrightness)
-{
-    hdrProperties_.hdrBrightness = hdrBrightness;
-}
-
 const RSPaintFilterCanvas::HDRProperties& RSPaintFilterCanvas::GetHDRProperties() const
 {
     return hdrProperties_;
