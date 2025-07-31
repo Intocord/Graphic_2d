@@ -156,6 +156,7 @@ HWTEST_F(RSRenderNodeTest, ProcessTransitionBeforeChildrenTest, TestSize.Level1)
     ASSERT_TRUE(canvas_->GetRecordingCanvas() == nullptr);
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: AddModifierTest
  * @tc.desc: test
@@ -169,6 +170,7 @@ HWTEST_F(RSRenderNodeTest, AddModifierTest, TestSize.Level1)
     node.AddModifier(modifier);
     ASSERT_FALSE(node.IsDirty());
 }
+#endif
 
 /**
  * @tc.name: GetPropertyTest
@@ -1830,6 +1832,7 @@ HWTEST_F(RSRenderNodeTest, IsSubTreeNeedPrepareTest004, TestSize.Level1)
     EXPECT_TRUE(parent->IsSubTreeNeedPrepare(filterInGlobal, isOccluded));
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: RSRenderNodeDumpTest002
  * @tc.desc: DumpNodeType DumpTree and DumpSubClassNode test
@@ -1879,6 +1882,7 @@ HWTEST_F(RSRenderNodeTest, RSRenderNodeDumpTest002, TestSize.Level1)
     nodeTest->DumpSubClassNode(outTest3);
     EXPECT_EQ(outTest3, "");
 }
+#endif
 
 /**
  * @tc.name: RSRenderNodeDumpTest003
@@ -1961,6 +1965,7 @@ HWTEST_F(RSRenderNodeTest, RSRootRenderNodeDumpTest, TestSize.Level1)
     EXPECT_EQ(outTest, ", Visible: 1, Size: [-inf, -inf], EnableRender: 1");
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: RSUIContextDumpTest
  * @tc.desc: DumpNodeType DumpTree
@@ -1997,6 +2002,7 @@ HWTEST_F(RSRenderNodeTest, IsContentNodeTest003, TestSize.Level1)
         std::make_shared<RSDrawCmdListRenderModifier>(property));
     EXPECT_TRUE(nodeTest->IsContentNode());
 }
+#endif
 
 /**
  * @tc.name: AddChildTest004
@@ -2409,6 +2415,7 @@ HWTEST_F(RSRenderNodeTest, UpdateDrawingCacheInfoBeforeChildrenTest013, TestSize
     EXPECT_FALSE(nodeTest->stagingRenderParams_->needSync_);
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: RemoveModifierTest014
  * @tc.desc: RemoveModifier test
@@ -2561,6 +2568,7 @@ HWTEST_F(RSRenderNodeTest, ApplyModifiersTest017, TestSize.Level1)
     nodeTest->childrenHasSharedTransition_ = false;
     nodeTest->GenerateFullChildrenList();
 }
+#endif
 
 /**
  * @tc.name: InvalidateHierarchyTest018
@@ -2596,13 +2604,8 @@ HWTEST_F(RSRenderNodeTest, UpdateDrawableVecV2Test019, TestSize.Level1)
 
     nodeTest->UpdateDrawableVecV2();
 
-#if defined(MODIFIER_NG)
     nodeTest->dirtyTypesNG_.set(static_cast<size_t>(ModifierNG::RSModifierType::BOUNDS), true);
     nodeTest->dirtyTypesNG_.set(static_cast<size_t>(ModifierNG::RSModifierType::TRANSFORM), true);
-#else
-    nodeTest->dirtyTypes_.set(static_cast<size_t>(RSModifierType::BOUNDS), true);
-    nodeTest->dirtyTypes_.set(static_cast<size_t>(RSModifierType::ROTATION_X), true);
-#endif
     std::shared_ptr<DrawableTest> drawableTest1 = std::make_shared<DrawableTest>();
     nodeTest->drawableVec_.at(1) = drawableTest1;
     EXPECT_TRUE(nodeTest->dirtySlots_.empty());
@@ -2612,11 +2615,7 @@ HWTEST_F(RSRenderNodeTest, UpdateDrawableVecV2Test019, TestSize.Level1)
     auto sum = nodeTest->dirtySlots_.size();
     EXPECT_NE(nodeTest->dirtySlots_.size(), 0);
 
-#if defined(MODIFIER_NG)
     nodeTest->dirtyTypesNG_.set(static_cast<size_t>(ModifierNG::RSModifierType::TRANSFORM), true);
-#else
-    nodeTest->dirtyTypes_.set(static_cast<size_t>(RSModifierType::PIVOT), true);
-#endif
     std::shared_ptr<DrawableTest> drawableTest2 = std::make_shared<DrawableTest>();
     nodeTest->drawableVec_.at(4) = drawableTest2;
     RSShadow rsShadow;
@@ -2660,6 +2659,7 @@ HWTEST_F(RSRenderNodeTest, UpdateDisplayListTest020, TestSize.Level1)
     EXPECT_EQ(nodeTest->stagingDrawCmdIndex_.contentIndex_, -1);
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: UpdateRenderingTest021
  * @tc.desc: UpdateEffectRegion GetModifier UpdateShouldPaint SetSharedTransitionParam test
@@ -2853,6 +2853,7 @@ HWTEST_F(RSRenderNodeTest, InitCacheSurfaceTest024, TestSize.Level1)
     nodeTest->InitCacheSurface(gpuContextTest3, funcTest3, 1);
     EXPECT_EQ(nodeTest->cacheSurface_, nullptr);
 }
+#endif
 
 /**
  * @tc.name: GetCompletedImageTest026
@@ -3407,6 +3408,7 @@ HWTEST_F(RSRenderNodeTest, GetUIContextTokenListTest001, TestSize.Level1)
     ASSERT_EQ(uiContextTokenList.back(), token);
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: UpdateFilterCacheForceClearWithBackgroundAndAlphaDirtyTest
  * @tc.desc: Test function UpdateFilterCacheWithBackgroundDirty
@@ -3454,6 +3456,7 @@ HWTEST_F(RSRenderNodeTest, NotForceClearFilterCacheWithoutBackgroundDirtyTest, T
     EXPECT_NE(backgroundFilterDrawable->stagingCacheManager_, nullptr);
     EXPECT_EQ(backgroundFilterDrawable->stagingCacheManager_->stagingForceClearCache_, false);
 }
+#endif
 
 /**
  * @tc.name: NotForceClearFilterCacheWithoutAlphaDirtyTest

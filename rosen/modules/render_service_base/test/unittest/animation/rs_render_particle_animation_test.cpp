@@ -185,7 +185,7 @@ HWTEST_F(RSRenderParticleAnimationTest, Animate003, TestSize.Level1)
     auto animation =
         std::make_shared<RSRenderParticleAnimation>(ANIMATION_ID, PROPERTY_ID, std::move(particlesRenderParams1));
     OHOS::Rosen::RSContext context;
-    AnimationCommandHelper::CreateParticleAnimation(context, targetId, animation);
+    AnimationCommandHelper::CreateParticleAnimationNG(context, targetId, 0, animation);
     RSRenderParticleVector particles;
     auto particleParams = std::make_shared<ParticleRenderParams>();
     std::shared_ptr<RSRenderParticle> newParam = std::make_shared<RSRenderParticle>(particleParams);

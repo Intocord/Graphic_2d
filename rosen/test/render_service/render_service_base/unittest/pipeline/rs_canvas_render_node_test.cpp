@@ -51,6 +51,7 @@ void RSCanvasRenderNodeTest::TearDownTestCase()
 void RSCanvasRenderNodeTest::SetUp() {}
 void RSCanvasRenderNodeTest::TearDown() {}
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: UpdateRecording001
  * @tc.desc: test results of UpdateRecording
@@ -82,6 +83,7 @@ HWTEST_F(RSCanvasRenderNodeTest, UpdateRecording002, TestSize.Level1)
     EXPECT_TRUE(!drawCmds->IsEmpty());
     canvasRenderNode->UpdateRecording(drawCmds, RSModifierType::INVALID);
 }
+#endif
 
 /**
  * @tc.name: PrepareTest
@@ -415,6 +417,7 @@ HWTEST_F(RSCanvasRenderNodeTest, PropertyDrawableRender, TestSize.Level1)
     rsCanvasRenderNode.ProcessAnimatePropertyBeforeChildren(canvas, includeProperty);
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: ApplyDrawCmdModifier
  * @tc.desc: test results of ApplyDrawCmdModifier
@@ -444,6 +447,7 @@ HWTEST_F(RSCanvasRenderNodeTest, ApplyDrawCmdModifier, TestSize.Level1)
     EXPECT_FALSE(RSSystemProperties::GetSingleFrameComposerEnabled());
     rsCanvasRenderNode.ApplyDrawCmdModifier(modifierContext, type);
 }
+#endif
 
 /**
  * @tc.name: InternalDrawContent
