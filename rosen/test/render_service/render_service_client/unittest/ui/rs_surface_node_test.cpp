@@ -17,6 +17,8 @@
 #include "parameters.h"
 #include "ui/rs_canvas_node.h"
 #include "ui/rs_surface_node.h"
+#include "surface_utils.h"
+#include "ibuffer_consumer_listener.h"
 #include "limit_number.h"
 
 using namespace testing;
@@ -25,6 +27,10 @@ static constexpr uint32_t FIRST_COLOR_VALUE = 0x034123;
 static constexpr uint32_t SECOND_COLOR_VALUE = 0x45ba87;
 static constexpr uint32_t THIRD_COLOR_VALUE = 0x32aadd;
 namespace OHOS::Rosen {
+class BufferConsumerListenerTest : public IBufferConsumerListener {
+public:
+    void OnBufferAvailable() override {};
+};
 class RSSurfaceNodeTest : public testing::Test {
 public:
     constexpr static float floatData[] = {
@@ -1887,5 +1893,343 @@ HWTEST_F(RSSurfaceNodeTest, SetFrameGravityNewVersionEnabledTest, TestSize.Level
     ASSERT_EQ(true, surfaceNode->GetFrameGravityNewVersionEnabled());
     surfaceNode->SetFrameGravityNewVersionEnabled(false);
     ASSERT_EQ(false, surfaceNode->GetFrameGravityNewVersionEnabled());
+}
+
+/**
+ * @tc.name: CreateNodeAndTransactionManager001
+ * @tc.desc: CreateNodeAndTransactionManager001
+ * @tc.type: FUNC
+ * @tc.require: issueIC8CDF
+ */
+HWTEST_F(RSSurfaceNodeTest, CreateNodeAndTransactionManager001, TestSize.Level1)
+{
+    RSSurfaceRenderNodeConfig config;
+    SurfaceId surfaceId = 0;
+    bool unobscured = true;
+    RSSurfaceNodeConfig c;
+    RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
+    ASSERT_TRUE(surfaceNode != nullptr);
+
+    bool isCreate = surfaceNode->CreateNodeAndSurface(config, surfaceId, unobscured);
+    ASSERT_EQ(isCreate, false);
+
+    surfaceId = 1;
+    isCreate = surfaceNode->CreateNodeAndSurface(config, surfaceId, unobscured);
+    ASSERT_EQ(isCreate, false);
+}
+
+/**
+ * @tc.name: CreateNodeAndTransactionManager002
+ * @tc.desc: CreateNodeAndTransactionManager002
+ * @tc.type: FUNC
+ * @tc.require: issueIC8CDF
+ */
+HWTEST_F(RSSurfaceNodeTest, CreateNodeAndTransactionManager002, TestSize.Level1)
+{
+    uint64_t uniqueId = 1;
+    sptr<OHOS::IConsumerSurface> cSurface = OHOS::IConsumerSurface::Create();
+    sptr<OHOS::IBufferProducer> producer = cSurface->GetProducer();
+    sptr<OHOS::Surface> pSurface = Surface::CreateSurfaceAsProducer(producer);
+    SurfaceUtils* utils = SurfaceUtils::GetInstance();
+    utils->Add(uniqueId, pSurface);
+    sptr<SurfaceBuffer> buffer = SurfaceBuffer::Create();
+
+    RSSurfaceRenderNodeConfig config;
+    SurfaceId surfaceId = pSurface->GetUniqueId();
+    bool unobscured = true;
+    RSSurfaceNodeConfig c;
+    RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
+    ASSERT_TRUE(surfaceNode != nullptr);
+
+    bool isCreate = surfaceNode->CreateNodeAndSurface(config, surfaceId, unobscured);
+    ASSERT_EQ(isCreate, true);
+}
+
+/**
+ * @tc.name: ConsumeAndUpdateBuffer001
+ * @tc.desc: ConsumeAndUpdateBuffer001
+ * @tc.type: FUNC
+ * @tc.require: issueIC8CDF
+ */
+HWTEST_F(RSSurfaceNodeTest, ConsumeAndUpdateBuffer001, TestSize.Level1)
+{
+    RSSurfaceNodeConfig c;
+    RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
+    ASSERT_TRUE(surfaceNode != nullptr);
+
+    int32_t ret = surfaceNode->ConsumeAndUpdateBuffer();
+    ASSERT_EQ(ret, GSERROR_INTERNAL);
+
+    surfaceNode->consumerSurface_ = IConsumerSurface::Create();
+    auto producer = surfaceNode->consumerSurface_->GetProducer();
+    auto psurface = Surface::CreateSurfaceAsProducer(producer);
+    ASSERT_NE(psurface, nullptr);
+    surfaceNode->consumerSurface_->SetQueueSize(3);
+
+    sptr<SurfaceBuffer> buffer;
+    int releaseFence = -1;
+    BufferRequestConfig config = {
+        .width = 0x100,
+        .height = 0x100,
+        .strideAlignment = 0x8,
+        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
+        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA | BUFFER_USAGE_CPU_HW_BOTH,
+        .timeout = 0,
+    };
+
+    sptr<IBufferConsumerListener> listenerTmp = new BufferConsumerListenerTest();
+    surfaceNode->consumerSurface_->RegisterConsumerListener(listenerTmp);
+
+    ret = psurface->RequestBuffer(buffer, releaseFence, config);
+    ASSERT_EQ(ret, GSERROR_OK);
+    ASSERT_NE(buffer, nullptr);
+
+    ret = surfaceNode->ConsumeAndUpdateBuffer();
+    ASSERT_EQ(ret, GSERROR_NO_BUFFER);
+
+    BufferFlushConfig flushConfigTmp = {
+        .damage = {
+            .w = 0x100,
+            .h = 0x100,
+        },
+    };
+    ret = psurface->FlushBuffer(buffer, -1, flushConfigTmp);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+
+    ret = surfaceNode->ConsumeAndUpdateBuffer();
+    ASSERT_EQ(ret, GSERROR_OK);
+}
+
+/**
+ * @tc.name: ReleaseBuffer001
+ * @tc.desc: ReleaseBuffer001
+ * @tc.type: FUNC
+ * @tc.require: issueIC8CDF
+ */
+HWTEST_F(RSSurfaceNodeTest, ReleaseBuffer001, TestSize.Level1)
+{
+    RSSurfaceNodeConfig c;
+    RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
+    ASSERT_TRUE(surfaceNode != nullptr);
+
+    uint32_t sequence = 1;
+    sptr<SyncFence> fence = SyncFence::INVALID_FENCE;
+    int32_t ret = surfaceNode->ReleaseBuffer(sequence, fence);
+    ASSERT_EQ(ret, GSERROR_INTERNAL);
+
+    surfaceNode->consumerSurface_ = IConsumerSurface::Create();
+    auto producer = surfaceNode->consumerSurface_->GetProducer();
+    auto psurface = Surface::CreateSurfaceAsProducer(producer);
+    ASSERT_NE(psurface, nullptr);
+    surfaceNode->consumerSurface_->SetQueueSize(3);
+
+    ret = surfaceNode->ReleaseBuffer(sequence, fence);
+    ASSERT_EQ(ret, GSERROR_BUFFER_NOT_INCACHE);
+}
+
+/**
+ * @tc.name: ReleaseBuffer002
+ * @tc.desc: ReleaseBuffer002
+ * @tc.type: FUNC
+ * @tc.require: issueIC8CDF
+ */
+HWTEST_F(RSSurfaceNodeTest, ReleaseBuffer002, TestSize.Level1)
+{
+    RSSurfaceNodeConfig c;
+    RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
+    ASSERT_TRUE(surfaceNode != nullptr);
+
+    surfaceNode->consumerSurface_ = IConsumerSurface::Create();
+    auto producer = surfaceNode->consumerSurface_->GetProducer();
+    auto psurface = Surface::CreateSurfaceAsProducer(producer);
+    ASSERT_NE(psurface, nullptr);
+    surfaceNode->consumerSurface_->SetQueueSize(3);
+
+    sptr<SurfaceBuffer> buffer;
+    int releaseFence = -1;
+    BufferRequestConfig config = {
+        .width = 0x100,
+        .height = 0x100,
+        .strideAlignment = 0x8,
+        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
+        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA | BUFFER_USAGE_CPU_HW_BOTH,
+        .timeout = 0,
+    };
+    
+    sptr<IBufferConsumerListener> listenerTmp = new BufferConsumerListenerTest();
+    surfaceNode->consumerSurface_->RegisterConsumerListener(listenerTmp);
+
+    GSError ret = psurface->RequestBuffer(buffer, releaseFence, config);
+    ASSERT_EQ(ret, GSERROR_OK);
+    ASSERT_NE(buffer, nullptr);
+
+    BufferFlushConfig flushConfigTmp = {
+        .damage = {
+            .w = 0x100,
+            .h = 0x100,
+        },
+    };
+    ret = psurface->FlushBuffer(buffer, -1, flushConfigTmp);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+
+    int32_t flushFence = 0;
+    int64_t timestamp = 0;
+    Rect damage = {};
+    ret = surfaceNode->consumerSurface_->AcquireBuffer(buffer, flushFence, timestamp, damage);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);
+    ASSERT_NE(buffer, nullptr);
+
+    uint32_t sequence = 1;
+    sptr<SyncFence> fence = SyncFence::INVALID_FENCE;
+    ret = surfaceNode->ReleaseBuffer(sequence, fence);
+    ASSERT_NE(ret, OHOS::GSERROR_OK);
+
+    sequence = buffer->GetSeqNum();
+    ret = surfaceNode->ReleaseBuffer(sequence, fence);
+    ASSERT_EQ(ret, OHOS::GSERROR_OK);    
+}
+
+/**
+ * @tc.name: SetIsActiveGame001
+ * @tc.desc: SetIsActiveGame001
+ * @tc.type: FUNC
+ * @tc.require: issueIC8CDF
+ */
+HWTEST_F(RSSurfaceNodeTest, SetIsActiveGame001, TestSize.Level1)
+{
+    RSSurfaceNodeConfig c;
+    RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
+    ASSERT_TRUE(surfaceNode != nullptr);
+    // consumerSurface_ is nullptr
+    surfaceNode->SetIsActiveGame(true);
+
+    surfaceNode->consumerSurface_ = IConsumerSurface::Create();
+    auto producer = surfaceNode->consumerSurface_->GetProducer();
+    auto psurface = Surface::CreateSurfaceAsProducer(producer);
+    ASSERT_NE(psurface, nullptr);
+    surfaceNode->consumerSurface_->SetQueueSize(3);
+
+    // consumerSurface_ is not nullptr
+    surfaceNode->SetIsActiveGame(true);
+}
+
+/**
+ * @tc.name: SetDefaultWidthAndHeight001
+ * @tc.desc: SetDefaultWidthAndHeight001
+ * @tc.type: FUNC
+ * @tc.require: issueIC8CDF
+ */
+HWTEST_F(RSSurfaceNodeTest, SetDefaultWidthAndHeight001, TestSize.Level1)
+{
+    RSSurfaceNodeConfig c;
+    RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
+    ASSERT_TRUE(surfaceNode != nullptr);
+
+    int32_t width = 1;
+    int32_t height = 1;
+    GSError ret = surfaceNode->SetDefaultWidthAndHeight(width, height);
+    ASSERT_EQ(ret, GSERROR_INTERNAL);
+
+    surfaceNode->consumerSurface_ = IConsumerSurface::Create();
+    auto producer = surfaceNode->consumerSurface_->GetProducer();
+    auto psurface = Surface::CreateSurfaceAsProducer(producer);
+    ASSERT_NE(psurface, nullptr);
+    surfaceNode->consumerSurface_->SetQueueSize(3);
+
+    ret = surfaceNode->SetDefaultWidthAndHeight(width, height);
+    ASSERT_EQ(ret, GSERROR_OK);
+}
+
+/**
+ * @tc.name: DropFrameProcess001
+ * @tc.desc: DropFrameProcess001
+ * @tc.type: FUNC
+ * @tc.require: issueIC8CDF
+ */
+HWTEST_F(RSSurfaceNodeTest, DropFrameProcess001, TestSize.Level1)
+{
+    RSSurfaceNodeConfig c;
+    RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
+    ASSERT_TRUE(surfaceNode != nullptr);
+
+    surfaceNode->consumerSurface_ = IConsumerSurface::Create();
+    auto producer = surfaceNode->consumerSurface_->GetProducer();
+    auto psurface = Surface::CreateSurfaceAsProducer(producer);
+    ASSERT_NE(psurface, nullptr);
+    surfaceNode->consumerSurface_->SetQueueSize(3);
+
+    int32_t ret = surfaceNode->DropFrameProcess();
+    ASSERT_EQ(ret, OHOS::SURFACE_ERROR_OK);
+}
+
+/**
+ * @tc.name: UpdateTransactionConfig001
+ * @tc.desc: UpdateTransactionConfig001
+ * @tc.type: FUNC
+ * @tc.require: issueIC8CDF
+ */
+HWTEST_F(RSSurfaceNodeTest, UpdateTransactionConfig001, TestSize.Level1)
+{
+    RSSurfaceNodeConfig c;
+    RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
+    ASSERT_TRUE(surfaceNode != nullptr);
+
+    int32_t ret = surfaceNode->UpdateTransactionConfig();
+    ASSERT_EQ(ret, GSERROR_INTERNAL);
+
+    surfaceNode->consumerSurface_ = IConsumerSurface::Create();
+    auto producer = surfaceNode->consumerSurface_->GetProducer();
+    auto psurface = Surface::CreateSurfaceAsProducer(producer);
+    ASSERT_NE(psurface, nullptr);
+    surfaceNode->consumerSurface_->SetQueueSize(3);
+
+    ret = surfaceNode->UpdateTransactionConfig();
+    ASSERT_EQ(ret, GSERROR_OK);
+}
+
+/**
+ * @tc.name: GoBackground001
+ * @tc.desc: GoBackground001
+ * @tc.type: FUNC
+ * @tc.require: issueIC8CDF
+ */
+HWTEST_F(RSSurfaceNodeTest, GoBackground001, TestSize.Level1)
+{
+    RSSurfaceNodeConfig c;
+    RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
+    ASSERT_TRUE(surfaceNode != nullptr);
+    
+    GSError ret = surfaceNode->GoBackground();
+    ASSERT_EQ(ret, GSERROR_INTERNAL);
+
+    surfaceNode->consumerSurface_ = IConsumerSurface::Create();
+    auto producer = surfaceNode->consumerSurface_->GetProducer();
+    auto psurface = Surface::CreateSurfaceAsProducer(producer);
+    ASSERT_NE(psurface, nullptr);
+    surfaceNode->consumerSurface_->SetQueueSize(3);
+
+    ret = surfaceNode->GoBackground();
+    ASSERT_EQ(ret, GSERROR_OK);    
+}
+
+/**
+ * @tc.name: OnSurfaceDump001
+ * @tc.desc: OnSurfaceDump001
+ * @tc.type: FUNC
+ * @tc.require: issueIC8CDF
+ */
+HWTEST_F(RSSurfaceNodeTest, OnSurfaceDump001, TestSize.Level1)
+{
+    RSSurfaceNodeConfig c;
+    RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
+    ASSERT_TRUE(surfaceNode != nullptr);
+
+    string result;
+    GSError ret = surfaceNode->OnSurfaceDump(result);
+    ASSERT_EQ(ret, GSERROR_INTERNAL);
+
+    surfaceNode->consumerSurface_ = IConsumerSurface::Create();
+    ret = surfaceNode->OnSurfaceDump(result);
+    ASSERT_EQ(ret, GSERROR_OK);
 }
 } // namespace OHOS::Rosen
