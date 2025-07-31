@@ -35,6 +35,7 @@ void RSNodeCommandTest::TearDownTestCase() {}
 void RSNodeCommandTest::SetUp() {}
 void RSNodeCommandTest::TearDown() {}
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: TestRSBaseNodeCommand001
  * @tc.desc: RemoveModifier test.
@@ -48,7 +49,9 @@ HWTEST_F(RSNodeCommandTest, TestRSNodeCommand001, TestSize.Level1)
     RSNodeCommandHelper::RemoveModifier(context, nodeId, propertyId);
     EXPECT_TRUE(nodeId != -2);
 }
+#endif
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: TestRSBaseNodeCommand002
  * @tc.desc: AddModifier test.
@@ -62,6 +65,7 @@ HWTEST_F(RSNodeCommandTest, TestRSBaseNodeCommand002, TestSize.Level1)
     RSNodeCommandHelper::AddModifier(context, nodeId, modifier);
     EXPECT_EQ(context.GetNodeMap().GetRenderNode<RSRenderNode>(nodeId), nullptr);
 }
+#endif
 
 /**
  * @tc.name: TestRSBaseNodeCommand003
@@ -158,6 +162,7 @@ HWTEST_F(RSNodeCommandTest, RegisterGeometryTransitionPairTest, TestSize.Level1)
     EXPECT_TRUE(context.GetNodeMap().GetRenderNode<RSRenderNode>(inNodeId) == nullptr);
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: AddModifier001
  * @tc.desc: test results of AddModifier
@@ -194,6 +199,7 @@ HWTEST_F(RSNodeCommandTest, RemoveModifier001, TestSize.Level1)
     RSNodeCommandHelper::RemoveModifier(context, nodeId, propertyId);
     ASSERT_NE(context.GetNodeMap().GetRenderNode<RSRenderNode>(nodeId), nullptr);
 }
+#endif
 
 /**
  * @tc.name: SetFreeze001
@@ -384,6 +390,7 @@ HWTEST_F(RSNodeCommandTest, UnregisterGeometryTransitionPair001, TestSize.Level1
  */
 HWTEST_F(RSNodeCommandTest, RemoveAllModifiersTest, TestSize.Level1)
 {
+#ifndef MODIFIER_NG
     RSContext context;
     NodeId nodeId = static_cast<NodeId>(-1);
     RSNodeCommandHelper::RemoveAllModifiers(context, nodeId);
@@ -394,6 +401,7 @@ HWTEST_F(RSNodeCommandTest, RemoveAllModifiersTest, TestSize.Level1)
     auto canvasNode = context.GetNodeMap().GetRenderNode<RSRenderNode>(nodeId);
     ASSERT_NE(canvasNode, nullptr);
     EXPECT_TRUE(canvasNode->modifiers_.empty());
+#endif
 }
 
 /**

@@ -309,6 +309,7 @@ HWTEST_F(RSBaseRenderNodeTest, PrepareTest, TestSize.Level1)
  */
 HWTEST_F(RSBaseRenderNodeTest, RemoveModifier, TestSize.Level1)
 {
+#ifndef MODIFIER_NG
     auto node = std::make_shared<RSBaseRenderNode>(id, context);
     Drawing::Matrix matrix;
     PropertyId id = 1;
@@ -320,6 +321,7 @@ HWTEST_F(RSBaseRenderNodeTest, RemoveModifier, TestSize.Level1)
     node->AddGeometryModifier(modifier);
     node->RemoveModifier(id);
     ASSERT_EQ(node->modifiers_.find(id), node->modifiers_.end());
+#endif
 }
 
 /**

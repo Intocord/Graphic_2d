@@ -599,12 +599,14 @@ public:
     }
 };
 
+#ifndef MODIFIER_NG
 class TransitionModifier : public RSTransitionModifier {
 public:
     void Draw(RSDrawingContext& context) const override {}
     void Active() override {}
     void Identity() override {}
 };
+#endif
 
 /**
  * @tc.name: RSTransitionTest001
@@ -619,6 +621,7 @@ HWTEST_F(RSAnimationTest, RSTransitionTest001, TestSize.Level1)
     animation->OnStart();
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: RSTransitionTest001
  * @tc.desc: Verify the RSTransition
@@ -637,6 +640,7 @@ HWTEST_F(RSAnimationTest, RSTransitionTest002, TestSize.Level1)
     EXPECT_TRUE(animation->isCustom_);
     animation->OnStart();
 }
+#endif
 
 /**
  * @tc.name: AnimationSupplementTest010

@@ -286,6 +286,7 @@ HWTEST_F(RSOcclusionNodeTest, CollectNodeProperties_001, TestSize.Level1)
  */
 HWTEST_F(RSOcclusionNodeTest, CollectNodeProperties_002, TestSize.Level1)
 {
+#ifndef MODIFIER_NG
     std::shared_ptr<OcclusionNode> rootNode =
         std::make_shared<OcclusionNode>(nodeId, RSRenderNodeType::CANVAS_NODE);
     std::shared_ptr<OcclusionNode> parentOcNode =
@@ -297,6 +298,7 @@ HWTEST_F(RSOcclusionNodeTest, CollectNodeProperties_002, TestSize.Level1)
     renderNode->modifiers_.emplace(renderModifier->GetPropertyId(), renderModifier);
     rootNode->CollectNodeProperties(*renderNode);
     EXPECT_TRUE(rootNode->isSubTreeIgnored_);
+#endif
 }
 
 /*
@@ -307,6 +309,7 @@ HWTEST_F(RSOcclusionNodeTest, CollectNodeProperties_002, TestSize.Level1)
  */
 HWTEST_F(RSOcclusionNodeTest, CollectNodeProperties_003, TestSize.Level1)
 {
+#ifndef MODIFIER_NG
     std::shared_ptr<OcclusionNode> rootNode =
         std::make_shared<OcclusionNode>(nodeId, RSRenderNodeType::CANVAS_NODE);
     std::shared_ptr<OcclusionNode> parentOcNode =
@@ -320,6 +323,7 @@ HWTEST_F(RSOcclusionNodeTest, CollectNodeProperties_003, TestSize.Level1)
     renderNode->renderProperties_.clipToBounds_ = true;
     rootNode->CollectNodeProperties(*renderNode);
     EXPECT_TRUE(rootNode->isSubTreeIgnored_);
+#endif
 }
 
 /*
@@ -330,6 +334,7 @@ HWTEST_F(RSOcclusionNodeTest, CollectNodeProperties_003, TestSize.Level1)
  */
 HWTEST_F(RSOcclusionNodeTest, CollectNodeProperties_004, TestSize.Level1)
 {
+#ifndef MODIFIER_NG
     std::shared_ptr<OcclusionNode> rootNode =
         std::make_shared<OcclusionNode>(nodeId, RSRenderNodeType::CANVAS_NODE);
     std::shared_ptr<OcclusionNode> parentOcNode =
@@ -352,6 +357,7 @@ HWTEST_F(RSOcclusionNodeTest, CollectNodeProperties_004, TestSize.Level1)
     EXPECT_FLOAT_EQ(rootNode->drawRect_.top_, renderNode->renderProperties_.boundsGeo_->y_);
     EXPECT_FLOAT_EQ(rootNode->drawRect_.width_, renderNode->renderProperties_.boundsGeo_->width_);
     EXPECT_FLOAT_EQ(rootNode->drawRect_.height_, renderNode->renderProperties_.boundsGeo_->height_);
+#endif
 }
 
 /*

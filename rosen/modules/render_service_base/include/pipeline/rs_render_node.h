@@ -86,6 +86,7 @@ public:
     using WeakPtr = std::weak_ptr<RSRenderNode>;
     using SharedPtr = std::shared_ptr<RSRenderNode>;
     using ModifierNGContainer = std::vector<std::shared_ptr<ModifierNG::RSRenderModifier>>;
+    const ModifierNGContainer& GetModifiersNG(ModifierNG::RSModifierType type) const;
     static inline constexpr RSRenderNodeType Type = RSRenderNodeType::RS_NODE;
     std::atomic<int32_t> cacheCnt_ = -1;
     virtual RSRenderNodeType GetType() const
@@ -425,11 +426,6 @@ public:
         GetMutableRenderProperties().ResetDirty();
     }
 
-    virtual void AddDirtyType(RSModifierType type)
-    {
-        dirtyTypes_.set(static_cast<int>(type), true);
-    }
-
     virtual void AddDirtyType(ModifierNG::RSModifierType type)
     {
         dirtyTypesNG_.set(static_cast<int>(type), true);
@@ -531,18 +527,12 @@ public:
     void UnregisterProperty(const std::shared_ptr<RSRenderPropertyBase>& property);
     void UnregisterProperty(PropertyId id);
 
-    void AddModifier(const std::shared_ptr<RSRenderModifier>& modifier, bool isSingleFrameComposer = false);
-    void RemoveModifier(const PropertyId& id);
-    void RemoveAllModifiers();
-    std::shared_ptr<RSRenderModifier> GetModifier(const PropertyId& id);
-
     void AddModifier(const std::shared_ptr<ModifierNG::RSRenderModifier>& modifier, bool isSingleFrameComposer = false);
     void RemoveModifier(ModifierNG::RSModifierType type, ModifierId id);
     void RemoveModifierNG(ModifierId id);
     void RemoveAllModifiersNG();
     std::shared_ptr<ModifierNG::RSRenderModifier> GetModifierNG(
         ModifierNG::RSModifierType type, ModifierId id = 0) const;
-    const ModifierNGContainer& GetModifiersNG(ModifierNG::RSModifierType type) const;
     bool HasDrawCmdModifiers() const;
     bool HasContentStyleModifierOnly() const;
 
@@ -577,12 +567,6 @@ public:
     bool IsPureBackgroundColor() const;
     void SetDrawNodeType(DrawNodeType nodeType);
     DrawNodeType GetDrawNodeType() const;
-
-    using DrawCmdContainer = std::map<RSModifierType, std::list<std::shared_ptr<RSRenderModifier>>>;
-    inline const DrawCmdContainer& GetDrawCmdModifiers() const
-    {
-        return drawCmdModifiers_;
-    }
 
     using ClearCacheSurfaceFunc =
         std::function<void(std::shared_ptr<Drawing::Surface>&&,
@@ -823,7 +807,6 @@ public:
 
     void MarkNonGeometryChanged();
 
-    void ApplyModifier(RSModifierContext& context, std::shared_ptr<RSRenderModifier> modifier);
     void ApplyModifiers();
     void ApplyPositionZModifier();
     virtual void UpdateRenderParams();
@@ -1117,8 +1100,6 @@ protected:
     void AddSubSurfaceUpdateInfo(SharedPtr curParent, SharedPtr preParent);
 
     static void SendCommandFromRT(std::unique_ptr<RSCommand>& command, NodeId nodeId);
-    void AddGeometryModifier(const std::shared_ptr<RSRenderModifier>& modifier);
-    void AddUIFilterModifier(const std::shared_ptr<RSRenderModifier>& modifier);
 
     virtual void InitRenderParams();
     virtual void OnSync();
@@ -1179,9 +1160,6 @@ protected:
     std::unique_ptr<RSRenderParams> stagingRenderParams_;
     RSPaintFilterCanvas::SaveStatus renderNodeSaveCount_;
     RectI filterRegion_;
-    ModifierDirtyTypes dirtyTypes_;
-    ModifierDirtyTypes curDirtyTypes_;
-
     ModifierNG::ModifierDirtyTypes dirtyTypesNG_;
     ModifierNG::ModifierDirtyTypes curDirtyTypesNG_;
 
@@ -1296,13 +1274,9 @@ private:
     NodeId screenNodeId_ = INVALID_NODEID;
     NodeId logicalDisplayNodeId_ = INVALID_NODEID;
     std::shared_ptr<SharedTransitionParam> sharedTransitionParam_;
-    // bounds and frame modifiers must be unique
-    std::shared_ptr<RSRenderModifier> boundsModifier_;
-    std::shared_ptr<RSRenderModifier> frameModifier_;
 
     std::shared_ptr<ModifierNG::RSRenderModifier> boundsModifierNG_;
     std::shared_ptr<ModifierNG::RSRenderModifier> frameModifierNG_;
-
     // Note: Make sure that fullChildrenList_ is never nullptr. Otherwise, the caller using
     // `for (auto child : *GetSortedChildren()) { ... }` will crash.
     // When an empty list is needed, use EmptyChildrenList instead.
@@ -1355,8 +1329,6 @@ private:
     RectI lastFilterRegion_;
     std::vector<SharedPtr> cloneCrossNodeVec_;
     bool hasVisitedCrossNode_ = false;
-    std::map<PropertyId, std::shared_ptr<RSRenderModifier>> modifiers_;
-
     std::array<std::vector<std::shared_ptr<ModifierNG::RSRenderModifier>>, ModifierNG::MODIFIER_TYPE_COUNT>
         modifiersNG_;
     std::map<PropertyId, std::shared_ptr<RSRenderPropertyBase>> properties_;
@@ -1399,8 +1371,6 @@ private:
     std::unordered_map<ScreenId, bool> hasVirtualScreenWhiteList_;
 
     RSProperties renderProperties_;
-    DrawCmdContainer drawCmdModifiers_;
-
     // for blur effct count
     static std::unordered_map<pid_t, size_t> blurEffectCounter_;
     // The angle at which the node rotates about the Z-axis
