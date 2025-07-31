@@ -30,6 +30,7 @@
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "recording/recording_canvas.h"
 #include "utils/rect.h"
+#include "platform/common/rs_log.h"
 
 #ifndef ROSEN_CROSS_PLATFORM
 #include <iconsumer_surface.h>
@@ -332,6 +333,7 @@ protected:
     public:
         RenderNodeDrawableRegistrar()
         {
+            RS_LOGW("RenderNodeDrawableRegistrar, node type:%{public}d", (int)type);
             RSRenderNodeDrawableAdapter::GeneratorMap.emplace(type, generator);
         }
     };
