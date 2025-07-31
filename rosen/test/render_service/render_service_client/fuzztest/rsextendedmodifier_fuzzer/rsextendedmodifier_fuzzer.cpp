@@ -54,6 +54,8 @@ T GetData()
     return object;
 }
 
+#if defined(MODIFIER_NG)
+#else
 bool DoCreateDrawingContext(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
@@ -117,16 +119,19 @@ bool DoFinishDrawing(const uint8_t* data, size_t size)
     RSExtendedModifierHelper::FinishDrawing(ctx);
     return true;
 }
+#endif
 } // namespace Rosen
 } // namespace OHOS
 
 /* Fuzzer entry point */
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
+#if defined(MODIFIER_NG)
+#else
     /* Run your code on data */
     OHOS::Rosen::DoCreateDrawingContext(data, size);
     OHOS::Rosen::DoCreateRenderModifier(data, size);
     OHOS::Rosen::DoFinishDrawing(data, size);
+#endif
     return 0;
 }
-

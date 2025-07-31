@@ -128,6 +128,7 @@ HWTEST_F(RSNodeGetShowingPropertyAndCancelAnimationTest, ReadFromParcel001, Test
  */
 HWTEST_F(RSNodeGetShowingPropertyAndCancelAnimationTest, Process001, TestSize.Level1)
 {
+#ifndef MODIFIER_NG
     RSContext context;
     NodeId targetId = 0;
     auto property = std::make_shared<RSRenderProperty<bool>>();
@@ -145,6 +146,7 @@ HWTEST_F(RSNodeGetShowingPropertyAndCancelAnimationTest, Process001, TestSize.Le
     animation.targetId_ = 1;
     animation.Process(context);
     EXPECT_TRUE(property != nullptr);
+#endif
 }
 
 /**
@@ -211,6 +213,7 @@ HWTEST_F(RSNodeGetShowingPropertiesAndCancelAnimationTest, ReadFromParcel001, Te
  */
 HWTEST_F(RSNodeGetShowingPropertiesAndCancelAnimationTest, Process001, TestSize.Level1)
 {
+#ifndef MODIFIER_NG
     RSContext context;
     uint64_t timeoutNS = 0;
     RSNodeGetShowingPropertiesAndCancelAnimation animation(timeoutNS);
@@ -240,6 +243,7 @@ HWTEST_F(RSNodeGetShowingPropertiesAndCancelAnimationTest, Process001, TestSize.
     animation.propertiesMap_.insert(entry);
     animation.Process(context);
     EXPECT_TRUE(renderProperty != nullptr);
+#endif
 }
 
 /**
@@ -250,6 +254,7 @@ HWTEST_F(RSNodeGetShowingPropertiesAndCancelAnimationTest, Process001, TestSize.
  */
 HWTEST_F(RSNodeGetShowingPropertiesAndCancelAnimationTest, Process002, TestSize.Level1)
 {
+#ifndef MODIFIER_NG
     uint64_t timeoutNS = 0;
     RSNodeGetShowingPropertiesAndCancelAnimation animation(timeoutNS);
     RSContext context;
@@ -296,6 +301,7 @@ HWTEST_F(RSNodeGetShowingPropertiesAndCancelAnimationTest, Process002, TestSize.
     animation.propertiesMap_.emplace(std::make_pair(2, 2), std::make_pair(renderPropertyTest1, animationIdsTest1));
     animation.propertiesMap_.emplace(std::make_pair(3, 3), std::make_pair(renderPropertyTest1, animationIdsTest1));
     animation.Process(context);
+#endif
 }
 
 /**
