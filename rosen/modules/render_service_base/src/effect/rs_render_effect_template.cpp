@@ -80,6 +80,67 @@ void RSNGRenderEffectHelper::UpdateVisualEffectParamImpl(Drawing::GEVisualEffect
     geFilter.SetParam(desc, value);
 }
 
+static void CalculatePropTagHashImpl(uint32_t& hash, float value)
+{
+    hash = hashFunc_(&value, sizeof(value), hash);
+}
+
+static void CalculatePropTagHashImpl(uint32_t& hash, bool value)
+{
+    hash = hashFunc_(&value, sizeof(value), hash);
+}
+
+static void CalculatePropTagHashImpl(uint32_t& hash, const Vector4f& value)
+{
+    hash = hashFunc_(&value.data_, Vector4f::V4SIZE * sizeof(float), hash);
+}
+
+static void CalculatePropTagHashImpl(uint32_t& hash, const Vector3f& value)
+{
+    hash = hashFunc_(&value.data_, Vector3f::V3SIZE * sizeof(float), hash);
+}
+
+static void CalculatePropTagHashImpl(uint32_t& hash, const Vector2f& value)
+{
+    hash = hashFunc_(&value.data_, Vector2f::V2SIZE * sizeof(float), hash);
+}
+
+static void CalculatePropTagHashImpl(uint32_t& hash, std::shared_ptr<RSNGRenderMaskBase> value)
+{
+    if (!value) {
+        return;
+    }
+
+    value->CalculateHash();
+    uint32_t maskHash = value->Hash();
+    hash = hashFunc_(&maskHash, sizeof(maskHash), hash);
+}
+
+static void CalculatePropTagHashImpl(uint32_t& hash, const VectorVector2F& value)
+{
+    for (size_t i = 0; i < value.size(); i++) {
+        hash = hashFunc_(value[i].data_, Vector2f::V2SIZE * sizeof(float), hash);
+    }
+}
+
+static void CalculatePropTagHashImpl(uint32_t& hash, std::shared_ptr<Media::PixelMap> value)
+{
+    auto image = RSPixelMapUtil::ExtractDrawingImage(value);
+    if (!image) {
+        return;
+    }
+
+    auto imageUniqueID = image->GetUniqueID();
+    hash = hashFunc_(&imageUniqueID, sizeof(imageUniqueID), hash);
+}
+
+static void CalculatePropTagHashImpl(uint32_t& hash, const std::vector<float>& value)
+{
+    for (size_t i = 0; i < value.size(); i++) {
+        hash = hashFunc_(&value[i], sizeof(float), hash);
+    }
+}
+
 std::shared_ptr<Drawing::GEVisualEffect> RSNGRenderEffectHelper::CreateGEVisualEffect(RSNGEffectType type)
 {
     return std::make_shared<Drawing::GEVisualEffect>(GetEffectTypeString(type), Drawing::DrawingPaintType::BRUSH);
