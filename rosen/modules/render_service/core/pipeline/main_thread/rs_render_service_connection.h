@@ -76,6 +76,15 @@ private:
                                   VSyncConnParam vsyncConnParam = {0, 0, false}) override;
 
     ErrCode GetPixelMapByProcessId(std::vector<PixelMapInfo>& pixelMapInfoVector, pid_t pid, int32_t& repCode) override;
+    void CollectSurfaceBufferInfo(
+        pid_t pid, std::vector<std::tuple<sptr<SurfaceBuffer>, std::string, RectI>>& sfBufferInfoVector);
+    void GeneratePixelMapsFromSurfaceBuffer(
+        const std::vector<std::tuple<sptr<SurfaceBuffer>, std::string, RectI>>& sfBufferInfoVector,
+        std::vector<std::shared_ptr<Media::PixelMap>>& pixelMaps);
+    void AssemblePixelMapInfo(
+        const std::vector<std::tuple<sptr<SurfaceBuffer>, std::string, RectI>>& sfBufferInfoVector,
+        const std::vector<std::shared_ptr<Media::PixelMap>>& pixelMaps,
+        std::vector<PixelMapInfo>& pixelMapInfoVector);
 
     ErrCode CreatePixelMapFromSurface(sptr<Surface> surface,
         const Rect &srcRect, std::shared_ptr<Media::PixelMap> &pixelMap) override;

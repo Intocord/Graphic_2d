@@ -38,6 +38,7 @@ struct PixelMapInfo {
     std::shared_ptr<Media::PixelMap> pixelMap;
     Location location;
     std::string nodeName;
+    float rotation = 0.0f;
 
     bool operator==(const PixelMapInfo& pixelMapInfo) const
     {
