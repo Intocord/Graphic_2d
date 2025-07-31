@@ -33,6 +33,10 @@
 #include "pipeline/rs_render_node.h"
 #include "pipeline/rs_render_node_gc.h"
 #include "platform/common/rs_log.h"
+#include <string>
+#include <hilog/log.h>
+#include <backtrace_local.h>
+
 
 #ifdef ROSEN_OHOS
 #include "hisysevent.h"
@@ -79,6 +83,13 @@ std::vector<RSRenderNodeDrawableAdapter::SharedPtr> RSRenderNodeDrawableAdapter:
     return vec;
 }
 
+static void PrintCallStack()
+{
+    std::string stack;
+    OHOS::HiviewDFX::GetBacktrace(stack);
+    ROSEN_LOGE("Backtrace:\n%{public}s", stack.c_str());
+}
+
 RSRenderNodeDrawableAdapter::SharedPtr RSRenderNodeDrawableAdapter::OnGenerate(
     const std::shared_ptr<const RSRenderNode>& node)
 {
@@ -114,6 +125,7 @@ RSRenderNodeDrawableAdapter::SharedPtr RSRenderNodeDrawableAdapter::OnGenerate(
     if (it == GeneratorMap.end()) {
 #ifndef ROSEN_ARKUI_X
         ROSEN_LOGE("RSRenderNodeDrawableAdapter::OnGenerate, node type %{public}d is not supported", node->GetType());
+        PrintCallStack();
 #endif
         return nullptr;
     }

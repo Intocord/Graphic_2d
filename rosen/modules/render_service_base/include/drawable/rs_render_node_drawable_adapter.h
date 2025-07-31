@@ -333,7 +333,7 @@ protected:
     public:
         RenderNodeDrawableRegistrar()
         {
-            RS_LOGW("RenderNodeDrawableRegistrar, node type:%{public}d", (int)type);
+            ROSEN_LOGE("RenderNodeDrawableRegistrar, node type:%{public}d", (int)type);
             RSRenderNodeDrawableAdapter::GeneratorMap.emplace(type, generator);
         }
     };
