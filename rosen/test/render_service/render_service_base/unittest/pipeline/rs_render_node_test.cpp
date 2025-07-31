@@ -2400,6 +2400,7 @@ HWTEST_F(RSRenderNodeTest, UpdateDrawingCacheInfoBeforeChildrenTest013, TestSize
  */
 HWTEST_F(RSRenderNodeTest, ProcessTest014, TestSize.Level1)
 {
+#ifndef MODIFIER_NG
     std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
     EXPECT_NE(nodeTest, nullptr);
 
@@ -2421,6 +2422,7 @@ HWTEST_F(RSRenderNodeTest, ProcessTest014, TestSize.Level1)
     EXPECT_EQ(nodeTest->modifiers_.size(), 1);
     nodeTest->RemoveModifier(1);
     EXPECT_EQ(nodeTest->modifiers_.size(), 1);
+#endif
 }
 
 /**
@@ -2454,6 +2456,7 @@ HWTEST_F(RSRenderNodeTest, AccumulateDirtyInOcclusionTest015, TestSize.Level1)
  */
 HWTEST_F(RSRenderNodeTest, GenerateFullChildrenListTest016, TestSize.Level1)
 {
+#ifndef MODIFIER_NG
     std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
     EXPECT_NE(nodeTest, nullptr);
 
@@ -2499,6 +2502,7 @@ HWTEST_F(RSRenderNodeTest, GenerateFullChildrenListTest016, TestSize.Level1)
     nodeTest->isChildrenSorted_ = false;
     nodeTest->GenerateFullChildrenList();
     EXPECT_TRUE(nodeTest->isChildrenSorted_);
+#endif
 }
 
 /**
@@ -2509,6 +2513,7 @@ HWTEST_F(RSRenderNodeTest, GenerateFullChildrenListTest016, TestSize.Level1)
  */
 HWTEST_F(RSRenderNodeTest, ApplyModifiersTest017, TestSize.Level1)
 {
+#ifndef MODIFIER_NG
     std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
     EXPECT_NE(nodeTest, nullptr);
     std::shared_ptr<RSRenderProperty<Drawing::DrawCmdListPtr>> propertyTest1 =
@@ -2543,6 +2548,7 @@ HWTEST_F(RSRenderNodeTest, ApplyModifiersTest017, TestSize.Level1)
     EXPECT_TRUE(nodeTest->dirtyTypes_.none());
     nodeTest->childrenHasSharedTransition_ = false;
     nodeTest->GenerateFullChildrenList();
+#endif
 }
 
 /**
@@ -2579,13 +2585,8 @@ HWTEST_F(RSRenderNodeTest, UpdateDrawableVecV2Test019, TestSize.Level1)
 
     nodeTest->UpdateDrawableVecV2();
 
-#if defined(MODIFIER_NG)
     nodeTest->dirtyTypesNG_.set(static_cast<size_t>(ModifierNG::RSModifierType::BOUNDS), true);
     nodeTest->dirtyTypesNG_.set(static_cast<size_t>(ModifierNG::RSModifierType::TRANSFORM), true);
-#else
-    nodeTest->dirtyTypes_.set(static_cast<size_t>(RSModifierType::BOUNDS), true);
-    nodeTest->dirtyTypes_.set(static_cast<size_t>(RSModifierType::ROTATION_X), true);
-#endif
     std::shared_ptr<DrawableTest> drawableTest1 = std::make_shared<DrawableTest>();
     nodeTest->drawableVec_.at(1) = drawableTest1;
     EXPECT_TRUE(nodeTest->dirtySlots_.empty());
@@ -2595,11 +2596,7 @@ HWTEST_F(RSRenderNodeTest, UpdateDrawableVecV2Test019, TestSize.Level1)
     auto sum = nodeTest->dirtySlots_.size();
     EXPECT_NE(nodeTest->dirtySlots_.size(), 0);
 
-#if defined(MODIFIER_NG)
     nodeTest->dirtyTypesNG_.set(static_cast<size_t>(ModifierNG::RSModifierType::TRANSFORM), true);
-#else
-    nodeTest->dirtyTypes_.set(static_cast<size_t>(RSModifierType::PIVOT), true);
-#endif
     std::shared_ptr<DrawableTest> drawableTest2 = std::make_shared<DrawableTest>();
     nodeTest->drawableVec_.at(4) = drawableTest2;
     RSShadow rsShadow;
@@ -2651,6 +2648,7 @@ HWTEST_F(RSRenderNodeTest, UpdateDisplayListTest020, TestSize.Level1)
  */
 HWTEST_F(RSRenderNodeTest, UpdateRenderingTest021, TestSize.Level1)
 {
+#ifndef MODIFIER_NG
     std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
     EXPECT_NE(nodeTest, nullptr);
 
@@ -2701,6 +2699,7 @@ HWTEST_F(RSRenderNodeTest, UpdateRenderingTest021, TestSize.Level1)
     nodeTest->parent_ = std::make_shared<RSRenderNode>(0);
     nodeTest->SetSharedTransitionParam(sharedTransitionParam);
     EXPECT_NE(nodeTest->sharedTransitionParam_, nullptr);
+#endif
 }
 
 /**
