@@ -24,6 +24,7 @@ namespace Rosen {
 template<typename T>
 class Vector2 {
 public:
+    static constexpr uint32_t V2SIZE = 2;
     union {
         struct {
             T x_;
