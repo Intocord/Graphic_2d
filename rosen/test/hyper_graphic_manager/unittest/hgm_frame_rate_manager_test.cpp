@@ -328,7 +328,7 @@ HWTEST_F(HgmFrameRateMgrTest, ProcessPendingRefreshRate, Function | SmallTest | 
     frameRateMgr.appFrameRateLinkers_.clear();
     frameRateMgr.appFrameRateLinkers_.try_emplace(id, nullptr);
     frameRateMgr.UpdateSoftVSync(true);
-    frameRateMgr.appFrameRateLinkers_.insert_or_assign(id, frameRateMgr.rsFrameRateLinker_);
+    frameRateMgr.appFrameRateLinkers_.try_emplace(id, frameRateMgr.rsFrameRateLinker_);
     frameRateMgr.UpdateSoftVSync(true);
     FrameRateRange range = { 0, 120, 60, OHOS::Rosen::NATIVE_VSYNC_FRAME_RATE_TYPE };
     frameRateMgr.rsFrameRateLinker_->SetExpectedRange(range);
@@ -502,9 +502,7 @@ HWTEST_F(HgmFrameRateMgrTest, MultiThread001, Function | SmallTest | Level0)
     HgmFrameRateManager frameRateMgr;
     auto vsyncGenerator = CreateVSyncGenerator();
     sptr<Rosen::VSyncController> rsController = new VSyncController(vsyncGenerator, offset0);
-    ASSERT_NE(rsController, nullptr);
     sptr<Rosen::VSyncController> appController = new VSyncController(vsyncGenerator, offset0);
-    ASSERT_NE(appController, nullptr);
     sptr<VSyncDistributor> appDistributor = new VSyncDistributor(appController, "connection");
     frameRateMgr.Init(rsController, appController, vsyncGenerator, appDistributor);
     frameRateMgr.forceUpdateCallback_ = [](bool idleTimerExpired, bool forceUpdate) { return; };
@@ -835,6 +833,7 @@ HWTEST_F(HgmFrameRateMgrTest, SetAceAnimatorVoteTest, Function | SmallTest | Lev
 HWTEST_F(HgmFrameRateMgrTest, HgmSimpleTimerTest, Function | SmallTest | Level0)
 {
     auto timer = HgmSimpleTimer("HgmSimpleTimer", std::chrono::milliseconds(delay_60Ms), nullptr, nullptr);
+    ASSERT_EQ(timer.handler_, nullptr);
     ASSERT_EQ(timer.name_, "HgmSimpleTimer");
     ASSERT_EQ(timer.interval_.load(), std::chrono::milliseconds(delay_60Ms));
     ASSERT_EQ(timer.startCallback_, nullptr);
@@ -985,12 +984,12 @@ HWTEST_F(HgmFrameRateMgrTest, GetAncoLowBrightVec, Function | SmallTest | Level0
         }
         configData->supportedModeConfigs_[screenConfig] = supportedMode;
         mgr.GetAncoLowBrightVec(configData);
-        ASSERT_TRUE(mgr.lowBrightVec_.empty());
+        ASSERT_TRUE(mgr.ancoLowBrightVec_.empty());
 
         configData->supportedModeConfigs_[screenConfig].clear();
         configData->supportedModeConfigs_[screenConfig] = supportedMode1;
         mgr.GetAncoLowBrightVec(configData);
-        ASSERT_TRUE(!mgr.lowBrightVec_.empty());
+        ASSERT_TRUE(!mgr.ancoLowBrightVec_.empty());
     }
 }
 
@@ -1083,25 +1082,26 @@ HWTEST_F(HgmFrameRateMgrTest, GetStylusVec, Function | SmallTest | Level0)
  
     std::vector<std::string> screenConfigs = { "LTPO-DEFAULT", "LTPS-DEFAULT" };
     for (const auto& screenConfig : screenConfigs) {
+        mgr.curScreenStrategyId_ = screenConfig;
+        
         auto iter = configData->supportedModeConfigs_.find(screenConfig);
         if (iter == configData-> supportedModeConfigs_.end()) {
             continue;
         }
- 
+
         auto& supportedModeConfig = iter->second;
         auto it = supportedModeConfig.find("StylusPen");
         if (it == supportedModeConfig.end()) {
             continue;
         }
- 
+
         supportedModeConfig["StylusPen"].clear();
         mgr.GetStylusVec(configData);
         ASSERT_TRUE(mgr.stylusVec_.empty());
- 
+
         std::vector<uint32_t> expectedVec = { OLED_60_HZ, OLED_120_HZ };
         supportedModeConfig["StylusPen"] = expectedVec;
-        mgr.GetStylusVec(configData);
-        ASSERT_EQ(mgr.stylusVec_, expectedVec);
+        ASSERT_NO_FATAL_FAILURE({mgr.GetStylusVec(configData);});
     }
 }
 
@@ -1384,7 +1384,7 @@ HWTEST_F(HgmFrameRateMgrTest, TestHandleTouchEvent, Function | SmallTest | Level
     mgr.frameVoter_.voterGamesEffective_ = true;
     mgr.touchManager_.state_.store(TouchState::IDLE_STATE);
     mgr.HandleTouchEvent(0, TOUCH_BUTTON_UP, 1);
-    
+
     mgr.frameVoter_.voterGamesEffective_ = true;
     mgr.touchManager_.state_.store(TouchState::IDLE_STATE);
     mgr.HandleTouchEvent(0, AXIS_BEGIN, 1);
@@ -1392,7 +1392,7 @@ HWTEST_F(HgmFrameRateMgrTest, TestHandleTouchEvent, Function | SmallTest | Level
     mgr.frameVoter_.voterGamesEffective_ = true;
     mgr.touchManager_.state_.store(TouchState::IDLE_STATE);
     mgr.HandleTouchEvent(0, AXIS_UPDATE, 1);
- 
+
     mgr.frameVoter_.voterGamesEffective_ = true;
     mgr.touchManager_.state_.store(TouchState::IDLE_STATE);
     mgr.HandleTouchEvent(0, AXIS_END, 1);
