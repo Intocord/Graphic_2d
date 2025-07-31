@@ -65,6 +65,7 @@ namespace OHOS {
 
     void RSNodeGetShowingPropertyAndCancelAnimationFuzzerTest()
     {
+#ifndef MODIFIER_NG
         // get data
         RSContext context;
         NodeId nodeId = GetData<NodeId>();
@@ -104,10 +105,12 @@ namespace OHOS {
 
         delete copy;
         copy = nullptr;
+#endif
     }
 
     void RSNodeGetShowingPropertiesAndCancelAnimationFuzzerTest()
     {
+#ifndef MODIFIER_NG
         // get data
         RSContext context;
         NodeId nodeId = GetData<NodeId>();
@@ -152,6 +155,7 @@ namespace OHOS {
 
         delete copy;
         copy = nullptr;
+#endif
     }
 
     void RSNodeGetAnimationsValueFractionFuzzerTest()

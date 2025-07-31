@@ -74,7 +74,7 @@ HWTEST_F(RSAnimationCommandTest, CreateParticleAnimation001, TestSize.Level1)
     RSContext context;
     NodeId targetId = static_cast<NodeId>(-1);
     std::shared_ptr<RSRenderParticleAnimation> animation = nullptr;
-    AnimationCommandHelper::CreateParticleAnimation(context, targetId, animation);
+    AnimationCommandHelper::CreateParticleAnimationNG(context, targetId, 0, animation);
     ASSERT_TRUE(targetId);
 
     NodeId id = static_cast<NodeId>(1);
@@ -82,10 +82,10 @@ HWTEST_F(RSAnimationCommandTest, CreateParticleAnimation001, TestSize.Level1)
 
     std::shared_ptr<RSBaseRenderNode> node = std::make_shared<RSBaseRenderNode>(id);
     context2.GetMutableNodeMap().RegisterRenderNode(node);
-    AnimationCommandHelper::CreateParticleAnimation(context2, id, nullptr);
+    AnimationCommandHelper::CreateParticleAnimationNG(context2, id, 0, nullptr);
 
     std::shared_ptr<RSRenderParticleAnimation> animation2 = std::make_shared<RSRenderParticleAnimation>();
-    AnimationCommandHelper::CreateParticleAnimation(context2, id, animation2);
+    AnimationCommandHelper::CreateParticleAnimationNG(context2, id, 0, animation2);
 
     AnimationCommandHelper::CancelAnimation(context2, id, 0);
     EXPECT_NE(node, nullptr);
@@ -130,6 +130,7 @@ HWTEST_F(RSAnimationCommandTest, CreateAnimation001, TestSize.Level1)
     auto nod = context.GetNodeMap().GetRenderNode<RSRenderNode>(targetId);
     EXPECT_TRUE(targetId);
 
+#ifndef MODIFIER_NG
     targetId = 0;
     auto node = context.GetNodeMap().GetRenderNode<RSRenderNode>(targetId);
     PropertyId id = 0;
@@ -144,6 +145,7 @@ HWTEST_F(RSAnimationCommandTest, CreateAnimation001, TestSize.Level1)
     node->modifiers_[id] = modifier;
     AnimationCommandHelper::CreateAnimation(context, targetId, animation);
     EXPECT_TRUE(modifier);
+#endif
 }
 
 /**
@@ -157,15 +159,15 @@ HWTEST_F(RSAnimationCommandTest, CreateParticleAnimation002, TestSize.Level1)
     RSContext context;
     NodeId targetId = 1;
     std::shared_ptr<RSRenderParticleAnimation> animation = nullptr;
-    AnimationCommandHelper::CreateParticleAnimation(context, targetId, animation);
+    AnimationCommandHelper::CreateParticleAnimationNG(context, targetId, 0, animation);
     EXPECT_TRUE(targetId);
 
     animation = std::make_shared<RSRenderParticleAnimation>();
-    AnimationCommandHelper::CreateParticleAnimation(context, targetId, animation);
+    AnimationCommandHelper::CreateParticleAnimationNG(context, targetId, 0, animation);
     EXPECT_TRUE(targetId);
 
     targetId = 0;
-    AnimationCommandHelper::CreateParticleAnimation(context, targetId, animation);
+    AnimationCommandHelper::CreateParticleAnimationNG(context, targetId, 0, animation);
     EXPECT_TRUE(animation != nullptr);
 }
 
