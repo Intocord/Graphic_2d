@@ -65,6 +65,12 @@ public:
 
     void GenerateGEVisualEffect() override
     {
+        if (Rosen::RSSystemProperties::GetDebugTraceEnabled()) {
+            std::string paramStr;
+            EffectTemplateBase::DumpProperties(paramStr);
+            RS_TRACE_NAME_FMT("RSNGRenderFilterTemplate GenerateGEVisualEffect, Type: %s paramStr: %s",
+                RSNGRenderEffectHelper::GetEffectTypeString(Type).c_str(), paramStr.c_str());
+        }
         auto geFilter = RSNGRenderEffectHelper::CreateGEVisualEffect(Type);
         OnGenerateGEVisualEffect(geFilter);
         std::apply([&geFilter](const auto&... propTag) {
