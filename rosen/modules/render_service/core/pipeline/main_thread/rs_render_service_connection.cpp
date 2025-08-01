@@ -575,48 +575,94 @@ ErrCode RSRenderServiceConnection::GetPixelMapByProcessId(
         repCode = INVALID_ARGUMENTS;
         return ERR_INVALID_VALUE;
     }
-    std::vector<std::tuple<sptr<SurfaceBuffer>, std::string, RectI>> sfBufferInfoVector;
-    std::function<void()> getSurfaceBufferByPidTask = [weakThis = wptr<RSRenderServiceConnection>(this),
-                                                          &sfBufferInfoVector, pid]() -> void {
-        sptr<RSRenderServiceConnection> connection = weakThis.promote();
-        if (connection == nullptr || connection->mainThread_ == nullptr) {
-            return;
-        }
-        RS_TRACE_NAME_FMT("RSRenderServiceConnection::GetPixelMapByProcessId getSurfaceBufferByPidTask pid: %d", pid);
-        auto selfDrawingNodeVector =
-            connection->mainThread_->GetContext().GetMutableNodeMap().GetSelfDrawingNodeInProcess(pid);
-        for (auto iter = selfDrawingNodeVector.rbegin(); iter != selfDrawingNodeVector.rend(); ++iter) {
-            auto node = RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode(*iter);
-            if (auto surfaceNode = node->ReinterpretCastTo<RSSurfaceRenderNode>()) {
-                auto surfaceBuffer = surfaceNode->GetRSSurfaceHandler()->GetBuffer();
-                auto surfaceBufferInfo = std::make_tuple(surfaceBuffer, surfaceNode->GetName(),
-                    surfaceNode->GetRenderProperties().GetBoundsGeometry()->GetAbsRect());
-                sfBufferInfoVector.push_back(surfaceBufferInfo);
-            }
-        }
-    };
-    mainThread_->PostSyncTask(getSurfaceBufferByPidTask);
 
-    for (uint32_t i = 0; i < sfBufferInfoVector.size(); i++) {
-        auto surfaceBuffer = std::get<0>(sfBufferInfoVector[i]);
-        if (surfaceBuffer) {
-            OHOS::Media::Rect rect = {0, 0, surfaceBuffer->GetWidth(), surfaceBuffer->GetHeight()};
-            std::shared_ptr<Media::PixelMap> pixelmap = nullptr;
-            RSBackgroundThread::Instance().PostSyncTask([&surfaceBuffer, rect, &pixelmap]() {
-                pixelmap = Rosen::CreatePixelMapFromSurfaceBuffer(surfaceBuffer, rect);
-            });
-            PixelMapInfo info;
-            info.pixelMap = pixelmap;
-            RectI absRect = std::get<2>(sfBufferInfoVector[i]);
-            info.location = {absRect.GetLeft(), absRect.GetTop(), absRect.GetWidth(), absRect.GetHeight(), i};
-            info.nodeName = std::get<1>(sfBufferInfoVector[i]);
-            pixelMapInfoVector.push_back(info);
-        } else {
-            RS_LOGE("CreatePixelMapFromSurface surfaceBuffer is null");
-        }
-    }
+    std::vector<std::tuple<sptr<SurfaceBuffer>, std::string, RectI>> sfBufferInfoVector;
+    CollectSurfaceBufferInfo(pid, sfBufferInfoVector);
+
+    std::vector<std::shared_ptr<Media::PixelMap>> pixelMaps;
+    GeneratePixelMapsFromSurfaceBuffer(sfBufferInfoVector, pixelMaps);
+
+    AssemblePixelMapInfo(sfBufferInfoVector, pixelMaps, pixelMapInfoVector);
+
     repCode = SUCCESS;
     return ERR_OK;
+}
+
+void RSRenderServiceConnection::CollectSurfaceBufferInfo(pid_t pid,
+    std::vector<std::tuple<sptr<SurfaceBuffer>, std::string, RectI>>& sfBufferInfoVector)
+{
+    mainThread_->PostSyncTask([weakThis = wptr<RSRenderServiceConnection>(this), &sfBufferInfoVector, pid] {
+        auto connection = weakThis.promote();
+        if (!connection || !connection->mainThread_) {
+            return;
+        }
+
+        auto& nodeMap = connection->mainThread_->GetContext().GetMutableNodeMap();
+        auto selfDrawingNodes = nodeMap.GetSelfDrawingNodeInProcess(pid);        
+        sfBufferInfoVector.reserve(selfDrawingNodes.size());
+        for (auto it = selfDrawingNodes.rbegin(); it != selfDrawingNodes.rend(); ++it) {
+            if (auto node = nodeMap.GetRenderNode(*it)) {
+                if (auto surfaceNode = node->ReinterpretCastTo<RSSurfaceRenderNode>()) {
+                    if (auto buffer = surfaceNode->GetRSSurfaceHandler()->GetBuffer()) {
+                        sfBufferInfoVector.emplace_back(buffer, surfaceNode->GetName(),
+                            surfaceNode->GetRenderProperties().GetBoundsGeometry()->GetAbsRect());
+                    } else {
+                        RS_LOGE("Failed to GetBuffer from SelfDrawingNode, id:%{pubilc}" PRIu64 ", name:%{public}s",
+                            surfaceNode->GetId(), surfaceNode->GetName().c_str());
+                    }
+                }
+            }
+        }
+        RS_TRACE_NAME_FMT("RSRenderServiceConnection::GetPixelMapByProcessId GetSurfaceBufferByPidTask pid:%d,"
+            "SelfDrawingNodeCnt:%zu, BufferInfoCnt:%zu", pid, selfDrawingNodes.size(), sfBufferInfoVector.size());
+    });
+}
+
+void RSRenderServiceConnection::GeneratePixelMapsFromSurfaceBuffer(
+    const std::vector<std::tuple<sptr<SurfaceBuffer>, std::string, RectI>>& sfBufferInfoVector,
+    std::vector<std::shared_ptr<Media::PixelMap>>& pixelMaps)
+{
+    pixelMaps.clear();
+    pixelMaps.reserve(sfBufferInfoVector.size());
+
+    RSBackgroundThread::Instance().PostSyncTask([&pixelMaps, &sfBufferInfoVector]() {
+        for (const auto& [buffer, name, rect] : sfBufferInfoVector) {
+            OHOS::Media::Rect r { 0, 0, buffer->GetWidth(), buffer->GetHeight() };
+            pixelMaps.emplace_back(Rosen::CreatePixelMapFromSurfaceBuffer(buffer, r));
+        }
+    });
+}
+
+void RSRenderServiceConnection::AssemblePixelMapInfo(
+    const std::vector<std::tuple<sptr<SurfaceBuffer>, std::string, RectI>>& sfBufferInfoVector,
+    const std::vector<std::shared_ptr<Media::PixelMap>>& pixelMaps,
+    std::vector<PixelMapInfo>& pixelMapInfoVector)
+{
+    pixelMapInfoVector.reserve(sfBufferInfoVector.size());
+    size_t index = 0;
+    for (const auto& [buffer, name, absRect] : sfBufferInfoVector) {
+        if (index < pixelMaps.size() && pixelMaps[index]) {
+            auto transformType = buffer->GetSurfaceBufferTransform();
+            float rotation = 0.0;
+            if (transformType == GRAPHIC_ROTATE_90) {
+                rotation = 90.0;
+            } else if (transformType == GRAPHIC_ROTATE_180) {
+                rotation = 180.0;
+            } else if (transformType == GRAPHIC_ROTATE_270) {
+                rotation = 270.0;
+            }
+            pixelMapInfoVector.emplace_back(PixelMapInfo{
+                pixelMaps[index],
+                { absRect.GetLeft(), absRect.GetTop(), absRect.GetWidth(), absRect.GetHeight(),
+                 static_cast<int32_t>(index) }, // location
+                name,
+                rotation
+            });
+        } else {
+            RS_LOGE("Failed to create PixelMap from SurfaceBuffer: %s", name.c_str());
+        }
+        ++index;
+    }
 }
 
 ErrCode RSRenderServiceConnection::CreatePixelMapFromSurface(sptr<Surface> surface,
