@@ -33,6 +33,8 @@
 #include "render/rs_colorspace_convert.h"
 #endif
 
+#include "common/rs_ImageDetailEnhancer_thread.h"
+
 namespace OHOS {
 namespace Rosen {
 namespace {
@@ -220,6 +222,24 @@ void RSImage::ApplyImageOrientation(Drawing::Canvas& canvas)
     }
 }
 
+bool RSImage::AsyncImageDetailEnhancer(Drawing::Canvas& canvas, const Drawing::SamplingOptions& samplingOptions, bool needDetachpen) const
+{
+    if (pixelMap_ != nullptr) {
+        RSImageDetailEnhancerThread::Instance().ScaleImageAsync(pixelMap_, dst_, nodeId_, uniqueId_, image_);
+        std::shared_ptr<Drawing::Image> dstImage = RSImageDetailEnhancerThread::Instance().GetOutImage(uniqueId_);
+        if (dstImage != nullptr) {
+            Drawing::Rect newSrcRect(0, 0, dstImage->GetWidth(), dstImage->GetHeight());
+            canvas.DrwingImageRect(*dstImage, newSrcRect, dst_, samplingOptions, Drawing::SrcRectConstraint::FAST_SRC_RECT_CONSTAINT);
+            RSImageDetailEnhancerThread::Instance().SetProcessReady(uniqueId_, true);
+            if (needDetachpen) {
+                canvas.DetachPen();
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
 void RSImage::DrawImageRect(
     Drawing::Canvas& canvas, const Drawing::Rect& rect, const Drawing::SamplingOptions& samplingOptions)
 {
@@ -246,6 +266,9 @@ void RSImage::DrawImageRect(
         fitMatrix_->Get(Drawing::Matrix::Index::SKEW_Y) != 0 ||
         fitMatrix_->HasPerspective())) {
         DrawImageWithFirMatrixRotateOnCanvas(samplingOptions, canvas);
+        return;
+    }
+    if (AsyncImageDetailEnhancer(canvas, samplingOptions, false)) {
         return;
     }
     canvas.DrawImageRect(
@@ -634,7 +657,9 @@ void RSImage::DrawImageOnCanvas(
             DrawImageWithFirMatrixRotateOnCanvas(samplingOptions, canvas);
             return;
         }
-        
+        if (AsyncImageDetailEnhancer(canvas, samplingOptions, false)) {
+            return;
+        }
         canvas.DrawImageRect(
             *image_, src_, dst_, samplingOptions, Drawing::SrcRectConstraint::FAST_SRC_RECT_CONSTRAINT);
     }
@@ -649,6 +674,9 @@ void RSImage::DrawImageWithFirMatrixRotateOnCanvas(
     filter.SetMaskFilter(Drawing::MaskFilter::CreateBlurMaskFilter(Drawing::BlurType::NORMAL, sigma, false));
     pen.SetFilter(filter);
     canvas.AttachPen(pen);
+    if (AsyncImageDetailEnhancer(canvas, samplingOptions, false)) {
+        return;
+    }
     canvas.DrawImageRect(
         *image_, src_, dst_, samplingOptions, Drawing::SrcRectConstraint::FAST_SRC_RECT_CONSTRAINT);
     canvas.DetachPen();
