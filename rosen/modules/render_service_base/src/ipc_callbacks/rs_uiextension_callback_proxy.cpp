@@ -29,18 +29,18 @@ RSUIExtensionCallbackProxy::RSUIExtensionCallbackProxy(const sptr<IRemoteObject>
 
 void RSUIExtensionCallbackProxy::OnUIExtension(std::shared_ptr<RSUIExtensionData> uiExtensionData, uint64_t userId)
 {
+    auto remote = Remote();
+    if (remote == nullptr) {
+        ROSEN_LOGE("RSUIExtensionCallbackProxy::OnUIExtension remote is null!");
+        return;
+    }
+
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
 
     if (!data.WriteInterfaceToken(RSIUIExtensionCallback::GetDescriptor())) {
         ROSEN_LOGE("RSUIExtensionCallbackProxy::OnUIExtension WriteInterfaceToken failed");
-        return;
-    }
-
-    auto remote = Remote();
-    if (remote == nullptr) {
-        ROSEN_LOGE("RSUIExtensionCallbackProxy::OnUIExtension remote is null!");
         return;
     }
 
@@ -54,7 +54,7 @@ void RSUIExtensionCallbackProxy::OnUIExtension(std::shared_ptr<RSUIExtensionData
         return;
     }
     uint32_t code = static_cast<uint32_t>(RSIUIExtensionCallbackInterfaceCode::ON_UIEXTENSION);
-    int32_t err = Remote()->SendRequest(code, data, reply, option);
+    int32_t err = remote->SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSUIExtensionCallbackProxy::OnUIExtension error = %{public}d", err);
     }
