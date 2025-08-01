@@ -1621,7 +1621,6 @@ HWTEST_F(RSRenderNodeTest, RSRenderNodeDirtyTest001, TestSize.Level1)
     EXPECT_EQ(nodeTest2->dirtyStatus_, RSRenderNode::NodeDirty::DIRTY);
 }
 
-#ifndef MODIFIER_NG
 /**
  * @tc.name: RSRenderNodeDirtyTest002
  * @tc.desc: SetTreeStateChangeDirty and IsTreeStateChangeDirty test
@@ -1833,6 +1832,7 @@ HWTEST_F(RSRenderNodeTest, IsSubTreeNeedPrepareTest004, TestSize.Level1)
     EXPECT_TRUE(parent->IsSubTreeNeedPrepare(filterInGlobal, isOccluded));
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: RSRenderNodeDumpTest002
  * @tc.desc: DumpNodeType DumpTree and DumpSubClassNode test
