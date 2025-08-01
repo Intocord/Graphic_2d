@@ -71,6 +71,11 @@ public:
     // return transform matrix (parent + context + self)
     const Drawing::Matrix& GetAbsMatrix() const;
 
+    const Drawing::Matrix& GetAbsMatrixTemp() const
+    {
+        return absMatrix_ ? *absMatrix_ : matrix_;
+    }
+
     bool IsNeedClientCompose() const;
 
     void SetContextMatrix(const std::optional<Drawing::Matrix>& matrix);

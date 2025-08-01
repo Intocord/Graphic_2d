@@ -86,7 +86,6 @@ constexpr int32_t INDEX_12 = 12;
 constexpr int32_t INDEX_14 = 14;
 constexpr int32_t INDEX_18 = 18;
 
-const Vector4f Vector4fZero { 0.f, 0.f, 0.f, 0.f };
 const auto EMPTY_RECT = RectF();
 constexpr float SPHERIZE_VALID_EPSILON = 0.001f; // used to judge if spherize valid
 constexpr float ATTRACTION_VALID_EPSILON = 0.001f; // used to judge if attraction valid
@@ -2356,11 +2355,6 @@ void RSProperties::AccumulateDirtyStatus()
     geoDirty_ = geoDirty_ || curGeoDirty_;
     contentDirty_ = contentDirty_ || curContentDirty_;
     subTreeAllDirty_ = subTreeAllDirty_ || curSubTreeAllDirty_;
-}
-
-bool RSProperties::IsDirty() const
-{
-    return isDirty_;
 }
 
 bool RSProperties::IsGeoDirty() const

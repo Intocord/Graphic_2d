@@ -528,18 +528,6 @@ int32_t HgmCore::GetCurrentRefreshRateModeName() const
     return customFrameRateMode_;
 }
 
-sptr<HgmScreen> HgmCore::GetScreen(ScreenId id) const
-{
-    std::lock_guard<std::mutex> lock(listMutex_);
-    for (auto screen = screenList_.begin(); screen != screenList_.end(); ++screen) {
-        if ((*screen)->GetId() == id) {
-            return *screen;
-        }
-    }
-
-    return nullptr;
-}
-
 std::vector<uint32_t> HgmCore::GetScreenSupportedRefreshRates(ScreenId id)
 {
     HgmTaskHandleThread::Instance().DetectMultiThreadingCalls();

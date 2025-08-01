@@ -175,12 +175,24 @@ public:
     virtual bool IsSubTreeNeedPrepare(bool filterInGlobal, bool isOccluded = false);
     virtual void Prepare(const std::shared_ptr<RSNodeVisitor>& visitor);
     virtual void Process(const std::shared_ptr<RSNodeVisitor>& visitor);
-    bool SetAccumulatedClipFlag(bool clipChange);
+
+    bool SetAccumulatedClipFlag(bool clipChange)
+    {
+        isAccumulatedClipFlagChanged_ = (hasAccumulatedClipFlag_ != IsClipBound()) || clipChange;
+        if (isAccumulatedClipFlagChanged_) {
+            hasAccumulatedClipFlag_ = IsClipBound();
+        }
+        return isAccumulatedClipFlagChanged_;
+    }
+
     bool GetAccumulatedClipFlagChange() const
     {
         return isAccumulatedClipFlagChanged_;
     }
-    bool IsDirty() const;
+    bool IsDirty() const
+    {
+        return dirtyStatus_ != NodeDirty::CLEAN || GetRenderProperties().IsDirty();
+    }
 
     bool IsSubTreeDirty() const
     {
@@ -281,7 +293,10 @@ public:
 
     using ChildrenListSharedPtr = std::shared_ptr<const std::vector<std::shared_ptr<RSRenderNode>>>;
     // return children and disappeared children, not guaranteed to be sorted by z-index
-    ChildrenListSharedPtr GetChildren() const;
+    ChildrenListSharedPtr GetChildren() const
+    {
+        return std::atomic_load_explicit(&fullChildrenList_, std::memory_order_acquire);
+    }
     // return children and disappeared children, sorted by z-index
     virtual ChildrenListSharedPtr GetSortedChildren() const;
     void CollectAllChildren(const std::shared_ptr<RSRenderNode>& node, std::vector<NodeId>& vec);
@@ -335,7 +350,13 @@ public:
         return (IsInstanceOf<T>()) ? std::static_pointer_cast<const T>(shared_from_this()) : nullptr;
     }
 
-    bool HasChildrenOutOfRect() const;
+    bool HasChildrenOutOfRect() const
+    {
+        if (GetRenderProperties().GetClipToBounds() || GetRenderProperties().GetClipToFrame()) {
+            return false;
+        }
+        return hasChildrenOutOfRect_;
+    }
     void UpdateChildrenOutOfRectFlag(bool flag);
 
     void ResetHasRemovedChild()
@@ -416,7 +437,13 @@ public:
     void ResetChildRelevantFlags();
     // accumulate all valid children's area
     void UpdateChildrenRect(const RectI& subRect);
-    void UpdateCurCornerRadius(Vector4f& curCornerRadius);
+
+    void UpdateCurCornerRadius(Vector4f& curCornerRadius)
+    {
+        Vector4f::Max(GetRenderProperties().GetCornerRadius(), curCornerRadius, curCornerRadius);
+        globalCornerRadius_ = curCornerRadius;
+    }
+
     void SetDirty(bool forceAddToActiveList = false);
 
     void ResetDirtyFlag()
@@ -438,7 +465,11 @@ public:
     std::tuple<bool, bool, bool> Animate(
         int64_t timestamp, int64_t& minLeftDelayTime, int64_t period = 0, bool isDisplaySyncEnabled = false);
 
-    bool IsClipBound() const;
+    bool IsClipBound() const
+    {
+        return GetRenderProperties().GetClipToBounds() || GetRenderProperties().GetClipToFrame();
+    }
+
     // clipRect has value in UniRender when calling PrepareCanvasRenderNode, else it is nullopt
     const RectF& GetSelfDrawRect() const
     {
@@ -450,7 +481,12 @@ public:
     }
     void UpdateAbsDrawRect();
 
-    void ResetChangeState();
+    void ResetChangeState()
+    {
+        srcOrClipedAbsDrawRectChangeFlag_ = false;
+        geometryChangeNotPerceived_ = false;
+        removedChildrenRect_.Clear();
+    }
     void NodeDrawLargeAreaBlur(std::pair<bool, bool>& nodeDrawLargeAreaBlur);
     bool UpdateDrawRectAndDirtyRegion(RSDirtyRegionManager& dirtyManager, bool accumGeoDirty, const RectI& clipRect,
         const Drawing::Matrix& parentSurfaceMatrix);
@@ -559,7 +595,19 @@ public:
 
     // update parent's children rect including childRect and itself
     void MapAndUpdateChildrenRect();
-    void UpdateSubTreeInfo(const RectI& clipRect);
+
+    void UpdateSubTreeInfo(const RectI& clipRect)
+    {
+        auto& geoPtr = GetRenderProperties().GetBoundsGeometry();
+        if (geoPtr == nullptr) {
+            return;
+        }
+        lastFrameHasChildrenOutOfRect_ = HasChildrenOutOfRect();
+        oldChildrenRect_ = childrenRect_;
+        oldClipRect_ = clipRect;
+        oldAbsMatrix_ = geoPtr->GetAbsMatrix();
+    }
+
     void UpdateParentChildrenRect(std::shared_ptr<RSRenderNode> parentNode) const;
     void NodePostPrepare(
         std::shared_ptr<RSSurfaceRenderNode> curSurfaceNode, const RectI& clipRect);
@@ -773,14 +821,30 @@ public:
     };
     void MarkNodeGroup(NodeGroupType type, bool isNodeGroup, bool includeProperty);
     void MarkForegroundFilterCache();
-    NodeGroupType GetNodeGroupType() const;
+
+    NodeGroupType GetNodeGroupType() const
+    {
+        uint8_t type = NodeGroupType::GROUP_TYPE_BUTT;
+        while (type != NodeGroupType::NONE) {
+            if (nodeGroupType_ & type) {
+                return static_cast<NodeGroupType>(type);
+            } else {
+                type = type >> 1;
+            }
+        }
+        return NodeGroupType::NONE;
+    }
+
     bool IsNodeGroupIncludeProperty() const;
 
     void MarkNodeSingleFrameComposer(bool isNodeSingleFrameComposer, pid_t pid = 0);
     virtual bool GetNodeIsSingleFrameComposer() const;
 
     // mark cross node in physical extended screen model
-    bool IsCrossNode() const;
+    bool IsCrossNode() const
+    {
+        return isCrossNode_ || isCloneCrossNode_;
+    }
 
     // arkui mark
     void MarkSuggestOpincNode(bool isOpincNode, bool isNeedCalculate);
@@ -948,7 +1012,12 @@ public:
     virtual bool EffectNodeShouldPaint() const { return true; };
     virtual bool FirstFrameHasEffectChildren() const { return false; }
     virtual void MarkClearFilterCacheIfEffectChildrenChanged() {}
-    bool HasBlurFilter() const;
+
+    bool HasBlurFilter() const
+    {
+        return GetRenderProperties().GetBackgroundFilter() || GetRenderProperties().GetFilter();
+    }
+
     void SetChildrenHasSharedTransition(bool hasSharedTransition);
     virtual bool SkipFrame(uint32_t refreshRate, uint32_t skipFrameInterval) { return false; }
     void RemoveChildFromFulllist(NodeId nodeId);
