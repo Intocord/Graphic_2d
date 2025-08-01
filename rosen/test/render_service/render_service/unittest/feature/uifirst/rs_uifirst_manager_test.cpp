@@ -2564,6 +2564,50 @@ HWTEST_F(RSUifirstManagerTest, CheckHasTransAndFilter002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: ProcessFirstFrameCache
+ * @tc.desc: Test ProcessFirstFrameCache
+ * @tc.type: FUNC
+ * @tc.require: issueICN9LC
+ */
+HWTEST_F(RSUifirstManagerTest, ProcessFirstFrameCache, TestSize.Level1)
+{
+    auto surfaceNode1 = RSTestUtil::CreateSurfaceNode();
+
+    surfaceNode1->SetLastFrameUifirstFlag(MultiThreadCacheType::NONE);
+    surfaceNode1->SetSubThreadAssignable(false);
+    surfaceNode1->SetSelfAndParentShouldPaint(true);
+    surfaceNode1->SetSkipDraw(false);
+    uifirstManager_.ProcessFirstFrameCache(*surfaceNode1, MultiThreadCacheType::ARKTS_CARD);
+    ASSERT_TRUE(surfaceNode1->GetSubThreadAssignable());
+
+    surfaceNode1->SetLastFrameUifirstFlag(MultiThreadCacheType::NONE);
+    surfaceNode1->SetSubThreadAssignable(false);
+    surfaceNode1->SetSelfAndParentShouldPaint(true);
+    surfaceNode1->SetSkipDraw(false);
+    uifirstManager_.ProcessFirstFrameCache(*surfaceNode1, MultiThreadCacheType::LEASH_WINDOW);
+    ASSERT_TRUE(surfaceNode1->GetSubThreadAssignable());
+
+    NodeId id = 0;
+    std::shared_ptr<RSCanvasRenderNode> parent = std::make_shared<RSCanvasRenderNode>(id);
+    parent->SetDrawingCacheType(RSDrawingCacheType::TARGETED_CACHE);
+    surfaceNode1->SetParent(parent);
+
+    surfaceNode1->SetLastFrameUifirstFlag(MultiThreadCacheType::NONE);
+    surfaceNode1->SetSubThreadAssignable(false);
+    surfaceNode1->SetSelfAndParentShouldPaint(true);
+    surfaceNode1->SetSkipDraw(false);
+    uifirstManager_.ProcessFirstFrameCache(*surfaceNode1, MultiThreadCacheType::LEASH_WINDOW);
+    ASSERT_FALSE(parent->GetDrawingCacheType() == RSDrawingCacheType::DISABLED_CACHE);
+
+    surfaceNode1->SetLastFrameUifirstFlag(MultiThreadCacheType::NONE);
+    surfaceNode1->SetSubThreadAssignable(false);
+    surfaceNode1->SetSelfAndParentShouldPaint(true);
+    surfaceNode1->SetSkipDraw(false);
+    uifirstManager_.ProcessFirstFrameCache(*surfaceNode1, MultiThreadCacheType::ARKTS_CARD);
+    ASSERT_TRUE(parent->GetDrawingCacheType() == RSDrawingCacheType::DISABLED_CACHE);
+}
+
+/**
  * @tc.name: IsArkTsCardCache
  * @tc.desc: Test if ArkTsCard node should enable uifirst
  * @tc.type: FUNC
