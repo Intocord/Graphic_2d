@@ -160,6 +160,7 @@ public:
     static void SetProfilerDisabled();
     static bool GetInstantRecording();
     static bool GetProfilerPixelCheckMode();
+    static void SetProfilerPixelCheckMode(bool flag);
     static void SetInstantRecording(bool flag);
     static uint32_t GetBetaRecordingMode();
     static void SetBetaRecordingMode(uint32_t param);
@@ -273,6 +274,8 @@ public:
     static bool GetTargetUIFirstDfxEnabled(std::vector<std::string>& SurfaceNames);
     static bool GetUIFirstBehindWindowFilterEnabled();
     static bool GetWideColorSpaceEnabled();
+    static bool GetSubtreeParallelEnable();
+    static int GetSubtreeDebugOption();
     static bool GetSurfaceOffscreenEnadbled();
     static bool GetDebugTraceEnabled();
     static int GetDebugTraceLevel();

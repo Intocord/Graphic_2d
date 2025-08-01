@@ -1208,6 +1208,28 @@ HWTEST_F(RSScreenManagerTest, SetVirtualScreenSurface_004, TestSize.Level2)
 }
 
 /*
+ * @tc.name: CheckPSurfaceChanged
+ * @tc.desc: Test CheckPSurfaceChanged while suface change
+ * @tc.type: FUNC
+ * @tc.require: issueICMB9P
+ */
+HWTEST_F(RSScreenManagerTest, CheckPSurfaceChanged, TestSize.Level2)
+{
+    auto screenManager = CreateOrGetScreenManager();
+    ASSERT_NE(nullptr, screenManager);
+    OHOS::Rosen::impl::RSScreenManager& screenManagerImpl =
+        static_cast<OHOS::Rosen::impl::RSScreenManager&>(*screenManager);
+    ScreenId id = mockScreenId_;
+    ASSERT_EQ(screenManagerImpl.CheckPSurfaceChanged(id), false);
+    auto screen = std::make_shared<impl::RSScreen>(id, false, nullptr, nullptr);
+    screen->isVirtual_ = true;
+    screen->SetPSurfaceChange(true);
+    screenManagerImpl.screens_[id] = std::move(screen);
+    ASSERT_EQ(true, screenManagerImpl.CheckPSurfaceChanged(id));
+    ASSERT_EQ(false, screenManagerImpl.CheckPSurfaceChanged(id));
+}
+
+/*
  * @tc.name: RemoveVirtualScreen_001
  * @tc.desc: Test RemoveVirtualScreen
  * @tc.type: FUNC
@@ -4244,23 +4266,6 @@ HWTEST_F(RSScreenManagerTest, OnRefresh, TestSize.Level1)
     screenManagerImpl->RSScreenManager::OnHwcDeadEvent();
     EXPECT_EQ(screenManagerImpl->screens_.size(), 1);
  }
-
-/*
- * @tc.name: InitLoadOptParams001
- * @tc.desc: Test InitLoadOptParams
- * @tc.type: FUNC
- * @tc.require: issueIC2UGT
- */
-HWTEST_F(RSScreenManagerTest, InitLoadOptParams001, TestSize.Level1)
-{
-    auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
-    EXPECT_NE(screenManagerImpl, nullptr);
-
-    LoadOptParamsForScreen params = {};
-    screenManagerImpl->RSScreenManager::InitLoadOptParams(params);
-    EXPECT_EQ(screenManagerImpl->loadOptParamsForScreen_.loadOptParamsForHdiBackend.loadOptParamsForHdiOutput
-                  .switchParams.size(), 0);
-}
 
 /*
  * @tc.name: OnHotPlug

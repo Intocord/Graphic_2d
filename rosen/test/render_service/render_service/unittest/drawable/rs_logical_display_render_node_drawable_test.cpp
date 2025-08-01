@@ -25,7 +25,10 @@
 #include "pipeline/render_thread/rs_uni_render_virtual_processor.h"
 #include "platform/common/rs_system_properties.h"
 #include "screen_manager/rs_screen.h"
+#include "policy/rs_parallel_rb_policy.h"
+#include "rs_parallel_manager.h"
 
+#include "render/rs_pixel_map_util.h"
 #ifdef RS_PROFILER_ENABLED
 #include "rs_profiler_capture_recorder.h"
 #endif
@@ -468,6 +471,39 @@ HWTEST_F(RSLogicalDisplayRenderNodeDrawableTest, OnDrawTest009, TestSize.Level1)
     ASSERT_TRUE(displayDrawable_->ShouldPaint());
     ASSERT_NE(displayDrawable_->GetRenderParams(), nullptr);
     ASSERT_NE(displayDrawable_->GetScreenParams(*displayDrawable_->GetRenderParams()).second, nullptr);
+}
+
+/**
+ * @tc.name: OnDrawTest010
+ * @tc.desc: Test OnDraw When GetRotateOffScreenScreenNodeEnable is true
+ * @tc.type: FUNC
+ * @tc.require: #I9NVOG
+ */
+HWTEST_F(RSLogicalDisplayRenderNodeDrawableTest, OnDrawTest010, TestSize.Level1)
+{
+    ASSERT_NE(displayDrawable_, nullptr);
+    ASSERT_NE(displayDrawable_->GetRenderParams(), nullptr);
+    auto renderParams = static_cast<RSLogicalDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    ASSERT_NE(renderParams, nullptr);
+    renderParams->shouldPaint_ = true;
+    renderParams->contentEmpty_ = false;
+    renderParams->mirrorSourceDrawable_ = mirroredNode_->GetRenderDrawable();
+    mirroredDisplayDrawable_->renderParams_ = nullptr;
+    auto uniParams = std::make_unique<RSRenderThreadParams>();
+    RSUniRenderThread::Instance().Sync(std::move(uniParams));
+    RotateOffScreenParam::SetRotateOffScreenDisplayNodeEnable(true);
+    displayDrawable_->OnDraw(*drawingFilterCanvas_);
+
+    RSParallelManager::Singleton().state_ = RSParallelManager::FrameType::PARALLEL;
+    RSParallelManager::Singleton().workingPolicy_ = std::make_shared<RSPolicy::RSParallelRBPolicy>();
+    displayDrawable_->OnDraw(*drawingFilterCanvas_);
+    ASSERT_TRUE(displayDrawable_->ShouldPaint());
+    ASSERT_NE(displayDrawable_->curCanvas_, nullptr);
+    ASSERT_NE(RSUniRenderThread::Instance().GetRSRenderThreadParams(), nullptr);
+    ASSERT_NE(displayDrawable_->GetRenderParams(), nullptr);
+    ASSERT_NE(displayDrawable_->GetScreenParams(*displayDrawable_->GetRenderParams()).second, nullptr);
+    ASSERT_EQ(mirroredDisplayDrawable_->GetRenderParams(), nullptr);
+    ASSERT_TRUE(RotateOffScreenParam::GetRotateOffScreenScreenNodeEnable());
 }
 
 /**
@@ -1967,6 +2003,33 @@ HWTEST_F(RSLogicalDisplayRenderNodeDrawableTest, DrawMirrorScreenTest011, TestSi
     auto uniParams = std::make_unique<RSRenderThreadParams>();
     RSUniRenderThread::Instance().Sync(std::move(uniParams));
     displayDrawable_->DrawMirrorScreen(*renderParams, virtualProcesser);
+    EXPECT_FALSE(virtualProcesser->GetDrawVirtualMirrorCopy());
+}
+
+/**
+ * @tc.name: DrawMirrorScreenTest012
+ * @tc.desc: Test DrawMirrorScreen when mirroredScreenIsPause is true
+ * @tc.type: FUNC
+ * @tc.require: #I9NVOG
+ */
+HWTEST_F(RSLogicalDisplayRenderNodeDrawableTest, DrawMirrorScreenTest012, TestSize.Level1)
+{
+    ASSERT_NE(displayDrawable_, nullptr);
+    ASSERT_NE(screenDrawable_, nullptr);
+
+    auto renderParams = static_cast<RSLogicalDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto screenManager = CreateOrGetScreenManager();
+    ASSERT_NE(screenManager, nullptr);
+    auto mirroredRenderParams =
+        static_cast<RSLogicalDisplayRenderParams*>(mirroredDisplayDrawable_->GetRenderParams().get());
+    ASSERT_NE(mirroredRenderParams, nullptr);
+    VirtualScreenStatus status = screenManager->GetVirtualScreenStatus(mirroredRenderParams->GetScreenId());
+    screenManager->SetVirtualScreenStatus(mirroredRenderParams->GetScreenId(), VIRTUAL_SCREEN_PAUSE);
+    auto virtualProcesser = std::make_shared<RSUniRenderVirtualProcessor>();
+    virtualProcesser->canvas_ = drawingFilterCanvas_;
+    displayDrawable_->DrawMirrorScreen(*renderParams, virtualProcesser);
+    // recover virtualScreenStatus
+    screenManager->SetVirtualScreenStatus(mirroredRenderParams->GetScreenId(), status);
     EXPECT_FALSE(virtualProcesser->GetDrawVirtualMirrorCopy());
 }
 
@@ -3512,5 +3575,80 @@ HWTEST_F(RSLogicalDisplayRenderNodeDrawableTest, SetScreenRotationForPointLight,
     auto params = static_cast<RSLogicalDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
     ASSERT_NE(params, nullptr);
     displayDrawable_->SetScreenRotationForPointLight(*params);
+}
+
+/**
+ * @tc.name: DrawWatermarkIfNeed001
+ * @tc.desc: Test DrawWatermarkIfNeed001
+ * @tc.type: FUNC
+ * @tc.require: ICMVVO
+ */
+HWTEST_F(RSLogicalDisplayRenderNodeDrawableTest, DrawWatermarkIfNeed001, TestSize.Level2)
+{
+    auto screenManager = CreateOrGetScreenManager();
+    ASSERT_NE(nullptr, screenManager);
+    std::string name = "virtualScreen01";
+    uint32_t width = 400;
+    uint32_t height = 400;
+    auto csurface = IConsumerSurface::Create();
+    ASSERT_NE(csurface, nullptr);
+    auto producer = csurface->GetProducer();
+    auto psurface = Surface::CreateSurfaceAsProducer(producer);
+    ASSERT_NE(psurface, nullptr);
+    auto screenId = screenManager->CreateVirtualScreen(name, width, height, psurface);
+    ASSERT_NE(INVALID_SCREEN_ID, screenId);
+    screenManager->SetDefaultScreenId(screenId);
+
+    ASSERT_NE(displayDrawable_, nullptr);
+    ASSERT_NE(displayDrawable_->curCanvas_, nullptr);
+    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    ASSERT_TRUE(params);
+    params->SetScreenId(screenId);
+    // Create waterMask pixelMap
+    Media::InitializationOptions opts;
+    opts.size.width = width;
+    opts.size.height = height;
+    opts.editable = true;
+    std::shared_ptr<Media::PixelMap> pixelMap = Media::PixelMap::Create(opts);
+
+    ASSERT_TRUE(pixelMap != nullptr);
+    auto img = RSPixelMapUtil::ExtractDrawingImage(pixelMap);
+    ASSERT_TRUE(img != nullptr);
+
+    // Create canvas
+    auto rsRenderThreadParams = std::make_unique<RSRenderThreadParams>();
+    rsRenderThreadParams->SetWatermark(true, img);
+    RSUniRenderThread::Instance().Sync(std::move(rsRenderThreadParams));
+
+    Drawing::Canvas drawingCanvas(400, 400);
+    RSPaintFilterCanvas canvas(&drawingCanvas);
+    auto screen = static_cast<impl::RSScreenManager*>(screenManager.GetRefPtr())->GetScreen(screenId);
+    auto screenRawPtr = static_cast<impl::RSScreen*>(screen.get());
+    ASSERT_TRUE(screenRawPtr != nullptr);
+
+    // Test0 ScreenCorrection = INVALID_SCREEN_ROTATION && ScreenRotation = ROTATION_0
+    params->screenRotation_ = ScreenRotation::ROTATION_0;
+    screenRawPtr->screenRotation_ = ScreenRotation::INVALID_SCREEN_ROTATION;
+    displayDrawable_->DrawWatermarkIfNeed(canvas);
+
+    // Test1 ScreenCorrection = ROTATION_0 && ScreenRotation = ROTATION_180
+    params->screenRotation_ = ScreenRotation::ROTATION_180;
+    screenRawPtr->screenRotation_ = ScreenRotation::ROTATION_0;
+    displayDrawable_->DrawWatermarkIfNeed(canvas);
+
+    // Test2 ScreenCorrection = ROTATION_0 && ScreenRotation = ROTATION_90
+    params->screenRotation_ = ScreenRotation::ROTATION_90;
+    screenRawPtr->screenRotation_ = ScreenRotation::ROTATION_0;
+    displayDrawable_->DrawWatermarkIfNeed(canvas);
+
+    // Test3 ScreenCorrection = ROTATION_270 && ScreenRotation = ROTATION_180
+    params->screenRotation_ = ScreenRotation::ROTATION_180;
+    screenRawPtr->screenRotation_ = ScreenRotation::ROTATION_270;
+    displayDrawable_->DrawWatermarkIfNeed(canvas);
+
+    // Reset
+    rsRenderThreadParams = std::make_unique<RSRenderThreadParams>();
+    rsRenderThreadParams->SetWatermark(false, nullptr);
+    RSUniRenderThread::Instance().Sync(std::move(rsRenderThreadParams));
 }
 }

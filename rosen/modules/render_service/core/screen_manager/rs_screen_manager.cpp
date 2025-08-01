@@ -88,8 +88,6 @@ bool RSScreenManager::Init() noexcept
         return false;
     }
 
-    composer_->InitLoadOptParams(loadOptParamsForScreen_.loadOptParamsForHdiBackend);
-
     if (composer_->RegScreenHotplug(&RSScreenManager::OnHotPlug, this) != 0) {
         RS_LOGE("%{public}s: Failed to register OnHotPlug Func to composer.", __func__);
         return false;
@@ -1465,9 +1463,27 @@ int32_t RSScreenManager::SetVirtualScreenSurface(ScreenId id, sptr<Surface> surf
     RS_LOGI("%{public}s: set virtual screen surface success!", __func__);
     RS_TRACE_NAME("RSScreenManager::SetVirtualScreenSurface, ForceRefreshOneFrame.");
     ForceRefreshOneFrame();
+    screen->SetPSurfaceChange(true);
     return SUCCESS;
 }
 
+// only used in dirtyRegion
+bool RSScreenManager::CheckPSurfaceChanged(ScreenId id)
+{
+    auto screen = GetScreen(id);
+    if (screen == nullptr) {
+        RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
+        return false;
+    }
+    if (!screen->IsVirtual()) {
+        return false;
+    }
+    if (screen->GetPSurfaceChange()) {
+        screen->SetPSurfaceChange(false);
+        return true;
+    }
+    return false;
+}
 bool RSScreenManager::GetAndResetVirtualSurfaceUpdateFlag(ScreenId id) const
 {
     auto virtualScreen = GetScreen(id);
@@ -2599,11 +2615,6 @@ std::shared_ptr<OHOS::Rosen::RSScreen> RSScreenManager::GetScreen(ScreenId id) c
         return nullptr;
     }
     return iter->second;
-}
-
-void RSScreenManager::InitLoadOptParams(LoadOptParamsForScreen& loadOptParamsForScreen)
-{
-    loadOptParamsForScreen_ = loadOptParamsForScreen;
 }
 } // namespace impl
 
