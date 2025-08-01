@@ -71,7 +71,6 @@ public:
     static std::shared_ptr<RSScreenRenderNode> GetAndInitScreenRenderNode();
     static void ChangeHardwareEnabledNodesBufferData(
         std::vector<std::shared_ptr<RSSurfaceRenderNode>>& hardwareEnabledNodes);
-
 private:
     static inline BufferRequestConfig requestConfig = {
         .width = 0x100,
