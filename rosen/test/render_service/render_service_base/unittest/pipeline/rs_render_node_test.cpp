@@ -1623,6 +1623,217 @@ HWTEST_F(RSRenderNodeTest, RSRenderNodeDirtyTest001, TestSize.Level1)
 
 #ifndef MODIFIER_NG
 /**
+ * @tc.name: RSRenderNodeDirtyTest002
+ * @tc.desc: SetTreeStateChangeDirty and IsTreeStateChangeDirty test
+ * @tc.type: FUNC
+ * @tc.require: issueI9US6V
+ */
+HWTEST_F(RSRenderNodeTest, RSRenderNodeDirtyTest002, TestSize.Level1)
+{
+    std::shared_ptr<RSRenderNode> nodetest = std::make_shared<RSRenderNode>(0);
+    EXPECT_NE(nodetest, nullptr);
+    nodetest->SetTreeStateChangeDirty(true);
+    EXPECT_TRUE(nodetest->IsTreeStateChangeDirty());
+    nodetest->SetTreeStateChangeDirty(false);
+    EXPECT_FALSE(nodetest->IsTreeStateChangeDirty());
+}
+
+/**
+ * @tc.name: RSRenderNodeDirtyTest003
+ * @tc.desc: SetParentTreeStateChangeDirty test
+ * @tc.type: FUNC
+ * @tc.require: issueI9US6V
+ */
+HWTEST_F(RSRenderNodeTest, RSRenderNodeDirtyTest003, TestSize.Level1)
+{
+    std::shared_ptr<RSRenderNode> parent = std::make_shared<RSRenderNode>(0);
+    EXPECT_NE(parent, nullptr);
+    std::shared_ptr<RSRenderNode> child1 = std::make_shared<RSRenderNode>(1);
+    EXPECT_NE(child1, nullptr);
+    child1->parent_ = parent;
+    std::shared_ptr<RSRenderNode> child2 = std::make_shared<RSRenderNode>(2);
+    EXPECT_NE(child2, nullptr);
+    child2->parent_ = child1;
+
+    child2->SetParentTreeStateChangeDirty();
+    EXPECT_TRUE(child1->IsTreeStateChangeDirty());
+    EXPECT_TRUE(parent->IsTreeStateChangeDirty());
+}
+
+/**
+ * @tc.name: IsSubTreeNeedPrepareTest001
+ * @tc.desc: IsSubTreeNeedPrepare test
+ * @tc.type: FUNC
+ * @tc.require: issueI9US6V
+ */
+HWTEST_F(RSRenderNodeTest, IsSubTreeNeedPrepareTest001, TestSize.Level1)
+{
+    std::shared_ptr<RSRenderNode> parent = std::make_shared<RSRenderNode>(0);
+    EXPECT_NE(parent, nullptr);
+
+    system::SetParameter("persist.sys.graphic.SubTreePrepareCheckType.type", "0");
+    auto checkType = RSSystemProperties::GetSubTreePrepareCheckType();
+    EXPECT_EQ(checkType, SubTreePrepareCheckType::DISABLED);
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(true, true));
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(true, false));
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(false, true));
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(false, false));
+}
+
+/**
+ * @tc.name: IsSubTreeNeedPrepareTest002
+ * @tc.desc: IsSubTreeNeedPrepare test
+ * @tc.type: FUNC
+ * @tc.require: issueI9US6V
+ */
+HWTEST_F(RSRenderNodeTest, IsSubTreeNeedPrepareTest002, TestSize.Level1)
+{
+    std::shared_ptr<RSRenderNode> parent = std::make_shared<RSRenderNode>(0);
+    EXPECT_NE(parent, nullptr);
+
+    system::SetParameter("persist.sys.graphic.SubTreePrepareCheckType.type", "1");
+    auto checkType = RSSystemProperties::GetSubTreePrepareCheckType();
+    EXPECT_EQ(checkType, SubTreePrepareCheckType::DISABLE_SUBTREE_DIRTY_CHECK);
+    parent->shouldPaint_ = false;
+    EXPECT_FALSE(parent->IsSubTreeNeedPrepare(true, true));
+    EXPECT_FALSE(parent->IsSubTreeNeedPrepare(true, false));
+    EXPECT_FALSE(parent->IsSubTreeNeedPrepare(false, true));
+    EXPECT_FALSE(parent->IsSubTreeNeedPrepare(false, false));
+
+    parent->shouldPaint_ = true;
+    bool isOccluded = false;
+    parent->SetFirstLevelCrossNode(true);
+    parent->SetTreeStateChangeDirty(true);
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(true, isOccluded));
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(false, isOccluded));
+    parent->SetFirstLevelCrossNode(false);
+    parent->SetTreeStateChangeDirty(true);
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(true, isOccluded));
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(false, isOccluded));
+    parent->SetFirstLevelCrossNode(true);
+    parent->SetTreeStateChangeDirty(false);
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(true, isOccluded));
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(false, isOccluded));
+    parent->SetFirstLevelCrossNode(false);
+    parent->SetTreeStateChangeDirty(false);
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(true, isOccluded));
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(false, isOccluded));
+
+    isOccluded = true;
+    parent->SetFirstLevelCrossNode(true);
+    parent->SetTreeStateChangeDirty(true);
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(true, isOccluded));
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(false, isOccluded));
+    parent->SetFirstLevelCrossNode(true);
+    parent->SetTreeStateChangeDirty(false);
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(true, isOccluded));
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(false, isOccluded));
+    parent->SetFirstLevelCrossNode(false);
+    parent->SetTreeStateChangeDirty(true);
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(true, isOccluded));
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(false, isOccluded));
+    parent->SetFirstLevelCrossNode(false);
+    parent->SetTreeStateChangeDirty(false);
+    EXPECT_FALSE(parent->IsSubTreeNeedPrepare(true, isOccluded));
+    EXPECT_FALSE(parent->IsSubTreeNeedPrepare(false, isOccluded));
+}
+
+/**
+ * @tc.name: IsSubTreeNeedPrepareTest003
+ * @tc.desc: IsSubTreeNeedPrepare test
+ * @tc.type: FUNC
+ * @tc.require: issueI9US6V
+ */
+HWTEST_F(RSRenderNodeTest, IsSubTreeNeedPrepareTest003, TestSize.Level1)
+{
+    std::shared_ptr<RSRenderNode> parent = std::make_shared<RSRenderNode>(0);
+    EXPECT_NE(parent, nullptr);
+    std::unique_ptr<RSRenderParams> stagingRenderParams = std::make_unique<RSRenderParams>(0);
+    EXPECT_NE(stagingRenderParams, nullptr);
+    parent->stagingRenderParams_ = std::move(stagingRenderParams);
+
+    auto checkType = RSSystemProperties::GetSubTreePrepareCheckType();
+    EXPECT_EQ(checkType, SubTreePrepareCheckType::ENABLED);
+    parent->shouldPaint_ = true;
+    bool isOccluded = false;
+
+    parent->SetSubTreeDirty(true);
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(true, isOccluded));
+    parent->SetSubTreeDirty(false);
+
+    parent->SetChildHasVisibleFilter(false);
+    parent->childHasSharedTransition_ = false;
+    parent->isAccumulatedClipFlagChanged_ = false;
+    parent->subSurfaceCnt_ = 0; // false
+    EXPECT_FALSE(parent->IsSubTreeNeedPrepare(true, isOccluded));
+    EXPECT_FALSE(parent->IsSubTreeNeedPrepare(false, isOccluded));
+    parent->isAccumulatedClipFlagChanged_ = true;
+    parent->subSurfaceCnt_ = 0; // false
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(true, isOccluded));
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(false, isOccluded));
+    parent->isAccumulatedClipFlagChanged_ = false;
+    parent->subSurfaceCnt_ = 1; // true
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(true, isOccluded));
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(false, isOccluded));
+    parent->isAccumulatedClipFlagChanged_ = true;
+    parent->subSurfaceCnt_ = 1; // true
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(true, isOccluded));
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(false, isOccluded));
+
+    parent->childHasSharedTransition_ = true;
+    parent->isAccumulatedClipFlagChanged_ = false;
+    parent->subSurfaceCnt_ = 0; // false
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(true, isOccluded));
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(false, isOccluded));
+    parent->isAccumulatedClipFlagChanged_ = true;
+    parent->subSurfaceCnt_ = 0; // false
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(true, isOccluded));
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(false, isOccluded));
+    parent->isAccumulatedClipFlagChanged_ = false;
+    parent->subSurfaceCnt_ = 1; // true
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(true, isOccluded));
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(false, isOccluded));
+    parent->isAccumulatedClipFlagChanged_ = true;
+    parent->subSurfaceCnt_ = 1; // true
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(true, isOccluded));
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(false, isOccluded));
+}
+
+/**
+ * @tc.name: IsSubTreeNeedPrepareTest004
+ * @tc.desc: IsSubTreeNeedPrepare test
+ * @tc.type: FUNC
+ * @tc.require: issueI9US6V
+ */
+HWTEST_F(RSRenderNodeTest, IsSubTreeNeedPrepareTest004, TestSize.Level1)
+{
+    std::shared_ptr<RSRenderNode> parent = std::make_shared<RSRenderNode>(0);
+    EXPECT_NE(parent, nullptr);
+    std::unique_ptr<RSRenderParams> stagingRenderParams = std::make_unique<RSRenderParams>(0);
+    EXPECT_NE(stagingRenderParams, nullptr);
+    parent->stagingRenderParams_ = std::move(stagingRenderParams);
+
+    auto checkType = RSSystemProperties::GetSubTreePrepareCheckType();
+    EXPECT_EQ(checkType, SubTreePrepareCheckType::ENABLED);
+    parent->shouldPaint_ = true;
+    bool isOccluded = false;
+    parent->SetSubTreeDirty(false);
+    parent->childHasSharedTransition_ = false;
+
+    parent->SetChildHasVisibleFilter(false);
+    bool filterInGlobal = false;
+    EXPECT_FALSE(parent->IsSubTreeNeedPrepare(filterInGlobal, isOccluded));
+    filterInGlobal = true;
+    EXPECT_FALSE(parent->IsSubTreeNeedPrepare(filterInGlobal, isOccluded));
+
+    parent->SetChildHasVisibleFilter(true);
+    filterInGlobal = false;
+    EXPECT_FALSE(parent->IsSubTreeNeedPrepare(filterInGlobal, isOccluded));
+    filterInGlobal = true;
+    EXPECT_TRUE(parent->IsSubTreeNeedPrepare(filterInGlobal, isOccluded));
+}
+
+/**
  * @tc.name: RSRenderNodeDumpTest002
  * @tc.desc: DumpNodeType DumpTree and DumpSubClassNode test
  * @tc.type: FUNC
@@ -1755,6 +1966,23 @@ HWTEST_F(RSRenderNodeTest, RSRootRenderNodeDumpTest, TestSize.Level1)
 }
 
 #ifndef MODIFIER_NG
+/**
+ * @tc.name: RSUIContextDumpTest
+ * @tc.desc: DumpNodeType DumpTree
+ * @tc.type: FUNC
+ * @tc.require: issueICPQSU
+ */
+HWTEST_F(RSRenderNodeTest, RSUIContextDumpTest, TestSize.Level1)
+{
+    std::string outTest = "";
+    auto canvasNode = std::make_shared<RSCanvasRenderNode>(0);
+    uint64_t token = 1000;
+    canvasNode->SetUIContextToken(token++);
+    canvasNode->SetUIContextToken(token);
+    canvasNode->DumpTree(0, outTest);
+    ASSERT_TRUE(outTest.find("RSUIContextToken") != string::npos);
+}
+
 /**
  * @tc.name: IsContentNodeTest003
  * @tc.desc: IsContentNode test
@@ -3159,21 +3387,25 @@ HWTEST_F(RSRenderNodeTest, SetUIContextTokenTest001, TestSize.Level1)
     ASSERT_NE(renderNode, nullptr);
     uint64_t token = 1001;
     renderNode->SetUIContextToken(token);
-    ASSERT_EQ(renderNode->uiContextToken_, token);
+    ASSERT_EQ(renderNode->GetUIContextToken(), token);
+    renderNode->SetUIContextToken(token);
+    ASSERT_EQ(renderNode->uiContextTokenList_.size(), 1);
 }
 
 /**
- * @tc.name: RepaintBoundary
- * @tc.desc: Test function MarkRepaintBoundary and IsRepaintBoundary
+ * @tc.name: GetUIContextTokenListTest001
+ * @tc.desc: test
  * @tc.type: FUNC
- * @tc.require: issuesIC50OX
+ * @tc.require: issueICPQSU
  */
-HWTEST_F(RSRenderNodeTest, RepaintBoundary, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest, GetUIContextTokenListTest001, TestSize.Level1)
 {
     auto renderNode = std::make_shared<RSRenderNode>(1);
     ASSERT_NE(renderNode, nullptr);
-    renderNode->MarkRepaintBoundary(true);
-    ASSERT_EQ(renderNode->IsRepaintBoundary(), true);
+    uint64_t token = 1001;
+    renderNode->SetUIContextToken(token);
+    auto uiContextTokenList = renderNode->GetUIContextTokenList();
+    ASSERT_EQ(uiContextTokenList.back(), token);
 }
 
 #ifndef MODIFIER_NG
@@ -3371,6 +3603,21 @@ HWTEST_F(RSRenderNodeTest, GetNeedUseCmdlistDrawRegion, TestSize.Level1)
 }
 
 /*
+ * @tc.name: RepaintBoundary
+ * @tc.desc: Test function RepaintBoundary
+ * @tc.type: FUNC
+ * @tc.require: issueICI6YB
+ */
+HWTEST_F(RSRenderNodeTest, RepaintBoundary, TestSize.Level1)
+{
+    auto renderNode = std::make_shared<RSRenderNode>(1);
+    ASSERT_NE(renderNode, nullptr);
+    renderNode->MarkRepaintBoundary(true);
+    ASSERT_EQ(renderNode->IsRepaintBoundary(), true);
+}
+
+#ifdef SUBTREE_PARALLEL_ENABLE
+/*
  * @tc.name: UpdateSubTreeParallelNodes
  * @tc.desc: Test function UpdateSubTreeParallelNodes
  * @tc.type: FUNC
@@ -3409,5 +3656,6 @@ HWTEST_F(RSRenderNodeTest, UpdateSubTreeParallelNodesTest, TestSize.Level1)
     renderNode->drawingCacheType_ = RSDrawingCacheType::TARGETED_CACHE;
     renderNode->UpdateSubTreeParallelNodes();
 }
+#endif
 } // namespace Rosen
 } // namespace OHOS

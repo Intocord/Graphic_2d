@@ -80,7 +80,7 @@ public:
 #ifndef MODIFIER_NG
     ADD_RANDOM_COMMAND_WITH_PARAM_1(RSRemoveAllModifiers, Uint64);
 #endif
-    ADD_RANDOM_COMMAND_WITH_PARAM_3(RSDumpClientNodeTree, Uint64, Pid, Uint32);
+    ADD_RANDOM_COMMAND_WITH_PARAM_4(RSDumpClientNodeTree, Uint64, Pid, Uint64, Uint32);
     ADD_RANDOM_COMMAND_WITH_PARAM_4(RSCommitDumpClientNodeTree, Uint64, Pid, Uint32, String);
 };
 } // namespace Rosen
