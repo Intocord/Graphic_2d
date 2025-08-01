@@ -145,8 +145,10 @@ void RSScreen::PhysicalScreenInit() noexcept
             __func__, id_);
     }
     std::transform(hdrCapability_.formats.begin(), hdrCapability_.formats.end(),
-                   back_inserter(supportedPhysicalHDRFormats_),
-                   [](GraphicHDRFormat item) -> ScreenHDRFormat { return HDI_HDR_FORMAT_TO_RS_MAP[item]; });
+        back_inserter(supportedPhysicalHDRFormats_), [](GraphicHDRFormat item) -> ScreenHDRFormat {
+            auto iter = HDI_HDR_FORMAT_TO_RS_MAP.find(item);
+            return iter != HDI_HDR_FORMAT_TO_RS_MAP.end() ? iter->second : ScreenHDRFormat::NOT_SUPPORT_HDR;
+        });
     auto status = GraphicDispPowerStatus::GRAPHIC_POWER_STATUS_ON;
     if (MultiScreenParam::IsRsSetScreenPowerStatus() || id_ == 0) {
         RS_LOGI("%{public}s: RSScreen(id %{public}" PRIu64 ") start SetScreenPowerStatus to On",
