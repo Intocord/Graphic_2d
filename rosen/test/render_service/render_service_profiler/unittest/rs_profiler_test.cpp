@@ -63,6 +63,7 @@ void GenerateFullChildrenListForAll(const RSContext& context)
         [](const std::shared_ptr<RSRenderNode>& node) { node->GenerateFullChildrenList(); });
 }
 
+#ifndef MODIFIER_NG
 std::vector<RSRenderNode::DrawCmdContainer> GetBufferOfDrawCmdModifiersFromTree(
     const std::vector<std::shared_ptr<RSRenderNode>>& tree)
 {
@@ -82,6 +83,7 @@ std::vector<RSRenderNode::DrawCmdContainer> GetBufferOfDrawCmdModifiersFromTree(
     }
     return bufferOfDrawCmdModifiers;
 }
+#endif
 
 /*
     Will not check that is exactly equal because some elemets for "same" object will be different such
@@ -119,6 +121,7 @@ bool CheckDescsInLists(
     return true;
 }
 
+#ifndef MODIFIER_NG
 bool CheckDrawCmdModifiersEqual(const RSContext& context, const std::vector<std::shared_ptr<RSRenderNode>>& tree,
     const std::vector<RSRenderNode::DrawCmdContainer>& bufferOfDrawCmdModifiers)
 {
@@ -163,6 +166,7 @@ bool CheckDrawCmdModifiersEqual(const RSContext& context, const std::vector<std:
 
     return isDrawCmdModifiersEqual;
 }
+#endif
 
 /*
  * @tc.name: Interface Test
@@ -281,7 +285,9 @@ HWTEST_F(RSProfilerTest, RSDoubleTransformationTest, Function | Reliability | La
 
         GenerateFullChildrenListForAll(context);
 
+#ifndef MODIFIER_NG
         auto bufferOfDrawCmdModifiers = GetBufferOfDrawCmdModifiersFromTree(tree);
+#endif
 
         auto data = RSProfiler::FirstFrameMarshalling(RSFILE_VERSION_LATEST);
         RSProfiler::FirstFrameUnmarshalling(data, RSFILE_VERSION_LATEST);
@@ -299,7 +305,9 @@ HWTEST_F(RSProfilerTest, RSDoubleTransformationTest, Function | Reliability | La
 
         GenerateFullChildrenListForAll(context);
 
+#ifndef MODIFIER_NG
         bool isDrawCmdModifiersEqual = CheckDrawCmdModifiersEqual(context, tree, bufferOfDrawCmdModifiers);
+#endif
 
         RSProfiler::TestSwitch(ArgList()); // Should be HiddenSpaceOff
 
@@ -307,7 +315,9 @@ HWTEST_F(RSProfilerTest, RSDoubleTransformationTest, Function | Reliability | La
 
         RSProfiler::ClearTestTree(ArgList());
 
+#ifndef MODIFIER_NG
         EXPECT_TRUE(isDrawCmdModifiersEqual);
+#endif
     });
 }
 

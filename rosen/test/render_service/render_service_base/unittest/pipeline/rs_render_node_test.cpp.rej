@@ -1,0 +1,25 @@
+diff a/rosen/test/render_service/render_service_base/unittest/pipeline/rs_render_node_test.cpp b/rosen/test/render_service/render_service_base/unittest/pipeline/rs_render_node_test.cpp	(rejected hunks)
+@@ -1830,6 +1832,7 @@ HWTEST_F(RSRenderNodeTest, IsSubTreeNeedPrepareTest004, TestSize.Level1)
+     EXPECT_TRUE(parent->IsSubTreeNeedPrepare(filterInGlobal, isOccluded));
+ }
+ 
++#ifndef MODIFIER_NG
+ /**
+  * @tc.name: RSRenderNodeDumpTest002
+  * @tc.desc: DumpNodeType DumpTree and DumpSubClassNode test
+@@ -1961,6 +1965,7 @@ HWTEST_F(RSRenderNodeTest, RSRootRenderNodeDumpTest, TestSize.Level1)
+     EXPECT_EQ(outTest, ", Visible: 1, Size: [-inf, -inf], EnableRender: 1");
+ }
+ 
++#ifndef MODIFIER_NG
+ /**
+  * @tc.name: RSUIContextDumpTest
+  * @tc.desc: DumpNodeType DumpTree
+@@ -3407,6 +3408,7 @@ HWTEST_F(RSRenderNodeTest, GetUIContextTokenListTest001, TestSize.Level1)
+     ASSERT_EQ(uiContextTokenList.back(), token);
+ }
+ 
++#ifndef MODIFIER_NG
+ /**
+  * @tc.name: UpdateFilterCacheForceClearWithBackgroundAndAlphaDirtyTest
+  * @tc.desc: Test function UpdateFilterCacheWithBackgroundDirty

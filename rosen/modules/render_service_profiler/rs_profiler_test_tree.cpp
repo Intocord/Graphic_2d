@@ -86,6 +86,17 @@ Drawing::Image TestTreeBuilder::GenerateRandomImage(int width, int height)
 
 TestTreeBuilder::TestTreeBuilder() : mt_(std::random_device()()), insideId_(0), withDisplay_(false) {}
 
+#if defined(MODIFIER_NG)
+void TestTreeBuilder::CreateNode00(RSContext& context, std::vector<std::shared_ptr<RSRenderNode>>& tree) {}
+void TestTreeBuilder::CreateNode01(RSContext& context, std::vector<std::shared_ptr<RSRenderNode>>& tree) {}
+void TestTreeBuilder::CreateNode02(RSContext& context, std::vector<std::shared_ptr<RSRenderNode>>& tree) {}
+void TestTreeBuilder::CreateNode03(RSContext& context, std::vector<std::shared_ptr<RSRenderNode>>& tree) {}
+void TestTreeBuilder::CreateNode04(RSContext& context, std::vector<std::shared_ptr<RSRenderNode>>& tree) {}
+void TestTreeBuilder::CreateNode05(RSContext& context, std::vector<std::shared_ptr<RSRenderNode>>& tree) {}
+void TestTreeBuilder::CreateNode06(RSContext& context, std::vector<std::shared_ptr<RSRenderNode>>& tree) {}
+void TestTreeBuilder::CreateNode07(RSContext& context, std::vector<std::shared_ptr<RSRenderNode>>& tree) {}
+void TestTreeBuilder::CreateNode08(RSContext& context, std::vector<std::shared_ptr<RSRenderNode>>& tree) {}
+#else
 void TestTreeBuilder::CreateNode00(RSContext& context, std::vector<std::shared_ptr<RSRenderNode>>& tree)
 {
     // DISPLAY or ROOT node +0
@@ -348,6 +359,7 @@ void TestTreeBuilder::CreateNode08(RSContext& context, std::vector<std::shared_p
     tree.push_back(node);
     HRPIDN("BuildTestTree: Builded Canvas node wit id: %" PRIu64, currentId);
 }
+#endif
 
 std::vector<std::shared_ptr<RSRenderNode>> TestTreeBuilder::Build(RSContext& context, NodeId topId, bool withDisplay)
 {

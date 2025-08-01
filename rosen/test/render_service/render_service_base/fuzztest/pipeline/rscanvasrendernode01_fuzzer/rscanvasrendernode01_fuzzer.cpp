@@ -39,7 +39,9 @@ namespace OHOS {
 namespace Rosen {
 
 namespace {
+#ifndef MODIFIER_NG
 constexpr size_t STR_LEN = 10;
+#endif
 const uint8_t* DATA = nullptr;
 size_t g_size = 0;
 size_t g_pos;
@@ -130,20 +132,6 @@ bool RSCanvasRenderNode01FuzzTest(const uint8_t* data, size_t size)
     std::shared_ptr<RSNodeVisitor> visitorQuick;
     std::shared_ptr<RSNodeVisitor> visitorProcess;
 
-    // create drawCmdList
-    size_t length = GetData<size_t>() % STR_LEN + 1;
-    char* dataText = new char[length];
-    for (size_t i = 0; i < length; i++) {
-        dataText[i] = GetData<char>();
-    }
-    std::pair<const void*, size_t> cmdListData;
-    cmdListData.first = static_cast<const void*>(dataText);
-    cmdListData.second = length;
-    bool isCopy = GetData<bool>();
-    static std::shared_ptr<Drawing::DrawCmdList> drawCmds = Drawing::DrawCmdList::CreateFromData(cmdListData, isCopy);
-    RSModifierType type = GetData<RSModifierType>();
-    // test
-    node.UpdateRecording(drawCmds, type);
     node.ProcessRenderAfterChildren(canvas);
     node.ProcessRenderBeforeChildren(canvasChi);
     node.ProcessRenderContents(canvasCon);

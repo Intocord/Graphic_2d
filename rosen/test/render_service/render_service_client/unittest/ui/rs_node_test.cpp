@@ -101,13 +101,16 @@ public:
     }
 };
 
+#ifndef MODIFIER_NG
 class ContentStyleModifierTest : public RSContentStyleModifier {
 public:
+
     void Draw(RSDrawingContext& context) const override
     {
         return;
     }
 };
+#endif
 
 void RSNodeTest::SetUpTestCase() {}
 void RSNodeTest::TearDownTestCase() {}

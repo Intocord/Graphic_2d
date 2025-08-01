@@ -51,11 +51,7 @@
 #include "ge_shader_filter.h"
 
 namespace OHOS::Rosen {
-#if defined(MODIFIER_NG)
 using RenderModifier = ModifierNG::RSRenderModifier;
-#else
-using RenderModifier = RSRenderModifier;
-#endif
 std::atomic_bool RSProfiler::recordAbortRequested_ = false;
 std::atomic_uint32_t RSProfiler::mode_ = static_cast<uint32_t>(Mode::NONE);
 static std::vector<pid_t> g_pids;
@@ -774,7 +770,6 @@ static void MarshalRenderModifier(const RenderModifier& modifier, std::stringstr
     }
 }
 
-#if defined(MODIFIER_NG)
 static void MarshalDrawCmdModifiers(RenderModifier& modifier, std::stringstream& data)
 {
     auto propertyType = ModifierNG::ModifierTypeConvertor::GetPropertyType(modifier.GetType());
@@ -792,71 +787,12 @@ static void MarshalDrawCmdModifiers(RenderModifier& modifier, std::stringstream&
     MarshalRenderModifier(modifier, data);
     modifier.Setter<Drawing::DrawCmdListPtr>(propertyType, oldCmdList);
 }
-#else
-static void MarshalDrawCmdModifiers(
-    const RSRenderNode::DrawCmdContainer& container, std::stringstream& data, uint32_t fileVersion)
-{
-    const uint32_t drawModifierCount = container.size();
-    data.write(reinterpret_cast<const char*>(&drawModifierCount), sizeof(drawModifierCount));
-
-    for (const auto& [type, modifiers] : container) {
-        const uint32_t modifierCount = modifiers.size();
-        data.write(reinterpret_cast<const char*>(&modifierCount), sizeof(modifierCount));
-        for (const auto& modifier : modifiers) {
-            if (!modifier) {
-                continue;
-            }
-            if (auto oldCmdList = modifier->GetPropertyDrawCmdList()) {
-                auto newCmdList = std::make_shared<Drawing::DrawCmdList>(oldCmdList->GetWidth(),
-                    oldCmdList->GetHeight(), Drawing::DrawCmdList::UnmarshalMode::IMMEDIATE);
-                oldCmdList->ProfilerMarshallingDrawOps(newCmdList.get());
-                newCmdList->PatchTypefaceIds(oldCmdList);
-
-                modifier->SetPropertyDrawCmdList(newCmdList);
-                MarshalRenderModifier(*modifier, data);
-                modifier->SetPropertyDrawCmdList(oldCmdList);
-            } else {
-                MarshalRenderModifier(*modifier, data);
-            }
-        }
-    }
-}
-
-static RSRenderNode::DrawCmdContainer GetDrawCmdModifiers(const RSCanvasDrawingRenderNode& node)
-{
-    const auto drawable = node.GetRenderDrawable();
-    auto image = drawable ? drawable->Snapshot() : nullptr;
-    if (!image) {
-        return node.GetDrawCmdModifiers();
-    }
-
-    const int32_t width = image->GetWidth();
-    const int32_t height = image->GetHeight();
-
-    const Drawing::Rect rect(0, 0, static_cast<float>(width), static_cast<float>(height));
-    auto drawOp = std::make_shared<Drawing::DrawImageRectOpItem>(*image, rect, rect,
-        Drawing::SamplingOptions(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::LINEAR),
-        Drawing::SrcRectConstraint::FAST_SRC_RECT_CONSTRAINT, Drawing::Paint());
-
-    auto cmdList = std::make_shared<Drawing::DrawCmdList>(width, height, Drawing::DrawCmdList::UnmarshalMode::DEFERRED);
-    cmdList->AddDrawOp(drawOp);
-
-    auto property = std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>(cmdList, 0);
-    auto modifier = std::make_shared<RSDrawCmdListRenderModifier>(property);
-    modifier->SetType(RSModifierType::CONTENT_STYLE);
-
-    RSRenderNode::DrawCmdContainer container = node.GetDrawCmdModifiers();
-    container[modifier->GetType()].emplace_back(modifier);
-    return container;
-}
-#endif
 
 void RSProfiler::MarshalNodeModifiers(const RSRenderNode& node, std::stringstream& data, uint32_t fileVersion)
 {
     data.write(reinterpret_cast<const char*>(&node.instanceRootNodeId_), sizeof(node.instanceRootNodeId_));
     data.write(reinterpret_cast<const char*>(&node.firstLevelNodeId_), sizeof(node.firstLevelNodeId_));
 
-#if defined(MODIFIER_NG)
     uint32_t modifierNGCount = 0;
     for (auto& slot : node.modifiersNG_) {
         for (auto& modifierNG : slot) {
@@ -879,23 +815,6 @@ void RSProfiler::MarshalNodeModifiers(const RSRenderNode& node, std::stringstrea
             }
         }
     }
-#else
-    const uint32_t modifierCount = node.modifiers_.size();
-    data.write(reinterpret_cast<const char*>(&modifierCount), sizeof(modifierCount));
-
-    for (const auto& [id, modifier] : node.modifiers_) {
-        if (modifier) {
-            MarshalRenderModifier(*modifier, data);
-        }
-    }
-
-    if (node.GetType () == RSRenderNodeType::CANVAS_DRAWING_NODE) {
-        auto& canvasDrawingNode = static_cast<const RSCanvasDrawingRenderNode&>(node);
-        MarshalDrawCmdModifiers(GetDrawCmdModifiers(canvasDrawingNode), data, fileVersion);
-    } else {
-        MarshalDrawCmdModifiers(node.GetDrawCmdModifiers(), data, fileVersion);
-    }
-#endif
 }
 
 static std::string CreateRenderSurfaceNode(RSContext& context,
@@ -1108,22 +1027,7 @@ static RenderModifier* UnmarshalRenderModifier(std::stringstream& data, std::str
     return ptr;
 }
 
-static void SetupCanvasDrawingRenderNode(RSCanvasDrawingRenderNode& node)
-{
-    int32_t width = 0;
-    int32_t height = 0;
-    for (const auto& [type, modifiers] : node.GetDrawCmdModifiers()) {
-        for (const auto& modifier : modifiers) {
-            const auto commandList = modifier ? modifier->GetPropertyDrawCmdList() : nullptr;
-            if (commandList) {
-                width = std::max(width, commandList->GetWidth());
-                height = std::max(height, commandList->GetHeight());
-            }
-        }
-    }
-
-    node.ResetSurface(width, height);
-}
+static void SetupCanvasDrawingRenderNode(RSCanvasDrawingRenderNode& node) {}
 
 std::string RSProfiler::UnmarshalNodeModifiers(RSRenderNode& node, std::stringstream& data, uint32_t fileVersion)
 {
@@ -1145,23 +1049,6 @@ std::string RSProfiler::UnmarshalNodeModifiers(RSRenderNode& node, std::stringst
         node.AddModifier(std::shared_ptr<RenderModifier>(ptr));
     }
 
-#ifndef MODIFIER_NG
-    uint32_t drawModifierCount = 0u;
-    data.read(reinterpret_cast<char*>(&drawModifierCount), sizeof(drawModifierCount));
-    for (uint32_t i = 0; i < drawModifierCount; i++) {
-        uint32_t modifierCount = 0u;
-        data.read(reinterpret_cast<char*>(&modifierCount), sizeof(modifierCount));
-        for (uint32_t j = 0; j < modifierCount; j++) {
-            std::string errModifierCode = "";
-            auto ptr = UnmarshalRenderModifier(data, errModifierCode);
-            if (!ptr) {
-                RSProfiler::SendMessageBase("LOADERROR: DrawModifier format changed [" + errModifierCode + "]");
-                continue;
-            }
-            node.AddModifier(std::shared_ptr<RenderModifier>(ptr));
-        }
-    }
-#endif
     if (data.eof()) {
         return "UnmarshalNodeModifiers failed, file is damaged";
     }
@@ -1209,25 +1096,6 @@ std::string RSProfiler::DumpModifiers(const RSRenderNode& node)
 {
     std::string out;
     out += "<";
-
-    for (auto& [type, modifiers] : node.drawCmdModifiers_) {
-        out += "(";
-        out += std::to_string(static_cast<int32_t>(type));
-        out += ", ";
-        for (auto& item : modifiers) {
-            out += "[";
-            const auto propertyId = item->GetPropertyId();
-            out += std::to_string(Utils::ExtractPid(propertyId));
-            out += "|";
-            out += std::to_string(Utils::ExtractNodeId(propertyId));
-            out += " type=";
-            out += std::to_string(static_cast<int32_t>(item->GetType()));
-            out += " [modifier dump is not implemented yet]";
-            out += "]";
-        }
-        out += ")";
-    }
-
     out += ">";
     return out;
 }
@@ -1391,22 +1259,7 @@ uint32_t RSProfiler::PerfTreeFlatten(const std::shared_ptr<RSRenderNode> node,
 
 uint32_t RSProfiler::CalcNodeCmdListCount(RSRenderNode& node)
 {
-    uint32_t nodeCmdListCount = 0;
-    for (auto& [type, modifiers] : node.drawCmdModifiers_) {
-        if (type >= RSModifierType::ENV_FOREGROUND_COLOR) {
-            continue;
-        }
-        for (auto& modifier : modifiers) {
-            auto propertyPtr =
-                modifier ? std::static_pointer_cast<RSRenderProperty<Drawing::DrawCmdListPtr>>(modifier->GetProperty())
-                         : nullptr;
-            auto propertyValue = propertyPtr ? propertyPtr->Get() : nullptr;
-            if (propertyValue && propertyValue->GetOpItemSize() > 0) {
-                nodeCmdListCount = 1;
-            }
-        }
-    }
-    return nodeCmdListCount;
+    return 0;
 }
 
 void RSProfiler::MarshalDrawingImage(std::shared_ptr<Drawing::Image>& image,

@@ -2681,6 +2681,7 @@ HWTEST_F(RSUniHwcVisitorTest, GetHwcVisibleEffectDirty001, TestSize.Level2)
  */
 HWTEST_F(RSUniHwcVisitorTest, CheckNodeOcclusion001, TestSize.Level2)
 {
+#ifndef MODIFIER_NG
     Color bgColor = RgbPalette::Transparent();
     RectI absRect = RectI(0, 0, 50, 50);
     auto surfaceNode = nullptr;
@@ -2716,6 +2717,7 @@ HWTEST_F(RSUniHwcVisitorTest, CheckNodeOcclusion001, TestSize.Level2)
     surfaceNode1->UpdateDrawableVecV2();
     auto result5 = rsUniHwcVisitor->CheckNodeOcclusion(surfaceNode1, absRect, bgColor);
     ASSERT_TRUE(result5);
+#endif
 }
 
 /**
