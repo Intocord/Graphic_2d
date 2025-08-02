@@ -16,24 +16,30 @@
 #ifndef UI_FILTER_TEST_FACTORY_H
 #define UI_FILTER_TEST_FACTORY_H
 
+#include <array>
 #include <memory>
 #include <variant>
 #include <vector>
-#include <array>
 
-#include "render/rs_render_pixel_map_mask.h"
+#include "ui_effect/effect/include/background_color_effect_para.h"
+#include "ui_effect/effect/include/brightness_blender.h"
 #include "ui_effect/filter/include/filter_bezier_warp_para.h"
 #include "ui_effect/filter/include/filter_color_gradient_para.h"
 #include "ui_effect/filter/include/filter_content_light_para.h"
 #include "ui_effect/filter/include/filter_dispersion_para.h"
 #include "ui_effect/filter/include/filter_displacement_distort_para.h"
 #include "ui_effect/filter/include/filter_edge_light_para.h"
+#include "ui_effect/filter/include/filter_fly_out_para.h"
+#include "ui_effect/filter/include/filter_hdr_para.h"
 #include "ui_effect/filter/include/filter_para.h"
+#include "ui_effect/filter/include/filter_pixel_stretch_para.h"
 #include "ui_effect/mask/include/pixel_map_mask_para.h"
 #include "ui_effect/mask/include/radial_gradient_mask_para.h"
 #include "ui_effect/mask/include/ripple_mask_para.h"
 #include "ui_effect/property/include/rs_ui_filter.h"
 #include "ui_effect/property/include/rs_ui_mask_para.h"
+
+#include "render/rs_render_pixel_map_mask.h"
 
 namespace OHOS {
 namespace Rosen {

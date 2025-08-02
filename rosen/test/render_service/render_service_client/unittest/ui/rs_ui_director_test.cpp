@@ -661,7 +661,8 @@ HWTEST_F(RSUIDirectorTest, ProcessMessagesTest002, TestSize.Level1)
     ASSERT_NE(uiContext, nullptr);
     uiContext->SetUITaskRunner([](const std::function<void()>& task, uint32_t delay) { task(); });
     uint64_t token = uiContext->GetToken();
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(token, token, token, FINISHED);
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSAnimationCallback>(token, token, token, AnimationCallbackEvent::FINISHED);
     ASSERT_NE(command->GetToken(), 0);
     cmds->AddCommand(command, token, FollowType::FOLLOW_TO_SELF);
     director->ProcessMessages(cmds);
@@ -687,8 +688,8 @@ HWTEST_F(RSUIDirectorTest, ProcessMessagesTest003, TestSize.Level1)
     auto node1 = RSCanvasNode::Create();
     auto node2 = RSCanvasNode::Create();
     node2->SetInstanceId(instanceId);
-    std::unique_ptr<RSCommand> command1 = std::make_unique<RSAnimationCallback>(node1->GetId(), 0, 0, FINISHED);
-    std::unique_ptr<RSCommand> command2 = std::make_unique<RSAnimationCallback>(node2->GetId(), 0, 0, FINISHED);
+    std::unique_ptr<RSCommand> command1 = std::make_unique<RSAnimationCallback>(node1->GetId(), 0, 0, AnimationCallbackEvent::FINISHED);
+    std::unique_ptr<RSCommand> command2 = std::make_unique<RSAnimationCallback>(node2->GetId(), 0, 0, AnimationCallbackEvent::FINISHED);
     ASSERT_EQ(command1->GetToken(), 0);
     ASSERT_EQ(command2->GetToken(), 0);
     cmds->AddCommand(command1, node1->GetId(), FollowType::FOLLOW_TO_SELF);
@@ -751,7 +752,7 @@ HWTEST_F(RSUIDirectorTest, AnimationCallbackProcessor, TestSize.Level1)
     NodeId nodeId = 0;
     AnimationId animId = 0;
     uint64_t token = 0;
-    AnimationCallbackEvent event = REPEAT_FINISHED;
+    AnimationCallbackEvent event = AnimationCallbackEvent::REPEAT_FINISHED;
     director->AnimationCallbackProcessor(nodeId, animId, token, event);
 }
 
