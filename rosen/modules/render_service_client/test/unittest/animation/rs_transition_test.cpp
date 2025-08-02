@@ -30,6 +30,7 @@ using namespace ANIMATIONTEST;
 class RSTransitionTest : public RSAnimationBaseTest {
 };
 
+#ifndef MODIFIER_NG
 class TransitionModifier : public RSTransitionModifier {
 public:
     void Draw(RSDrawingContext& context) const override
@@ -94,6 +95,7 @@ private:
     std::shared_ptr<RSAnimatableProperty<Color>> backgroundColor_;
     std::shared_ptr<RSAnimatableProperty<float>> alpha_;
 };
+#endif
 
 #ifndef MODIFIER_NG
 /*
