@@ -380,6 +380,7 @@ public:
     static bool GetEarlyZEnable();
     static bool GetAIBarOptEnabled();
     static bool GetRSMemoryInfoManagerParam();
+    static bool GetOptBatchRemovingOnRemoteDiedEnabled();
 
 private:
     RSSystemProperties() = default;
