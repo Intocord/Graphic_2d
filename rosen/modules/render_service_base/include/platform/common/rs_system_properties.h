@@ -381,6 +381,7 @@ public:
     static bool GetAIBarOptEnabled();
     static bool GetRSMemoryInfoManagerParam();
     static bool GetOptBatchRemovingOnRemoteDiedEnabled();
+    static bool GetSelfDrawingDirtyRegionEnabled();
 
 private:
     RSSystemProperties() = default;
