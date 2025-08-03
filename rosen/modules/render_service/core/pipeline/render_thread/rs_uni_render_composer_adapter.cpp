@@ -627,10 +627,10 @@ void RSUniRenderComposerAdapter::DealWithNodeGravity(const RSSurfaceRenderNode& 
     newDstRect.Intersect(Drawing::RectI(
         info.dstRect.x, info.dstRect.y, info.dstRect.w + info.dstRect.x, info.dstRect.h + info.dstRect.y));
     auto localRect = canvas->GetLocalClipBounds();
-    int left = std::clamp<int>(localRect.GetLeft(), 0, frameWidth);
-    int top = std::clamp<int>(localRect.GetTop(), 0, frameHeight);
-    int width = std::clamp<int>(localRect.GetWidth(), 0, frameWidth - left);
-    int height = std::clamp<int>(localRect.GetHeight(), 0, frameHeight - top);
+    int32_t left = std::clamp<int32_t>(localRect.GetLeft(), 0, frameWidth);
+    int32_t top = std::clamp<int32_t>(localRect.GetTop(), 0, frameHeight);
+    int32_t width = std::clamp<int32_t>(localRect.GetWidth(), 0, frameWidth - left);
+    int32_t height = std::clamp<int32_t>(localRect.GetHeight(), 0, frameHeight - top);
     GraphicIRect newSrcRect = {left, top, width, height};
 
     // log and apply new dstRect and srcRect
@@ -699,10 +699,10 @@ void RSUniRenderComposerAdapter::DealWithNodeGravity(
     newDstRect.Intersect(Drawing::RectI(
         info.dstRect.x, info.dstRect.y, info.dstRect.w + info.dstRect.x, info.dstRect.h + info.dstRect.y));
     auto localRect = canvas->GetLocalClipBounds();
-    int left = std::clamp<int>(localRect.GetLeft(), 0, frameWidth);
-    int top = std::clamp<int>(localRect.GetTop(), 0, frameHeight);
-    int width = std::clamp<int>(localRect.GetWidth(), 0, frameWidth - left);
-    int height = std::clamp<int>(localRect.GetHeight(), 0, frameHeight - top);
+    int32_t left = std::clamp<int32_t>(localRect.GetLeft(), 0, frameWidth);
+    int32_t top = std::clamp<int32_t>(localRect.GetTop(), 0, frameHeight);
+    int32_t width = std::clamp<int32_t>(localRect.GetWidth(), 0, frameWidth - left);
+    int32_t height = std::clamp<int32_t>(localRect.GetHeight(), 0, frameHeight - top);
     GraphicIRect newSrcRect = {left, top, width, height};
 
     // log and apply new dstRect and srcRect
@@ -1044,12 +1044,14 @@ void RSUniRenderComposerAdapter::LayerCrop(const LayerInfoPtr& layer) const
         return;
     }
     dstRect = {resDstRect.left_, resDstRect.top_, resDstRect.width_, resDstRect.height_};
-    srcRect.x = (resDstRect.IsEmpty() || dstRectI.IsEmpty()) ? 0 : std::ceil((resDstRect.left_ - dstRectI.left_) *
-        originSrcRect.w / dstRectI.width_);
-    srcRect.y = (resDstRect.IsEmpty() || dstRectI.IsEmpty()) ? 0 : std::ceil((resDstRect.top_ - dstRectI.top_) *
-        originSrcRect.h / dstRectI.height_);
-    srcRect.w = dstRectI.IsEmpty() ? 0 : originSrcRect.w * resDstRect.width_ / dstRectI.width_;
-    srcRect.h = dstRectI.IsEmpty() ? 0 : originSrcRect.h * resDstRect.height_ / dstRectI.height_;
+    srcRect.x = (resDstRect.IsEmpty() || dstRectI.IsEmpty() || dstRectI.width_ == 0) ?
+        0 : std::floor((resDstRect.left_ - dstRectI.left_) * originSrcRect.w / dstRectI.width_);
+    srcRect.y = (resDstRect.IsEmpty() || dstRectI.IsEmpty() || dstRectI.height_ == 0) ?
+        0 : std::ceil((resDstRect.top_ - dstRectI.top_) * originSrcRect.h / dstRectI.height_);
+    srcRect.w = (dstRectI.IsEmpty() || dstRectI.width_ == 0) ?
+        0 : std::ceil(originSrcRect.w * resDstRect.width_ / dstRectI.width_);
+    srcRect.h = (dstRectI.IsEmpty() || dstRectI.height_ == 0) ?
+        0 : std::(originSrcRect.h * resDstRect.height_ / dstRectI.height_);
     layer->SetLayerSize(dstRect);
     std::vector<GraphicIRect> dirtyRegions;
     dirtyRegions.emplace_back(srcRect);
