@@ -28,8 +28,6 @@ using namespace testing::ext;
 namespace {
     constexpr uint32_t DEFAULT_CANVAS_WIDTH = 800;
     constexpr uint32_t DEFAULT_CANVAS_HEIGHT = 600;
-    constexpr uint32_t DEFAULT_CANVAS_WIDTH_1K = 1920;
-    constexpr uint32_t DEFAULT_CANVAS_HEIGHT_1K = 1080;
 }
 
 namespace OHOS::Rosen {
