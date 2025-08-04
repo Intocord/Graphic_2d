@@ -38,6 +38,7 @@ void RSExtendedModifierTest::TearDownTestCase() {}
 void RSExtendedModifierTest::SetUp() {}
 void RSExtendedModifierTest::TearDown() {}
 
+#ifndef MODIFIER_NG
 class ExtendedModifierTest : public RSExtendedModifier {
 public:
     void Draw(RSDrawingContext& context) const override
@@ -253,4 +254,5 @@ HWTEST_F(RSExtendedModifierTest, GetIndexTest, TestSize.Level1)
     extendedModifier.SetIndex(2);
     ASSERT_TRUE(extendedModifier.GetIndex() == 2);
 }
+#endif
 } // namespace OHOS::Rosen

@@ -172,6 +172,7 @@ bool RSCrossRenderNodeFuzzTest(const uint8_t* data, size_t size)
 
 bool RSCanvasRenderNodeFuzzTest(const uint8_t* data, size_t size)
 {
+#ifndef MODIFIER_NG
     if (data == nullptr) {
         return false;
     }
@@ -198,6 +199,7 @@ bool RSCanvasRenderNodeFuzzTest(const uint8_t* data, size_t size)
     node.ProcessRenderContents(canvas);
     node.ProcessRenderAfterChildren(canvas);
 
+#endif
     return true;
 }
 
