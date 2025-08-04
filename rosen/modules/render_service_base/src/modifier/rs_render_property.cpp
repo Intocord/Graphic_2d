@@ -50,26 +50,9 @@ void RSRenderPropertyBase::Detach()
 
 void RSRenderPropertyBase::OnChange() const
 {
-#if defined(MODIFIER_NG)
     if (auto modifier = modifier_.lock()) {
         modifier->SetDirty();
     }
-#else
-    if (auto node = node_.lock()) {
-        node->SetDirty();
-        node->AddDirtyType(modifierType_);
-        if (modifierType_ < RSModifierType::BOUNDS || modifierType_ > RSModifierType::TRANSLATE_Z ||
-            modifierType_ == RSModifierType::POSITION_Z) {
-            node->MarkNonGeometryChanged();
-        }
-        if (modifierType_ > RSModifierType::EXTENDED) {
-            node->SetContentDirty();
-        }
-        if (modifierType_ == RSModifierType::POSITION_Z) {
-            node->MarkParentNeedRegenerateChildren();
-        }
-    }
-#endif
 }
 
 void RSRenderPropertyBase::UpdatePropertyUnit(RSModifierType type)
