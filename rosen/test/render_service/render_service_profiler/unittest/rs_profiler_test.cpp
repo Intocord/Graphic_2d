@@ -65,6 +65,7 @@ void GenerateFullChildrenListForAll(const RSContext& context)
         [](const std::shared_ptr<RSRenderNode>& node) { node->GenerateFullChildrenList(); });
 }
 
+#ifndef MODIFIER_NG
 std::vector<RSRenderNode::DrawCmdContainer> GetBufferOfDrawCmdModifiersFromTree(
     const std::vector<std::shared_ptr<RSRenderNode>>& tree)
 {
@@ -84,6 +85,18 @@ std::vector<RSRenderNode::DrawCmdContainer> GetBufferOfDrawCmdModifiersFromTree(
     }
     return bufferOfDrawCmdModifiers;
 }
+#else
+std::vector<std::string> GetBufferOfDrawCmdModifiersFromTree(const std::vector<std::shared_ptr<RSRenderNode>>& tree)
+{
+    std::vector<std::string> drawCmdModifiersIfo;
+    for (const auto& node : tree) {
+        std::string dumpIfo;
+        node->DumpDrawCmdModifiers(dumpIfo);
+        drawCmdModifiersIfo.emplace_back(dumpIfo);
+    }
+    return drawCmdModifiersIfo;
+}
+#endif
 
 /*
     Will not check that is exactly equal because some elemets for "same" object will be different such
@@ -121,6 +134,7 @@ bool CheckDescsInLists(
     return true;
 }
 
+#ifndef MODIFIER_NG
 bool CheckDrawCmdModifiersEqual(const RSContext& context, const std::vector<std::shared_ptr<RSRenderNode>>& tree,
     const std::vector<RSRenderNode::DrawCmdContainer>& bufferOfDrawCmdModifiers)
 {
@@ -165,6 +179,32 @@ bool CheckDrawCmdModifiersEqual(const RSContext& context, const std::vector<std:
 
     return isDrawCmdModifiersEqual;
 }
+#else
+bool CheckDrawCmdModifiersEqual(const RSContext& context, const std::vector<std::shared_ptr<RSRenderNode>>& tree,
+    const std::vector<std::string> & drawCmdModifiersIfo)
+{
+    bool isDrawCmdModifiersEqual = true;
+
+    for (size_t index = 0; index < tree.size(); ++index) {
+        const auto& node = tree[index];
+        if (!node) {
+            continue;
+        }
+        NodeId nodeId = node->GetId();
+        NodeId patchedNodeId = Utils::PatchNodeId(nodeId);
+        const auto& patchedNode = context.GetNodeMap().GetRenderNode(patchedNodeId);
+        if (!patchedNode) {
+            isDrawCmdModifiersEqual = false;
+            continue;
+        }
+
+        std::string dumpIfo;
+        node->DumpDrawCmdModifiers(dumpIfo);
+        isDrawCmdModifiersEqual = dumpIfo != drawCmdModifiersIfo[index];
+    }
+    return isDrawCmdModifiersEqual;
+}
+#endif
 
 /*
  * @tc.name: Interface Test

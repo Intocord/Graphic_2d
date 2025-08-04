@@ -278,6 +278,7 @@ HWTEST_F(RSOcclusionNodeTest, CollectNodeProperties_001, TestSize.Level1)
     EXPECT_TRUE(firstNode->isSubTreeIgnored_);
 }
 
+#ifndef MODIFIER_NG
 /*
  * @tc.name: CollectNodeProperties_002
  * @tc.desc: Test CollectNodeProperties with modifier white list
@@ -353,6 +354,7 @@ HWTEST_F(RSOcclusionNodeTest, CollectNodeProperties_004, TestSize.Level1)
     EXPECT_FLOAT_EQ(rootNode->drawRect_.width_, renderNode->renderProperties_.boundsGeo_->width_);
     EXPECT_FLOAT_EQ(rootNode->drawRect_.height_, renderNode->renderProperties_.boundsGeo_->height_);
 }
+#endif
 
 /*
  * @tc.name: CalculateDrawRect_001

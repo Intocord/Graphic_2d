@@ -37,9 +37,6 @@ public:
     static inline constexpr RSRenderNodeType Type = RSRenderNodeType::CANVAS_NODE;
 
     virtual ~RSCanvasRenderNode();
-
-    void UpdateRecording(std::shared_ptr<Drawing::DrawCmdList> drawCmds,
-        RSModifierType type, bool isSingleFrameComposer = false);
     void UpdateRecordingNG(std::shared_ptr<Drawing::DrawCmdList> drawCmds,
         ModifierNG::RSModifierType type, bool isSingleFrameComposer = false);
     void ClearRecording();
@@ -87,7 +84,6 @@ protected:
         const std::weak_ptr<RSContext>& context = {}, bool isTextureExportNode = false);
 
 private:
-    void ApplyDrawCmdModifier(RSModifierContext& context, RSModifierType type);
     void ApplyDrawCmdModifier(RSModifierContext& context, ModifierNG::RSModifierType type);
     void InternalDrawContent(RSPaintFilterCanvas& canvas, bool needApplyMatrix);
 
