@@ -298,7 +298,6 @@ void TestTreeBuilder::CreateNode05(RSContext& context, std::vector<std::shared_p
 #else
     RSCanvasNodeCommandHelper::UpdateRecording(
         context, currentId, drawCmds, static_cast<uint16_t>(RSModifierType::CONTENT_STYLE));
-#endif
 
     auto boundsPropertyV120 = std::make_shared<RSRenderAnimatableProperty<Vector4f>>(Vector4f(0, 0, width13, height));
     auto boundsModifierV120 = std::make_shared<RSBoundsRenderModifier>(boundsPropertyV120);
