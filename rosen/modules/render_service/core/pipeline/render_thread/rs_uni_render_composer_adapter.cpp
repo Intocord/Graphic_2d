@@ -823,76 +823,6 @@ RectI RSUniRenderComposerAdapter::SrcRectRotateTransform(DrawableV2::RSSurfaceRe
     return srcRect;
 }
 
-ComposeInfo RSUniRenderComposerAdapter::BuildComposeInfo(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable) const
-{
-    ComposeInfo info {};
-    auto& params = surfaceDrawable.GetRenderParams();
-    if (!params) {
-        RS_LOGD("RSUniRenderComposerAdapter::BuildCInfo params is nullptr");
-        return info;
-    }
-    const auto& dstRect = params->GetLayerInfo().dstRect;
-    const auto srcRect = SrcRectRotateTransform(surfaceDrawable);
-    info.srcRect = GraphicIRect {srcRect.left_, srcRect.top_, srcRect.width_, srcRect.height_};
-    info.dstRect = GraphicIRect { static_cast<int32_t>(static_cast<float>(dstRect.x) * screenInfo_.GetRogWidthRatio()),
-        static_cast<int32_t>(static_cast<float>(dstRect.y) * screenInfo_.GetRogHeightRatio()),
-        static_cast<int32_t>(static_cast<float>(dstRect.w) * screenInfo_.GetRogWidthRatio()),
-        static_cast<int32_t>(static_cast<float>(dstRect.h) * screenInfo_.GetRogHeightRatio()) };
-    info.zOrder = params->GetLayerInfo().zOrder;
-    info.alpha.enGlobalAlpha = true;
-    info.alpha.gAlpha = params->GetGlobalAlpha() * 255; // map gAlpha from float(0, 1) to uint8_t(0, 255).
-    info.fence = params->GetAcquireFence();
-    info.blendType = params->GetLayerInfo().blendType;
-    const auto& buffer = params->GetBuffer();
-    info.buffer = buffer;
-    info.preBuffer = params->GetPreBuffer();
-    GetComposerInfoSrcRect(info, surfaceDrawable);
-    info.needClient = GetComposerInfoNeedClient(info, *params);
-    DealWithNodeGravity(surfaceDrawable, info);
-
-    info.dstRect.x -= offsetX_;
-    info.dstRect.y -= offsetY_;
-    info.visibleRect = info.dstRect;
-    std::vector<GraphicIRect> dirtyRects;
-    const Rect& dirtyRect = params->GetBufferDamage();
-    dirtyRects.emplace_back(GraphicIRect {dirtyRect.x, dirtyRect.y, dirtyRect.w, dirtyRect.h});
-    info.dirtyRects = dirtyRects;
-    auto totalMatrix = params->GetTotalMatrix();
-    info.matrix = GraphicMatrix {totalMatrix.Get(Drawing::Matrix::Index::SCALE_X),
-        totalMatrix.Get(Drawing::Matrix::Index::SKEW_X), totalMatrix.Get(Drawing::Matrix::Index::TRANS_X),
-        totalMatrix.Get(Drawing::Matrix::Index::SKEW_Y), totalMatrix.Get(Drawing::Matrix::Index::SCALE_Y),
-        totalMatrix.Get(Drawing::Matrix::Index::TRANS_Y), totalMatrix.Get(Drawing::Matrix::Index::PERSP_0),
-        totalMatrix.Get(Drawing::Matrix::Index::PERSP_1), totalMatrix.Get(Drawing::Matrix::Index::PERSP_2)};
-
-    info.boundRect = { 0, 0,
-        static_cast<int32_t>(params->GetBounds().GetWidth()), static_cast<int32_t>(params->GetBounds().GetHeight())};
-
-    const auto& curRenderParam = static_cast<RSSurfaceRenderParams*>(params.get());
-    if (curRenderParam == nullptr) {
-        RS_LOGE("RSUniRenderComposerAdapter::curRenderParam is nullptr");
-        return info;
-    }
-    info.sdrNit = curRenderParam->GetSdrNit();
-    info.displayNit = curRenderParam->GetDisplayNit();
-    info.brightnessRatio = curRenderParam->GetBrightnessRatio();
-    info.layerLinearMatrix = curRenderParam->GetLayerLinearMatrix();
-    RS_LOGD("RSURCA::BuildCInfo sdrNit: %{public}f, displayNit: %{public}f, brightnessRatio: %{public}f",
-        info.sdrNit, info.displayNit, info.brightnessRatio);
-    RS_LOGD("RSUniRenderComposerAdapter::BuildCInfo id:%{public}" PRIu64
-        " zOrder:%{public}d blendType:%{public}d needClient:%{public}d"
-        " alpha[%{public}d %{public}d] boundRect[%{public}d %{public}d %{public}d %{public}d]"
-        " srcRect[%{public}d %{public}d %{public}d %{public}d] dstRect[%{public}d %{public}d %{public}d %{public}d]"
-        " matrix[%{public}f %{public}f %{public}f %{public}f %{public}f %{public}f %{public}f %{public}f %{public}f]",
-        surfaceDrawable.GetId(), info.zOrder, info.blendType, info.needClient,
-        info.alpha.enGlobalAlpha, info.alpha.gAlpha,
-        info.boundRect.x, info.boundRect.y, info.boundRect.w, info.boundRect.h,
-        info.srcRect.x, info.srcRect.y, info.srcRect.w, info.srcRect.y,
-        info.dstRect.x, info.dstRect.y, info.dstRect.w, info.dstRect.y,
-        info.matrix.scaleX, info.matrix.scaleY, info.matrix.skewX, info.matrix.skewY, info.matrix.transX,
-        info.matrix.transY, info.matrix.pers0, info.matrix.pers1, info.matrix.pers2);
-    return info;
-}
-
 bool RSUniRenderComposerAdapter::CheckStatusBeforeCreateLayer(RSSurfaceRenderNode& node) const
 {
     if (output_ == nullptr) {
@@ -1196,63 +1126,6 @@ bool RSUniRenderComposerAdapter::IsOutOfScreenRegion(const ComposeInfo& info) co
     return false;
 }
 
-LayerInfoPtr RSUniRenderComposerAdapter::CreateBufferLayer(
-    DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable) const
-{
-    auto& params = surfaceDrawable.GetRenderParams();
-    if (!params) {
-        RS_LOGE("RSUniRenderComposerAdapter::CreateBLayer fail, params is nullptr");
-        return nullptr;
-    }
-
-    if (!CheckStatusBeforeCreateLayer(surfaceDrawable)) {
-        RS_LOGE("RSUniRenderComposerAdapter::CreateBLayer fail, check surfaceDrawable fail");
-        return nullptr;
-    }
-    ComposeInfo info = BuildComposeInfo(surfaceDrawable);
-    if (IsOutOfScreenRegion(info)) {
-        RS_LOGD("RsDebug RSUniRenderComposerAdapter::CreateBufferLayer: node(%{public}" PRIu64
-                ") out of screen region, no need to composite.",
-            surfaceDrawable.GetId());
-        return nullptr;
-    }
-    if (info.buffer) {
-        RS_LOGD("RsDebug RSUniRenderComposerAdapter::CreateBufferLayer surfaceNode id:%{public}" PRIu64 " name:"
-            "[%{public}s] dst [%{public}d %{public}d %{public}d %{public}d] SrcRect [%{public}d %{public}d]"
-            " rawbuffer [%{public}d %{public}d] surfaceBuffer [%{public}d %{public}d], z:%{public}d,"
-            " globalZOrder:%{public}d, blendType = %{public}d",
-        surfaceDrawable.GetId(), surfaceDrawable.GetName().c_str(), info.dstRect.x, info.dstRect.y, info.dstRect.w,
-        info.dstRect.h, info.srcRect.w, info.srcRect.h, info.buffer->GetWidth(), info.buffer->GetHeight(),
-        info.buffer->GetSurfaceBufferWidth(), info.buffer->GetSurfaceBufferHeight(), params->GetLayerInfo().zOrder,
-        info.zOrder, info.blendType);
-    }
-    LayerInfoPtr layer = HdiLayerInfo::CreateHdiLayerInfo();
-    // planning surfaceNode prebuffer is set to hdilayerInfo, enable release prebuffer when HWC composition is ready
-    SetComposeInfoToLayer(layer, info, surfaceDrawable.GetConsumerOnDraw());
-    LayerRotate(layer, surfaceDrawable);
-    LayerCrop(layer);
-    const auto& buffer = layer->GetBuffer();
-    if (buffer == nullptr) {
-        RS_LOGE("buffer is nullptr");
-        return layer;
-    }
-
-    ScalingMode scalingMode = buffer->GetSurfaceBufferScalingMode();
-    RS_LOGI_IF(DEBUG_COMPOSER, "RSUniRenderComposerAdapter::CreateBLayer scalingMode is %{public}d", scalingMode);
-    if (scalingMode == ScalingMode::SCALING_MODE_SCALE_CROP) {
-        LayerScaleDown(layer, surfaceDrawable);
-    } else if (scalingMode == ScalingMode::SCALING_MODE_SCALE_FIT) {
-        LayerScaleFit(layer);
-    }
-    auto& layerRect = layer->GetLayerSize();
-    auto& cropRect = layer->GetCropRect();
-    RS_TRACE_NAME_FMT("CreateLayer:%s ScreenId:%llu layerRect XYWH[%d %d %d %d], "
-        "cropRect XYWH[%d %d %d %d], transform:%d", surfaceDrawable.GetName().c_str(), screenInfo_.id,
-        layerRect.x, layerRect.y, layerRect.w, layerRect.h,
-        cropRect.x, cropRect.y, cropRect.w, cropRect.h, layer->GetTransformType());
-    return layer;
-}
-
 LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable)
 {
     if (output_ == nullptr) {
@@ -1347,16 +1220,6 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(RSScreenRenderNode& node)
     LayerRotate(layer, *screenDrawable);
     // do not crop or scale down for screenNode's layer.
     return layer;
-}
-
-LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable) const
-{
-    const auto consumer = surfaceDrawable.GetConsumerOnDraw();
-    if (consumer == nullptr) {
-        RS_LOGE("RSUniRenderComposerAdapter::CreateLayer get consumer fail");
-        return nullptr;
-    }
-    return CreateBufferLayer(surfaceDrawable);
 }
 
 LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(RSRcdSurfaceRenderNode& node)
