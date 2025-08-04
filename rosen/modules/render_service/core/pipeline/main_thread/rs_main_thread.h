@@ -846,6 +846,7 @@ private:
 #ifdef RES_SCHED_ENABLE
     sptr<VSyncSystemAbilityListener> saStatusChangeListener_ = nullptr;
 #endif
+    std::mutex dumpInfoMutex_;
 };
 } // namespace OHOS::Rosen
 #endif // RS_MAIN_THREAD
