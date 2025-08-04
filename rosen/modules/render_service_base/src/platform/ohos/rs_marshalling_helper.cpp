@@ -670,11 +670,19 @@ bool RSMarshallingHelper::UnmarshallingNoLazyGeneratedImage(Parcel& parcel,
     int height{0};
     if (!parcel.ReadUint32(rb) || !parcel.ReadInt32(width) || !parcel.ReadInt32(height)) {
         ROSEN_LOGE("RSMarshallingHelper::UnmarshallingNoLazyGeneratedImage Read ImageInfo failed");
+        if (isMalloc) {
+            free(const_cast<void*>(addr));
+            addr = nullptr;
+        }
         return false;
     }
     uint32_t ct{0};
     if (!parcel.ReadUint32(ct)) {
         ROSEN_LOGE("RSMarshallingHelper::UnmarshallingNoLazyGeneratedImage Read ct failed");
+        if (isMalloc) {
+            free(const_cast<void*>(addr));
+            addr = nullptr;
+        }
         return false;
     }
     Drawing::ColorType colorType = Drawing::ColorType::COLORTYPE_UNKNOWN;
@@ -684,6 +692,10 @@ bool RSMarshallingHelper::UnmarshallingNoLazyGeneratedImage(Parcel& parcel,
     uint32_t at{0};
     if (!parcel.ReadUint32(at)) {
         ROSEN_LOGE("RSMarshallingHelper::UnmarshallingNoLazyGeneratedImage Read at failed");
+        if (isMalloc) {
+            free(const_cast<void*>(addr));
+            addr = nullptr;
+        }
         return false;
     }
     Drawing::AlphaType alphaType = Drawing::AlphaType::ALPHATYPE_UNKNOWN;
@@ -2764,14 +2776,20 @@ bool RSMarshallingHelper::Marshalling(Parcel& parcel, const PixelMapInfo& val)
     marshallingSucc &= parcel.WriteInt32(val.location.width);
     marshallingSucc &= parcel.WriteInt32(val.location.height);
     marshallingSucc &= parcel.WriteInt32(val.location.z);
-
     if (!marshallingSucc) {
         ROSEN_LOGE("RSMarshallingHelper::Marshalling WriteLocation failed");
         return false;
     }
+
     marshallingSucc &= parcel.WriteString(val.nodeName);
     if (!marshallingSucc) {
         ROSEN_LOGE("RSMarshallingHelper::Marshalling WriteString failed");
+        return false;
+    }
+
+    marshallingSucc &= parcel.WriteFloat(val.rotation);
+    if (!marshallingSucc) {
+        ROSEN_LOGE("RSMarshallingHelper::Marshalling WriteFloat failed");
         return false;
     }
     return marshallingSucc;
@@ -2790,14 +2808,20 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, PixelMapInfo& val)
     unMarshallingSucc &= parcel.ReadInt32(val.location.width);
     unMarshallingSucc &= parcel.ReadInt32(val.location.height);
     unMarshallingSucc &= parcel.ReadInt32(val.location.z);
-
     if (!unMarshallingSucc) {
         ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ReadLocation failed");
         return false;
     }
+
     unMarshallingSucc &= parcel.ReadString(val.nodeName);
     if (!unMarshallingSucc) {
         ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ReadString failed");
+        return false;
+    }
+
+    unMarshallingSucc &= parcel.ReadFloat(val.rotation);
+    if (!unMarshallingSucc) {
+        ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ReadFloat failed");
         return false;
     }
     return unMarshallingSucc;

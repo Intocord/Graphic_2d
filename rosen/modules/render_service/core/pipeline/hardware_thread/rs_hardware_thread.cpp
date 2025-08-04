@@ -395,8 +395,10 @@ void RSHardwareThread::EndCheck(RSTimer timer)
         exceptionCheck_.exceptionCnt_ = hardwareCount_;
         exceptionCheck_.exceptionMoment_ = timer.GetSeconds();
         exceptionCheck_.UploadRenderExceptionData();
-        sleep(1); // sleep 1s : abort will kill RS, sleep 1s for hisysevent report.
-        abort(); // The RS process needs to be restarted because 30 consecutive frames in hardware times out.
+        if (RSSystemProperties::GetVersionType() == "beta") {
+            sleep(1); // sleep 1s : abort will kill RS, sleep 1s for hisysevent report.
+            abort(); // The RS process needs to be restarted because 30 consecutive frames in hardware times out.
+        }
     }
 }
 
@@ -945,10 +947,7 @@ void RSHardwareThread::Redraw(const sptr<Surface>& surface, const std::vector<La
             frameBufferSurfaceOhosMap_[surfaceId] = frameBufferSurfaceOhos;
         }
     }
-    FrameContextConfig frameContextConfig = {isProtected, false};
-#ifdef RS_ENABLE_VKQUEUE_PRIORITY
-    frameContextConfig.independentContext = RSSystemProperties::GetVkQueuePriorityEnable();
-#endif
+    FrameContextConfig frameContextConfig = FrameContextConfig(isProtected);
     std::lock_guard<std::mutex> ohosSurfaceLock(surfaceMutex_);
     auto renderFrame = uniRenderEngine_->RequestFrame(frameBufferSurfaceOhos, renderFrameConfig,
         forceCPU, true, frameContextConfig);

@@ -211,14 +211,17 @@ bool RSSurfaceCaptureTaskParallel::CreateResources()
         }
         surfaceNodeDrawable_ = std::static_pointer_cast<DrawableV2::RSRenderNodeDrawable>(
             DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(curNode));
-        bool isHDRCapture = captureConfig_.isHdrCapture && surfaceNode->GetHDRPresent();
-        pixelMap_ = CreatePixelMapBySurfaceNode(curNode, isHDRCapture);
+        // When the window freeze capture invokes the F16 screenshot mode and window need use F16 capture,
+        // or when the HDR mode is invoked and the window contains HDR resources, an F16 buffer needs to be allocated.
+        bool isF16Capture = (captureConfig_.needF16WindowCaptureForScRGB && RSHdrUtil::NeedUseF16Capture(curNode)) ||
+            (captureConfig_.isHdrCapture && surfaceNode->GetHDRPresent());
+        pixelMap_ = CreatePixelMapBySurfaceNode(curNode, isF16Capture);
         screenId_ = surfaceNode->GetScreenId();
     } else if (auto displayNode = node->ReinterpretCastTo<RSLogicalDisplayRenderNode>()) {
         displayNodeDrawable_ = std::static_pointer_cast<DrawableV2::RSRenderNodeDrawable>(
             DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(displayNode));
         pixelMap_ = CreatePixelMapByDisplayNode(displayNode);
-        auto screenNode = std::static_pointer_cast<RSScreenRenderNode>(displayNode->GetAncestorScreenNode().lock());
+        auto screenNode = std::static_pointer_cast<RSScreenRenderNode>(displayNode->GetParent().lock());
         // When the app calls HDR screenshot and the screen contains HDR content, two pixelmaps need to be captured.
         if (captureConfig_.isHdrCapture && screenNode && (screenNode->GetDisplayHdrStatus() != HdrStatus::NO_HDR)) {
             pixelMapHDR_ = CreatePixelMapByDisplayNode(displayNode, true);
@@ -254,8 +257,9 @@ bool RSSurfaceCaptureTaskParallel::Run(
     const Drawing::Rect& rect = captureConfig_.mainScreenRect;
     if (rect.GetWidth() > 0 && rect.GetHeight() > 0) {
         canvas.ClipRect({0, 0, rect.GetWidth(), rect.GetHeight()});
-        canvas.Translate(0 - rect.GetLeft(), 0 - rect.GetTop());
+        canvas.Translate(-rect.GetLeft(), -rect.GetTop());
     }
+    canvas.Translate(-boundsX_, -boundsY_);
     canvas.SetDisableFilterCache(true);
     RSSurfaceRenderParams* curNodeParams = nullptr;
     if (surfaceNodeDrawable_) {
@@ -281,13 +285,8 @@ bool RSSurfaceCaptureTaskParallel::Run(
             AddBlur(canvas, surface, captureParam.blurParam.blurRadius);
         }
     } else if (displayNodeDrawable_) {
-        RSUniRenderThread::SetCaptureParam(CaptureParam(true, false, false));
-        canvas.SetScreenshotType(RSPaintFilterCanvas::ScreenshotType::SDR_SCREENSHOT);
-        // Screenshot blacklist, exclude surfaceNode in blacklist while capturing displaynode
-        std::unordered_set<NodeId> blackList(captureConfig_.blackList.begin(), captureConfig_.blackList.end());
-        RSUniRenderThread::Instance().SetBlackList(blackList);
-        displayNodeDrawable_->OnCapture(canvas);
-        RSUniRenderThread::Instance().SetBlackList({});
+        auto type = RSPaintFilterCanvas::ScreenshotType::SDR_SCREENSHOT;
+        CaptureDisplayNode(*displayNodeDrawable_, canvas, captureParam, type);
     } else {
         RS_LOGE("RSSurfaceCaptureTaskParallel::Run: Invalid RSRenderNodeDrawable!");
         return false;
@@ -337,7 +336,8 @@ bool RSSurfaceCaptureTaskParallel::Run(
     return true;
 }
 
-bool RSSurfaceCaptureTaskParallel::DrawHDRSurfaceContent(std::shared_ptr<Drawing::Surface> surface, bool isOnHDR)
+bool RSSurfaceCaptureTaskParallel::DrawHDRSurfaceContent(
+    std::shared_ptr<Drawing::Surface> surface, bool isOnHDR, const RSSurfaceCaptureParam& captureParam)
 {
     if (surface == nullptr) {
         RS_LOGE("RSSurfaceCaptureTaskParallel::DrawHDRSurfaceContent surface is nullptr!");
@@ -355,13 +355,7 @@ bool RSSurfaceCaptureTaskParallel::DrawHDRSurfaceContent(std::shared_ptr<Drawing
     if (displayNodeDrawable_) {
         RSPaintFilterCanvas::ScreenshotType type = isOnHDR ? RSPaintFilterCanvas::ScreenshotType::HDR_SCREENSHOT :
             RSPaintFilterCanvas::ScreenshotType::SDR_SCREENSHOT;
-        canvas.SetScreenshotType(type);
-        RSUniRenderThread::SetCaptureParam(CaptureParam(true, false, false));
-        // Screenshot blacklist, exclude surfaceNode in blacklist while capturing displaynode
-        std::unordered_set<NodeId> blackList(captureConfig_.blackList.begin(), captureConfig_.blackList.end());
-        RSUniRenderThread::Instance().SetBlackList(blackList);
-        displayNodeDrawable_->OnCapture(canvas);
-        RSUniRenderThread::Instance().SetBlackList({});
+        CaptureDisplayNode(*displayNodeDrawable_, canvas, captureParam, type);
     } else {
         RS_LOGE("RSSurfaceCaptureTaskParallel::DrawHDRSurfaceContent: Invalid RSRenderNodeDrawable!");
         return false;
@@ -389,7 +383,8 @@ bool RSSurfaceCaptureTaskParallel::RunHDR(
 #endif
     auto surface = CreateSurface(pixelMap_);
     auto surfaceHDR = CreateSurface(pixelMapHDR_);
-    if (!DrawHDRSurfaceContent(surface, false) || !DrawHDRSurfaceContent(surfaceHDR, true)) {
+    if (!DrawHDRSurfaceContent(surface, false, captureParam) ||
+        !DrawHDRSurfaceContent(surfaceHDR, true, captureParam)) {
         RS_LOGE("RSSurfaceCaptureTaskParallel::RunHDR: DrawHDRSurfaceContent failed!");
         return false;
     }
@@ -436,7 +431,7 @@ bool RSSurfaceCaptureTaskParallel::RunHDR(
 }
 
 std::unique_ptr<Media::PixelMap> RSSurfaceCaptureTaskParallel::CreatePixelMapBySurfaceNode(
-    std::shared_ptr<RSSurfaceRenderNode> node, bool isHDRCapture)
+    std::shared_ptr<RSSurfaceRenderNode> node, bool isF16Capture)
 {
     if (node == nullptr) {
         RS_LOGE("RSSurfaceCaptureTaskParallel::CreatePixelMapBySurfaceNode: node == nullptr");
@@ -446,7 +441,7 @@ std::unique_ptr<Media::PixelMap> RSSurfaceCaptureTaskParallel::CreatePixelMapByS
     int pixmapHeight = node->GetRenderProperties().GetBoundsHeight();
 
     Media::InitializationOptions opts;
-    if (isHDRCapture) {
+    if (isF16Capture) {
         opts.pixelFormat = Media::PixelFormat::RGBA_F16;
     }
     opts.size.width = ceil(pixmapWidth * captureConfig_.scaleX);
@@ -457,14 +452,15 @@ std::unique_ptr<Media::PixelMap> RSSurfaceCaptureTaskParallel::CreatePixelMapByS
         " origin pixelmap size: [%{public}u, %{public}u],"
         " scale: [%{public}f, %{public}f],"
         " useDma: [%{public}d], useCurWindow: [%{public}d],"
-        " isOnTheTree: [%{public}d], isVisible: [%{public}d], isHDRCapture: [%{public}d]",
+        " isOnTheTree: [%{public}d], isVisible: [%{public}d],"
+        " backGroundColor: [%{public}d], isF16Capture: [%{public}d]",
         node->GetId(), pixmapWidth, pixmapHeight, captureConfig_.scaleX, captureConfig_.scaleY,
         captureConfig_.useDma, captureConfig_.useCurWindow, node->IsOnTheTree(),
-        !surfaceNode_->GetVisibleRegion().IsEmpty(), isHDRCapture);
+        !surfaceNode_->GetVisibleRegion().IsEmpty(), captureConfig_.backGroundColor, isF16Capture);
     std::unique_ptr<Media::PixelMap> pixelMap = Media::PixelMap::Create(opts);
     if (pixelMap) {
         GraphicColorGamut windowColorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
-        if (!isHDRCapture) {
+        if (!isF16Capture) {
             windowColorGamut = node->IsLeashWindow() ? node->GetFirstLevelNodeColorGamut() : node->GetColorSpace();
         }
         pixelMap->InnerSetColorSpace(windowColorGamut == GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB ?
@@ -487,12 +483,20 @@ std::unique_ptr<Media::PixelMap> RSSurfaceCaptureTaskParallel::CreatePixelMapByD
         RS_LOGE("RSSurfaceCaptureTaskParallel::CreatePixelMapByDisplayNode: screenManager is nullptr!");
         return nullptr;
     }
-    auto screenInfo = screenManager->QueryScreenInfo(screenId);
+
     screenCorrection_ = screenManager->GetScreenCorrection(screenId);
     screenRotation_ = node->GetScreenRotation();
     finalRotationAngle_ = CalPixelMapRotation();
-    uint32_t pixmapWidth = screenInfo.width;
-    uint32_t pixmapHeight = screenInfo.height;
+    auto bounds = node->GetRenderProperties().GetBoundsGeometry();
+    uint32_t pixmapWidth = static_cast<uint32_t>(bounds->GetWidth());
+    uint32_t pixmapHeight = static_cast<uint32_t>(bounds->GetHeight());
+    boundsX_ = bounds->GetX();
+    boundsY_ = bounds->GetY();
+    auto rotation = node->GetRotation();
+    if (rotation == ScreenRotation::ROTATION_90 || rotation == ScreenRotation::ROTATION_270) {
+        std::swap(pixmapWidth, pixmapHeight);
+    }
+
     const Drawing::Rect& rect = captureConfig_.mainScreenRect;
     float rectWidth = rect.GetWidth();
     float rectHeight = rect.GetHeight();
@@ -514,7 +518,7 @@ std::unique_ptr<Media::PixelMap> RSSurfaceCaptureTaskParallel::CreatePixelMapByD
         rect.GetLeft(), rect.GetTop(), rect.GetWidth(), rect.GetHeight(), captureConfig_.useDma, screenRotation_,
         screenCorrection_, captureConfig_.blackList.size(), isHDRCapture);
     std::unique_ptr<Media::PixelMap> pixelMap = Media::PixelMap::Create(opts);
-    auto screenNode = std::static_pointer_cast<RSScreenRenderNode>(node->GetAncestorScreenNode().lock());
+    auto screenNode = std::static_pointer_cast<RSScreenRenderNode>(node->GetParent().lock());
     if (pixelMap && screenNode) {
         GraphicColorGamut windowColorGamut = isHDRCapture ?
             GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB : screenNode->GetColorSpace();
@@ -824,6 +828,27 @@ bool RSSurfaceCaptureTaskParallel::PixelMapCopy(std::unique_ptr<Media::PixelMap>
     return true;
 }
 #endif // RS_ENABLE_UNI_RENDER
+
+void RSSurfaceCaptureTaskParallel::CaptureDisplayNode(DrawableV2::RSRenderNodeDrawable& displayNodeDrawable,
+    RSPaintFilterCanvas& canvas, const RSSurfaceCaptureParam& captureParam, RSPaintFilterCanvas::ScreenshotType type)
+{
+    bool secExemption = false;
+    auto& uniParams = RSUniRenderThread::Instance().GetRSRenderThreadParams();
+    if (uniParams) {
+        secExemption = uniParams->GetSecExemption();
+        uniParams->SetSecExemption(captureParam.secExemption || secExemption);
+    }
+    RSUniRenderThread::SetCaptureParam(CaptureParam(true, false, false));
+    canvas.SetScreenshotType(type);
+    // Screenshot blacklist, exclude surfaceNode in blacklist while capturing displaynode
+    std::unordered_set<NodeId> blackList(captureConfig_.blackList.begin(), captureConfig_.blackList.end());
+    RSUniRenderThread::Instance().SetBlackList(blackList);
+    displayNodeDrawable.OnCapture(canvas);
+    RSUniRenderThread::Instance().SetBlackList({});
+    if (uniParams) {
+        uniParams->SetSecExemption(secExemption);
+    }
+}
 
 #if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
 DmaMem::~DmaMem()

@@ -223,7 +223,14 @@ HWTEST_F(RSSurfaceCaptureTaskParallelTest, CreatePixelMapBySurfaceNode, TestSize
     node->GetGravityTranslate(imgWidth, imgHeight);
     task.surfaceNode_ = node;
     auto pxiemap = task.CreatePixelMapBySurfaceNode(node);
-    ASSERT_EQ(pxiemap, nullptr);
+    EXPECT_EQ(pxiemap, nullptr);
+
+    node->renderProperties_.SetBoundsWidth(1.0f);
+    node->renderProperties_.SetBoundsHeight(1.0f);
+    pxiemap = task.CreatePixelMapBySurfaceNode(node, false);
+    EXPECT_NE(pxiemap, nullptr);
+    pxiemap = task.CreatePixelMapBySurfaceNode(node, true);
+    EXPECT_NE(pxiemap, nullptr);
 }
 
 /*
@@ -255,29 +262,6 @@ HWTEST_F(RSSurfaceCaptureTaskParallelTest, CreatePixelMapByDisplayNode002, TestS
 }
 
 /*
- * @tc.name: CreatePixelMapByDisplayNode004
- * @tc.desc: Test RSSurfaceCaptureTaskParallel.CreatePixelMapByDisplayNode with not nullptr
- * @tc.type: FUNC
- * @tc.require: issueIAHND9
-*/
-HWTEST_F(RSSurfaceCaptureTaskParallelTest, CreatePixelMapByDisplayNode004, TestSize.Level2)
-{
-    RSSurfaceCaptureConfig captureConfig;
-    RSSurfaceCaptureTaskParallel task(0, captureConfig);
-    RSDisplayNodeConfig config;
-    std::shared_ptr<RSLogicalDisplayRenderNode> node = std::make_shared<RSLogicalDisplayRenderNode>(0, config);
-    ASSERT_EQ(nullptr, task.CreatePixelMapByDisplayNode(node));
-    
-    NodeId id = 0;
-    ScreenId screenId = 0;
-    std::shared_ptr<RSContext> context = std::make_shared<RSContext>();
-    auto screenNode = std::make_shared<RSScreenRenderNode>(id, screenId, context);
-    ASSERT_NE(screenNode, nullptr);
-    node->SetAncestorScreenNode(screenNode);
-    ASSERT_EQ(nullptr, task.CreatePixelMapByDisplayNode(node));
-}
-
-/*
  * @tc.name: CreatePixelMapByDisplayNode003
  * @tc.desc: Test RSSurfaceCaptureTaskParallel.CreatePixelMapByDisplayNode003 with pixelmap is nullptr
  * @tc.type: FUNC
@@ -295,7 +279,7 @@ HWTEST_F(RSSurfaceCaptureTaskParallelTest, CreatePixelMapByDisplayNode003, TestS
     std::shared_ptr<RSContext> context = std::make_shared<RSContext>();
     auto screenNode = std::make_shared<RSScreenRenderNode>(id, screenId, context);
     ASSERT_EQ(screenNode, nullptr);
-    node->SetAncestorScreenNode(screenNode);
+    screenNode->AddChild(node);
     ASSERT_EQ(nullptr, task.CreatePixelMapByDisplayNode(node));
 }
 
@@ -574,5 +558,40 @@ HWTEST_F(RSSurfaceCaptureTaskParallelTest, TestSurfaceCaputreIt, TestSize.Level2
     EXPECT_EQ(surfaceCaptureCb_->IsTestSuccess(), true);
 }
 
+/*
+ * @tc.name: CaptureDisplayNode
+ * @tc.desc: Test CaptureDisplayNode
+ * @tc.type: FUNC
+ * @tc.require: #ICQ74B
+*/
+HWTEST_F(RSSurfaceCaptureTaskParallelTest, CaptureDisplayNode, TestSize.Level2)
+{
+    NodeId id = 0;
+    RSSurfaceCaptureConfig captureConfig;
+    RSSurfaceCaptureParam captureParam;
+    auto type = RSPaintFilterCanvas::ScreenshotType::SDR_SCREENSHOT;
+    Drawing::Canvas drawingCanvas;
+    RSPaintFilterCanvas canvas(&drawingCanvas);
+    RSSurfaceCaptureTaskParallel task(id, captureConfig);
+    auto node = std::make_shared<RSRenderNode>(id);
+    auto drawable = std::static_pointer_cast<DrawableV2::RSRenderNodeDrawable>(
+        DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(node));
+    ASSERT_NE(drawable, nullptr);
+    RSRenderThreadParamsManager::Instance().renderThreadParams_ = nullptr;
+    task.CaptureDisplayNode(*drawable, canvas, captureParam, type);
+    RSRenderThreadParamsManager::Instance().renderThreadParams_ = std::make_unique<RSRenderThreadParams>();
+    auto& uniParams = RSUniRenderThread::Instance().GetRSRenderThreadParams();
+    ASSERT_NE(uniParams, nullptr);
+    bool secExemption = uniParams == nullptr ? false : uniParams->GetSecExemption();
+    captureParam.secExemption = false;
+    task.CaptureDisplayNode(*drawable, canvas, captureParam, type);
+    bool secExemption1 = uniParams == nullptr ? false : uniParams->GetSecExemption();
+    ASSERT_EQ(secExemption, secExemption1);
+
+    captureParam.secExemption = true;
+    task.CaptureDisplayNode(*drawable, canvas, captureParam, type);
+    bool secExemption2 = uniParams == nullptr ? false : uniParams->GetSecExemption();
+    ASSERT_EQ(secExemption, secExemption2);
+}
 }
 }

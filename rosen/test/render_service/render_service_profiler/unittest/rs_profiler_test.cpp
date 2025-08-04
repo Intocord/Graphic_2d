@@ -48,15 +48,15 @@ public:
     };
 };
 
-sptr<RSRenderService> GetAndInitRenderService()
+RSRenderService* GetAndInitRenderService()
 {
     MemoryTrack::Instance();
     MemorySnapshot::Instance();
     RSRenderNodeGC::Instance();
 
-    sptr<RSRenderService> renderService(new RSRenderService());
+    auto renderService(new RSRenderService());
     if (renderService) {
-        renderService->mainThread_ = RSMainThread::Instance();
+        renderService->mainThread_ = new RSMainThread();
     }
     if (renderService->mainThread_) {
         renderService->mainThread_->context_ = std::make_shared<RSContext>();
@@ -420,7 +420,7 @@ HWTEST_F(RSProfilerTest, LogEventVSync, testing::ext::TestSize.Level1)
 }
 
 class RSProfilerTestWithContext : public testing::Test {
-    static sptr<RSRenderService> renderService;
+    static RSRenderService* renderService;
 
 public:
     static void SetUpTestCase()
@@ -430,14 +430,15 @@ public:
     };
     static void TearDownTestCase()
     {
+        delete renderService;
         renderService = nullptr;
-        RSProfiler::Init(renderService);
+        RSProfiler::Init(nullptr);
     };
     void SetUp() override {};
     void TearDown() override {};
 };
 
-sptr<RSRenderService> RSProfilerTestWithContext::renderService;
+RSRenderService* RSProfilerTestWithContext::renderService;
 
 void checkTree(std::shared_ptr<RSBaseRenderNode> rootNode, NodeId topNodeId, bool isPatched = false)
 {
@@ -464,6 +465,7 @@ void checkTree(std::shared_ptr<RSBaseRenderNode> rootNode, NodeId topNodeId, boo
 
 HWTEST_F(RSProfilerTestWithContext, HiddenSpaceTurnOnOff, Level1)
 {
+    EXPECT_NE(RSProfiler::context_, nullptr);
     NodeId topNodeId = 12345000;
     TestTreeBuilder treeBuilder;
     std::cout << "Preparing to run test..." << std::endl;

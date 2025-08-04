@@ -431,8 +431,14 @@ void RSProfiler::OnWorkModeChanged()
     } else {
         HRPD("RSProfiler: Stop recording. Stop network.");
         StopBetaRecord();
-        RecordStop(ArgList());
         Network::Stop();
+        RecordStop(ArgList());
+        PlaybackStop(ArgList());
+
+        ImageCache::Reset();
+        g_recordFile.Close();
+        g_playbackFile.Close();
+        Utils::FileDelete(RSFile::GetDefaultPath());
     }
 }
 
@@ -1699,8 +1705,10 @@ void RSProfiler::RecordStart(const ArgList& args)
     g_lastCacheImageCount = 0;
 
     if (!OpenBetaRecordFile(g_recordFile)) {
+        const auto overridePath = args.String(1);
+        const auto path = (!overridePath.empty() && args.String(0) == "-f") ? overridePath : RSFile::GetDefaultPath();
         g_recordFile.SetVersion(RSFILE_VERSION_LATEST);
-        g_recordFile.Create(RSFile::GetDefaultPath());
+        g_recordFile.Create(path);
     }
 
     g_recordMinVsync = 0;
@@ -2274,6 +2282,7 @@ void RSProfiler::TestSaveSubTree(const ArgList& args)
         return;
     }
 
+    RSSystemProperties::SetProfilerPixelCheckMode(true);
     std::stringstream stream;
 
     // Save RSFILE_VERSION
@@ -2302,6 +2311,7 @@ void RSProfiler::TestSaveSubTree(const ArgList& args)
     } else {
         Respond("Save subTree Failed: save file faild!");
     }
+    RSSystemProperties::SetProfilerPixelCheckMode(false);
 }
 
 void RSProfiler::TestLoadSubTree(const ArgList& args)

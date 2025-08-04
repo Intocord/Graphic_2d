@@ -63,6 +63,7 @@ RSSurfaceOhosVulkan::~RSSurfaceOhosVulkan()
 {
     mSurfaceMap.clear();
     mSurfaceList.clear();
+    protectedSurfaceBufferList_.clear();
     DestoryNativeWindow(mNativeWindow);
     mNativeWindow = nullptr;
     if (mReservedFlushFd != -1) {
@@ -79,6 +80,8 @@ void RSSurfaceOhosVulkan::SetNativeWindowInfo(int32_t width, int32_t height, boo
         }
         mSurfaceMap.clear();
         mSurfaceList.clear();
+        std::lock_guard<std::mutex> lock(protectedSurfaceBufferListMutex_);
+        protectedSurfaceBufferList_.clear();
     }
     NativeWindowHandleOpt(mNativeWindow, SET_FORMAT, pixelFormat_);
 #ifdef RS_ENABLE_AFBC
@@ -545,6 +548,12 @@ bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uin
     RsVulkanInterface::callbackSemaphoreInfoCnt_.fetch_add(+1, std::memory_order_relaxed);
     mReservedFlushFd = ::dup(fenceFd);
     fdsan_exchange_owner_tag(mReservedFlushFd, 0, LOG_DOMAIN);
+
+    auto frameOhosVulkan = static_cast<RSSurfaceFrameOhosVulkan*>(frame.get());
+    if (frameOhosVulkan) {
+        sptr<SyncFence> acquireFence = sptr<SyncFence>(new SyncFence(::dup(fenceFd)));
+        frameOhosVulkan->SetAcquireFence(acquireFence);
+    }
 
     auto ret = NativeWindowFlushBuffer(surface.window, surface.nativeWindowBuffer, fenceFd, {});
     if (ret != OHOS::GSERROR_OK) {
