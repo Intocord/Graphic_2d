@@ -53,11 +53,11 @@ HWTEST_F(RSAncoManagerTest, IsAncoOptimize, TestSize.Level2)
 
 /**
  * @tc.name: AncoOptimizeScreenNode
- * @tc.desc: test AncoOptimizeDisplayNode
+ * @tc.desc: test AncoOptimizesScreenNode
  * @tc.type: FUNC
  * @tc.require: issueIARZ3Q
  */
-HWTEST_F(RSAncoManagerTest, AncoOptimizeDisplayNode_01, TestSize.Level2)
+HWTEST_F(RSAncoManagerTest, AncoOptimizeScreenNode_01, TestSize.Level2)
 {
     std::vector<std::shared_ptr<RSSurfaceRenderNode>> hardwareEnabledNodes;
     std::shared_ptr<RSSurfaceHandler> surfaceHandler = nullptr;
@@ -310,63 +310,80 @@ HWTEST_F(RSAncoManagerTest, IsAncoSfv, TestSize.Level2)
 }
 
 /**
- * @tc.name: EnableCropRectForAnco_001
- * @tc.desc: test UpdateCropRectForAnco
+ * @tc.name: UpdateCropRectForAnco_001
+ * @tc.desc: test UpdateCropRectForAnco_001
  * @tc.type: FUNC
- * @tc.require: issueICDOZS
+ * @tc.require: issueICPWO9
  */
-HWTEST_F(RSAncoManagerTest, EnableCropRectForAnco_001, TestSize.Level2)
+HWTEST_F(RSAncoManagerTest, UpdateCropRectForAnco_001, TestSize.Level2)
 {
     uint32_t flag = 0;
-    Rect cropRect{};
-    Drawing::Rect srcRect{};
-    RSAncoManager::UpdateCropRectForAnco(flag, cropRect, srcRect);
-    flag = static_cast<uint32_t>(AncoFlags::ANCO_SFV_NODE);
-    RSAncoManager::UpdateCropRectForAnco(flag, cropRect, srcRect);
-    cropRect.w = 100;
-    cropRect.h = 100;
-    srcRect.right_ = 200;
-    srcRect.bottom_ = 200;
-    RSAncoManager::UpdateCropRectForAnco(flag, cropRect, srcRect);
+    Rect cropRect{ 0, 0, 100, 100 };
+    Drawing::Rect srcRect{ 0, 0, 100, 100 };
+    AncoBufferInfo ancoInfo{};
+    RSAncoManager::UpdateCropRectForAnco(flag, cropRect, ancoInfo, srcRect);
     ASSERT_TRUE(srcRect == Drawing::Rect(0, 0, 100, 100));
+
+    flag = static_cast<uint32_t>(AncoFlags::ANCO_SFV_NODE);
+    cropRect.w = 50;
+    cropRect.h = 50;
+    RSAncoManager::UpdateCropRectForAnco(flag, cropRect, ancoInfo, srcRect);
+    ASSERT_TRUE(srcRect == Drawing::Rect(0, 0, 50, 50));
     cropRect.w = 100;
     cropRect.h = 100;
-    srcRect.right_ = 50;
-    srcRect.bottom_ = 50;
-    RSAncoManager::UpdateCropRectForAnco(flag, cropRect, srcRect);
+    RSAncoManager::UpdateCropRectForAnco(flag, cropRect, ancoInfo, srcRect);
     ASSERT_TRUE(srcRect == Drawing::Rect(0, 0, 50, 50));
+
+    ancoInfo = { 100, 100, GRAPHIC_PIXEL_FMT_BGRA_8888 };
+    cropRect.w = 50;
+    cropRect.h = 50;
+    srcRect = Drawing::Rect(0, 0, 100, 100);
+    RSAncoManager::UpdateCropRectForAnco(flag, cropRect, ancoInfo, srcRect);
+    ASSERT_TRUE(srcRect == Drawing::Rect(0.5, 0.5, 49.5, 49.5));
+    cropRect.w = 100;
+    cropRect.h = 100;
+    srcRect = Drawing::Rect(0, 0, 50, 50);
+    RSAncoManager::UpdateCropRectForAnco(flag, cropRect, ancoInfo, srcRect);
+    ASSERT_TRUE(srcRect == Drawing::Rect(0.5, 0.5, 49.5, 49.5));
 }
 
 /**
- * @tc.name: EnableCropRectForAnco_002
- * @tc.desc: test UpdateCropRectForAnco
+ * @tc.name: UpdateCropRectForAnco_002
+ * @tc.desc: test UpdateCropRectForAnco_002
  * @tc.type: FUNC
- * @tc.require: issueICDOZS
+ * @tc.require: issueICPWO9
  */
-HWTEST_F(RSAncoManagerTest, EnableCropRectForAnco_002, TestSize.Level2)
+HWTEST_F(RSAncoManagerTest, UpdateCropRectForAnco_002, TestSize.Level2)
 {
     uint32_t flag = 0;
-    GraphicIRect cropRect{};
-    Drawing::Rect srcRect{};
-    RSAncoManager::UpdateCropRectForAnco(flag, cropRect, srcRect);
+    GraphicIRect cropRect{ 0, 0, 100, 100 };
+    Drawing::Rect srcRect{ 0, 0, 100, 100 };
+    AncoBufferInfo ancoInfo{};
+    RSAncoManager::UpdateCropRectForAnco(flag, cropRect, ancoInfo, srcRect);
+    ASSERT_TRUE(srcRect == Drawing::Rect(0, 0, 100, 100));
+
     flag = static_cast<uint32_t>(AncoFlags::ANCO_SFV_NODE);
-    cropRect.w = -1;
-    cropRect.h = -1;
-    RSAncoManager::UpdateCropRectForAnco(flag, cropRect, srcRect);
-    ASSERT_TRUE(srcRect == Drawing::Rect());
+    cropRect.w = 50;
+    cropRect.h = 50;
+    RSAncoManager::UpdateCropRectForAnco(flag, cropRect, ancoInfo, srcRect);
+    ASSERT_TRUE(srcRect == Drawing::Rect(0, 0, 50, 50));
     cropRect.w = 100;
     cropRect.h = 100;
-    srcRect.right_ = 50;
-    srcRect.bottom_ = 50;
-    RSAncoManager::UpdateCropRectForAnco(flag, cropRect, srcRect);
+    RSAncoManager::UpdateCropRectForAnco(flag, cropRect, ancoInfo, srcRect);
     ASSERT_TRUE(srcRect == Drawing::Rect(0, 0, 100, 100));
+
+    ancoInfo = { 100, 100, GRAPHIC_PIXEL_FMT_BUTT };
+    cropRect.w = 50;
+    cropRect.h = 50;
+    RSAncoManager::UpdateCropRectForAnco(flag, cropRect, ancoInfo, srcRect);
+    ASSERT_TRUE(srcRect == Drawing::Rect(1, 1, 49, 49));
 }
 
 /**
  * @tc.name: UpdateLayerSrcRectForAnco
  * @tc.desc: test UpdateLayerSrcRectForAnco
  * @tc.type: FUNC
- * @tc.require: issueICDOZS
+ * @tc.require: issueICPWO9
  */
 HWTEST_F(RSAncoManagerTest, UpdateLayerSrcRectForAnco, TestSize.Level2)
 {
@@ -377,12 +394,100 @@ HWTEST_F(RSAncoManagerTest, UpdateLayerSrcRectForAnco, TestSize.Level2)
     flag = static_cast<uint32_t>(AncoFlags::ANCO_SFV_NODE);
     RSAncoManager::UpdateLayerSrcRectForAnco(flag, cropRect, srcRect);
     cropRect.w = 100;
+    cropRect.h = 100;
     srcRect.w = 200;
     srcRect.h = 200;
     RSAncoManager::UpdateLayerSrcRectForAnco(flag, cropRect, srcRect);
-    ASSERT_FALSE(srcRect == cropRect);
-    cropRect.h = 100;
-    RSAncoManager::UpdateLayerSrcRectForAnco(flag, cropRect, srcRect);
     ASSERT_TRUE(srcRect == cropRect);
+    cropRect.w = 300;
+    cropRect.h = 300;
+    GraphicIRect res = srcRect;
+    RSAncoManager::UpdateLayerSrcRectForAnco(flag, cropRect, srcRect);
+    ASSERT_TRUE(srcRect == res);
+}
+
+/**
+ * @tc.name: ValidCropRect
+ * @tc.desc: test ValidCropRect
+ * @tc.type: FUNC
+ * @tc.require: issueICPWO9
+ */
+HWTEST_F(RSAncoManagerTest, ValidCropRect, TestSize.Level2)
+{
+    GraphicIRect cropRect{ -1, -1, -1, -1 };
+    ASSERT_FALSE(RSAncoManager::ValidCropRect(cropRect));
+    cropRect.w = 1;
+    ASSERT_FALSE(RSAncoManager::ValidCropRect(cropRect));
+    cropRect.h = 1;
+    ASSERT_FALSE(RSAncoManager::ValidCropRect(cropRect));
+    cropRect.x = 1;
+    ASSERT_FALSE(RSAncoManager::ValidCropRect(cropRect));
+    cropRect.y = 1;
+    ASSERT_TRUE(RSAncoManager::ValidCropRect(cropRect));
+}
+
+/**
+ * @tc.name: IntersectCrop
+ * @tc.desc: test IntersectCrop
+ * @tc.type: FUNC
+ * @tc.require: issueICPWO9
+ */
+HWTEST_F(RSAncoManagerTest, IntersectCrop, TestSize.Level2)
+{
+    GraphicIRect cropRect{ 200, 200, 50, 50 };
+    GraphicIRect srcRect{ 0, 0, 100, 100 };
+    GraphicIRect res = srcRect;
+    RSAncoManager::IntersectCrop(cropRect, srcRect);
+    ASSERT_TRUE(srcRect == res);
+    cropRect.x = 0;
+    RSAncoManager::IntersectCrop(cropRect, srcRect);
+    ASSERT_TRUE(srcRect == res);
+    cropRect.y = 0;
+    RSAncoManager::IntersectCrop(cropRect, srcRect);
+    ASSERT_TRUE(srcRect == cropRect);
+}
+
+/**
+ * @tc.name: CalculateShrinkAmount
+ * @tc.desc: test CalculateShrinkAmount
+ * @tc.type: FUNC
+ * @tc.require: issueICPWO9
+ */
+HWTEST_F(RSAncoManagerTest, CalculateShrinkAmount, TestSize.Level2)
+{
+    int32_t format = GRAPHIC_PIXEL_FMT_BUTT;
+    float shrinkAmount = RSAncoManager::CalculateShrinkAmount(format);
+    ASSERT_FLOAT_EQ(shrinkAmount, 1.0f);
+    format = GRAPHIC_PIXEL_FMT_RGBA_8888;
+    shrinkAmount = RSAncoManager::CalculateShrinkAmount(format);
+    ASSERT_FLOAT_EQ(shrinkAmount, 0.5f);
+}
+
+/**
+ * @tc.name: ShrinkAmountIfNeed
+ * @tc.desc: test ShrinkAmountIfNeed
+ * @tc.type: FUNC
+ * @tc.require: issueICPWO9
+ */
+HWTEST_F(RSAncoManagerTest, ShrinkAmountIfNeed, TestSize.Level2)
+{
+    AncoBufferInfo ancoInfo;
+    Drawing::Rect srcRect{ 0, 0, 100, 100 };
+    RSAncoManager::ShrinkAmountIfNeed(ancoInfo, srcRect);
+    ASSERT_TRUE(srcRect == Drawing::Rect(0, 0, 100, 100));
+    ancoInfo = { 200, 200, GRAPHIC_PIXEL_FMT_BGRA_8888 };
+    RSAncoManager::ShrinkAmountIfNeed(ancoInfo, srcRect);
+    ASSERT_TRUE(srcRect == Drawing::Rect(0.5, 0.5, 99.5, 99.5));
+    srcRect = Drawing::Rect(0, 0, 1, 1);
+    RSAncoManager::ShrinkAmountIfNeed(ancoInfo, srcRect);
+    ASSERT_TRUE(srcRect == Drawing::Rect(0, 0, 1, 1));
+
+    ancoInfo.format_ = GRAPHIC_PIXEL_FMT_BUTT;
+    srcRect = Drawing::Rect(0, 0, 100, 100);
+    RSAncoManager::ShrinkAmountIfNeed(ancoInfo, srcRect);
+    ASSERT_TRUE(srcRect == Drawing::Rect(1, 1, 99, 99));
+    srcRect = Drawing::Rect(0, 0, 2, 2);
+    RSAncoManager::ShrinkAmountIfNeed(ancoInfo, srcRect);
+    ASSERT_TRUE(srcRect == Drawing::Rect(0, 0, 2, 2));
 }
 } // namespace OHOS::Rosen

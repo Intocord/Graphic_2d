@@ -26,6 +26,17 @@ group("test") {
     "render_service/fuzztest/rsrenderserviceconnection00E_fuzzer:fuzztest",
     "render_service/fuzztest/rsrenderserviceconnection00F_fuzzer:fuzztest",
     "render_service/fuzztest/rsrenderserviceconnection001_fuzzer:fuzztest",
+    "render_service/fuzztest/rsrenderserviceconnection002_fuzzer:fuzztest",
+    "render_service/fuzztest/rsrenderserviceconnection004_fuzzer:fuzztest",
+    "render_service/fuzztest/rsrenderserviceconnection005_fuzzer:fuzztest",
+    "render_service/fuzztest/rsrenderserviceconnection006_fuzzer:fuzztest",
+    "render_service/fuzztest/rsrenderserviceconnection007_fuzzer:fuzztest",
+    "render_service/fuzztest/rsrenderserviceconnection008_fuzzer:fuzztest",
+    "render_service/fuzztest/rsrenderserviceconnection009_fuzzer:fuzztest",
+    "render_service/fuzztest/rsrenderserviceconnection010_fuzzer:fuzztest",
+    "render_service/fuzztest/rsrenderserviceconnection011_fuzzer:fuzztest",
+    "render_service/fuzztest/rsrenderserviceconnection012_fuzzer:fuzztest",
+    "render_service/fuzztest/rsrenderserviceconnectionFFF_fuzzer:fuzztest",
     "render_service/fuzztest/rsrenderserviceconnectionstub_fuzzer:fuzztest",
     "render_service/fuzztest/rsrenderservicesecurityutils_fuzzer:fuzztest",
     "render_service/fuzztest/rsrenderservicestub_fuzzer:fuzztest",
@@ -44,7 +55,6 @@ group("test") {
     "render_service_base/fuzztest/bufferclearcallbackstub_fuzzer:fuzztest",
     "render_service_base/fuzztest/gfx/fps_info/rssurfacefps_fuzzer:fuzztest",
     "render_service_base/fuzztest/gfx/fps_info/rssurfacefpsmanager_fuzzer:fuzztest",
-    "render_service_base/fuzztest/gfx/performance/rsperfmonitorreporter_fuzzer:fuzztest",
     "render_service_base/fuzztest/hgmconfigchangecallbackproxy_fuzzer:fuzztest",
     "render_service_base/fuzztest/hgmconfigchangecallbackstub_fuzzer:fuzztest",
     "render_service_base/fuzztest/pipeline/rsbaserendernode01_fuzzer:fuzztest",
@@ -240,5 +250,9 @@ group("test") {
 
   if (graphic_2d_feature_rs_enable_profiler) {
     deps += [ "render_service_profiler/unittest:unittest" ]
+  }
+
+  if (defined(ddgr_feature_enable_batchsubmit) && ddgr_feature_enable_batchsubmit) {
+    deps += [ "render_service/unittest/subtree:unittest" ]
   }
 }

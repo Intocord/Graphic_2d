@@ -89,12 +89,13 @@ HWTEST_F(RSEglImageManagerTest, CreateAndShrinkImageCacheFromBuffer001, TestSize
         return;
     }
     NodeId id = 0;
-    auto node = std::make_shared<RSScreenRenderNode>(id, 1);
+    auto rsContext = std::make_shared<RSContext>();
+    auto node = std::make_shared<RSScreenRenderNode>(id, 0, rsContext->weak_from_this());
     node->InitRenderParams();
     sptr<IConsumerSurface> consumer = IConsumerSurface::Create("test");
-    auto displayDrawable =
+    auto screenDrawable =
         std::static_pointer_cast<DrawableV2::RSScreenRenderNodeDrawable>(node->GetRenderDrawable());
-    auto surfaceHandler = displayDrawable->GetRSSurfaceHandlerOnDraw();
+    auto surfaceHandler = screenDrawable->GetRSSurfaceHandlerOnDraw();
     surfaceHandler->SetConsumer(consumer);
     sptr<SyncFence> acquireFence = SyncFence::INVALID_FENCE;
     int64_t timestamp = 0;
@@ -102,7 +103,7 @@ HWTEST_F(RSEglImageManagerTest, CreateAndShrinkImageCacheFromBuffer001, TestSize
     sptr<OHOS::SurfaceBuffer> buffer = new SurfaceBufferImpl(0);
     surfaceHandler->SetBuffer(buffer, acquireFence, damage, timestamp);
     ASSERT_NE(node, nullptr);
-    if (auto displayNode = node->ReinterpretCastTo<RSLogicalDisplayRenderNode>()) {
+    if (auto displayNode = node->ReinterpretCastTo<RSScreenRenderNode>()) {
         sptr<OHOS::SurfaceBuffer> buffer = surfaceHandler->GetBuffer();
         // create cache from buffer directly
         auto ret = eglImageManager_->CreateEglImageCacheFromBuffer(buffer, 0);
@@ -124,12 +125,13 @@ HWTEST_F(RSEglImageManagerTest, MapImageFromSurfaceBuffer001, TestSize.Level1)
         return;
     }
     NodeId id = 0;
-    auto node = std::make_shared<RSScreenRenderNode>(id, 1);
+    auto rsContext = std::make_shared<RSContext>();
+    auto node = std::make_shared<RSScreenRenderNode>(id, 0, rsContext->weak_from_this());
     node->InitRenderParams();
     sptr<IConsumerSurface> consumer = IConsumerSurface::Create("test");
-    auto displayDrawable =
+    auto screenDrawable =
         std::static_pointer_cast<DrawableV2::RSScreenRenderNodeDrawable>(node->GetRenderDrawable());
-    auto surfaceHandler = displayDrawable->GetRSSurfaceHandlerOnDraw();
+    auto surfaceHandler = screenDrawable->GetRSSurfaceHandlerOnDraw();
     surfaceHandler->SetConsumer(consumer);
     sptr<SyncFence> acquireFence = SyncFence::INVALID_FENCE;
     int64_t timestamp = 0;
@@ -264,19 +266,20 @@ HWTEST_F(RSEglImageManagerTest, CreateImageFromBufferTest, TestSize.Level1)
     int canvasWidth = 10;
     std::unique_ptr<Drawing::Canvas> drawingCanvas = std::make_unique<Drawing::Canvas>(canvasHeight, canvasWidth);
     std::shared_ptr<RSPaintFilterCanvas> canvas = std::make_shared<RSPaintFilterCanvas>(drawingCanvas.get());
-    sptr<SurfaceBuffer> buffer = nullptr;
-    sptr<SyncFence> acquireFence = nullptr;
-    uint32_t threadIndex = 0;
+    BufferDrawParam params;
+    params.buffer = nullptr;
+    params.acquireFence = nullptr;
+    params.threadIndex = 0;
     std::shared_ptr<Drawing::ColorSpace> drawingColorSpace = nullptr;
     std::shared_ptr<RenderContext> renderContext = std::make_shared<RenderContext>();
     renderContext->InitializeEglContext();
     renderContext->SetUpGpuContext();
     std::shared_ptr<RSImageManager> imageManager = std::make_shared<RSEglImageManager>(renderContext->GetEGLDisplay());
-    auto res = imageManager->CreateImageFromBuffer(*canvas, buffer, acquireFence, threadIndex, drawingColorSpace);
+    auto res = imageManager->CreateImageFromBuffer(*canvas, params, drawingColorSpace);
     EXPECT_EQ(res, nullptr);
 
-    buffer = SurfaceBuffer::Create();
-    res = imageManager->CreateImageFromBuffer(*canvas, buffer, acquireFence, threadIndex, drawingColorSpace);
+    params.buffer = SurfaceBuffer::Create();
+    res = imageManager->CreateImageFromBuffer(*canvas, params, drawingColorSpace);
     EXPECT_NE(res, nullptr);
 }
 

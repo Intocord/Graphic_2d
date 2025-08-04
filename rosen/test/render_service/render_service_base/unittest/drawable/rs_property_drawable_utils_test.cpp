@@ -500,6 +500,10 @@ HWTEST_F(RSPropertyDrawableUtilsTest, GetInvertedBackgroundColorTest015, testing
     EXPECT_EQ(paintFilterCanvasTest1.alphaStack_.size(), 1);
     rsPropertyDrawableUtilsTest1->BeginBlender(paintFilterCanvasTest1, blender, 1, true);
     EXPECT_EQ(paintFilterCanvasTest1.alphaStack_.size(), 2);
+    rsPropertyDrawableUtilsTest1->BeginBlender(paintFilterCanvasTest1, blender, 2, true);
+    EXPECT_EQ(paintFilterCanvasTest1.alphaStack_.size(), 3);
+    rsPropertyDrawableUtilsTest1->BeginBlender(paintFilterCanvasTest1, blender, 3, true);
+    EXPECT_EQ(paintFilterCanvasTest1.alphaStack_.size(), 4);
 
     std::shared_ptr<RSPropertyDrawableUtils> rsPropertyDrawableUtilsTest2 = std::make_shared<RSPropertyDrawableUtils>();
     EXPECT_NE(rsPropertyDrawableUtilsTest2, nullptr);
@@ -922,5 +926,19 @@ HWTEST_F(RSPropertyDrawableUtilsTest, GetAbsRectByStrategyForImageTest001, testi
     Drawing::RectI expectAbsDrawRect(2, 2, 103, 103);
     EXPECT_TRUE(absImageRect == expectAbsImageRect);
     EXPECT_TRUE(absDrawRect == expectAbsDrawRect);
+}
+
+/**
+ * @tc.name: MakeShadowBlenderTest001
+ * @tc.desc: MakeShadowBlender Test
+ * @tc.type: FUNC
+ * @tc.require: issueICLU4I
+ */
+HWTEST_F(RSPropertyDrawableUtilsTest, MakeShadowBlenderTest001, testing::ext::TestSize.Level1)
+{
+    std::shared_ptr<RSPropertyDrawableUtils> rsPropertyDrawableUtils = std::make_shared<RSPropertyDrawableUtils>();
+    EXPECT_NE(rsPropertyDrawableUtils, nullptr);
+    RSShadowBlenderPara shadowBlenderParams;
+    EXPECT_NE(rsPropertyDrawableUtils->MakeShadowBlender(shadowBlenderParams), nullptr);
 }
 } // namespace OHOS::Rosen

@@ -132,46 +132,31 @@ bool RSAncoManager::AncoOptimizeScreenNode(std::shared_ptr<RSSurfaceHandler>& su
     return AncoOptimizeCheck(isHebc, nodesCnt, sfvNodesCnt);
 }
 
-void RSAncoManager::UpdateCropRectForAnco(const uint32_t ancoFlags, const Rect& cropRect, Drawing::Rect& srcRect)
+void RSAncoManager::UpdateCropRectForAnco(const uint32_t ancoFlags, const Rect& cropRect,
+    const AncoBufferInfo& ancoInfo, Drawing::Rect& outSrcRect)
 {
     if (IsAncoSfv(ancoFlags)) {
-        Drawing::Rect srcCrop{cropRect.x, cropRect.y, cropRect.w + cropRect.x, cropRect.h + cropRect.y};
-        float left = std::max(srcCrop.left_, srcRect.left_);
-        float top = std::max(srcCrop.top_, srcRect.top_);
-        float right = std::min(srcCrop.right_, srcRect.right_);
-        float bottom = std::min(srcCrop.bottom_, srcRect.bottom_);
-        Drawing::Rect intersectedRect(left, top, right, bottom);
-        if (intersectedRect.IsValid()) {
-            srcRect = intersectedRect;
-        }
+        Drawing::Rect srcRect{ cropRect.x, cropRect.y, cropRect.x + cropRect.w, cropRect.y + cropRect.h };
+        outSrcRect.Intersect(srcRect);
+        ShrinkAmountIfNeed(ancoInfo, outSrcRect);
     }
 }
 
-void RSAncoManager::UpdateCropRectForAnco(const uint32_t ancoFlags,
-                                          const GraphicIRect& cropRect, Drawing::Rect& srcRect)
+void RSAncoManager::UpdateCropRectForAnco(const uint32_t ancoFlags, const GraphicIRect& cropRect,
+    const AncoBufferInfo& ancoInfo, Drawing::Rect& outSrcRect)
 {
+    // It has already intersected when creating the layer by UpdateLayerSrcRectForAnco function
     if (IsAncoSfv(ancoFlags)) {
-        Drawing::Rect srcCrop{cropRect.x, cropRect.y, cropRect.w + cropRect.x, cropRect.h + cropRect.y};
-        if (srcCrop.IsValid()) {
-            srcRect = srcCrop;
-        }
+        outSrcRect = Drawing::Rect(cropRect.x, cropRect.y, cropRect.x + cropRect.w, cropRect.y + cropRect.h);
+        ShrinkAmountIfNeed(ancoInfo, outSrcRect);
     }
 }
 
-void RSAncoManager::UpdateLayerSrcRectForAnco(const uint32_t ancoFlags,
-                                              const GraphicIRect& cropRect, GraphicIRect& srcRect)
+void RSAncoManager::UpdateLayerSrcRectForAnco(const uint32_t ancoFlags, const GraphicIRect& cropRect,
+    GraphicIRect& outSrcRect)
 {
-    if (IsAncoSfv(ancoFlags)) {
-        int32_t left = std::max(srcRect.x, cropRect.x);
-        int32_t top = std::max(srcRect.y, cropRect.y);
-        int32_t right = std::min(srcRect.x + srcRect.w, cropRect.x + cropRect.w);
-        int32_t bottom = std::min(srcRect.y + srcRect.h, cropRect.y + cropRect.h);
-        int32_t width = right - left;
-        int32_t height = bottom - top;
-        if (width <= 0 || height <= 0) {
-            return;
-        }
-        srcRect = { left, top, width, height };
+    if (IsAncoSfv(ancoFlags) && ValidCropRect(cropRect)) {
+        IntersectCrop(cropRect, outSrcRect);
     }
 }
 
@@ -179,5 +164,61 @@ bool RSAncoManager::IsAncoSfv(const uint32_t ancoFlags)
 {
     return (ancoFlags & static_cast<uint32_t>(AncoFlags::ANCO_SFV_NODE)) ==
            static_cast<uint32_t>(AncoFlags::ANCO_SFV_NODE);
+}
+
+bool RSAncoManager::ValidCropRect(const GraphicIRect& cropRect)
+{
+    if (cropRect.w > 0 && cropRect.h > 0 && cropRect.x >= 0 && cropRect.y >= 0) {
+        return true;
+    }
+    return false;
+}
+
+void RSAncoManager::IntersectCrop(const GraphicIRect& cropRect, GraphicIRect& outSrcRect)
+{
+        int32_t left = std::max(outSrcRect.x, cropRect.x);
+        int32_t top = std::max(outSrcRect.y, cropRect.y);
+        int32_t right = std::min(outSrcRect.x + outSrcRect.w, cropRect.x + cropRect.w);
+        int32_t bottom = std::min(outSrcRect.y + outSrcRect.h, cropRect.y + cropRect.h);
+        int32_t width = right - left;
+        int32_t height = bottom - top;
+        if (width <= 0 || height <= 0) {
+            return;
+        }
+        outSrcRect = { left, top, width, height };
+}
+
+float RSAncoManager::CalculateShrinkAmount(const int32_t format)
+{
+    constexpr float GENERALLY_SHRINK_AMOUNT = 0.5f;
+    constexpr float WORST_SHRINK_AMOUNT = 1.0f;
+    switch (format) {
+        case GRAPHIC_PIXEL_FMT_RGBA_8888:
+        case GRAPHIC_PIXEL_FMT_RGBX_8888:
+        case GRAPHIC_PIXEL_FMT_RGBA16_FLOAT:
+        case GRAPHIC_PIXEL_FMT_RGBA_1010102:
+        case GRAPHIC_PIXEL_FMT_RGB_888:
+        case GRAPHIC_PIXEL_FMT_RGB_565:
+        case GRAPHIC_PIXEL_FMT_BGRA_8888:
+            return GENERALLY_SHRINK_AMOUNT;
+        default:
+            return WORST_SHRINK_AMOUNT;
+    }
+}
+
+void RSAncoManager::ShrinkAmountIfNeed(const AncoBufferInfo& ancoInfo, Drawing::Rect& outSrcRect)
+{
+    constexpr float TWOFOLD = 2.0f;
+    float shrinkAmount = CalculateShrinkAmount(ancoInfo.format_);
+    if (outSrcRect.right_ < static_cast<float>(ancoInfo.width_) &&
+        outSrcRect.GetWidth() > TWOFOLD * shrinkAmount) {
+            outSrcRect.left_ += shrinkAmount;
+            outSrcRect.right_ -= shrinkAmount;
+    }
+    if (outSrcRect.bottom_ < static_cast<float>(ancoInfo.height_) &&
+        outSrcRect.GetHeight() > TWOFOLD * shrinkAmount) {
+            outSrcRect.top_ += shrinkAmount;
+            outSrcRect.bottom_ -= shrinkAmount;
+    }
 }
 } // namespace OHOS::Rosen

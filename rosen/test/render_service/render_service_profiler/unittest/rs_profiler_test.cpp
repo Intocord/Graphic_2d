@@ -20,9 +20,11 @@
 #include "rs_profiler_file.h"
 #include "rs_profiler_log.h"
 #include "rs_profiler_network.h"
+#include "rs_profiler_utils.h"
 
 #include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_render_service.h"
+#include "pipeline/rs_context.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -37,14 +39,17 @@ public:
         Network::outgoing_ = {};
         Network::incoming_ = {};
     };
-    void TearDown() override {};
+    void TearDown() override
+    {
+        RSProfiler::SetMode(Mode::NONE);
+    };
 };
 
-sptr<RSRenderService> GetAndInitRenderService()
+RSRenderService* GetAndInitRenderService()
 {
-    sptr<RSRenderService> renderService(new RSRenderService());
+    auto renderService(new RSRenderService());
     if (renderService) {
-        renderService->mainThread_ = RSMainThread::Instance();
+        renderService->mainThread_ = new RSMainThread();
     }
     if (renderService->mainThread_) {
         renderService->mainThread_->context_ = std::make_shared<RSContext>();
@@ -334,5 +339,186 @@ HWTEST_F(RSProfilerTest, IfNeedToSkipDuringReplay, Function | Reliability | Larg
 
     EXPECT_TRUE(RSProfiler::IfNeedToSkipDuringReplay(*messageParcel, position));
     EXPECT_EQ(messageParcel->GetWritePosition(), position);
+}
+
+/*
+ * @tc.name: LogEventStart
+ * @tc.desc: Test LogEventStart
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSProfilerTest, LogEventStart, testing::ext::TestSize.Level1)
+{
+    RSProfiler::testing_ = true;
+    sptr<RSRenderService> renderService = GetAndInitRenderService();
+    RSProfiler::Init(renderService);
+
+    ArgList argList;
+    RSProfiler::RecordStart(argList);
+
+    uint64_t curTime = 123;
+    double timeSinceRecordStart = 456.2f;
+    RSCaptureData captureData;
+    if (RSProfiler::IsRecording()) {
+        std::cout << "RSProfiler is recording right now" << std::endl;
+    } else {
+        std::cout << "RSProfiler is NOT recording right now" << std::endl;
+    }
+
+    RSProfiler::LogEventStart(curTime, captureData, timeSinceRecordStart);
+
+    uint64_t readTime = captureData.GetTime();
+    std::string readProperty = captureData.GetProperty(RSCaptureData::KEY_EVENT_TYPE);
+
+    RSProfiler::RecordStop(argList);
+    RSProfiler::SetMode(Mode::NONE);
+
+    EXPECT_DOUBLE_EQ(static_cast<double>(readTime), timeSinceRecordStart);
+    EXPECT_EQ(readProperty, RSCaptureData::VAL_EVENT_TYPE_VSYNC);
+}
+
+/*
+ * @tc.name: LogEventVSync
+ * @tc.desc: Test LogEventVSync
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSProfilerTest, LogEventVSync, testing::ext::TestSize.Level1)
+{
+    RSProfiler::testing_ = true;
+    sptr<RSRenderService> renderService = GetAndInitRenderService();
+    RSProfiler::Init(renderService);
+
+    ArgList argList;
+    RSProfiler::RecordStart(argList);
+
+    if (RSProfiler::IsRecording()) {
+        std::cout << "RSProfiler is recording right now" << std::endl;
+    } else {
+        std::cout << "RSProfiler is NOT recording right now" << std::endl;
+    }
+
+    uint64_t syncTime = Utils::Now() + Utils::ToNanoseconds(1.0f);
+    RSProfiler::LogEventVSync(syncTime);
+    RSProfiler::RecordStop(argList);
+
+    while (RSProfiler::GetMode() != Mode::NONE);
+
+    RSFile testFile;
+
+    testFile.Open("RECORD_IN_MEMORY");
+
+    EXPECT_TRUE(testFile.IsOpen());
+
+    std::vector<uint8_t> data;
+    double readTime;
+    EXPECT_EQ(testFile.ReadLogEvent(1e10f, 0, data, readTime), true);
+
+    testFile.Close();
+
+    std::vector<char> cdata;
+    cdata.assign(data.begin() + 1, data.end());
+
+    RSCaptureData captureData;
+    captureData.Deserialize(cdata);
+
+    float readCDTime = captureData.GetTime();
+    std::string readCDProperty = captureData.GetProperty(RSCaptureData::KEY_EVENT_TYPE);
+
+    EXPECT_EQ(readCDProperty, RSCaptureData::VAL_EVENT_TYPE_VSYNC);
+    EXPECT_NEAR(readCDTime, 1.f, 1e-2);
+
+    RSProfiler::SetMode(Mode::NONE);
+}
+
+class RSProfilerTestWithContext : public testing::Test {
+    static RSRenderService* renderService;
+
+public:
+    static void SetUpTestCase()
+    {
+        renderService = GetAndInitRenderService();
+        RSProfiler::Init(renderService);
+    };
+    static void TearDownTestCase()
+    {
+        delete renderService;
+        renderService = nullptr;
+        RSProfiler::Init(nullptr);
+    };
+    void SetUp() override {};
+    void TearDown() override {};
+};
+
+RSRenderService* RSProfilerTestWithContext::renderService;
+
+void checkTree(std::shared_ptr<RSBaseRenderNode> rootNode, NodeId topNodeId, bool isPatched = false)
+{
+    if (isPatched) {
+        EXPECT_EQ(rootNode->GetId(), Utils::PatchNodeId(0));
+    } else {
+        EXPECT_EQ(rootNode->GetId(), 0);
+    }
+
+    auto children = rootNode->GetChildren();
+    ASSERT_EQ(children->size(), 1);
+    auto screenNode = children->at(0);
+    auto shouldBeId = topNodeId;
+    if (isPatched) {
+        shouldBeId = Utils::PatchNodeId(topNodeId);
+    }
+    EXPECT_EQ(screenNode->GetId(), shouldBeId);
+    children = screenNode->GetChildren();
+    ASSERT_EQ(children->size(), 1);
+    auto displayNode = children->at(0);
+    shouldBeId++;
+    EXPECT_EQ(displayNode->GetId(), shouldBeId);
+}
+
+HWTEST_F(RSProfilerTestWithContext, HiddenSpaceTurnOnOff, Level1)
+{
+    EXPECT_NE(RSProfiler::context_, nullptr);
+    NodeId topNodeId = 12345000;
+    TestTreeBuilder treeBuilder;
+    std::cout << "Preparing to run test..." << std::endl;
+
+    auto originalTree = treeBuilder.Build(*RSProfiler::context_, topNodeId, true, true);
+    std::cout << "Builded test tree" << std::endl;
+
+    auto patchedTree = treeBuilder.Build(*RSProfiler::context_, Utils::PatchNodeId(topNodeId), true, true, true);
+    std::cout << "Builded patched test tree" << std::endl;
+
+    GenerateFullChildrenListForAll(*RSProfiler::context_);
+    std::cout << "Generated children for all" << std::endl;
+
+    checkTree(RSProfiler::context_->GetGlobalRootRenderNode(), topNodeId);
+    std::cout << "Checked test tree first time" << std::endl;
+
+    RSProfiler::HiddenSpaceTurnOn();
+    std::cout << "Enabled HiddenSpace" << std::endl;
+
+    GenerateFullChildrenListForAll(*RSProfiler::context_);
+    std::cout << "Generated children for all" << std::endl;
+
+    checkTree(RSProfiler::context_->GetNodeMap().GetRenderNode(Utils::PatchNodeId(0)), topNodeId, true);
+    std::cout << "Checked test tree second time" << std::endl;
+
+    RSProfiler::HiddenSpaceTurnOff();
+    std::cout << "Disabled HiddenSpace" << std::endl;
+
+    GenerateFullChildrenListForAll(*RSProfiler::context_);
+    std::cout << "Generated children for all" << std::endl;
+
+    checkTree(RSProfiler::context_->GetGlobalRootRenderNode(), topNodeId);
+    std::cout << "Checked test tree third time" << std::endl;
+
+    for (auto node : originalTree) {
+        RSProfiler::context_->GetMutableNodeMap().UnRegisterUnTreeNode(node->GetId());
+    }
+    for (auto patchedNode : originalTree) {
+        RSProfiler::context_->GetMutableNodeMap().UnRegisterUnTreeNode(patchedNode->GetId());
+    }
+
+    std::cout << "End of test" << std::endl;
 }
 } // namespace OHOS::Rosen

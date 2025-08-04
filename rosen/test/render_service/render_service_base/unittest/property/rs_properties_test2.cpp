@@ -15,6 +15,7 @@
 
 #include <gtest/gtest.h>
 
+#include "effect/rs_render_filter_base.h"
 #include "pipeline/rs_context.h"
 #include "pipeline/rs_screen_render_node.h"
 #include "property/rs_properties.h"
@@ -551,30 +552,30 @@ HWTEST_F(PropertiesTest, SetHDRBrightnessFactor003, TestSize.Level1)
     NodeId screenRenderNodeId = 2;
     ScreenId screenId = 0;
     auto context = std::make_shared<RSContext>();
-    auto displayRenderNode = std::make_shared<RSScreenRenderNode>(screenRenderNodeId, screenId, context);
+    auto screenRenderNode = std::make_shared<RSScreenRenderNode>(screenRenderNodeId, screenId, context);
 
-    properties.backref_ = displayRenderNode;
-    displayRenderNode->InsertHDRNode(screenRenderNodeId);
-    EXPECT_NE(displayRenderNode->hdrNodeList_.find(screenRenderNodeId), displayRenderNode->hdrNodeList_.end());
+    properties.backref_ = screenRenderNode;
+    screenRenderNode->InsertHDRNode(screenRenderNodeId);
+    EXPECT_NE(screenRenderNode->hdrNodeList_.find(screenRenderNodeId), screenRenderNode->hdrNodeList_.end());
     properties.SetHDRBrightnessFactor(0.5f);
 
     NodeId nodeId1 = 0;
     auto node1 = std::make_shared<RSRenderNode>(nodeId1);
     pid_t pid1 = ExtractPid(nodeId1);
     context->GetMutableNodeMap().renderNodeMap_[pid1][nodeId1] = node1;
-    displayRenderNode->InsertHDRNode(nodeId1);
+    screenRenderNode->InsertHDRNode(nodeId1);
     properties.SetHDRBrightnessFactor(0.6f);
 
     pid_t pid = ExtractPid(screenRenderNodeId);
-    context->GetMutableNodeMap().renderNodeMap_[pid][screenRenderNodeId] = displayRenderNode;
+    context->GetMutableNodeMap().renderNodeMap_[pid][screenRenderNodeId] = screenRenderNode;
     properties.SetHDRBrightnessFactor(0.8f);
 
     ScreenId screenId2 = 1;
     std::shared_ptr<RSContext> context2;
     auto screenNode2 = std::make_shared<RSScreenRenderNode>(3, screenId2, context2);
     properties.backref_ = screenNode2;
-    displayRenderNode->InsertHDRNode(3);
-    EXPECT_NE(displayRenderNode->hdrNodeList_.find(3), displayRenderNode->hdrNodeList_.end());
+    screenRenderNode->InsertHDRNode(3);
+    EXPECT_NE(screenRenderNode->hdrNodeList_.find(3), screenRenderNode->hdrNodeList_.end());
     properties.SetHDRBrightnessFactor(0.9f);
 }
 
@@ -1502,18 +1503,34 @@ HWTEST_F(PropertiesTest,  GenerateAlwaysSnapshotFilterTest, TestSize.Level1)
 }
 
 /**
- * @tc.name: SetEnableHDREffect Test
- * @tc.desc: test SetEnableHDREffect Get, Set and UpdateFilter
+ * @tc.name: ShadowBlenderTest
+ * @tc.desc: test ShadowBlender SetParams, GetParams, Invalid and Description.
  * @tc.type: FUNC
  */
-HWTEST_F(PropertiesTest, SetEnableHDREffectTest, TestSize.Level1)
+HWTEST_F(PropertiesTest, ShadowBlenderTest, TestSize.Level1)
 {
     RSProperties properties;
-    properties.SetEnableHDREffect(true);
-    properties.SetEnableHDREffect(true); // different branch if call again
-    EXPECT_EQ(properties.GetEnableHDREffect(), true);
-    properties.UpdateFilter();
-    EXPECT_FALSE(properties.needFilter_);
+    std::optional<RSShadowBlenderPara> paramsNull = std::nullopt;
+    properties.SetShadowBlenderParams(paramsNull);
+    EXPECT_FALSE(properties.isDrawn_);
+    std::string description = "shadowBlenderParams_ is nullopt";
+    EXPECT_EQ(description, properties.GetShadowBlenderDescription());
+
+    float cubic = 0;
+    float quadratic = 0;
+    float linear = 0;
+    float constant = 0;
+    auto params = std::optional<RSShadowBlenderPara>({ cubic, quadratic, linear, constant });
+    properties.SetShadowBlenderParams(params);
+    EXPECT_TRUE(properties.isDrawn_);
+    EXPECT_TRUE(properties.GetShadowBlenderParams().has_value());
+    EXPECT_TRUE(properties.IsShadowBlenderValid());
+    description = "ShadowBlender, cubic: " + std::to_string(cubic) +
+        ", quadratic: " + std::to_string(quadratic) +
+        ", linear: " + std::to_string(linear) +
+        ", constant: " + std::to_string(constant);
+    EXPECT_EQ(description, properties.GetShadowBlenderDescription());
 }
+
 } // namespace Rosen
 } // namespace OHOS

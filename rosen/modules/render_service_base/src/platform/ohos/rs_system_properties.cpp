@@ -120,6 +120,11 @@ bool RSSystemProperties::GetProfilerPixelCheckMode()
     return ConvertToInt(CachedParameterGetChanged(handle, &changed), 0) != 0;
 }
 
+void RSSystemProperties::SetProfilerPixelCheckMode(bool flag)
+{
+    system::SetParameter("persist.graphic.profiler.pixelcheck", flag ? "1" : "0");
+}
+
 int RSSystemProperties::GetRecordingEnabled()
 {
     static CachedHandle g_Handle = CachedParameterCreate("debug.graphic.recording.enabled", "0");
@@ -222,8 +227,9 @@ bool RSSystemProperties::GetRenderNodeTraceEnabled()
 
 bool RSSystemProperties::GetAnimationTraceEnabled()
 {
-    static bool isNeedTrace = system::GetParameter("persist.rosen.animationtrace.enabled", "0") != "0";
-    return isNeedTrace;
+    bool isAnimationTraceDebugEnabled = system::GetParameter("persist.rosen.animationtrace.enabled", "0") != "0";
+    bool isOpenTestModeTraceDebug = system::GetParameter("sys.graphic.openTestModeTrace", "0") != "0";
+    return isAnimationTraceDebugEnabled || isOpenTestModeTraceDebug;
 }
 
 bool RSSystemProperties::GetAnimationDelayOptimizeEnabled()
@@ -293,11 +299,11 @@ PartialRenderType RSSystemProperties::GetUniPartialRenderEnabled()
 
 StencilPixelOcclusionCullingType RSSystemProperties::GetStencilPixelOcclusionCullingEnabled()
 {
-    static CachedHandle g_Handle = CachedParameterCreate("rosen.stencilpixelocclusionculling.enabled", "-1");
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.stencilpixelocclusionculling.enabled", "0");
     int changed = 0;
     const char *enable = CachedParameterGetChanged(g_Handle, &changed);
     return static_cast<StencilPixelOcclusionCullingType>(ConvertToInt(enable,
-        static_cast<int>(StencilPixelOcclusionCullingType::DEFAULT)));
+        static_cast<int>(StencilPixelOcclusionCullingType::DISABLED)));
 }
 
 AdvancedDirtyRegionType RSSystemProperties::GetAdvancedDirtyRegionEnabled()
@@ -412,7 +418,7 @@ bool RSSystemProperties::GetDumpRsTreeDetailEnabled()
 bool RSSystemProperties::GetHardwareComposerEnabledForMirrorMode()
 {
     static bool hardwareComposerMirrorEnabled =
-        system::GetParameter("persist.rosen.hardwarecomposer.mirror.enabled", "1") != "0";
+        system::GetParameter("persist.rosen.hardwarecomposer.mirror.enabled", "0") != "0";
     return hardwareComposerMirrorEnabled;
 }
 
@@ -851,6 +857,20 @@ CrossNodeOffScreenRenderDebugType RSSystemProperties::GetCrossNodeOffScreenStatu
     return static_cast<CrossNodeOffScreenRenderDebugType>(ConvertToInt(type, 1));
 }
 
+bool RSSystemProperties::GetSubtreeParallelEnable()
+{
+    static const bool subtreeParallelEnable = std::atoi((system::GetParameter(
+        "persist.sys.graphic.subtreeParallelEnable", "1")).c_str()) != 0;
+    return subtreeParallelEnable;
+}
+
+int RSSystemProperties::GetSubtreeDebugOption()
+{
+    static const int subtreeDebugOption =
+        std::atoi((system::GetParameter("persist.sys.graphic.subtreeDebugOption", "0")).c_str());
+    return subtreeDebugOption;
+}
+
 bool RSSystemProperties::GetUIFirstEnabled()
 {
 #ifdef ROSEN_EMULATOR
@@ -1043,6 +1063,13 @@ bool RSSystemProperties::GetCacheCmdEnabled()
     int changed = 0;
     const char *enable = CachedParameterGetChanged(g_Handle, &changed);
     return ConvertToInt(enable, 1) != 0;
+}
+
+bool RSSystemProperties::GetTimeVsyncDisabled()
+{
+    static bool timeVsyncDisabled =
+        std::atoi((system::GetParameter("persist.sys.graphic.timeVsyncDisabled", "0")).c_str()) != 0;
+    return timeVsyncDisabled;
 }
 
 bool RSSystemProperties::GetASTCEnabled()
@@ -1410,7 +1437,7 @@ bool RSSystemProperties::GetOptimizeCanvasDrawRegionEnabled()
     static CachedHandle g_Handle = CachedParameterCreate("rosen.graphic.optimizeCanvasDrawRegion.enabled", "0");
     int changed = 0;
     const char *enable = CachedParameterGetChanged(g_Handle, &changed);
-    return ConvertToInt(enable, 1) != 0;
+    return ConvertToInt(enable, 0) != 0;
 }
 
 bool RSSystemProperties::GetHpaeBlurUsingAAE()
@@ -1434,13 +1461,6 @@ bool RSSystemProperties::GetNodeGroupGroupedByUIEnabled()
     static auto groupedByUIEnabled =
         system::GetBoolParameter("const.graphic.enable_grouped_by_ui", false);
     return groupedByUIEnabled;
-}
-
-bool RSSystemProperties::GetTimeVsyncDisabled()
-{
-    static bool timeVsyncDisabled =
-        std::atoi((system::GetParameter("persist.sys.graphic.timeVsyncDisabled", "0")).c_str()) != 0;
-    return timeVsyncDisabled;
 }
 
 bool RSSystemProperties::GetTextureExportDFXEnabled()
@@ -1634,6 +1654,19 @@ bool RSSystemProperties::GetAIBarOptEnabled()
 {
     static bool isAIBarOptEnabled = system::GetIntParameter("persist.rosen.aibaropt.enabled", 1) != 0;
     return isAIBarOptEnabled;
+}
+
+bool RSSystemProperties::GetRSMemoryInfoManagerParam()
+{
+    return false;
+}
+
+bool RSSystemProperties::GetSelfDrawingDirtyRegionEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.graphic.selfdrawingdirtyregion.enabled", "0");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(enable, 0) != 0;
 }
 } // namespace Rosen
 } // namespace OHOS

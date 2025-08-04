@@ -261,6 +261,7 @@ private:
     void MergeRemovedChildDirtyRegion(RSRenderNode& node, bool needMap = false);
     // Reset curSurface info as upper surfaceParent in case surfaceParent has multi children
     void ResetCurSurfaceInfoAsUpperSurfaceParent(RSSurfaceRenderNode& node);
+    bool CheckIfSkipDrawInVirtualScreen(RSSurfaceRenderNode& node);
 
     void CheckColorSpace(RSSurfaceRenderNode& node);
     void CheckColorSpaceWithSelfDrawingNode(RSSurfaceRenderNode& node);
@@ -272,6 +273,7 @@ private:
 
     void UpdateSpecialLayersRecord(RSSurfaceRenderNode& node);
     void UpdateBlackListRecord(RSSurfaceRenderNode& node);
+    void DealWithSpecialLayer(RSSurfaceRenderNode& node);
     void SendRcdMessage(RSScreenRenderNode& node);
 
     bool ForcePrepareSubTree()
@@ -283,7 +285,7 @@ private:
     inline bool IsValidInVirtualScreen(const RSSurfaceRenderNode& node) const
     {
         const auto& specialLayerMgr = node.GetSpecialLayerMgr();
-        if (specialLayerMgr.Find(IS_GENERAL_SPECIAL)) {
+        if (specialLayerMgr.Find(IS_GENERAL_SPECIAL) || isSkipDrawInVirtualScreen_) {
             return false; // surface is special layer
         }
         if (!allWhiteList_.empty() || allBlackList_.count(node.GetId()) != 0) {
@@ -330,6 +332,8 @@ private:
     // Used to initialize the handler of control-level occlusion culling.
     void InitializeOcclusionHandler(RSSurfaceRenderNode& node);
     void HandleTunnelLayerId(RSSurfaceRenderNode& node);
+
+    void UpdateChildBlurBehindWindowAbsMatrix(RSRenderNode& node);
 
     friend class RSUniHwcVisitor;
     std::unique_ptr<RSUniHwcVisitor> hwcVisitor_;
@@ -471,6 +475,8 @@ private:
     NodeId offscreenCanvasNodeId_ = INVALID_NODEID;
 
     int32_t rsScreenNodeChildNum_ = 0;
+    
+    bool isSkipDrawInVirtualScreen_ = false;
 };
 } // namespace Rosen
 } // namespace OHOS

@@ -1530,6 +1530,11 @@ void RSUifirstManager::ProcessFirstFrameCache(RSSurfaceRenderNode& node, MultiTh
         if (node.GetSelfAndParentShouldPaint() && !node.GetSkipDraw()) {
             node.SetSubThreadAssignable(true); // mark as assignable to uifirst next frame
             node.SetNeedCacheSurface(true); // mark as that needs cache win in RT
+            auto parent = node.GetParent().lock();
+            if (parent != nullptr && cacheType == MultiThreadCacheType::ARKTS_CARD) {
+                // disable render group for card
+                parent->SetDrawingCacheType(RSDrawingCacheType::DISABLED_CACHE);
+            }
             node.SetHwcChildrenDisabledState();
             RS_OPTIONAL_TRACE_FMT("name:%s id:%" PRIu64 " children disabled by uifirst first frame",
                 node.GetName().c_str(), node.GetId());
@@ -1854,10 +1859,14 @@ void RSUifirstManager::UpdateUifirstNodes(RSSurfaceRenderNode& node, bool ancest
         return;
     }
     if (RSUifirstManager::IsLeashWindowCache(node, ancestorNodeHasAnimation)) {
-        if (node.GetLastFrameUifirstFlag() == MultiThreadCacheType::NONE && HasStartingWindow(node)) {
-            UifirstStateChange(node, MultiThreadCacheType::LEASH_WINDOW);
+        if (RSSystemParameters::GetUIFirstStartingWindowCacheEnabled()) {
+            if (node.GetLastFrameUifirstFlag() == MultiThreadCacheType::NONE && HasStartingWindow(node)) {
+                UifirstStateChange(node, MultiThreadCacheType::LEASH_WINDOW);
+            } else {
+                ProcessFirstFrameCache(node, MultiThreadCacheType::LEASH_WINDOW);
+            }
         } else {
-            ProcessFirstFrameCache(node, MultiThreadCacheType::LEASH_WINDOW);
+            UifirstStateChange(node, MultiThreadCacheType::LEASH_WINDOW);
         }
         return;
     }

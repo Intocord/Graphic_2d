@@ -14,17 +14,22 @@
  */
 
 #include <gtest/gtest.h>
+#include <parameters.h>
 
 #if defined(MODIFIER_NG)
 #include "modifier_ng/appearance/rs_alpha_render_modifier.h"
+#include "modifier_ng/geometry/rs_transform_render_modifier.h"
 #endif
 #include "common/rs_obj_abs_geometry.h"
+#include "dirty_region/rs_gpu_dirty_collector.h"
 #include "drawable/rs_property_drawable_foreground.h"
+#include "metadata_helper.h"
 #include "offscreen_render/rs_offscreen_render_thread.h"
 #include "params/rs_render_params.h"
 #include "pipeline/rs_context.h"
 #include "pipeline/rs_canvas_render_node.h"
 #include "pipeline/rs_dirty_region_manager.h"
+#include "pipeline/rs_logical_display_render_node.h"
 #include "pipeline/rs_screen_render_node.h"
 #include "pipeline/rs_render_node.h"
 #include "render_thread/rs_render_thread_visitor.h"
@@ -43,8 +48,11 @@ const std::string OUT_STR3 =
     "ContainerConfig: [outR: 0 inR: 0 x: 0 y: 0 w: 0 h: 0], colorSpace: 4, uifirstColorGamut: 4";
 const std::string OUT_STR4 = ", Visible: 1, Size: [-inf, -inf], EnableRender: 1";
 const std::string OUT_STR5 = ", skipLayer: 0";
+const Rect DEFAULT_RECT = { 0, 0, 200, 200 };
+const RectF DEFAULT_SELF_DRAW_RECT = { 0, 0, 200, 200 };
 
 const int DEFAULT_NODE_ID = 1;
+const uint64_t BUFFER_USAGE_GPU_RENDER_DIRTY = BUFFER_USAGE_HW_RENDER | BUFFER_USAGE_AUXILLARY_BUFFER0;
 class RSRenderNodeTest2 : public testing::Test {
 public:
     constexpr static float floatData[] = {
@@ -54,6 +62,25 @@ public:
         std::numeric_limits<float>::max(),
         std::numeric_limits<float>::min(),
     };
+    static inline BufferRequestConfig requestConfig = {
+        .width = 200,
+        .height = 200,
+        .strideAlignment = 0x8,
+        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
+        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA | BUFFER_USAGE_GPU_RENDER_DIRTY,
+        .timeout = 0,
+        .colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DCI_P3,
+    };
+
+    static inline BufferSelfDrawingData defaultSelfDrawingRect = {
+        .gpuDirtyEnable = true,
+        .curFrameDirtyEnable = true,
+        .left = 0,
+        .top = 0,
+        .right = 100,
+        .bottom = 100,
+    };
+
     static void SetUpTestCase();
     static void TearDownTestCase();
     void SetUp() override;
@@ -290,6 +317,75 @@ HWTEST_F(RSRenderNodeTest2, UpdateBufferDirtyRegion, TestSize.Level1)
     RectI drawRegion{0, 0, 1000, 1000};
     node.UpdateBufferDirtyRegion(dirtyRect, drawRegion);
     ASSERT_TRUE(true);
+}
+
+/**
+ * @tc.name: UpdateBufferDirtyRegion002
+ * @tc.desc: test UpdateBufferDirtyRegion when gpuDirtyRegion is valid
+ * @tc.type: FUNC
+ * @tc.require: issuesICA3L1
+ */
+HWTEST_F(RSRenderNodeTest2, UpdateBufferDirtyRegion002, TestSize.Level1)
+{
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(0);
+    ASSERT_TRUE(surfaceNode->GetRSSurfaceHandler() != nullptr);
+    auto buffer = SurfaceBuffer::Create();
+    auto ret = buffer->Alloc(requestConfig);
+    ASSERT_EQ(ret, GSERROR_OK);
+ 
+    auto src = RSGpuDirtyCollector::GetBufferSelfDrawingData(buffer);
+    ASSERT_NE(src, nullptr);
+    (*src) = defaultSelfDrawingRect;
+ 
+    surfaceNode->GetRSSurfaceHandler()->buffer_.buffer = buffer;
+    ASSERT_TRUE(surfaceNode->GetRSSurfaceHandler()->GetBuffer() != nullptr);
+    surfaceNode->GetRSSurfaceHandler()->buffer_.damageRect = DEFAULT_RECT;
+    surfaceNode->selfDrawRect_ = DEFAULT_SELF_DRAW_RECT;
+    auto param = system::GetParameter("rosen.graphic.selfdrawingdirtyregion.enabled", "");
+    system::SetParameter("rosen.graphic.selfdrawingdirtyregion.enabled", "1");
+    surfaceNode->UpdateBufferDirtyRegion();
+    ASSERT_EQ(surfaceNode->selfDrawingNodeDirtyRect_.width_, 100);
+    system::SetParameter("rosen.graphic.selfdrawingdirtyregion.enabled", param);
+}
+
+/**
+ * @tc.name: UpdateBufferDirtyRegion003
+ * @tc.desc: test UpdateBufferDirtyRegion when upper layer don't have selfDrawingDirtyRegion
+ * @tc.type: FUNC
+ * @tc.require: issuesICA3L1
+ */
+HWTEST_F(RSRenderNodeTest2, UpdateBufferDirtyRegion003, TestSize.Level1)
+{
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(0);
+    auto buffer = SurfaceBuffer::Create();
+    auto ret = buffer->Alloc(requestConfig);
+    ASSERT_EQ(ret, GSERROR_OK);
+    ASSERT_TRUE(surfaceNode->GetRSSurfaceHandler() != nullptr);
+    surfaceNode->GetRSSurfaceHandler()->buffer_.damageRect = DEFAULT_RECT;
+    surfaceNode->GetRSSurfaceHandler()->buffer_.buffer = buffer;
+    ASSERT_TRUE(surfaceNode->GetRSSurfaceHandler()->GetBuffer() != nullptr);
+    surfaceNode->selfDrawRect_ = DEFAULT_SELF_DRAW_RECT;
+    surfaceNode->UpdateBufferDirtyRegion();
+    ASSERT_EQ(surfaceNode->selfDrawingNodeDirtyRect_.width_, 200);
+}
+
+/**
+ * @tc.name: UpdateBufferDirtyRegion004
+ * @tc.desc: test UpdateBufferDirtyRegion when upper layer has selfDrawingDirtyRegion
+ * @tc.type: FUNC
+ * @tc.require: issuesICA3L1
+ */
+HWTEST_F(RSRenderNodeTest2, UpdateBufferDirtyRegion004, TestSize.Level1)
+{
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(0);
+    auto buffer = SurfaceBuffer::Create();
+    ASSERT_TRUE(surfaceNode->GetRSSurfaceHandler() != nullptr);
+    surfaceNode->GetRSSurfaceHandler()->buffer_.damageRect = DEFAULT_RECT;
+    surfaceNode->GetRSSurfaceHandler()->buffer_.buffer = buffer;
+    ASSERT_TRUE(surfaceNode->GetRSSurfaceHandler()->GetBuffer() != nullptr);
+    surfaceNode->selfDrawRect_ = DEFAULT_SELF_DRAW_RECT;
+    surfaceNode->UpdateBufferDirtyRegion();
+    ASSERT_EQ(surfaceNode->selfDrawingNodeDirtyRect_.width_, 200);
 }
 
 /**
@@ -1185,12 +1281,12 @@ HWTEST_F(RSRenderNodeTest2, ForceMergeSubTreeDirtyRegionTest033, TestSize.Level1
 }
 
 /**
- * @tc.name: IsSubTreeNeedPrepareTest034
- * @tc.desc: Prepare QuickPrepare IsSubTreeNeedPrepare IsUifirstArkTsCardNode test
+ * @tc.name: IsUifirstArkTsCardNodeTest034
+ * @tc.desc: Prepare QuickPrepare IsUifirstArkTsCardNode test
  * @tc.type: FUNC
  * @tc.require: issueIA5Y41
  */
-HWTEST_F(RSRenderNodeTest2, IsSubTreeNeedPrepareTest034, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest2, IsUifirstArkTsCardNodeTest034, TestSize.Level1)
 {
     std::shared_ptr<RSSurfaceRenderNode> nodeTest = std::make_shared<RSSurfaceRenderNode>(0);
     EXPECT_NE(nodeTest, nullptr);
@@ -1198,19 +1294,6 @@ HWTEST_F(RSRenderNodeTest2, IsSubTreeNeedPrepareTest034, TestSize.Level1)
     std::shared_ptr<RSNodeVisitor> visitor = nullptr;
     nodeTest->Prepare(visitor);
     nodeTest->QuickPrepare(visitor);
-
-    nodeTest->shouldPaint_ = false;
-    EXPECT_FALSE(nodeTest->IsSubTreeNeedPrepare(false, false));
-    nodeTest->shouldPaint_ = true;
-    EXPECT_FALSE(nodeTest->IsSubTreeNeedPrepare(false, true));
-    nodeTest->isSubTreeDirty_ = true;
-    EXPECT_TRUE(nodeTest->IsSubTreeNeedPrepare(false, false));
-    nodeTest->isSubTreeDirty_ = false;
-    nodeTest->childHasSharedTransition_ = true;
-    EXPECT_TRUE(nodeTest->IsSubTreeNeedPrepare(false, false));
-    nodeTest->childHasSharedTransition_ = false;
-    nodeTest->childHasVisibleFilter_ = true;
-    EXPECT_FALSE(nodeTest->IsSubTreeNeedPrepare(false, false));
 
     nodeTest->nodeGroupType_ = RSRenderNode::NONE;
     EXPECT_FALSE(nodeTest->IsUifirstArkTsCardNode());
@@ -2369,6 +2452,60 @@ HWTEST_F(RSRenderNodeTest2, DumpModifiersTest, TestSize.Level1)
     nodeTest->modifiersNG_[static_cast<uint16_t>(ModifierNG::RSModifierType::ALPHA)].emplace_back(modifier);
     nodeTest->DumpModifiers(outTest);
     EXPECT_NE(outTest, "");
+}
+
+/**
+ * @tc.name: ApplyPositionZModifierTest
+ * @tc.desc: ApplyPositionZModifier test
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRenderNodeTest2, ApplyPositionZModifierTest, TestSize.Level1)
+{
+    constexpr auto transformModifierType = static_cast<uint16_t>(ModifierNG::RSModifierType::TRANSFORM);
+    auto node = std::make_shared<RSRenderNode>(1);
+    EXPECT_NE(node, nullptr);
+    node->ApplyPositionZModifier();
+    EXPECT_FALSE(node->dirtyTypesNG_.test(transformModifierType));
+    node->dirtyTypesNG_.set(transformModifierType, true);
+    node->ApplyPositionZModifier();
+    EXPECT_TRUE(node->dirtyTypesNG_.test(transformModifierType));
+
+    auto transformModifier = std::make_shared<ModifierNG::RSTransformRenderModifier>();
+    node->AddModifier(transformModifier);
+    node->ApplyPositionZModifier();
+    EXPECT_FALSE(node->dirtyTypesNG_.test(transformModifierType));
+
+    RSDisplayNodeConfig config;
+    NodeId nodeId = 2;
+    auto displayNode = std::make_shared<RSLogicalDisplayRenderNode>(nodeId, config);
+    displayNode->AddModifier(transformModifier);
+    displayNode->currentScbPid_ = 0;
+    displayNode->ApplyPositionZModifier();
+    EXPECT_FALSE(displayNode->dirtyTypesNG_.test(transformModifierType));
+    displayNode->currentScbPid_ = 1;
+    displayNode->dirtyTypesNG_.set(transformModifierType, true);
+    displayNode->ApplyPositionZModifier();
+    EXPECT_FALSE(displayNode->dirtyTypesNG_.test(transformModifierType));
+}
+
+/**
+ * @tc.name: FilterModifiersByPidTest
+ * @tc.desc: FilterModifiersByPid test
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRenderNodeTest2, FilterModifiersByPidTest, TestSize.Level1)
+{
+    constexpr auto transformModifierType = static_cast<uint16_t>(ModifierNG::RSModifierType::TRANSFORM);
+    auto node = std::make_shared<RSRenderNode>(1);
+    EXPECT_NE(node, nullptr);
+    auto transformModifier = std::make_shared<ModifierNG::RSTransformRenderModifier>();
+    node->AddModifier(transformModifier);
+    node->FilterModifiersByPid(1);
+    EXPECT_FALSE(node->modifiersNG_[transformModifierType].empty());
+    node->FilterModifiersByPid(0);
+    EXPECT_TRUE(node->modifiersNG_[transformModifierType].empty());
 }
 #endif
 } // namespace Rosen

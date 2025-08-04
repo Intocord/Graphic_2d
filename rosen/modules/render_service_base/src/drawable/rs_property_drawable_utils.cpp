@@ -48,6 +48,7 @@ std::shared_ptr<Drawing::RuntimeEffect> RSPropertyDrawableUtils::binarizationSha
 std::shared_ptr<Drawing::RuntimeEffect> RSPropertyDrawableUtils::dynamicDimShaderEffect_ = nullptr;
 std::shared_ptr<Drawing::RuntimeEffect> RSPropertyDrawableUtils::dynamicBrightnessBlenderEffect_ = nullptr;
 std::shared_ptr<Drawing::RuntimeEffect> RSPropertyDrawableUtils::dynamicBrightnessLinearBlenderEffect_ = nullptr;
+std::shared_ptr<Drawing::RuntimeEffect> RSPropertyDrawableUtils::shadowBlenderEffect_ = nullptr;
 
 Drawing::RoundRect RSPropertyDrawableUtils::RRect2DrawingRRect(const RRect& rr)
 {
@@ -321,7 +322,7 @@ void RSPropertyDrawableUtils::DrawFilter(Drawing::Canvas* canvas,
 #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
     // Optional use cacheManager to draw filter
     auto enableCache = (!paintFilterCanvas->GetDisableFilterCache() && cacheManager != nullptr &&
-        RSProperties::filterCacheEnabled_ && !filter->GetNGRenderFilter());
+        RSProperties::filterCacheEnabled_);
     if (enableCache) {
         if (cacheManager->GetCachedType() == FilterCacheType::FILTERED_SNAPSHOT) {
             g_blurCnt--;
@@ -828,6 +829,40 @@ std::shared_ptr<Drawing::RuntimeBlenderBuilder> RSPropertyDrawableUtils::MakeDyn
     return std::make_shared<Drawing::RuntimeBlenderBuilder>(dynamicBrightnessBlenderEffect_);
 }
 
+std::shared_ptr<Drawing::Blender> RSPropertyDrawableUtils::MakeShadowBlender(const RSShadowBlenderPara& params)
+{
+    static constexpr char prog[] = R"(
+        uniform half ubo_cubic;
+        uniform half ubo_quadratic;
+        uniform half ubo_linear;
+        uniform half ubo_constant;
+
+        float4 main(float4 src, float4 dst) {
+            float lum = dot(unpremul(dst).rgb, float3(0.2126, 0.7152, 0.0722));
+            float opacity = saturate(ubo_cubic * lum * lum * lum +
+                ubo_quadratic * lum * lum + ubo_linear * lum + ubo_constant);
+            half4 srcNew = src * opacity;
+            return mix(dst, vec4(srcNew.rgb, 1.0), src.a);
+        }
+    )";
+    if (shadowBlenderEffect_ == nullptr) {
+        shadowBlenderEffect_ = Drawing::RuntimeEffect::CreateForBlender(prog);
+    }
+    std::shared_ptr<Drawing::RuntimeBlenderBuilder> builder =
+        std::make_shared<Drawing::RuntimeBlenderBuilder>(shadowBlenderEffect_);
+    if (!builder) {
+        ROSEN_LOGE("RSPropertyDrawableUtils::MakeShadowBlender make builder fail");
+        return nullptr;
+    }
+    builder->SetUniform("ubo_cubic", params.cubic_);
+    builder->SetUniform("ubo_quadratic", params.quadratic_);
+    builder->SetUniform("ubo_linear", params.linear_);
+    builder->SetUniform("ubo_constant", params.constant_);
+    RS_OPTIONAL_TRACE_FMT("RSPropertyDrawableUtils::MakeShadowBlender params[%f,%f,%f,%f]",
+        params.cubic_, params.quadratic_, params.linear_, params.constant_);
+    return builder->MakeBlender();
+}
+
 void RSPropertyDrawableUtils::DrawBinarization(Drawing::Canvas* canvas, const std::optional<Vector4f>& aiInvert)
 {
     if (!aiInvert.has_value()) {
@@ -1132,7 +1167,12 @@ void RSPropertyDrawableUtils::BeginBlender(RSPaintFilterCanvas& canvas, std::sha
         blendBrush_.SetAlphaF(canvas.GetAlpha());
     }
     blendBrush_.SetBlender(blender);
-    Drawing::SaveLayerOps maskLayerRec(nullptr, &blendBrush_, 0);
+    uint32_t saveLayerFlag = 0;
+    if (blendModeApplyType == static_cast<int>(RSColorBlendApplyType::SAVE_LAYER_INIT_WITH_PREVIOUS_CONTENT)) {
+        // currently we only support DDGR backend, we thus use 1 << 1 as indicated in their code.
+        saveLayerFlag = 1 << 1;
+    }
+    Drawing::SaveLayerOps maskLayerRec(nullptr, &blendBrush_, saveLayerFlag);
     canvas.SaveLayer(maskLayerRec);
     canvas.SetBlender(nullptr);
     canvas.SaveAlpha();

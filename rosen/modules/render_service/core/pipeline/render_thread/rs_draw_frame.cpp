@@ -34,6 +34,9 @@
 #include "rs_uni_render_thread.h"
 
 #include "rs_profiler.h"
+#ifdef SUBTREE_PARALLEL_ENABLE
+#include "rs_parallel_manager.h"
+#endif
 
 namespace OHOS {
 namespace Rosen {
@@ -88,9 +91,9 @@ void RSDrawFrame::RenderFrame()
     RSHdrManager::Instance().PostHdrSubTasks();
     RSUifirstManager::Instance().PostUifistSubTasks();
     UnblockMainThread();
-    RsFrameReport::GetInstance().UnblockMainThread();
+    RsFrameReport::GetInstance().CheckUnblockMainThreadPoint();
     Render();
-    ReleaseSelfDrawingNodeBuffer();
+    ReleaseSpecialDrawingNodeBuffer();
     NotifyClearGpuCache();
     RSMainThread::Instance()->CallbackDrawContextStatusToWMS(true);
     RSRenderNodeGC::Instance().ReleaseDrawableMemory();
@@ -147,9 +150,10 @@ void RSDrawFrame::NotifyClearGpuCache()
     }
 }
 
-void RSDrawFrame::ReleaseSelfDrawingNodeBuffer()
+void RSDrawFrame::ReleaseSpecialDrawingNodeBuffer()
 {
     unirenderInstance_.ReleaseSelfDrawingNodeBuffer();
+    unirenderInstance_.ReleaseSurfaceBufferOpItemBuffer();
 }
 
 void RSDrawFrame::PostAndWait()
@@ -273,6 +277,9 @@ void RSDrawFrame::Sync()
     HveFilter::GetHveFilter().ClearSurfaceNodeInfo();
 
     unirenderInstance_.Sync(std::move(stagingRenderThreadParams_));
+#ifdef SUBTREE_PARALLEL_ENABLE
+    RSParallelManager::Singleton().Sync();
+#endif
 }
 
 void RSDrawFrame::UnblockMainThread()

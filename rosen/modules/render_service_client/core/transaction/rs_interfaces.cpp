@@ -748,6 +748,11 @@ int32_t RSInterfaces::GetScreenHDRFormat(ScreenId id, ScreenHDRFormat& hdrFormat
     return renderServiceClient_->GetScreenHDRFormat(id, hdrFormat);
 }
 
+int32_t RSInterfaces::GetScreenHDRStatus(ScreenId id, HdrStatus& hdrStatus)
+{
+    return renderServiceClient_->GetScreenHDRStatus(id, hdrStatus);
+}
+
 int32_t RSInterfaces::SetScreenHDRFormat(ScreenId id, int32_t modeIdx)
 {
     return renderServiceClient_->SetScreenHDRFormat(id, modeIdx);
@@ -1130,9 +1135,9 @@ bool RSInterfaces::UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid)
     return renderServiceClient_->UnregisterSurfaceBufferCallback(pid, uid);
 }
 
-void RSInterfaces::SetLayerTopForHWC(const std::string &nodeIdStr, bool isTop, uint32_t zOrder)
+void RSInterfaces::SetLayerTopForHWC(NodeId nodeId, bool isTop, uint32_t zOrder)
 {
-    renderServiceClient_->SetLayerTopForHWC(nodeIdStr, isTop, zOrder);
+    renderServiceClient_->SetLayerTopForHWC(nodeId, isTop, zOrder);
 }
 
 void RSInterfaces::SetLayerTop(const std::string &nodeIdStr, bool isTop)

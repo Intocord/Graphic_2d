@@ -1536,8 +1536,6 @@ public:
     void SetUseEffectType(UseEffectType useEffectType);
     void SetAlwaysSnapshot(bool enable);
 
-    void SetEnableHDREffect(uint32_t type, bool enableHdrEffect);
-
     void SetUseShadowBatching(bool useShadowBatching);
 
     void SetColorBlendMode(RSColorBlendMode colorBlendMode);
@@ -1551,27 +1549,9 @@ public:
     void MarkContentChanged(bool isChanged) {}
     // driven render was shelved, functions will be deleted soon [end]
 
-#if defined(MODIFIER_NG)
     void AddModifier(const std::shared_ptr<ModifierNG::RSModifier> modifier);
 
     void RemoveModifier(const std::shared_ptr<ModifierNG::RSModifier> modifier);
-#else
-    /**
-     * @brief Adds a modifier to the current node.
-     *
-     * If the specific modifier is already exist, it will not be added again.
-     *
-     * @param modifier A shared pointer to the RSModifier to be added.
-     */
-    void AddModifier(const std::shared_ptr<RSModifier> modifier);
-
-    /**
-     * @brief Removes a modifier from the current node.
-     *
-     * @param modifier A shared pointer to the RSModifier to be removed.
-     */
-    void RemoveModifier(const std::shared_ptr<RSModifier> modifier);
-#endif
 
     const std::shared_ptr<ModifierNG::RSModifier> GetModifierByType(const ModifierNG::RSModifierType& type);
 
@@ -1927,8 +1907,6 @@ protected:
     void SetIsOnTheTree(bool flag);
 
     std::array<std::shared_ptr<ModifierNG::RSModifier>, ModifierNG::MODIFIER_TYPE_COUNT> modifiersNGCreatedBySetter_;
-    static inline bool isMultiInstanceOpen_ = false;
-
 private:
     static NodeId GenerateId();
     static void InitUniRenderEnabled();
@@ -1943,7 +1921,6 @@ private:
     void RemoveChildByNode(SharedPtr child);
     virtual void CreateRenderNodeForTextureExportSwitch() {};
 
-#if defined(MODIFIER_NG)
     /**
      * @brief Sets a property value for a specific modifier.
      *
@@ -1977,19 +1954,6 @@ private:
      */
     template<typename ModifierType, auto Setter, typename T>
     void SetUIFilterPropertyNG(T value);
-#else
-    /**
-     * @brief Sets a property value for a specific modifier.
-     *
-     * If property already exists, it will be updated.
-     * If property does not exist, it will be created.
-     *
-     * @param modifierType The type of the modifier to which the property belongs.
-     * @param value The value to assign to the property.
-     */
-    template<typename ModifierName, typename PropertyName, typename T>
-    void SetProperty(RSModifierType modifierType, T value);
-#endif
 
     void SetBackgroundBlurRadius(float radius);
     void SetBackgroundBlurSaturation(float saturation);
@@ -2008,6 +1972,8 @@ private:
     void SetForegroundBlurRadiusX(float blurRadiusX);
     void SetForegroundBlurRadiusY(float blurRadiusY);
     void SetFgBlurDisableSystemAdaptation(bool disableSystemAdaptation);
+
+    void SetShadowBlenderParams(const RSShadowBlenderPara& params);
 
     void NotifyPageNodeChanged();
     void CheckModifierType(RSModifierType modifierType);
@@ -2079,8 +2045,6 @@ private:
     bool isSkipCheckInMultiInstance_ = false;
     RSUIFirstSwitch uiFirstSwitch_ = RSUIFirstSwitch::NONE;
     std::weak_ptr<RSUIContext> rsUIContext_;
-
-    uint32_t hdrEffectType_ = 0;
 
     RSModifierExtractor stagingPropertiesExtractor_;
     RSShowingPropertiesFreezer showingPropertiesFreezer_;

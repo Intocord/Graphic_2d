@@ -182,6 +182,7 @@ static const std::unordered_map<RSPropertyType, ThresholdType> g_propertyTypeToT
     { RSPropertyType::BEHIND_WINDOW_FILTER_SATURATION, ThresholdType::COARSE },
     { RSPropertyType::BEHIND_WINDOW_FILTER_BRIGHTNESS, ThresholdType::COARSE },
     { RSPropertyType::BEHIND_WINDOW_FILTER_MASK_COLOR, ThresholdType::COARSE },
+    { RSPropertyType::SHADOW_BLENDER_PARAMS, ThresholdType::ZERO },
     { RSPropertyType::CHILDREN, ThresholdType::DEFAULT }
 };
 
@@ -323,7 +324,6 @@ void RSModifier::OnDetach()
 
 void RSModifier::SetDirty(bool isDirty, const std::shared_ptr<RSModifierManager>& modifierManager)
 {
-#if defined(MODIFIER_NG)
     if (isDirty_ == isDirty) {
         // not changed
         return;
@@ -340,7 +340,6 @@ void RSModifier::SetDirty(bool isDirty, const std::shared_ptr<RSModifierManager>
         return;
     }
     modifierManager->AddModifier(shared_from_this());
-#endif
 }
 
 std::shared_ptr<RSRenderModifier> RSModifier::CreateRenderModifier()

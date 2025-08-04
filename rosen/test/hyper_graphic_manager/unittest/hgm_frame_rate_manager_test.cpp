@@ -18,6 +18,7 @@
 #include <climits>
 
 #include "common/rs_common_def.h"
+#include "ffrt_inner.h"
 #include "hgm_config_callback_manager.h"
 #include "hgm_frame_rate_manager.h"
 #include "hgm_idle_detector.h"
@@ -32,6 +33,9 @@ using namespace testing::ext;
 namespace OHOS {
 namespace Rosen {
 namespace {
+int64_t offset0 = 0;
+int32_t testThreadNums = 100;
+int32_t touchCnt = 1;
 const std::string otherSurface = "Other_SF";
 const std::string settingStrategyName = "99";
 const int32_t HGM_REFRESHRATE_MODE_HIGH = 2;
@@ -55,6 +59,9 @@ constexpr int32_t errorVelocity = -1;
 constexpr int32_t strategy3 = 3;
 constexpr int32_t maxSize = 25;
 const std::string testScene = "TestScene";
+const std::string pkgName0 = "com.pkg.other:0:-1";
+const std::string pkgName1 = "com.ss.hm.ugc.aweme:1001:10067";
+const std::string pkgName2 = "com.wedobest.fivechess.harm:1002:10110";
 const GraphicIRect rectF {
     .x = 0,
     .y = 0,
@@ -118,12 +125,13 @@ public:
 void HgmFrameRateMgrTest::SetUpTestCase()
 {
     HgmTestBase::SetUpTestCase();
-    HgmTaskHandleThread::Instance().runner_ = AppExecFwk::EventRunner::Create(false);
 }
 
 void HgmFrameRateMgrTest::TearDownTestCase()
 {
-    HgmTaskHandleThread::Instance().runner_ = AppExecFwk::EventRunner::Create("HgmTaskHandleThread");
+    HgmTaskHandleThread::Instance().queue_ = std::make_shared<ffrt::queue>(
+        static_cast<ffrt::queue_type>(ffrt_inner_queue_type_t::ffrt_queue_eventhandler_adapter), "HgmTaskHandleThread",
+        ffrt::queue_attr().qos(ffrt::qos_user_interactive));
     HgmTestBase::TearDownTestCase();
 }
 
@@ -131,6 +139,11 @@ void HgmFrameRateMgrTest::SetUp()
 {
     auto& hgmCore = HgmCore::Instance();
     hgmCore.hgmFrameRateMgr_ = std::make_unique<HgmFrameRateManager>();
+    if (!HgmTaskHandleThread::Instance().queue_) {
+        HgmTaskHandleThread::Instance().queue_ = std::make_shared<ffrt::queue>(
+            static_cast<ffrt::queue_type>(ffrt_inner_queue_type_t::ffrt_queue_eventhandler_adapter),
+            "HgmTaskHandleThread", ffrt::queue_attr().qos(ffrt::qos_user_interactive));
+    }
 }
 
 void HgmFrameRateMgrTest::TearDown() {}
@@ -486,23 +499,19 @@ HWTEST_F(HgmFrameRateMgrTest, HgmConfigCallbackManagerTest003, Function | SmallT
  */
 HWTEST_F(HgmFrameRateMgrTest, MultiThread001, Function | SmallTest | Level0)
 {
-    int64_t offset = 0;
-    int32_t testThreadNum = 100;
-    int32_t touchCnt = 1;
-    std::string pkg0 = "com.pkg.other:0:-1";
-    std::string pkg1 = "com.ss.hm.ugc.aweme:1001:10067";
-    std::string pkg2 = "com.wedobest.fivechess.harm:1002:10110";
-
     HgmFrameRateManager frameRateMgr;
     auto vsyncGenerator = CreateVSyncGenerator();
-    sptr<Rosen::VSyncController> rsController = new VSyncController(vsyncGenerator, offset);
+    sptr<Rosen::VSyncController> rsController = new VSyncController(vsyncGenerator, offset0);
     ASSERT_NE(rsController, nullptr);
-    sptr<Rosen::VSyncController> appController = new VSyncController(vsyncGenerator, offset);
+    sptr<Rosen::VSyncController> appController = new VSyncController(vsyncGenerator, offset0);
     ASSERT_NE(appController, nullptr);
     sptr<VSyncDistributor> appDistributor = new VSyncDistributor(appController, "connection");
     frameRateMgr.Init(rsController, appController, vsyncGenerator, appDistributor);
     frameRateMgr.forceUpdateCallback_ = [](bool idleTimerExpired, bool forceUpdate) { return; };
+<<<<<<< HEAD
 
+=======
+>>>>>>> 2e5f9b395259bb726b99ce5b011b4e8c0aaa577f
     auto& touchManager = frameRateMgr.GetTouchManager();
     touchManager.ChangeState(TouchState::DOWN_STATE);
     touchManager.ChangeState(TouchState::UP_STATE);
@@ -511,26 +520,29 @@ HWTEST_F(HgmFrameRateMgrTest, MultiThread001, Function | SmallTest | Level0)
     touchManager.ChangeState(TouchState::IDLE_STATE);
     usleep(100000); // 100000us
     ASSERT_EQ(touchManager.GetState(), TouchState::IDLE_STATE);
+<<<<<<< HEAD
 
+=======
+>>>>>>> 2e5f9b395259bb726b99ce5b011b4e8c0aaa577f
     ASSERT_NE(vsyncGenerator, nullptr);
     ASSERT_NE(rsController, nullptr);
     ASSERT_NE(appController, nullptr);
     ASSERT_NE(appDistributor, nullptr);
     HgmTaskHandleThread::Instance().PostTask([&]() {
-        for (int i = 0; i < testThreadNum; i++) {
+        for (int i = 0; i < testThreadNums; i++) {
             // HandleLightFactorStatus
             frameRateMgr.HandleLightFactorStatus(i, LightFactorStatus::NORMAL_LOW);
             frameRateMgr.HandleLightFactorStatus(i, LightFactorStatus::NORMAL_HIGH);
 
             // HandlePackageEvent
-            frameRateMgr.HandlePackageEvent(i, { pkg0 });
-            ASSERT_NE(frameRateMgr.multiAppStrategy_.HandlePkgsEvent({ pkg0 }), EXEC_SUCCESS);
-            frameRateMgr.HandlePackageEvent(i, { pkg1 });
-            ASSERT_NE(frameRateMgr.multiAppStrategy_.HandlePkgsEvent({ pkg1 }), EXEC_SUCCESS);
-            frameRateMgr.HandlePackageEvent(i, { pkg2 });
-            ASSERT_NE(frameRateMgr.multiAppStrategy_.HandlePkgsEvent({ pkg2 }), EXEC_SUCCESS);
-            frameRateMgr.HandlePackageEvent(i, { pkg0, pkg1 });
-            ASSERT_NE(frameRateMgr.multiAppStrategy_.HandlePkgsEvent({ pkg0, pkg1 }), EXEC_SUCCESS);
+            frameRateMgr.HandlePackageEvent(i, { pkgName0 });
+            ASSERT_NE(frameRateMgr.multiAppStrategy_.HandlePkgsEvent({ pkgName0 }), EXEC_SUCCESS);
+            frameRateMgr.HandlePackageEvent(i, { pkgName1 });
+            ASSERT_NE(frameRateMgr.multiAppStrategy_.HandlePkgsEvent({ pkgName1 }), EXEC_SUCCESS);
+            frameRateMgr.HandlePackageEvent(i, { pkgName2 });
+            ASSERT_NE(frameRateMgr.multiAppStrategy_.HandlePkgsEvent({ pkgName2 }), EXEC_SUCCESS);
+            frameRateMgr.HandlePackageEvent(i, { pkgName0, pkgName1 });
+            ASSERT_NE(frameRateMgr.multiAppStrategy_.HandlePkgsEvent({ pkgName0, pkgName1 }), EXEC_SUCCESS);
 
             // HandleRefreshRateEvent
             frameRateMgr.HandleRefreshRateEvent(i, {});
@@ -553,6 +565,7 @@ HWTEST_F(HgmFrameRateMgrTest, MultiThread001, Function | SmallTest | Level0)
         }
     });
     sleep(2); // wait for handler task finished
+    HgmTaskHandleThread::Instance().queue_ = nullptr;
 }
 
 /**
@@ -666,11 +679,11 @@ HWTEST_F(HgmFrameRateMgrTest, CleanPidCallbackTest, Function | SmallTest | Level
     EventInfo eventInfo2 = { .eventName = "VOTER_SCENE", .eventStatus = true, .description = testScene };
     mgr->HandleRefreshRateEvent(0, eventInfo2);
     EventInfo eventInfo3 = { .eventName = "ENERGY_CONSUMPTION_ASSURANCE", .eventStatus = true,
-        .description = "DRAG_SCENE"};
-    mgr->HandleRefreshRateEvent(0, eventInfo2);
+        .description = "DRAG_SCENE:0"};
+    mgr->HandleRefreshRateEvent(0, eventInfo3);
     EventInfo eventInfo4 = { .eventName = "ENERGY_CONSUMPTION_ASSURANCE", .eventStatus = false,
-        .description = "DRAG_SCENE"};
-    mgr->HandleRefreshRateEvent(0, eventInfo2);
+        .description = "DRAG_SCENE:0"};
+    mgr->HandleRefreshRateEvent(0, eventInfo4);
     sleep(1);
 }
 
@@ -830,7 +843,6 @@ HWTEST_F(HgmFrameRateMgrTest, SetAceAnimatorVoteTest, Function | SmallTest | Lev
 HWTEST_F(HgmFrameRateMgrTest, HgmSimpleTimerTest, Function | SmallTest | Level0)
 {
     auto timer = HgmSimpleTimer("HgmSimpleTimer", std::chrono::milliseconds(delay_60Ms), nullptr, nullptr);
-    ASSERT_NE(timer.handler_, nullptr);
     ASSERT_EQ(timer.name_, "HgmSimpleTimer");
     ASSERT_EQ(timer.interval_.load(), std::chrono::milliseconds(delay_60Ms));
     ASSERT_EQ(timer.startCallback_, nullptr);
@@ -1428,8 +1440,10 @@ HWTEST_F(HgmFrameRateMgrTest, TestHandlePointerTask, Function | SmallTest | Leve
     pointerStatus = AXIS_END;
     mgr.HandlePointerTask(pid, pointerStatus, 1);
 
+    pointerStatus = AXIS_BEGIN;
     mgr.multiAppStrategy_.pkgs_ = {pkg0};
     mgr.HandlePointerTask(pid, pointerStatus, 1);
+    EXPECT_EQ(mgr.pointerManager_.pkgName_, "");
 
     mgr.multiAppStrategy_.pkgs_ = {pkg1};
     mgr.multiAppStrategy_.strategyConfigMapCache_[mgr.multiAppStrategy_.screenSettingCache_.strategy]
@@ -1499,7 +1513,6 @@ HWTEST_F(HgmFrameRateMgrTest, TestMarkVoteChange, Function | SmallTest | Level0)
  */
 HWTEST_F(HgmFrameRateMgrTest, InitTimers, Function | SmallTest | Level0)
 {
-    HgmTaskHandleThread::Instance().runner_ = AppExecFwk::EventRunner::Create("HgmTaskHandleThread");
     HgmFrameRateManager mgr;
     mgr.SetVsyncRateDiscountLTPO({}, 0);
     ASSERT_TRUE(mgr.changeGeneratorRateValid_);
@@ -1520,6 +1533,31 @@ HWTEST_F(HgmFrameRateMgrTest, InitTimers, Function | SmallTest | Level0)
     sleep(1);
     EXPECT_EQ(mgr.rsFrameRateLinker_->GetExpectedRange(), FrameRateRange{});
     mgr.rsFrameRateTimer_.Stop();
+}
+
+/**
+ * @tc.name: TestCheckRefreshRateChange
+ * @tc.desc: Verify the result of CheckRefreshRateChange
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmFrameRateMgrTest, TestCheckRefreshRateChange, Function | SmallTest | Level2)
+{
+    HgmFrameRateManager mgr;
+    auto& hgmCore = HgmCore::Instance();
+    mgr.CheckRefreshRateChange(false, false, 120, true);
+    mgr.forceUpdateCallback_ = [](bool idleTimerExpired, bool forceUpdate) {};
+    mgr.CheckRefreshRateChange(false, false, 120, true);
+    mgr.CheckRefreshRateChange(false, false, 120, false);
+    EXPECT_EQ(mgr.isNeedUpdateAppOffset_, false);
+
+    hgmCore.SetLtpoEnabled(true);
+    hgmCore.SetSupportedMaxTE(360);
+    mgr.CheckRefreshRateChange(false, true, 120, true);
+    mgr.forceUpdateCallback_ = nullptr;
+    mgr.CheckRefreshRateChange(false, true, 120, true);
+    mgr.CheckRefreshRateChange(false, true, 120, false);
+    EXPECT_EQ(mgr.isNeedUpdateAppOffset_, false);
 }
 } // namespace Rosen
 } // namespace OHOS

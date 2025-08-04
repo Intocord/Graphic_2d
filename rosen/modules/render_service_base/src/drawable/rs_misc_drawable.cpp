@@ -356,6 +356,14 @@ RSDrawable::Ptr RSBeginBlenderDrawable::OnGenerate(const RSRenderNode& node)
     return nullptr;
 }
 
+void RSBeginBlenderDrawable::PostUpdate(const RSRenderNode& node)
+{
+    enableEDREffect_ = node.GetRenderProperties().GetFgBrightnessEnableEDR();
+    if (enableEDREffect_) {
+        screenNodeId_ = node.GetScreenNodeId();
+    }
+}
+
 bool RSBeginBlenderDrawable::OnUpdate(const RSRenderNode& node)
 {
     // the order of blender and blendMode cannot be considered currently
@@ -378,11 +386,18 @@ bool RSBeginBlenderDrawable::OnUpdate(const RSRenderNode& node)
         // map blendMode to Drawing::BlendMode and convert to Blender
         stagingBlender_ = Drawing::Blender::CreateWithBlendMode(static_cast<Drawing::BlendMode>(blendMode - 1));
         stagingIsDangerous_ = RSPropertyDrawableUtils::IsDangerousBlendMode(blendMode - 1, stagingBlendApplyType_);
+    } else if (properties.IsShadowBlenderValid()) {
+        if (Rosen::RSSystemProperties::GetDebugTraceLevel() >= TRACE_LEVEL_TWO) {
+            stagingPropertyDescription_ = properties.GetShadowBlenderDescription();
+        }
+        stagingBlender_ = RSPropertyDrawableUtils::MakeShadowBlender(properties.GetShadowBlenderParams().value());
+        stagingIsDangerous_ = false;
     } else {
         return false;
     }
 
     needSync_ = true;
+    PostUpdate(node);
 
     return true;
 }

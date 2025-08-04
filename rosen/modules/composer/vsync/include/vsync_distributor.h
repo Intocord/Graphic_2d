@@ -69,7 +69,7 @@ public:
     virtual VsyncError SetVSyncRate(int32_t rate) override;
     virtual VsyncError Destroy() override;
     virtual VsyncError SetUiDvsyncSwitch(bool vsyncSwitch) override;
-    virtual VsyncError SetUiDvsyncConfig(int32_t bufferCount) override;
+    virtual VsyncError SetUiDvsyncConfig(int32_t bufferCount, bool delayEnable, bool nativeDelayEnable) override;
     virtual VsyncError SetNativeDVSyncSwitch(bool dvsyncSwitch) override;
     bool AddRequestVsyncTimestamp(const int64_t& timestamp);
     void RemoveTriggeredVsync(const int64_t &currentTime);
@@ -159,8 +159,10 @@ public:
     void RecordVsyncModeChange(uint32_t refreshRate, int64_t period);
     bool IsUiDvsyncOn();
     VsyncError SetUiDvsyncSwitch(bool dvsyncSwitch, const sptr<VSyncConnection>& connection);
-    VsyncError SetUiDvsyncConfig(int32_t bufferCount);
-    int64_t GetUiCommandDelayTime();
+    VsyncError SetUiDvsyncConfig(int32_t bufferCount, bool delayEnable, bool nativeDelayEnable);
+    virtual int64_t GetUiCommandDelayTime();
+    // no input scene delay rs
+    int64_t GetRsDelayTime(const int32_t pid);
     void UpdatePendingReferenceTime(int64_t &timeStamp);
     void SetHardwareTaskNum(uint32_t num);
     int64_t GetVsyncCount();
@@ -173,12 +175,20 @@ public:
     void HandleTouchEvent(int32_t touchStatus, int32_t touchCnt);
     void SetBufferInfo(uint64_t id, const std::string &name, uint32_t queueSize,
         int32_t bufferCount, int64_t lastConsumeTime, bool isUrgent);
-    bool AdaptiveDVSyncEnable(const std::string &nodeName, int64_t timeStamp, int32_t bufferCount, bool &needConsume);
+    bool AdaptiveDVSyncEnable(const std::string &nodeName, int64_t timeStamp, int32_t bufferCount);
+    void SetBufferQueueInfo(const std::string &name, int32_t bufferCount, int64_t lastFlushedTimeStamp);
+    // forcefully enable DVsync in RS
+    void ForceRsDVsync();
 
     // used by V Rate
     std::vector<uint64_t> GetSurfaceNodeLinkerIds(uint64_t windowNodeId);
     std::vector<uint64_t> GetVsyncNameLinkerIds(uint32_t pid, const std::string &name);
     void SetTaskEndWithTime(uint64_t time);
+    bool NeedSkipForSurfaceBuffer(uint64_t id);
+    virtual bool NeedUpdateVSyncTime(int32_t& pid);
+    void SetVSyncTimeUpdated();
+    virtual int64_t GetLastUpdateTime();
+    virtual void DVSyncUpdate(uint64_t dvsyncTime, uint64_t vsyncTime);
 
 private:
 
@@ -265,7 +275,8 @@ private:
     void DVSyncRecordVSync(int64_t now, int64_t period, uint32_t refreshRate, bool isDvsyncController);
     bool DVSyncCheckSkipAndUpdateTs(const sptr<VSyncConnection> &connection, int64_t &timeStamp);
     bool DVSyncNeedSkipUi(const sptr<VSyncConnection> &connection);
-    void DVSyncRecordRNV(const sptr<VSyncConnection> &connection, const std::string &fromWhom, int64_t lastVSyncTS);
+    void DVSyncRecordRNV(const sptr<VSyncConnection> &connection, const std::string &fromWhom,
+        int64_t lastVSyncTS, int64_t requestVsyncTime = 0);
     bool DVSyncCheckPreexecuteAndUpdateTs(const sptr<VSyncConnection> &connection, int64_t &timestamp,
         int64_t &period, int64_t &vsyncCount);
     bool VSyncCheckPreexecuteAndUpdateTs(const sptr<VSyncConnection> &connection, int64_t &timestamp,
@@ -284,5 +295,4 @@ private:
 };
 } // namespace Rosen
 } // namespace OHOS
-
 #endif

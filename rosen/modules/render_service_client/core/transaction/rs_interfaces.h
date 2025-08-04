@@ -675,6 +675,14 @@ public:
     int32_t GetScreenHDRFormat(ScreenId id, ScreenHDRFormat& hdrFormat);
 
     /**
+     * @brief Get the HDR status of the current screen.
+     * @param id Id of the screen.
+     * @param hdrStatus The HDR status of the current screen.
+     * @return 0 success, others failed.
+     */
+    int32_t GetScreenHDRStatus(ScreenId id, HdrStatus& hdrStatus);
+
+    /**
      * @brief Set the HDR format of the current screen.
      * @param id Id of the screen.
      * @param modeIdx This parameter will set to the currentHDRFormatIdx.
@@ -1141,7 +1149,7 @@ public:
      */
     bool UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid);
 
-    void SetLayerTopForHWC(const std::string &nodeIdStr, bool isTop, uint32_t zOrder);
+    void SetLayerTopForHWC(NodeId nodeId, bool isTop, uint32_t zOrder);
 
     // Make this node(nodeIdStr) should do DSS composition and set the layer to top. otherwise do GPU composition.
     /**

@@ -28,7 +28,7 @@ namespace {
 constexpr uint32_t COMPOSITE_SURFACE_SIZE = 5;
 #endif
 }
-RSCompositeLayerUtils::RSCompositeLayerUtils(std::shared_ptr<RSNode> rootNode, uint32_t zOrder)
+RSCompositeLayerUtils::RSCompositeLayerUtils(const std::shared_ptr<RSNode>& rootNode, uint32_t zOrder)
 {
     rootNode_ = rootNode;
     topLayerZOrder_ = zOrder;
@@ -84,7 +84,7 @@ bool RSCompositeLayerUtils::CreateCompositeLayer()
     surface->SetQueueSize(COMPOSITE_SURFACE_SIZE);
     textureExport_ = std::make_shared<RSTextureExport>(rootNode_, surfaceId);
     textureExport_->DoTextureExport();
-    RSInterfaces::GetInstance().SetLayerTopForHWC(compositeNode_->GetName(), true, topLayerZOrder_);
+    RSInterfaces::GetInstance().SetLayerTopForHWC(compositeNode_->GetId(), true, topLayerZOrder_);
     return true;
 #else
     return false;
@@ -98,9 +98,9 @@ void RSCompositeLayerUtils::UpdateVirtualNodeBounds(const Vector4f& bounds)
     }
     if (compositeNode_) {
         compositeNode_->SetBounds({bounds.x_, bounds.y_, bounds.z_, bounds.w_});
-    }
-    if (RSSystemProperties::GetRSClientMultiInstanceEnabled()) {
-        rsUiDirector_->SendMessages();
+        if (RSSystemProperties::GetRSClientMultiInstanceEnabled()) {
+            rsUiDirector_->SendMessages();
+        }
     }
 }
 
@@ -125,7 +125,7 @@ bool RSCompositeLayerUtils::DealWithSelfDrawCompositeNode(std::shared_ptr<RSNode
     }
     auto surfaceNode = child->ReinterpretCastTo<RSSurfaceNode>();
     if (surfaceNode && surfaceNode->IsSelfDrawingNode()) {
-        RSInterfaces::GetInstance().SetLayerTopForHWC(surfaceNode->GetName(), true, zOrder);
+        RSInterfaces::GetInstance().SetLayerTopForHWC(surfaceNode->GetId(), true, zOrder);
         return true;
     }
     return false;
