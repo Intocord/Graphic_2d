@@ -97,6 +97,17 @@ bool RSUniRenderComposerAdapter::UpdateMirrorInfo(float mirrorAdaptiveCoefficien
     return true;
 }
 
+void RSUniRenderComposerAdapter::GenerateCommand(const std::vector<LayerInfoPtr>& layers)
+{
+    for (const auto& layerInfo : layers_) {
+        for (const auto& tmpLayerInfo : layers) {
+            if (tmpLayerInfo->GetNodeId() == layerInfo->GetNodeId()) {
+                layerInfo->UpdateProperty(tmpLayerInfo);
+            }
+        }
+    }
+}
+
 void RSUniRenderComposerAdapter::CommitLayers(const std::vector<LayerInfoPtr>& layers)
 {
     if (hdiBackend_ == nullptr) {
@@ -108,7 +119,9 @@ void RSUniRenderComposerAdapter::CommitLayers(const std::vector<LayerInfoPtr>& l
         RS_LOGE("RSUniRenderComposerAdapter::CommitLayers: output is nullptr");
         return;
     }
-    RSHardwareThread::Instance().CommitAndReleaseLayers(output_, layers);
+    GenerateCommand(layers);
+    // send command
+    // RSHardwareThread::Instance().CommitAndReleaseLayers(output_, layers);
 }
 
 void RSUniRenderComposerAdapter::SetPreBufferInfo(RSSurfaceHandler& surfaceHandler, ComposeInfo& info) const
@@ -1381,10 +1394,6 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateBufferLayer(RSSurfaceRenderNode& 
 
 LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable)
 {
-    if (output_ == nullptr) {
-        RS_LOGE("RSUniRenderComposerAdapter::CreateLayer: output is nullptr");
-        return nullptr;
-    }
     auto surfaceHandler = screenDrawable.GetMutableRSSurfaceHandlerOnDraw();
     if (!surfaceHandler) {
         RS_LOGE("RSUniRenderComposerAdapter::CreateLY fail, surfaceHandler is nullptr");
@@ -1427,10 +1436,6 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(DrawableV2::RSScreenRenderN
 
 LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(RSScreenRenderNode& node)
 {
-    if (output_ == nullptr) {
-        RS_LOGE("RSUniRenderComposerAdapter::CreateLayer: output is nullptr");
-        return nullptr;
-    }
     auto drawable = node.GetRenderDrawable();
     if (!drawable) {
         RS_LOGE("RSUniRenderComposerAdapter::CreateLY fail, drawable is nullptr");
@@ -1497,10 +1502,6 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(DrawableV2::RSSurfaceRender
 
 LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(RSRcdSurfaceRenderNode& node)
 {
-    if (output_ == nullptr) {
-        RS_LOGE("RSUniRenderComposerAdapter::CreateLayer: output is nullptr");
-        return nullptr;
-    }
     auto surfaceHandler = node.GetRSSurfaceHandler();
     if (!surfaceHandler) {
         RS_LOGE("RSUniRenderComposerAdapter::CreateLayer surfaceHandler is nullptr!");
@@ -1534,10 +1535,6 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(RSRcdSurfaceRenderNode& nod
 
 LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(DrawableV2::RSRcdSurfaceRenderNodeDrawable& rcdDrawable)
 {
-    if (output_ == nullptr) {
-        RS_LOGE("RSUniRenderComposerAdapter::CreateLayer: output is nullptr");
-        return nullptr;
-    }
     auto surfaceHandler = rcdDrawable.GetSurfaceHandler();
     if (!surfaceHandler) {
         RS_LOGE("RSUniRenderComposerAdapter::CreateLayer surfaceHandler is nullptr!");

@@ -112,6 +112,7 @@ private:
     int32_t offsetX_ = 0;
     int32_t offsetY_ = 0;
     float mirrorAdaptiveCoefficient_ = 1.0f;
+    std::vector<LayerInfoPtr> layers_;
 };
 } // namespace Rosen
 } // namespace OHOS
