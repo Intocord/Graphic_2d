@@ -1977,6 +1977,7 @@ HWTEST_F(RSRenderNodeTest, RSRootRenderNodeDumpTest, TestSize.Level1)
     EXPECT_EQ(outTest, ", Visible: 1, Size: [-inf, -inf], EnableRender: 1");
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: RSUIContextDumpTest
  * @tc.desc: DumpNodeType DumpTree
@@ -3453,7 +3454,6 @@ HWTEST_F(RSRenderNodeTest, GetIsFullChildrenListValid, TestSize.Level1)
     ASSERT_FALSE(renderNode->GetIsFullChildrenListValid());
 }
 
-#ifndef MODIFIER_NG
 /**
  * @tc.name: SetUIContextTokenTest001
  * @tc.desc: test

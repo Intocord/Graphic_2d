@@ -405,7 +405,6 @@ void TestTreeBuilder::CreateNode08(RSContext& context, std::vector<std::shared_p
     NodeId currentId = insideId_++;
     RSCanvasNodeCommandHelper::Create(context, currentId);
 
-#if defined(MODIFIER_NG)
     auto boundsPropertyV23 =
         std::make_shared<RSRenderProperty<Vector4f>>(Vector4f(width13, height23, width13, height13), 0);
     auto boundsModifierV23 = ModifierNG::RSRenderModifier::MakeRenderModifier(
@@ -437,37 +436,6 @@ void TestTreeBuilder::CreateNode08(RSContext& context, std::vector<std::shared_p
     RSCanvasNodeCommandHelper::UpdateRecording(context, currentId,
         std::make_shared<Drawing::DrawCmdList>(width13, height13, Drawing::DrawCmdList::UnmarshalMode::DEFERRED),
         static_cast<uint16_t>(ModifierNG::RSModifierType::OVERLAY_STYLE));
-#else
-    auto boundsPropertyV23 =
-        std::make_shared<RSRenderAnimatableProperty<Vector4f>>(Vector4f(width13, height23, width13, height13));
-    auto boundsModifierV23 = std::make_shared<RSBoundsRenderModifier>(boundsPropertyV23);
-    RSNodeCommandHelper::AddModifier(context, currentId, boundsModifierV23);
-
-    auto framePropertyV23 =
-        std::make_shared<RSRenderAnimatableProperty<Vector4f>>(Vector4f(width13, height23, width13, height13));
-    auto frameModifierV23 = std::make_shared<RSBoundsRenderModifier>(framePropertyV23);
-    RSNodeCommandHelper::AddModifier(context, currentId, frameModifierV23);
-
-    auto drawCmds =
-        std::make_shared<Drawing::DrawCmdList>(width13, height13, Drawing::DrawCmdList::UnmarshalMode::DEFERRED);
-    const float singleRadius = 0.5f;
-    std::vector<Drawing::Point> radius = {
-        { singleRadius, singleRadius },
-        { singleRadius, singleRadius },
-        { singleRadius, singleRadius },
-        { singleRadius, singleRadius },
-    };
-    auto clipAdaptiveRoundRectOpItem = Drawing::ClipAdaptiveRoundRectOpItem(radius);
-    auto clipAdaptiveRoundRectOpItemPtr =
-        std::make_shared<Drawing::ClipAdaptiveRoundRectOpItem>(clipAdaptiveRoundRectOpItem);
-    drawCmds->AddDrawOp(clipAdaptiveRoundRectOpItemPtr);
-    RSCanvasNodeCommandHelper::UpdateRecording(
-        context, currentId, drawCmds, static_cast<uint16_t>(RSModifierType::CONTENT_STYLE));
-
-    RSCanvasNodeCommandHelper::UpdateRecording(context, currentId,
-        std::make_shared<Drawing::DrawCmdList>(width13, height13, Drawing::DrawCmdList::UnmarshalMode::DEFERRED),
-        static_cast<uint16_t>(RSModifierType::OVERLAY_STYLE));
-#endif
 
     BaseNodeCommandHelper::AddChild(context, currentId - five, currentId, zero);
 
