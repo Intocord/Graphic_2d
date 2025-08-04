@@ -14,10 +14,9 @@
  */
 #ifndef ROSEN_RENDER_SERVICE_CLIENT_CORE_UI_EFFECT_BLUR_UI_FILTER_H
 #define ROSEN_RENDER_SERVICE_CLIENT_CORE_UI_EFFECT_BLUR_UI_FILTER_H
-#include "ui_effect/property/include/rs_ui_filter_para_base.h"
 
-#include "common/rs_vector2.h"
-#include "render/rs_render_blur_filter.h"
+#include "ui_effect/filter/include/filter_blur_para.h"
+#include "ui_effect/property/include/rs_ui_filter_para_base.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -25,11 +24,11 @@ namespace Rosen {
 class RSUIBlurFilterPara : public RSUIFilterParaBase {
 public:
     RSUIBlurFilterPara() : RSUIFilterParaBase(RSUIFilterType::BLUR) {}
-    virtual ~RSUIBlurFilterPara() = default;
+    ~RSUIBlurFilterPara() override = default;
 
-    virtual bool Equals(const std::shared_ptr<RSUIFilterParaBase>& other) override;
+    bool Equals(const std::shared_ptr<RSUIFilterParaBase>& other) override;
 
-    virtual void SetProperty(const std::shared_ptr<RSUIFilterParaBase>& other) override;
+    void SetProperty(const std::shared_ptr<RSUIFilterParaBase>& other) override;
 
     void SetBlurPara(std::shared_ptr<FilterBlurPara>& blurPara);
 
@@ -37,9 +36,9 @@ public:
 
     void SetRadiusY(float radiusY);
 
-    virtual std::shared_ptr<RSRenderFilterParaBase> CreateRSRenderFilter() override;
+    std::shared_ptr<RSRenderFilterParaBase> CreateRSRenderFilter() override;
 
-    virtual std::vector<std::shared_ptr<RSPropertyBase>> GetLeafProperties() override;
+    std::vector<std::shared_ptr<RSPropertyBase>> GetLeafProperties() override;
 };
 } // namespace Rosen
 } // namespace OHOS

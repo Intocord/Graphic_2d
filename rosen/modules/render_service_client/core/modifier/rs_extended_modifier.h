@@ -29,12 +29,9 @@
 #ifndef RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_EXTENDED_MODIFIER_H
 #define RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_EXTENDED_MODIFIER_H
 
-#include "command/rs_node_command.h"
 #include "common/rs_common_def.h"
 #include "common/rs_macros.h"
 #include "modifier/rs_modifier.h"
-#include "pipeline/rs_draw_cmd_list.h"
-#include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_canvas_node.h"
 
 
@@ -172,35 +169,8 @@ protected:
         return RSExtendedModifierHelper::CreateRenderModifier(ctx, property_->GetId(), GetModifierType(), index_);
     }
 
-    void UpdateToRender() override
-    {
-        auto node = property_->target_.lock();
-        if (node == nullptr) {
-            return;
-        }
-        std::weak_ptr<RSCanvasNode> canvasnode = RSBaseNode::ReinterpretCast<RSCanvasNode>(node);
-        RSDrawingContext ctx = RSExtendedModifierHelper::CreateDrawingContext(canvasnode);
-        Draw(ctx);
-        auto drawCmdList = RSExtendedModifierHelper::FinishDrawing(ctx);
-        bool isEmpty = drawCmdList == nullptr;
-        if (lastDrawCmdListEmpty_ && isEmpty) {
-            return;
-        }
-        if (drawCmdList) {
-            drawCmdList->SetNoNeedUICaptured(noNeedUICaptured_);
-            drawCmdList->SetIsNeedUnmarshalOnDestruct(!node->IsRenderServiceNode());
-        }
-        lastDrawCmdListEmpty_ = isEmpty;
+    void UpdateToRender() override;
 
-        std::unique_ptr<RSCommand> command = std::make_unique<RSUpdatePropertyDrawCmdList>(
-            node->GetId(), drawCmdList, property_->id_, UPDATE_TYPE_OVERWRITE);
-        node->AddCommand(command, node->IsRenderServiceNode());
-        if (node->NeedForcedSendToRemote()) {
-            std::unique_ptr<RSCommand> commandForRemote = std::make_unique<RSUpdatePropertyDrawCmdList>(
-                node->GetId(), drawCmdList, property_->id_, UPDATE_TYPE_OVERWRITE);
-            node->AddCommand(commandForRemote, true, node->GetFollowType(), node->GetId());
-        }
-    }
 private:
     bool lastDrawCmdListEmpty_ = false;
     bool noNeedUICaptured_ = false;
@@ -251,54 +221,9 @@ public:
     virtual Drawing::Matrix GeometryEffect(float width, float height) const = 0;
 
 protected:
-    std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override
-    {
-        auto node = property_->target_.lock();
-        if (node == nullptr) {
-            return nullptr;
-        }
-        std::shared_ptr<RSCanvasNode> canvasnode;
-        auto uiContext = node->GetRSUIContext();
-        if (uiContext == nullptr) {
-            canvasnode = RSNodeMap::Instance().GetNode<RSCanvasNode>(node->GetId());
-        } else {
-            canvasnode = uiContext->GetNodeMap().GetNode<RSCanvasNode>(node->GetId());
-        }
-        if (canvasnode == nullptr) {
-            return nullptr;
-        }
-        auto renderProperty = std::make_shared<RSRenderProperty<Drawing::Matrix>>(
-            GeometryEffect(canvasnode->GetPaintWidth(), canvasnode->GetPaintHeight()), property_->GetId());
-        auto renderModifier = std::make_shared<RSGeometryTransRenderModifier>(renderProperty);
-        return renderModifier;
-    }
+    std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
 
-    void UpdateToRender() override
-    {
-        auto node = property_->target_.lock();
-        if (node == nullptr) {
-            return;
-        }
-        std::shared_ptr<RSCanvasNode> canvasnode;
-        auto uiContext = node->GetRSUIContext();
-        if (uiContext == nullptr) {
-            canvasnode = RSNodeMap::Instance().GetNode<RSCanvasNode>(node->GetId());
-        } else {
-            canvasnode = uiContext->GetNodeMap().GetNode<RSCanvasNode>(node->GetId());
-        }
-        if (canvasnode == nullptr) {
-            return;
-        }
-        auto matrix = GeometryEffect(canvasnode->GetPaintWidth(), canvasnode->GetPaintHeight());
-        std::unique_ptr<RSCommand> command = std::make_unique<RSUpdatePropertyDrawingMatrix>(
-            node->GetId(), matrix, property_->id_, UPDATE_TYPE_OVERWRITE);
-        node->AddCommand(command, node->IsRenderServiceNode());
-        if (node->NeedForcedSendToRemote()) {
-            std::unique_ptr<RSCommand> commandForRemote = std::make_unique<RSUpdatePropertyDrawingMatrix>(
-                node->GetId(), matrix, property_->id_, UPDATE_TYPE_OVERWRITE);
-            node->AddCommand(commandForRemote, true, node->GetFollowType(), node->GetId());
-        }
-    }
+    void UpdateToRender() override;
 };
 
 /**

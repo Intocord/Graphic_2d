@@ -17,11 +17,14 @@
 
 #include <memory>
 
+#include "command/rs_node_command.h"
 #include "modifier/rs_modifier_type.h"
 #include "modifier/rs_render_modifier.h"
+#include "pipeline/rs_draw_cmd_list.h"
 #include "pipeline/rs_node_map.h"
 #include "pipeline/rs_recording_canvas.h"
 #include "platform/common/rs_log.h"
+#include "transaction/rs_transaction_proxy.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -70,6 +73,82 @@ std::shared_ptr<Drawing::DrawCmdList> RSExtendedModifierHelper::FinishDrawing(RS
     delete ctx.canvas;
     ctx.canvas = nullptr;
     return recording;
+}
+void RSExtendedModifier::UpdateToRender()
+{
+    auto node = property_->target_.lock();
+    if (node == nullptr) {
+        return;
+    }
+    std::weak_ptr<RSCanvasNode> canvasnode = RSBaseNode::ReinterpretCast<RSCanvasNode>(node);
+    RSDrawingContext ctx = RSExtendedModifierHelper::CreateDrawingContext(canvasnode);
+    Draw(ctx);
+    auto drawCmdList = RSExtendedModifierHelper::FinishDrawing(ctx);
+    bool isEmpty = drawCmdList == nullptr;
+    if (lastDrawCmdListEmpty_ && isEmpty) {
+        return;
+    }
+    if (drawCmdList) {
+        drawCmdList->SetNoNeedUICaptured(noNeedUICaptured_);
+        drawCmdList->SetIsNeedUnmarshalOnDestruct(!node->IsRenderServiceNode());
+    }
+    lastDrawCmdListEmpty_ = isEmpty;
+
+    std::unique_ptr<RSCommand> command = std::make_unique<RSUpdatePropertyDrawCmdList>(
+        node->GetId(), drawCmdList, property_->id_, UPDATE_TYPE_OVERWRITE);
+    node->AddCommand(command, node->IsRenderServiceNode());
+    if (node->NeedForcedSendToRemote()) {
+        std::unique_ptr<RSCommand> commandForRemote = std::make_unique<RSUpdatePropertyDrawCmdList>(
+            node->GetId(), drawCmdList, property_->id_, UPDATE_TYPE_OVERWRITE);
+        node->AddCommand(commandForRemote, true, node->GetFollowType(), node->GetId());
+    }
+}
+void RSGeometryTransModifier::UpdateToRender()
+{
+    auto node = property_->target_.lock();
+    if (node == nullptr) {
+        return;
+    }
+    std::shared_ptr<RSCanvasNode> canvasnode;
+    auto uiContext = node->GetRSUIContext();
+    if (uiContext == nullptr) {
+        canvasnode = RSNodeMap::Instance().GetNode<RSCanvasNode>(node->GetId());
+    } else {
+        canvasnode = uiContext->GetNodeMap().GetNode<RSCanvasNode>(node->GetId());
+    }
+    if (canvasnode == nullptr) {
+        return;
+    }
+    auto matrix = GeometryEffect(canvasnode->GetPaintWidth(), canvasnode->GetPaintHeight());
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSUpdatePropertyDrawingMatrix>(node->GetId(), matrix, property_->id_, UPDATE_TYPE_OVERWRITE);
+    node->AddCommand(command, node->IsRenderServiceNode());
+    if (node->NeedForcedSendToRemote()) {
+        std::unique_ptr<RSCommand> commandForRemote = std::make_unique<RSUpdatePropertyDrawingMatrix>(
+            node->GetId(), matrix, property_->id_, UPDATE_TYPE_OVERWRITE);
+        node->AddCommand(commandForRemote, true, node->GetFollowType(), node->GetId());
+    }
+}
+std::shared_ptr<RSRenderModifier> RSGeometryTransModifier::CreateRenderModifier() const
+{
+    auto node = property_->target_.lock();
+    if (node == nullptr) {
+        return nullptr;
+    }
+    std::shared_ptr<RSCanvasNode> canvasnode;
+    auto uiContext = node->GetRSUIContext();
+    if (uiContext == nullptr) {
+        canvasnode = RSNodeMap::Instance().GetNode<RSCanvasNode>(node->GetId());
+    } else {
+        canvasnode = uiContext->GetNodeMap().GetNode<RSCanvasNode>(node->GetId());
+    }
+    if (canvasnode == nullptr) {
+        return nullptr;
+    }
+    auto renderProperty = std::make_shared<RSRenderProperty<Drawing::Matrix>>(
+        GeometryEffect(canvasnode->GetPaintWidth(), canvasnode->GetPaintHeight()), property_->GetId());
+    auto renderModifier = std::make_shared<RSGeometryTransRenderModifier>(renderProperty);
+    return renderModifier;
 }
 } // namespace Rosen
 } // namespace OHOS

@@ -67,7 +67,7 @@ HWTEST_F(RSTransactionHandlerTest, FlushImplicitTransactionHybridRender001, Test
     ASSERT_NE(renderThreadClient, nullptr);
     transaction->SetRenderThreadClient(renderThreadClient);
     NodeId nodeId = 1;
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, FINISHED);
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, AnimationCallbackEvent::FINISHED);
     transaction->AddRemoteCommand(command, nodeId, FollowType::NONE);
     auto hybridrenderEnable = system::GetParameter("const.graphics.hybridrenderenable", "0");
     system::SetParameter("const.graphics.hybridrenderenable", "0");
@@ -89,7 +89,7 @@ HWTEST_F(RSTransactionHandlerTest, FlushImplicitTransactionHybridRender002, Test
     ASSERT_NE(renderThreadClient, nullptr);
     transaction->SetRenderThreadClient(renderThreadClient);
     NodeId nodeId = 1;
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, FINISHED);
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, AnimationCallbackEvent::FINISHED);
     transaction->AddRemoteCommand(command, nodeId, FollowType::NONE);
     CommitTransactionCallback callback =
         [] (std::shared_ptr<RSIRenderClient> &renderServiceClient,
@@ -111,7 +111,7 @@ HWTEST_F(RSTransactionHandlerTest, FlushImplicitTransactionHybridRender003, Test
     uint64_t timestamp = 1;
     NodeId nodeId = 1;
     transaction->renderServiceClient_ = nullptr;
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, FINISHED);
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, AnimationCallbackEvent::FINISHED);
     transaction->AddRemoteCommand(command, nodeId, FollowType::NONE);
     transaction->FlushImplicitTransaction(timestamp);
 }
@@ -266,7 +266,7 @@ HWTEST_F(RSTransactionHandlerTest, FlushImplicitTransaction005, TestSize.Level1)
     ASSERT_NE(renderThreadClient, nullptr);
     transaction->SetRenderThreadClient(renderThreadClient);
     std::unique_ptr<RSCommand> command =
-        std::make_unique<RSAnimationCallback>(1, 1, 1, FINISHED);
+        std::make_unique<RSAnimationCallback>(1, 1, 1, AnimationCallbackEvent::FINISHED);
     transaction->AddCommand(command, false, FollowType::FOLLOW_TO_PARENT, 1);
     transaction->FlushImplicitTransaction(timestamp);
 }
@@ -289,7 +289,7 @@ HWTEST_F(RSTransactionHandlerTest, FlushImplicitTransaction006, TestSize.Level1)
     transaction->SetRenderThreadClient(renderThreadClient);
     transaction->SetRenderServiceClient(renderServiceClient);
     std::unique_ptr<RSCommand> command =
-        std::make_unique<RSAnimationCallback>(1, 1, 1, FINISHED);
+        std::make_unique<RSAnimationCallback>(1, 1, 1, AnimationCallbackEvent::FINISHED);
     transaction->AddCommand(command, false, FollowType::FOLLOW_TO_PARENT, 1);
     transaction->FlushImplicitTransaction(timestamp);
 }
@@ -363,7 +363,7 @@ HWTEST_F(RSTransactionHandlerTest, FlushImplicitTransactionFromRT003, TestSize.L
     ASSERT_NE(renderServiceClient, nullptr);
     transaction->SetRenderServiceClient(renderServiceClient);
     std::unique_ptr<RSCommand> command =
-        std::make_unique<RSAnimationCallback>(1, 1, 1, FINISHED);
+        std::make_unique<RSAnimationCallback>(1, 1, 1, AnimationCallbackEvent::FINISHED);
     transaction->AddCommandFromRT(command, 1, FollowType::FOLLOW_TO_PARENT);
     transaction->FlushImplicitTransactionFromRT(timestamp);
 }
@@ -488,7 +488,7 @@ HWTEST_F(RSTransactionHandlerTest, CommitSyncTransaction003, TestSize.Level1)
     transaction->SetRenderServiceClient(renderServiceClient);
     transaction->Begin();
     std::unique_ptr<RSCommand> command =
-        std::make_unique<RSAnimationCallback>(1, 1, 1, FINISHED);
+        std::make_unique<RSAnimationCallback>(1, 1, 1, AnimationCallbackEvent::FINISHED);
     transaction->AddCommand(command, false, FollowType::FOLLOW_TO_PARENT, 1);
     transaction->CommitSyncTransaction(timestamp, "abilityName");
 }
@@ -511,7 +511,7 @@ HWTEST_F(RSTransactionHandlerTest, CommitSyncTransaction004, TestSize.Level1)
     transaction->SetRenderServiceClient(renderServiceClient);
     transaction->Begin();
     std::unique_ptr<RSCommand> command =
-        std::make_unique<RSAnimationCallback>(1, 1, 1, FINISHED);
+        std::make_unique<RSAnimationCallback>(1, 1, 1, AnimationCallbackEvent::FINISHED);
     transaction->AddCommand(command, true, FollowType::FOLLOW_TO_PARENT, 1);
     transaction->CommitSyncTransaction(timestamp, "abilityName");
 }
@@ -535,7 +535,7 @@ HWTEST_F(RSTransactionHandlerTest, CommitSyncTransaction005, TestSize.Level1)
     transaction->SetRenderServiceClient(renderServiceClient);
     transaction->Begin();
     std::unique_ptr<RSCommand> command =
-        std::make_unique<RSAnimationCallback>(1, 1, 1, FINISHED);
+        std::make_unique<RSAnimationCallback>(1, 1, 1, AnimationCallbackEvent::FINISHED);
     transaction->AddCommand(command, true, FollowType::FOLLOW_TO_PARENT, 1);
     transaction->CommitSyncTransaction(timestamp, "abilityName");
 }
@@ -622,7 +622,7 @@ HWTEST_F(RSTransactionHandlerTest, AddCommand001, TestSize.Level1)
     transaction->SetRenderThreadClient(renderThreadClient);
     transaction->SetRenderServiceClient(renderServiceClient);
     std::unique_ptr<RSCommand> command =
-        std::make_unique<RSAnimationCallback>(1, 1, 1, FINISHED);
+        std::make_unique<RSAnimationCallback>(1, 1, 1, AnimationCallbackEvent::FINISHED);
     command.reset();
     transaction->AddCommand(command, false, FollowType::FOLLOW_TO_PARENT, 1);
 }
@@ -643,7 +643,7 @@ HWTEST_F(RSTransactionHandlerTest, AddCommand002, TestSize.Level1)
     transaction->SetRenderThreadClient(renderThreadClient);
     transaction->SetRenderServiceClient(renderServiceClient);
     std::unique_ptr<RSCommand> command =
-        std::make_unique<RSAnimationCallback>(1, 1, 1, FINISHED);
+        std::make_unique<RSAnimationCallback>(1, 1, 1, AnimationCallbackEvent::FINISHED);
     command.reset();
     transaction->AddCommand(command, false, FollowType::FOLLOW_TO_PARENT, 1);
 }
@@ -665,7 +665,7 @@ HWTEST_F(RSTransactionHandlerTest, AddCommand003, TestSize.Level1)
     transaction->SetRenderThreadClient(renderThreadClient);
     transaction->SetRenderServiceClient(renderServiceClient);
     std::unique_ptr<RSCommand> command =
-        std::make_unique<RSAnimationCallback>(1, 1, 1, FINISHED);
+        std::make_unique<RSAnimationCallback>(1, 1, 1, AnimationCallbackEvent::FINISHED);
     command.reset();
     transaction->AddCommand(command, true, FollowType::FOLLOW_TO_PARENT, 1);
 }
@@ -686,7 +686,7 @@ HWTEST_F(RSTransactionHandlerTest, AddCommand004, TestSize.Level1)
     transaction->SetRenderThreadClient(renderThreadClient);
     transaction->SetRenderServiceClient(renderServiceClient);
     std::unique_ptr<RSCommand> command =
-        std::make_unique<RSAnimationCallback>(1, 1, 1, FINISHED);
+        std::make_unique<RSAnimationCallback>(1, 1, 1, AnimationCallbackEvent::FINISHED);
     transaction->AddCommand(command, true, FollowType::FOLLOW_TO_PARENT, 1);
 }
 
@@ -706,7 +706,7 @@ HWTEST_F(RSTransactionHandlerTest, AddCommand005, TestSize.Level1)
     transaction->SetRenderThreadClient(renderThreadClient);
     transaction->SetRenderServiceClient(renderServiceClient);
     std::unique_ptr<RSCommand> command =
-        std::make_unique<RSAnimationCallback>(1, 1, 1, FINISHED);
+        std::make_unique<RSAnimationCallback>(1, 1, 1, AnimationCallbackEvent::FINISHED);
     transaction->AddCommand(command, false, FollowType::FOLLOW_TO_PARENT, 1);
 }
 
@@ -727,7 +727,7 @@ HWTEST_F(RSTransactionHandlerTest, AddCommand006, TestSize.Level1)
     transaction->SetRenderThreadClient(renderThreadClient);
     transaction->SetRenderServiceClient(renderServiceClient);
     std::unique_ptr<RSCommand> command =
-        std::make_unique<RSAnimationCallback>(1, 1, 1, FINISHED);
+        std::make_unique<RSAnimationCallback>(1, 1, 1, AnimationCallbackEvent::FINISHED);
     transaction->AddCommand(command, false, FollowType::FOLLOW_TO_PARENT, 1);
 }
 
@@ -748,7 +748,7 @@ HWTEST_F(RSTransactionHandlerTest, AddCommand007, TestSize.Level1)
     transaction->SetRenderThreadClient(renderThreadClient);
     transaction->SetRenderServiceClient(renderServiceClient);
     std::unique_ptr<RSCommand> command =
-        std::make_unique<RSAnimationCallback>(1, 1, 1, FINISHED);
+        std::make_unique<RSAnimationCallback>(1, 1, 1, AnimationCallbackEvent::FINISHED);
     transaction->AddCommand(command, true, FollowType::FOLLOW_TO_PARENT, 1);
 }
 
@@ -850,7 +850,7 @@ HWTEST_F(RSTransactionHandlerTest, AddCommandFromRT001, TestSize.Level1)
     ASSERT_EQ(renderServiceClient, nullptr);
     transaction->SetRenderServiceClient(renderServiceClient);
     std::unique_ptr<RSCommand> command =
-        std::make_unique<RSAnimationCallback>(1, 1, 1, FINISHED);
+        std::make_unique<RSAnimationCallback>(1, 1, 1, AnimationCallbackEvent::FINISHED);
     transaction->AddCommandFromRT(command, 1, FollowType::FOLLOW_TO_PARENT);
     command.reset();
     transaction->AddCommandFromRT(command, 1, FollowType::FOLLOW_TO_PARENT);
@@ -869,7 +869,7 @@ HWTEST_F(RSTransactionHandlerTest, AddCommandFromRT002, TestSize.Level1)
     ASSERT_NE(renderServiceClient, nullptr);
     transaction->SetRenderServiceClient(renderServiceClient);
     std::unique_ptr<RSCommand> command =
-        std::make_unique<RSAnimationCallback>(1, 1, 1, FINISHED);
+        std::make_unique<RSAnimationCallback>(1, 1, 1, AnimationCallbackEvent::FINISHED);
     transaction->AddCommandFromRT(command, 1, FollowType::FOLLOW_TO_PARENT);
     command.reset();
     transaction->AddCommandFromRT(command, 1, FollowType::FOLLOW_TO_PARENT);
@@ -1003,7 +1003,7 @@ HWTEST_F(RSTransactionHandlerTest, AddCommonCommandTest, TestSize.Level1)
 {
     auto transaction = std::make_shared<RSTransactionHandler>();
     transaction->Begin();
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(1, 1, 1, FINISHED);
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(1, 1, 1, AnimationCallbackEvent::FINISHED);
     command.reset();
     bool isRenderServiceCommand = false;
     auto renderThreadClient = CreateRenderThreadClient();
@@ -1025,7 +1025,7 @@ HWTEST_F(RSTransactionHandlerTest, MoveCommonCommandByNodeIdTest001, TestSize.Le
     preTransaction->Begin();
     ASSERT_FALSE(preTransaction->implicitCommonTransactionDataStack_.empty());
     NodeId nodeId = 1;
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, FINISHED);
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, AnimationCallbackEvent::FINISHED);
     preTransaction->AddCommonCommand(command);
     ASSERT_FALSE(preTransaction->implicitCommonTransactionDataStack_.top()->IsEmpty());
     curTransaction->Begin();
@@ -1050,7 +1050,7 @@ HWTEST_F(RSTransactionHandlerTest, MoveCommonCommandByNodeIdTest002, TestSize.Le
     preTransaction->Begin();
     ASSERT_FALSE(preTransaction->implicitCommonTransactionDataStack_.empty());
     NodeId nodeId = 1;
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, FINISHED);
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, AnimationCallbackEvent::FINISHED);
     preTransaction->AddCommonCommand(command);
     ASSERT_FALSE(preTransaction->implicitCommonTransactionDataStack_.top()->IsEmpty());
     ASSERT_TRUE(curTransaction->implicitCommonTransactionDataStack_.empty());
@@ -1072,7 +1072,7 @@ HWTEST_F(RSTransactionHandlerTest, MoveCommonCommandByNodeIdTest003, TestSize.Le
     auto curTransaction = std::make_shared<RSTransactionHandler>();
     ASSERT_TRUE(preTransaction->implicitCommonTransactionDataStack_.empty());
     NodeId nodeId = 1;
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, FINISHED);
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, AnimationCallbackEvent::FINISHED);
     preTransaction->AddCommonCommand(command);
     ASSERT_TRUE(curTransaction->implicitCommonTransactionDataStack_.empty());
     preTransaction->MoveCommonCommandByNodeId(curTransaction, nodeId);
@@ -1092,7 +1092,7 @@ HWTEST_F(RSTransactionHandlerTest, MoveCommonCommandByNodeIdTest004, TestSize.Le
     auto curTransaction = std::make_shared<RSTransactionHandler>();
     ASSERT_TRUE(preTransaction->implicitCommonTransactionDataStack_.empty());
     NodeId nodeId = 1;
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, FINISHED);
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, AnimationCallbackEvent::FINISHED);
     preTransaction->AddCommonCommand(command);
     curTransaction->Begin();
     ASSERT_FALSE(curTransaction->implicitCommonTransactionDataStack_.empty());
@@ -1115,7 +1115,7 @@ HWTEST_F(RSTransactionHandlerTest, MoveRemoteCommandByNodeIdTest001, TestSize.Le
     preTransaction->Begin();
     ASSERT_FALSE(preTransaction->implicitRemoteTransactionDataStack_.empty());
     NodeId nodeId = 1;
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, FINISHED);
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, AnimationCallbackEvent::FINISHED);
     preTransaction->AddRemoteCommand(command, nodeId, FollowType::NONE);
     ASSERT_FALSE(preTransaction->implicitRemoteTransactionDataStack_.top()->IsEmpty());
     curTransaction->Begin();
@@ -1140,7 +1140,7 @@ HWTEST_F(RSTransactionHandlerTest, MoveRemoteCommandByNodeIdTest002, TestSize.Le
     preTransaction->Begin();
     ASSERT_FALSE(preTransaction->implicitRemoteTransactionDataStack_.empty());
     NodeId nodeId = 1;
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, FINISHED);
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, AnimationCallbackEvent::FINISHED);
     preTransaction->AddRemoteCommand(command, nodeId, FollowType::NONE);
     ASSERT_FALSE(preTransaction->implicitRemoteTransactionDataStack_.top()->IsEmpty());
     ASSERT_TRUE(curTransaction->implicitRemoteTransactionDataStack_.empty());
@@ -1162,7 +1162,7 @@ HWTEST_F(RSTransactionHandlerTest, MoveRemoteCommandByNodeIdTest003, TestSize.Le
     auto curTransaction = std::make_shared<RSTransactionHandler>();
     ASSERT_TRUE(preTransaction->implicitRemoteTransactionDataStack_.empty());
     NodeId nodeId = 1;
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, FINISHED);
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, AnimationCallbackEvent::FINISHED);
     preTransaction->AddRemoteCommand(command, nodeId, FollowType::NONE);
     ASSERT_TRUE(curTransaction->implicitRemoteTransactionDataStack_.empty());
     preTransaction->MoveRemoteCommandByNodeId(curTransaction, nodeId);
@@ -1182,7 +1182,7 @@ HWTEST_F(RSTransactionHandlerTest, MoveRemoteCommandByNodeIdTest004, TestSize.Le
     auto curTransaction = std::make_shared<RSTransactionHandler>();
     ASSERT_TRUE(preTransaction->implicitRemoteTransactionDataStack_.empty());
     NodeId nodeId = 1;
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, FINISHED);
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, AnimationCallbackEvent::FINISHED);
     preTransaction->AddRemoteCommand(command, nodeId, FollowType::NONE);
     curTransaction->Begin();
     ASSERT_FALSE(curTransaction->implicitRemoteTransactionDataStack_.empty());
@@ -1212,7 +1212,7 @@ HWTEST_F(RSTransactionHandlerTest, FlushImplicitTransactionFromRT004, TestSize.L
     transaction->StartSyncTransaction();
     transaction->Begin();
     transaction->SetSyncTransactionNum(0);
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(1, 1, 1, FINISHED);
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(1, 1, 1, AnimationCallbackEvent::FINISHED);
     transaction->AddCommonCommand(command);
     transaction->AddRemoteCommand(command, 1, FollowType::NONE);
     while (!transaction->implicitCommonTransactionDataStack_.empty() ||

@@ -15,9 +15,12 @@
 
 #include "animation/rs_interactive_implict_animator.h"
 
-#include "modifier/rs_extended_modifier.h"
-#include "platform/common/rs_log.h"
+#include <modifier/rs_modifier.h>
+
 #include "sandbox_utils.h"
+
+#include "command/rs_animation_command.h"
+#include "platform/common/rs_log.h"
 
 namespace OHOS {
 namespace Rosen {
