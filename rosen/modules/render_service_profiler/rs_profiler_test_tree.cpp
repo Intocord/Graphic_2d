@@ -298,6 +298,7 @@ void TestTreeBuilder::CreateNode05(RSContext& context, std::vector<std::shared_p
 #else
     RSCanvasNodeCommandHelper::UpdateRecording(
         context, currentId, drawCmds, static_cast<uint16_t>(RSModifierType::CONTENT_STYLE));
+#endif
 
     auto boundsPropertyV120 = std::make_shared<RSRenderAnimatableProperty<Vector4f>>(Vector4f(0, 0, width13, height));
     auto boundsModifierV120 = std::make_shared<RSBoundsRenderModifier>(boundsPropertyV120);
@@ -343,6 +344,10 @@ void TestTreeBuilder::CreateNode06(RSContext& context, std::vector<std::shared_p
 
     auto drawCmds =
         std::make_shared<Drawing::DrawCmdList>(width13, height13, Drawing::DrawCmdList::UnmarshalMode::DEFERRED);
+#if defined(MODIFIER_NG)
+    RSCanvasNodeCommandHelper::UpdateRecording(
+        context, currentId, drawCmds, static_cast<uint16_t>(ModifierNG::RSModifierType::CONTENT_STYLE));
+#else
     RSCanvasNodeCommandHelper::UpdateRecording(
         context, currentId, drawCmds, static_cast<uint16_t>(RSModifierType::CONTENT_STYLE));
 #endif
@@ -384,7 +389,10 @@ void TestTreeBuilder::CreateNode07(RSContext& context, std::vector<std::shared_p
 
     auto drawCmds =
         std::make_shared<Drawing::DrawCmdList>(width13, height13, Drawing::DrawCmdList::UnmarshalMode::DEFERRED);
-
+#if defined(MODIFIER_NG)
+    RSCanvasNodeCommandHelper::UpdateRecording(
+        context, currentId, drawCmds, static_cast<uint16_t>(ModifierNG::RSModifierType::BACKGROUND_STYLE));
+#else
     RSCanvasNodeCommandHelper::UpdateRecording(
         context, currentId, drawCmds, static_cast<uint16_t>(RSModifierType::BACKGROUND_STYLE));
 #endif
