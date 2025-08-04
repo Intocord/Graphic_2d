@@ -310,7 +310,6 @@ template("render_service_client_source_set") {
         "image_framework:image_native",
         "qos_manager:qos",
         "qos_manager:concurrent_task_client",
-        "faultloggerd:libbacktrace_local"
       ]
 
       if (defined(use_video_processing_engine) && use_video_processing_engine) {
@@ -457,7 +456,6 @@ ohos_shared_library("librender_service_client") {
   public_external_deps = [
     "egl:libEGL",
     "opengles:libGLES",
-    "faultloggerd:libbacktrace_local"
   ]
   if (rosen_is_ohos) {
     public_external_deps += [
