@@ -12,7 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
+#include "metadata_helper.h"
 #include "dirty_region/rs_filter_dirty_collector.h"
 
 namespace OHOS {
