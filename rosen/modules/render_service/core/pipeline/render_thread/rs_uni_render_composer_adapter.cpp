@@ -1329,57 +1329,57 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateBufferLayer(
     return layer;
 }
 
-LayerInfoPtr RSUniRenderComposerAdapter::CreateBufferLayer(RSSurfaceRenderNode& node) const
-{
-    if (!CheckStatusBeforeCreateLayer(node)) {
-        RS_LOGE("RSUniRenderComposerAdapter::CreateBLayer fail, check node fail");
-        return nullptr;
-    }
-    auto surfaceHandler = node.GetRSSurfaceHandler();
-    if (!surfaceHandler) {
-        RS_LOGE("RSUniRenderComposerAdapter::CreateBLayer fail, surfaceHandler is nullptr");
-        return nullptr;
-    }
-    ComposeInfo info = BuildComposeInfo(node);
-    if (IsOutOfScreenRegion(info)) {
-        RS_LOGD("RsDebug RSUniRenderComposerAdapter::CreateBufferLayer: node(%{public}" PRIu64
-                ") out of screen region, no need to composite.",
-            node.GetId());
-        return nullptr;
-    }
-    RS_TRACE_NAME_FMT("CreateLayer:%s XYWH[%d %d %d %d]", node.GetName().c_str(),
-        info.dstRect.x, info.dstRect.y, info.dstRect.w, info.dstRect.h);
-    if (info.buffer) {
-        RS_LOGD(
-            "RsDebug RSUniRenderComposerAdapter::CreateBufferLayer surfaceNode id:%{public}" PRIu64 " name:"
-            "[%{public}s] dst [%{public}d %{public}d %{public}d %{public}d] SrcRect [%{public}d %{public}d]"
-            " rawbuffer [%{public}d %{public}d] surfaceBuffer [%{public}d %{public}d], z:%{public}f,"
-            " globalZOrder:%{public}d, blendType = %{public}d",
-            node.GetId(), node.GetName().c_str(), info.dstRect.x, info.dstRect.y, info.dstRect.w, info.dstRect.h,
-            info.srcRect.w, info.srcRect.h, info.buffer->GetWidth(), info.buffer->GetHeight(),
-            info.buffer->GetSurfaceBufferWidth(), info.buffer->GetSurfaceBufferHeight(),
-            surfaceHandler->GetGlobalZOrder(), info.zOrder, info.blendType);
-    }
-    LayerInfoPtr layer = HdiLayerInfo::CreateHdiLayerInfo();
-    // planning surfaceNode prebuffer is set to hdilayerInfo, enable release prebuffer when HWC composition is ready
-    SetComposeInfoToLayer(layer, info, surfaceHandler->GetConsumer());
-    LayerRotate(layer, node);
-    LayerCrop(layer);
-    layer->SetNodeId(node.GetId());
-    const auto& buffer = layer->GetBuffer();
-    if (buffer == nullptr) {
-        RS_LOGE("buffer or surface is nullptr");
-        return layer;
-    }
-    ScalingMode scalingMode = buffer->GetSurfaceBufferScalingMode();
-    RS_LOGI_IF(DEBUG_COMPOSER, "RSUniRenderComposerAdapter::CreateBLayer scalingMode is %{public}d", scalingMode);
-    if (scalingMode == ScalingMode::SCALING_MODE_SCALE_CROP) {
-        LayerScaleDown(layer, node);
-    } else if (scalingMode == ScalingMode::SCALING_MODE_SCALE_FIT) {
-        LayerScaleFit(layer);
-    }
-    return layer;
-}
+// LayerInfoPtr RSUniRenderComposerAdapter::CreateBufferLayer(RSSurfaceRenderNode& node) const
+// {
+//     if (!CheckStatusBeforeCreateLayer(node)) {
+//         RS_LOGE("RSUniRenderComposerAdapter::CreateBLayer fail, check node fail");
+//         return nullptr;
+//     }
+//     auto surfaceHandler = node.GetRSSurfaceHandler();
+//     if (!surfaceHandler) {
+//         RS_LOGE("RSUniRenderComposerAdapter::CreateBLayer fail, surfaceHandler is nullptr");
+//         return nullptr;
+//     }
+//     ComposeInfo info = BuildComposeInfo(node);
+//     if (IsOutOfScreenRegion(info)) {
+//         RS_LOGD("RsDebug RSUniRenderComposerAdapter::CreateBufferLayer: node(%{public}" PRIu64
+//                 ") out of screen region, no need to composite.",
+//             node.GetId());
+//         return nullptr;
+//     }
+//     RS_TRACE_NAME_FMT("CreateLayer:%s XYWH[%d %d %d %d]", node.GetName().c_str(),
+//         info.dstRect.x, info.dstRect.y, info.dstRect.w, info.dstRect.h);
+//     if (info.buffer) {
+//         RS_LOGD(
+//             "RsDebug RSUniRenderComposerAdapter::CreateBufferLayer surfaceNode id:%{public}" PRIu64 " name:"
+//             "[%{public}s] dst [%{public}d %{public}d %{public}d %{public}d] SrcRect [%{public}d %{public}d]"
+//             " rawbuffer [%{public}d %{public}d] surfaceBuffer [%{public}d %{public}d], z:%{public}f,"
+//             " globalZOrder:%{public}d, blendType = %{public}d",
+//             node.GetId(), node.GetName().c_str(), info.dstRect.x, info.dstRect.y, info.dstRect.w, info.dstRect.h,
+//             info.srcRect.w, info.srcRect.h, info.buffer->GetWidth(), info.buffer->GetHeight(),
+//             info.buffer->GetSurfaceBufferWidth(), info.buffer->GetSurfaceBufferHeight(),
+//             surfaceHandler->GetGlobalZOrder(), info.zOrder, info.blendType);
+//     }
+//     LayerInfoPtr layer = HdiLayerInfo::CreateHdiLayerInfo();
+//     // planning surfaceNode prebuffer is set to hdilayerInfo, enable release prebuffer when HWC composition is ready
+//     SetComposeInfoToLayer(layer, info, surfaceHandler->GetConsumer());
+//     LayerRotate(layer, node);
+//     LayerCrop(layer);
+//     layer->SetNodeId(node.GetId());
+//     const auto& buffer = layer->GetBuffer();
+//     if (buffer == nullptr) {
+//         RS_LOGE("buffer or surface is nullptr");
+//         return layer;
+//     }
+//     ScalingMode scalingMode = buffer->GetSurfaceBufferScalingMode();
+//     RS_LOGI_IF(DEBUG_COMPOSER, "RSUniRenderComposerAdapter::CreateBLayer scalingMode is %{public}d", scalingMode);
+//     if (scalingMode == ScalingMode::SCALING_MODE_SCALE_CROP) {
+//         LayerScaleDown(layer, node);
+//     } else if (scalingMode == ScalingMode::SCALING_MODE_SCALE_FIT) {
+//         LayerScaleFit(layer);
+//     }
+//     return layer;
+// }
 
 LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable)
 {
@@ -1477,15 +1477,15 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(RSScreenRenderNode& node)
     return layer;
 }
 
-LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(RSSurfaceRenderNode& node) const
-{
-    const auto& consumer = node.GetRSSurfaceHandler()->GetConsumer();
-    if (consumer == nullptr) {
-        RS_LOGE("RSUniRenderComposerAdapter::CreateLayer get consumer fail");
-        return nullptr;
-    }
-    return CreateBufferLayer(node);
-}
+// LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(RSSurfaceRenderNode& node) const
+// {
+//     const auto& consumer = node.GetRSSurfaceHandler()->GetConsumer();
+//     if (consumer == nullptr) {
+//         RS_LOGE("RSUniRenderComposerAdapter::CreateLayer get consumer fail");
+//         return nullptr;
+//     }
+//     return CreateBufferLayer(node);
+// }
 
 LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable) const
 {

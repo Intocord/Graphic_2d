@@ -43,7 +43,7 @@ public:
     RSUniRenderComposerAdapter() = default;
     ~RSUniRenderComposerAdapter() noexcept = default;
     LayerInfoPtr CreateLayer(RSScreenRenderNode& node);
-    LayerInfoPtr CreateLayer(RSSurfaceRenderNode& node) const;
+    // LayerInfoPtr CreateLayer(RSSurfaceRenderNode& node) const;
     LayerInfoPtr CreateLayer(RSRcdSurfaceRenderNode& node);
     bool Init(const ScreenInfo& screenInfo, int32_t offsetX, int32_t offsetY);
     bool UpdateMirrorInfo(float mirrorAdaptiveCoefficient);
@@ -81,7 +81,7 @@ private:
     void LayerRotate(const LayerInfoPtr& layer, DrawableV2::RSRenderNodeDrawableAdapter& drawable) const;
     void DealWithNodeGravity(const RSSurfaceRenderNode& node, ComposeInfo& info) const;
     void DealWithNodeGravity(const DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable, ComposeInfo& info) const;
-    LayerInfoPtr CreateBufferLayer(RSSurfaceRenderNode& node) const;
+    // LayerInfoPtr CreateBufferLayer(RSSurfaceRenderNode& node) const;
     LayerInfoPtr CreateBufferLayer(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable) const;
 
     void LayerCrop(const LayerInfoPtr& layer) const;
