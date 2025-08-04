@@ -43,7 +43,6 @@ public:
     RSUniRenderComposerAdapter() = default;
     ~RSUniRenderComposerAdapter() noexcept = default;
     LayerInfoPtr CreateLayer(RSScreenRenderNode& node);
-    // LayerInfoPtr CreateLayer(RSSurfaceRenderNode& node) const;
     LayerInfoPtr CreateLayer(RSRcdSurfaceRenderNode& node);
     bool Init(const ScreenInfo& screenInfo, int32_t offsetX, int32_t offsetY);
     bool UpdateMirrorInfo(float mirrorAdaptiveCoefficient);
