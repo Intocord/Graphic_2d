@@ -934,8 +934,8 @@ void RSNode::SetPropertyNG(T value)
     // Create corresponding modifier if not exist
     if (modifier == nullptr) {
         modifier = std::make_shared<ModifierType>();
-        AddModifier(modifier);
         (*std::static_pointer_cast<ModifierType>(modifier).*Setter)(value);
+        AddModifier(modifier);
     } else {
         (*std::static_pointer_cast<ModifierType>(modifier).*Setter)(value);
         NotifyPageNodeChanged();
@@ -950,8 +950,8 @@ void RSNode::SetPropertyNG(T value, bool animatable)
     // Create corresponding modifier if not exist
     if (modifier == nullptr) {
         modifier = std::make_shared<ModifierType>();
-        AddModifier(modifier);
         (*std::static_pointer_cast<ModifierType>(modifier).*Setter)(value, animatable);
+        AddModifier(modifier);
     } else {
         (*std::static_pointer_cast<ModifierType>(modifier).*Setter)(value, animatable);
         NotifyPageNodeChanged();
@@ -4151,19 +4151,19 @@ void RSNode::AddModifier(const std::shared_ptr<ModifierNG::RSModifier> modifier)
         std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
         CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
         if (modifier == nullptr) {
-            RS_LOGE("RSNode::AddModifier: null modifier, nodeId=%{public}" PRIu64, GetId());
+            RS_LOGE("RSNode::AddModifier: null modifier, nodeId=%{public}" PRIu64, id_);
             return;
         }
         if (modifiersNG_.count(modifier->GetId())) {
             return;
         }
+        modifier->SetAddModifierFlag(true);
         modifier->OnAttach(*this); // Attach properties of modifier here
-        const auto& modifierType = modifier->GetType();
+        auto modifierType = modifier->GetType();
         if (modifierType == ModifierNG::RSModifierType::NODE_MODIFIER) {
             return;
         }
-        if (modifierType != ModifierNG::RSModifierType::BOUNDS &&
-            modifierType != ModifierNG::RSModifierType::FRAME &&
+        if (modifierType != ModifierNG::RSModifierType::BOUNDS && modifierType != ModifierNG::RSModifierType::FRAME &&
             modifierType != ModifierNG::RSModifierType::BACKGROUND_COLOR &&
             modifierType != ModifierNG::RSModifierType::ALPHA) {
             SetDrawNode();
