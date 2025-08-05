@@ -54,20 +54,20 @@ HWTEST_F(SubtreeParamParseTest, ParseFeatureParamTest, TestSize.Level1)
     bool subtreeenable = subtreeParam->GetSubtreeEnable();
     std::cout << "DFX:Subtree Parallel GetSubtreeEnable:" <<  subtreeenable << std::endl;
 
-    bool subtree_rb_enable =  subtreeParam->GetRBPolicyEnabled();
-    std::cout << "DFX:Subtree Parallel GetRBPolicyEnabled:" <<  subtree_rb_enable << std::endl;
+    bool subtreeRbEnable =  subtreeParam->GetRBPolicyEnabled();
+    std::cout << "DFX:Subtree Parallel GetRBPolicyEnabled:" <<  subtreeRbEnable << std::endl;
 
-    bool subtree_multiwin_enable = subtreeParam->GetMultiWinPolicyEnabled();
-    std::cout << "DFX:Subtree Parallel GetMultiWinPolicyEnabled:" <<  subtree_multiwin_enable << std::endl;
+    bool multiwinEnable = subtreeParam->GetMultiWinPolicyEnabled();
+    std::cout << "DFX:Subtree Parallel GetMultiWinPolicyEnabled:" <<  multiwinEnable << std::endl;
 
-    int multiwin_surface_num =  subtreeParam->GetMutliWinSurfaceNum();
-    std::cout << "DFX:Subtree Parallel GetMutliWinSurfaceNum:" <<  multiwin_surface_num << std::endl;
+    int multiwinSurfaceNum =  subtreeParam->GetMutliWinSurfaceNum();
+    std::cout << "DFX:Subtree Parallel GetMutliWinSurfaceNum:" <<  multiwinSurfaceNum << std::endl;
 
-    int subtree_child_weight = subtreeParam->GetRBChildrenWeight();
-    std::cout << "DFX:Subtree Parallel GetRBChildrenWeight:" <<  subtree_child_weight << std::endl;
+    int subtreeChildWeight = subtreeParam->GetRBChildrenWeight();
+    std::cout << "DFX:Subtree Parallel GetRBChildrenWeight:" <<  subtreeChildWeight << std::endl;
 
-    int subtree_rb_weight = subtreeParam->GetRBSubtreeWeight();
-    std::cout << "DFX:Subtree Parallel GetRBSubtreeWeight:" <<  subtree_rb_weight << std::endl;
+    int subtreeRbWeight = subtreeParam->GetRBSubtreeWeight();
+    std::cout << "DFX:Subtree Parallel GetRBSubtreeWeight:" <<  subtreeRbWeight << std::endl;
 
     std::unordered_map<std::string, std::string> subtreeScene = subtreeParam->GetSubtreeScene();
     
@@ -85,7 +85,7 @@ HWTEST_F(SubtreeParamParseTest, ParseFeatureParamTest, TestSize.Level1)
  */
 HWTEST_F(SubtreeParamParseTest, ParseFeatureParamTest001, TestSize.Level1)
 {
-    SubtreeParamParse paramParse;  
+    SubtreeParamParse paramParse;
     FeatureParamMapType paramMapType;
     xmlNode node;
     auto res = paramParse.ParseFeatureParam(paramMapType, node);
@@ -134,7 +134,7 @@ HWTEST_F(SubtreeParamParseTest, ParseFeatureParamTest001, TestSize.Level1)
  */
 HWTEST_F(SubtreeParamParseTest, ParseFeatureParamTest002, TestSize.Level1)
 {
-    SubtreeParamParse paramParse;  
+    SubtreeParamParse paramParse;
     FeatureParamMapType paramMapType;
     xmlNode node;
     auto res = paramParse.ParseFeatureParam(paramMapType, node);
@@ -188,7 +188,7 @@ HWTEST_F(SubtreeParamParseTest, ParseFeatureParamTest002, TestSize.Level1)
  */
 HWTEST_F(SubtreeParamParseTest, ParseFeatureParamTest003, TestSize.Level1)
 {
-    SubtreeParamParse paramParse;  
+    SubtreeParamParse paramParse;
     FeatureParamMapType paramMapType;
     xmlNode node;
     auto res = paramParse.ParseFeatureParam(paramMapType, node);
@@ -245,7 +245,7 @@ HWTEST_F(SubtreeParamParseTest, ParseFeatureParamTest003, TestSize.Level1)
  */
 HWTEST_F(SubtreeParamParseTest, ParseFeatureParamTest004, TestSize.Level1)
 {
-    SubtreeParamParse paramParse;  
+    SubtreeParamParse paramParse;
     FeatureParamMapType paramMapType;
     xmlNode node;
     auto res = paramParse.ParseFeatureParam(paramMapType, node);

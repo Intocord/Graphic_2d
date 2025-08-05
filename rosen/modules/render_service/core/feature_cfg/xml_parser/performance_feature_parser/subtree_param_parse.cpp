@@ -62,7 +62,7 @@ int32_t SubtreeParamParse::ParseFeatureParam(FeatureParamMapType &featureMap, xm
 int32_t SubtreeParamParse::ParseFeatureSingleParam(std::string name, std::string val)
 {
     int num = -1;
-    if(!IsNumber(val)) {
+    if (!IsNumber(val)) {
         RS_LOGE("SubtreeParamParse failed, val is not number, name[%{public}s], value[%{public}s]",
             name.c_str(), val.c_str());
         return PARSE_ERROR;
