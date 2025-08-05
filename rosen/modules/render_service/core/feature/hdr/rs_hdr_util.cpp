@@ -43,11 +43,20 @@ const std::vector<uint8_t> HDR_VIVID_METADATA = {
     81, 199, 178, 80, 255, 217, 150, 101, 201, 144, 114, 73, 65, 127, 160, 0, 0
 };
 static std::shared_ptr<Drawing::RuntimeEffect> hdrHeadroomShaderEffect_;
-std::unordered_set<uint8_t> aihdrMetadataTypeSet = {
-    HDI::Display::Graphic::Common::V2_2::CM_VIDEO_AI_HDR,
-    HDI::Display::Graphic::Common::V2_2::CM_VIDEO_AI_HDR_HIGH_LIGHT,
-    HDI::Display::Graphic::Common::V2_2::CM_VIDEO_AI_HDR_COLOR_ENHANCE
-};
+
+inline HdrStatus CheckAiHdrType(uint8_t metadataType)
+{
+    switch (metadataType) {
+        case HDI::Display::Graphic::Common::V2_2::CM_VIDEO_AI_HDR:
+            return HdrStatus::AI_HDR_VIDEO_GTM;
+        case HDI::Display::Graphic::Common::V2_2::CM_VIDEO_AI_HDR_HIGH_LIGHT:
+            return HdrStatus::AI_HDR_VIDEO_GAINMAP;
+        case HDI::Display::Graphic::Common::V2_2::CM_VIDEO_AI_HDR_COLOR_ENHANCE:
+            return HdrStatus::AI_HDR_VIDEO_GAINMAP;
+        default:
+            return HdrStatus::NO_HDR;
+    }
+}
 
 HdrStatus RSHdrUtil::CheckIsHdrSurface(const RSSurfaceRenderNode& surfaceNode)
 {
@@ -70,10 +79,11 @@ HdrStatus RSHdrUtil::CheckIsHdrSurfaceBuffer(const sptr<SurfaceBuffer> surfaceBu
         return HdrStatus::NO_HDR;
     }
     std::vector<uint8_t> metadataType{};
-    if ((surfaceBuffer->GetMetadata(ATTRKEY_HDR_METADATA_TYPE, metadataType)
-        == GSERROR_OK) && (metadataType.size() > 0) &&
-        (aihdrMetadataTypeSet.find(metadataType[0]) != aihdrMetadataTypeSet.end())) {
-        return HdrStatus::AI_HDR_VIDEO;
+    if (surfaceBuffer->GetMetadata(ATTRKEY_HDR_METADATA_TYPE, metadataType) == GSERROR_OK && metadataType.size() > 0) {
+        auto aiHdrStatus = CheckAiHdrType(metadataType[0]);
+        if (aiHdrStatus != HdrStatus::NO_HDR) {
+            return aiHdrStatus;
+        }
     }
     if (surfaceBuffer->GetFormat() != GRAPHIC_PIXEL_FMT_RGBA_1010102 &&
         surfaceBuffer->GetFormat() != GRAPHIC_PIXEL_FMT_YCBCR_P010 &&
