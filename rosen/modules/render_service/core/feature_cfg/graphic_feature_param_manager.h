@@ -53,6 +53,8 @@
 #include "rotateoffscreen_param.h"
 #include "speciallayer_param.h"
 #include "speciallayer_param_parse.h"
+#include "subtree_param_parse.h"
+#include "subtree_param.h"
 #include "uifirst_param_parse.h"
 #include "uifirst_param.h"
 #include "vrate_param_parse.h"
@@ -119,6 +121,8 @@ const std::vector<ModuleConfig> FEATURE_MODULES = {
         [] { return std::make_unique<VRateParam>(); }},
     {FEATURE_CONFIGS[ROTATEOFFSCREEN], [] { return std::make_unique<RotateOffScreenParamParse>(); },
         [] { return std::make_unique<RotateOffScreenParam>(); }},
+    {FEATURE_CONFIGS[SUBTREE], [] { return std::make_unique<SubtreeParamParse>(); },
+        [] { return std::make_unique<SubtreeParam>(); }},
 };
 
 class GraphicFeatureParamManager : public RefBase {
