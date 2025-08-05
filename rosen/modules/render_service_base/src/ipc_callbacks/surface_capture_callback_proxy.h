@@ -18,6 +18,7 @@
 
 #include <iremote_proxy.h>
 
+#include "common/rs_common_tools.h"
 #include "ipc_callbacks/surface_capture_callback.h"
 #include "ipc_callbacks/surface_capture_callback_ipc_interface_code.h"
 
@@ -30,7 +31,6 @@ public:
 
     void OnSurfaceCapture(NodeId id, const RSSurfaceCaptureConfig& captureConfig, Media::PixelMap* pixelmap,
         Media::PixelMap* pixelmapHDR = nullptr) override;
-    int32_t SendRequest(uint32_t code, MessageParcel& data, MessageParcel& reply, MessageOption& option);
 
 private:
     static inline BrokerDelegator<RSSurfaceCaptureCallbackProxy> delegator_;

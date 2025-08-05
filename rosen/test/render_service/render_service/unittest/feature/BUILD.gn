@@ -335,7 +335,6 @@ ohos_unittest("RSUniUiCaptureTest") {
   ]
   deps = [
     ":rs_test_common",
-    "$graphic_2d_root/rosen/modules/render_service_base/src/platform:platform",
   ]
   external_deps = [
     "c_utils:utils",
@@ -577,7 +576,6 @@ ohos_unittest("RSUniHwcPrevalidateUtilTest") {
   ]
   deps = [
     ":rs_test_common",
-    "$graphic_2d_root/rosen/modules/render_service_base/src/platform:platform",
   ]
   external_deps = [
     "c_utils:utils",
@@ -613,7 +611,6 @@ ohos_unittest("RSUniHwcPrevalidateUtilTest1") {
   deps = [
     ":mock_dlsym",
     ":rs_test_common",
-    "../../../../../modules/render_service_base/src/platform:platform",
   ]
   external_deps = [
     "c_utils:utils",
@@ -646,7 +643,6 @@ ohos_unittest("RSVKImageManagerTest") {
   ]
   deps = [
     ":rs_test_common",
-    "$graphic_2d_root/rosen/modules/render_service_base/src/platform:platform",
   ]
   external_deps = [
     "c_utils:utils",
@@ -684,7 +680,6 @@ ohos_unittest("RSEglImageManagerTest") {
   ]
   deps = [
     ":rs_test_common",
-    "$graphic_2d_root/rosen/modules/render_service_base/src/platform:platform",
   ]
   external_deps = [
     "c_utils:utils",
@@ -848,7 +843,6 @@ ohos_unittest("OverlayDisplayTest") {
   }
   deps = [
     ":rs_test_common",
-    "$graphic_2d_root/rosen/modules/render_service_base/src/platform:platform",
   ]
   external_deps = [
     "c_utils:utils",
@@ -886,7 +880,6 @@ ohos_unittest("TvMetadataTest") {
   sources = []
   deps = [
     ":rs_test_common",
-    "../../../../../modules/render_service_base/src/platform:platform",
   ]
   external_deps = [
     "c_utils:utils",

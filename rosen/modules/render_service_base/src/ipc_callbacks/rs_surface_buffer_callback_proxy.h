@@ -18,6 +18,7 @@
 
 #include <iremote_proxy.h>
 
+#include "common/rs_common_tools.h"
 #include "ipc_callbacks/rs_surface_buffer_callback.h"
 #include "ipc_callbacks/rs_surface_buffer_callback_ipc_interface_code.h"
 
@@ -30,7 +31,6 @@ public:
 
     void OnFinish(const FinishCallbackRet& ret) override;
     void OnAfterAcquireBuffer(const AfterAcquireBufferRet& ret) override;
-    int32_t SendRequest(uint32_t code, MessageParcel& data, MessageParcel& reply, MessageOption& option);
 
 private:
     static inline BrokerDelegator<RSSurfaceBufferCallbackProxy> delegator_;

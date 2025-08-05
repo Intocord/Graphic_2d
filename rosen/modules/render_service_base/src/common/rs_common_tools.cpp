@@ -18,6 +18,7 @@
 #include <iomanip>
 #include <sstream>
 
+#include "common/rs_common_def.h"
 #include "common/rs_common_tools.h"
 #include "fstream"
 #include "pixel_map.h"
@@ -57,6 +58,15 @@ void SavePixelmapToFile(const std::shared_ptr<Media::PixelMap>& pixelMap, const 
     outfile.write(reinterpret_cast<const char*>(pixelMap->GetPixels()), totalSize);
     outfile.close();
     RS_LOGI("SavePixelmapToFile write success, path=%{public}s", fileName.c_str());
+}
+
+int32_t SendRequest(
+    IRemoteObject* remote, uint32_t code, MessageParcel& data, MessageParcel& reply, MessageOption& option)
+{
+    if (!remote) {
+        return static_cast<int32_t>(RSInterfaceErrorCode::NULLPTR_ERROR);
+    }
+    return remote->SendRequest(code, data, reply, option);
 }
 }
 } // namespace Rosen

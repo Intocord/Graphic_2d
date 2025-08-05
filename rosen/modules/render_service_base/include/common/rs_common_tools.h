@@ -16,7 +16,10 @@
 #ifndef ROSEN_RENDER_SERVICE_BASE_COMMON_RS_COMMON_TOOL_H
 #define ROSEN_RENDER_SERVICE_BASE_COMMON_RS_COMMON_TOOL_H
 
+#include <iremote_proxy.h>
 #include <memory>
+#include <message_option.h>
+#include <message_parcel.h>
 #include <string>
 
 namespace OHOS {
@@ -27,6 +30,8 @@ namespace Rosen {
 namespace CommonTools {
 std::string GetLocalTime();
 void SavePixelmapToFile(const std::shared_ptr<Media::PixelMap>& pixelMap, const std::string& dst);
+int32_t SendRequest(
+    IRemoteObject* remote, uint32_t code, MessageParcel& data, MessageParcel& reply, MessageOption& option);
 } // namespace CommonTools
 } // namespace Rosen
 } // namespace OHOS

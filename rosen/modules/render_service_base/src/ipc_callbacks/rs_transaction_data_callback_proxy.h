@@ -18,6 +18,7 @@
 
 #include <iremote_proxy.h>
 
+#include "common/rs_common_tools.h"
 #include "ipc_callbacks/rs_transaction_data_callback.h"
 #include "ipc_callbacks/rs_transaction_data_callback_ipc_interface_code.h"
 
@@ -29,7 +30,6 @@ public:
     virtual ~RSTransactionDataCallbackProxy() noexcept = default;
 
     void OnAfterProcess(uint64_t token, uint64_t timeStamp) override;
-    int32_t SendRequest(uint32_t code, MessageParcel& data, MessageParcel& reply, MessageOption& option);
 
 private:
     static inline BrokerDelegator<RSTransactionDataCallbackProxy> delegator_;
