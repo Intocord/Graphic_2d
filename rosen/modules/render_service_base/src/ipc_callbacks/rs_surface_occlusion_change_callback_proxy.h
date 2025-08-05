@@ -30,7 +30,6 @@ public:
     virtual ~RSSurfaceOcclusionChangeCallbackProxy() noexcept = default;
 
     void OnSurfaceOcclusionVisibleChanged(float visibleAreaRatio) override;
-    int32_t SendRequest(uint32_t code, MessageParcel& data, MessageParcel& reply, MessageOption& option);
 
 private:
     static inline BrokerDelegator<RSSurfaceOcclusionChangeCallbackProxy> delegator_;

@@ -21,17 +21,19 @@
 #include <limits.h>
 #include <limits>
 #include <memory>
+#include <message_option.h>
+#include <message_parcel.h>
 #include <string>
+#include <unistd.h>
 #include <unordered_map>
 #include <unordered_set>
-#include <unistd.h>
 #include <utils/rect.h>
 #include <vector>
 
-#include "common/rs_macros.h"
 #include "common/rs_anco_type.h"
+#include "common/rs_macros.h"
 #include "draw/color.h"
-
+#include "platform/ipc_core/iremote_proxy.h"
 namespace OHOS {
 class Surface;
 
@@ -678,6 +680,18 @@ enum class ComponentEnableSwitch : uint8_t {
     HMSYMBOL,
     CANVAS,
     MAX_VALUE,
+};
+
+class SendRequestRemote {
+public:
+    static int32_t SendRequest(
+        IRemoteObject* remote, uint32_t code, MessageParcel& data, MessageParcel& reply, MessageOption& option)
+    {
+        if (!remote) {
+            return static_cast<int32_t>(RSInterfaceErrorCode::NULLPTR_ERROR);
+        }
+        return remote->SendRequest(code, data, reply, option);
+    }
 };
 } // namespace Rosen
 } // namespace OHOS
