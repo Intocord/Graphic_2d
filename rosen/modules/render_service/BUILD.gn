@@ -57,6 +57,7 @@ ohos_shared_library("librender_service") {
     cfi_cross_dso = true
     cfi_vcall_icall_only = true
     debug = false
+    freezer = true
   }
   if (enhanced_opt) {
     configs = [ ":render_service_link_config" ]
@@ -558,6 +559,7 @@ ohos_executable("render_service") {
     cfi_cross_dso = true
     cfi_vcall_icall_only = true
     debug = false
+    freezer = true
     if (rosen_is_ohos) {
       boundary_sanitize = true
       integer_overflow = true

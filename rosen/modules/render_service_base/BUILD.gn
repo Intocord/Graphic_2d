@@ -68,6 +68,7 @@ ohos_source_set("render_service_base_src") {
     cfi = false
     cfi_cross_dso = false
     debug = false
+    freezer = true
     blocklist = "./rs_base_blocklist.txt"
     if (rosen_is_ohos) {
       boundary_sanitize = true
@@ -811,6 +812,7 @@ ohos_shared_library("librender_service_base") {
       cfi = false
       cfi_cross_dso = false
       debug = false
+      freezer = true
       blocklist = "./rs_base_blocklist.txt"
     }
   }

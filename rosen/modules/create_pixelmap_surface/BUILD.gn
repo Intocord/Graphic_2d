@@ -67,6 +67,7 @@ ohos_shared_library("create_pixelmap_surface") {
     cfi_cross_dso = true
     cfi_vcall_icall_only = true
     debug = false
+    freezer = true
   }
 
   public_configs = [ ":create_pixelmap_surface_public_config" ]
