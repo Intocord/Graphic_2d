@@ -49,6 +49,17 @@ struct MemoryHook {
     }
 };
 
+static auto g_thresholdDetectorCallBack = [] (uint32_t size, bool isHigh) {
+    if (isHigh) {
+        ROSEN_LOGW("RSRenderNodeGC::ReleaseOffTreeNodeBucket remain buckets "
+            "exceed high threshold, cur[%{public}u]", size);
+        return;
+    }
+    ROSEN_LOGI("RSRenderNodeGC::ReleaseOffTreeNodeBucket remain buckets "
+        "recover below low threshold, cur[%{public}u]", size);
+    return;
+};
+
 RSRenderNodeGC& RSRenderNodeGC::Instance()
 {
     static RSRenderNodeGC instance;
@@ -243,18 +254,19 @@ void RSRenderNodeGC::AddToOffTreeNodeBucket(const std::shared_ptr<RSBaseRenderNo
     }
 }
 
-void RSRenderNodeGC::ReleaseOffTreeNodeBucket()
+void RSRenderNodeGC::AddToOffTreeNodeBucket(pid_t pid,
+    std::unordered_map<NodeId, std::shared_ptr<RSBaseRenderNode>>& renderNodeMap)
 {
-    static auto callback = [] (uint32_t size, bool isHigh) {
-        if (isHigh) {
-            ROSEN_LOGW("RSRenderNodeGC::ReleaseOffTreeNodeBucket remain buckets "
-                "exceed high threshold, cur[%{public}u]", size);
-            return;
-        }
-        ROSEN_LOGI("RSRenderNodeGC::ReleaseOffTreeNodeBucket remain buckets "
-            "recover below low threshold, cur[%{public}u]", size);
-        return;
-    };
+    renderNodeNumsInBucketMap_ += renderNodeMap.size();
+    RS_TRACE_NAME_FMT("AddToOffTreeNodeBucket, size=%u, nodes=%llu",
+            offTreeBucketMap_.size(), renderNodeNumsInBucketMap_);
+    offTreeBucketMap_.push(
+        std::pair<pid_t, std::unordered_map<NodeId, std::shared_ptr<RSBaseRenderNode>>>(
+            pid, std::move(renderNodeMap)));
+}
+
+void RSRenderNodeGC::ReleaseOffTreeNodeForBucket()
+{
     std::vector<std::shared_ptr<RSBaseRenderNode>> toRemove;
     if (offTreeBucket_.empty()) {
         return;
@@ -262,8 +274,8 @@ void RSRenderNodeGC::ReleaseOffTreeNodeBucket()
     toRemove.swap(offTreeBucket_.front());
     offTreeBucket_.pop();
     uint32_t remainBucketSize = offTreeBucket_.size();
-    offTreeBucketThrDetector_.Detect(remainBucketSize, callback);
-    RS_TRACE_NAME_FMT("ReleaseOffTreeNodeBucket %d, remain offTree buckets %u", toRemove.size(), remainBucketSize);
+    offTreeBucketThrDetector_.Detect(remainBucketSize, g_thresholdDetectorCallBack);
+    RS_TRACE_NAME_FMT("ReleaseOffTreeNodeForBucket %d, remain offTree buckets %u", toRemove.size(), remainBucketSize);
     for (const auto& node : toRemove) {
         if (!node) {
             continue;
@@ -276,9 +288,52 @@ void RSRenderNodeGC::ReleaseOffTreeNodeBucket()
     }
 }
 
+void RSRenderNodeGC::ReleaseOffTreeNodeForBucketMap()
+{
+    if (offTreeBucketMap_.empty()) {
+        return;
+    }
+    auto& toRemove = offTreeBucketMap_.front();
+    pid_t pid = toRemove.first;
+    auto& subMap = toRemove.second;
+    uint32_t count = 0;
+    const size_t subMapSize = subMap.size();
+    uint64_t remainBucketSize = renderNodeNumsInBucketMap_ / OFF_TREE_BUCKET_MAX_SIZE +
+        (renderNodeNumsInBucketMap_ % OFF_TREE_BUCKET_MAX_SIZE == 0 ? 0 : 1);
+    offTreeBucketThrDetector_.Detect(remainBucketSize, g_thresholdDetectorCallBack);
+    RS_TRACE_NAME_FMT("ReleaseOffTreeNodeForBucketMap %d, remain offTree buckets %u",
+        OFF_TREE_BUCKET_MAX_SIZE, subMapSize);
+    for (auto subIter = subMap.begin(); subIter != subMap.end();) {
+        if (count++ >= OFF_TREE_BUCKET_MAX_SIZE) {
+            break;
+        }
+        if (subIter->second == nullptr) {
+            subIter = subMap.erase(subIter);
+            continue;
+        }
+        if (auto parent = subIter->second->GetParent().lock()) {
+            parent->RemoveChildFromFulllist(subIter->second->GetId());
+        }
+        subIter->second->RemoveFromTree(false);
+        subIter->second->GetAnimationManager().FilterAnimationByPid(pid);
+        subIter = subMap.erase(subIter);
+    }
+    renderNodeNumsInBucketMap_ -= (subMapSize - subMap.size());
+    if (subMap.empty()) {
+        offTreeBucketMap_.pop();
+        RS_TRACE_NAME_FMT("offTreeBucketMap size=%u", offTreeBucketMap_.size());
+    }
+}
+
+void RSRenderNodeGC::ReleaseOffTreeNodeBucket()
+{
+    ReleaseOffTreeNodeForBucket();
+    ReleaseOffTreeNodeForBucketMap();
+}
+
 void RSRenderNodeGC::ReleaseFromTree()
 {
-    if (offTreeBucket_.empty()) {
+    if (offTreeBucket_.empty() && offTreeBucketMap_.empty()) {
         return;
     }
     if (mainTask_) {
