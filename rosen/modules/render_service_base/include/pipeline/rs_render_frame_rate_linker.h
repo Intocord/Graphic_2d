@@ -63,9 +63,17 @@ public:
     void SetVsyncName(const std::string &vsyncName);
     void SetWindowNodeId(uint64_t windowNodeId);
     void SetExpectedRange(const FrameRateRange& range);
-    const FrameRateRange& GetExpectedRange() const;
+    const FrameRateRange& GetExpectedRange() const
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return expectedRange_;
+    }
     void SetFrameRate(uint32_t rate);
-    uint32_t GetFrameRate() const;
+    uint32_t GetFrameRate() const
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return frameRate_;
+    }
 
     void RegisterExpectedFpsUpdateCallback(pid_t pid, sptr<RSIFrameRateLinkerExpectedFpsUpdateCallback> callback);
     void UpdateNativeVSyncTimePoint();

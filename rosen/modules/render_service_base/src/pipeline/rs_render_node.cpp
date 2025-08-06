@@ -654,11 +654,6 @@ void RSRenderNode::SetIsCrossNode(bool isCrossNode)
     isCrossNode_ = isCrossNode;
 }
 
-bool RSRenderNode::IsCrossNode() const
-{
-    return isCrossNode_ || isCloneCrossNode_;
-}
-
 bool RSRenderNode::HasVisitedCrossNode() const
 {
     return hasVisitedCrossNode_;
@@ -1555,20 +1550,6 @@ std::tuple<bool, bool, bool> RSRenderNode::Animate(
     return animateResult;
 }
 
-bool RSRenderNode::IsClipBound() const
-{
-    return GetRenderProperties().GetClipToBounds() || GetRenderProperties().GetClipToFrame();
-}
-
-bool RSRenderNode::SetAccumulatedClipFlag(bool clipChange)
-{
-    isAccumulatedClipFlagChanged_ = (hasAccumulatedClipFlag_ != IsClipBound()) || clipChange;
-    if (isAccumulatedClipFlagChanged_) {
-        hasAccumulatedClipFlag_ = IsClipBound();
-    }
-    return isAccumulatedClipFlagChanged_;
-}
-
 void RSRenderNode::ShowSetIsOnetheTreeCntIfNeed(const std::string& funcName, NodeId nodeId, const std::string& nodeName)
 {
     if (g_setIsOntheTreeCnt > SET_IS_ON_THE_TREE_THRESHOLD) {
@@ -2070,11 +2051,6 @@ bool RSRenderNode::IsSelfDrawingNode() const
     return GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE || GetType() == RSRenderNodeType::SURFACE_NODE;
 }
 
-bool RSRenderNode::IsDirty() const
-{
-    return dirtyStatus_ != NodeDirty::CLEAN || GetRenderProperties().IsDirty();
-}
-
 void RSRenderNode::SetParentSubTreeDirty()
 {
     auto parentNode = parent_.lock();
@@ -2192,11 +2168,6 @@ return false;
 const RectI RSRenderNode::GetFilterCachedRegion() const
 {
     return lastFilterRegion_;
-}
-
-bool RSRenderNode::HasBlurFilter() const
-{
-    return GetRenderProperties().GetBackgroundFilter() || GetRenderProperties().GetFilter();
 }
 
 void RSRenderNode::UpdateLastFilterCacheRegion()
@@ -3765,11 +3736,6 @@ bool RSRenderNode::HasDisappearingTransition(bool recursive) const
     return parent->HasDisappearingTransition(true);
 }
 
-RSRenderNode::ChildrenListSharedPtr RSRenderNode::GetChildren() const
-{
-    return std::atomic_load_explicit(&fullChildrenList_, std::memory_order_acquire);
-}
-
 RSRenderNode::ChildrenListSharedPtr RSRenderNode::GetSortedChildren() const
 {
     return std::atomic_load_explicit(&fullChildrenList_, std::memory_order_acquire);
@@ -3900,13 +3866,6 @@ float RSRenderNode::GetHDRBrightness() const
     return modifier->Getter<float>(ModifierNG::RSPropertyType::HDR_BRIGHTNESS, 1.f); // 1.f defaule value
 }
 
-bool RSRenderNode::HasChildrenOutOfRect() const
-{
-    if (GetRenderProperties().GetClipToBounds() || GetRenderProperties().GetClipToFrame()) {
-        return false;
-    }
-    return hasChildrenOutOfRect_;
-}
 void RSRenderNode::UpdateChildrenOutOfRectFlag(bool flag)
 {
     hasChildrenOutOfRect_ = flag;
@@ -4331,18 +4290,6 @@ OutOfParentType RSRenderNode::GetOutOfParent() const
 {
     return outOfParent_;
 }
-RSRenderNode::NodeGroupType RSRenderNode::GetNodeGroupType() const
-{
-    uint8_t type = NodeGroupType::GROUP_TYPE_BUTT;
-    while (type != NodeGroupType::NONE) {
-        if (nodeGroupType_ & type) {
-            return static_cast<NodeGroupType>(type);
-        } else {
-            type = type >> 1;
-        }
-    }
-    return NodeGroupType::NONE;
-}
 
 void RSRenderNode::UpdateVirtualScreenWhiteListInfo()
 {
@@ -4434,18 +4381,6 @@ void RSRenderNode::UpdateRenderParams()
 #endif
 }
 
-void RSRenderNode::UpdateSubTreeInfo(const RectI& clipRect)
-{
-    auto& geoPtr = GetRenderProperties().GetBoundsGeometry();
-    if (geoPtr == nullptr) {
-        return;
-    }
-    lastFrameHasChildrenOutOfRect_ = HasChildrenOutOfRect();
-    oldChildrenRect_ = childrenRect_;
-    oldClipRect_ = clipRect;
-    oldAbsMatrix_ = geoPtr->GetAbsMatrix();
-}
-
 void RSRenderNode::SetCrossNodeOffScreenStatus(CrossNodeOffScreenRenderDebugType isCrossNodeOffscreenOn_)
 {
     stagingRenderParams_->SetCrossNodeOffScreenStatus(isCrossNodeOffscreenOn_);
@@ -4465,19 +4400,6 @@ void RSRenderNode::UpdateAbsDrawRect()
 {
     auto absRect = GetAbsDrawRect();
     stagingRenderParams_->SetAbsDrawRect(absRect);
-}
-
-void RSRenderNode::UpdateCurCornerRadius(Vector4f& curCornerRadius)
-{
-    Vector4f::Max(GetRenderProperties().GetCornerRadius(), curCornerRadius, curCornerRadius);
-    globalCornerRadius_ = curCornerRadius;
-}
-
-void RSRenderNode::ResetChangeState()
-{
-    srcOrClipedAbsDrawRectChangeFlag_ = false;
-    geometryChangeNotPerceived_ = false;
-    removedChildrenRect_.Clear();
 }
 
 void RSRenderNode::UpdateSrcOrClipedAbsDrawRectChangeState(const RectI& clipRect)

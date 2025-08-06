@@ -345,6 +345,5 @@ NodeId RSCanvasRenderNode::GetLinkedRootNodeId() const
 {
     return linkedRootNodeId_;
 }
-
 } // namespace Rosen
 } // namespace OHOS
