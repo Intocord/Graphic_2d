@@ -709,7 +709,6 @@ ohos_source_set("render_service_base_src") {
     external_deps += [
       "drivers_interface_display:display_commontype_idl_headers",
       "hitrace:hitrace_meter",
-      "video_processing_engine:image_processing",
     ]
   }
 
