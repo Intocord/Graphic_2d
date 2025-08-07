@@ -111,7 +111,10 @@ public:
 };
 
 void RSNodeTest::SetUpTestCase() {}
-void RSNodeTest::TearDownTestCase() {}
+void RSNodeTest::TearDownTestCase()
+{
+    RSModifiersDrawThread::Destroy();
+}
 void RSNodeTest::SetUp() {}
 void RSNodeTest::TearDown() {}
 
