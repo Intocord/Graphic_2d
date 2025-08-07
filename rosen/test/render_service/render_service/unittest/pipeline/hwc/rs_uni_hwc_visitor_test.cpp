@@ -12,7 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-//
+
 #include "common/rs_common_hook.h"
 #include "gtest/gtest.h"
 #include "limit_number.h"
@@ -2411,6 +2411,14 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByBackgroundAlpha003, TestSize.
     RSSurfaceRenderNodeConfig surfaceConfig;
     surfaceConfig.id = 1;
     surfaceConfig.name = "solidColorNodeTest003";
+    surfaceConfig.bundleName = "key1";
+ 
+    std::unordered_map<std::string, std::string> solidLayerConfigFromHgm;
+    std::unordered_map<std::string, std::string> hwcSolidLayerConfigFromHgm;
+    solidLayerConfigFromHgm["key1"] = "value1";
+    hwcSolidLayerConfigFromHgm["key1"] = "value1";
+    RsCommonHook::Instance().SetSolidColorLayerConfigFromHgm(solidLayerConfigFromHgm);
+    RsCommonHook::Instance().SetHwcSolidColorLayerConfigFromHgm(hwcSolidLayerConfigFromHgm);
     auto surfaceNode = RSTestUtil::CreateSurfaceNode(surfaceConfig);
     surfaceNode->SetAncoForceDoDirect(false);
     auto& renderProperties = surfaceNode->GetMutableRenderProperties();
@@ -2466,6 +2474,14 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByBackgroundAlpha004, TestSize.
     RSSurfaceRenderNodeConfig surfaceConfig;
     surfaceConfig.id = ++id;
     surfaceConfig.name = "alphaColorNodeTest004";
+    surfaceConfig.bundleName = "key1";
+ 
+    std::unordered_map<std::string, std::string> solidLayerConfigFromHgm;
+    std::unordered_map<std::string, std::string> hwcSolidLayerConfigFromHgm;
+    solidLayerConfigFromHgm["key1"] = "value1";
+    hwcSolidLayerConfigFromHgm["key1"] = "value1";
+    RsCommonHook::Instance().SetSolidColorLayerConfigFromHgm(solidLayerConfigFromHgm);
+    RsCommonHook::Instance().SetHwcSolidColorLayerConfigFromHgm(hwcSolidLayerConfigFromHgm);
     auto surfaceNode = RSTestUtil::CreateSurfaceNode(surfaceConfig);
     surfaceNode->SetAncoForceDoDirect(false);
     auto& renderProperties = surfaceNode->GetMutableRenderProperties();
@@ -2555,11 +2571,21 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByBackgroundAlpha004, TestSize.
  */
 HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByBackgroundAlpha005, TestSize.Level1)
 {
-    constexpr uint8_t MAX_ALPHA = 255;
+    uint8_t MAX_ALPHA = 255;
     RSSurfaceRenderNodeConfig surfaceConfig;
     surfaceConfig.id = 1;
     surfaceConfig.name = "solidColorNodeTest005";
+    surfaceConfig.bundleName = "key1";
+ 
+    std::unordered_map<std::string, std::string> solidLayerConfigFromHgm;
+    std::unordered_map<std::string, std::string> hwcSolidLayerConfigFromHgm;
+    solidLayerConfigFromHgm["key1"] = "value1";
+    hwcSolidLayerConfigFromHgm["key1"] = "value1";
+    RsCommonHook::Instance().SetSolidColorLayerConfigFromHgm(solidLayerConfigFromHgm);
+    RsCommonHook::Instance().SetHwcSolidColorLayerConfigFromHgm(hwcSolidLayerConfigFromHgm);
+ 
     auto surfaceNode = RSTestUtil::CreateSurfaceNode(surfaceConfig);
+    ASSERT_EQ(surfaceNode->GetBundleName(), "key1");
     surfaceNode->SetAncoForceDoDirect(false);
     auto& renderProperties = surfaceNode->GetMutableRenderProperties();
     Color solidColor(136, 136, 136, MAX_ALPHA);
@@ -2570,9 +2596,9 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByBackgroundAlpha005, TestSize.
     ASSERT_NE(rsUniRenderVisitor, nullptr);
     rsUniRenderVisitor->curSurfaceNode_ = RSTestUtil::CreateSurfaceNode();
     ASSERT_NE(rsUniRenderVisitor->curSurfaceNode_, nullptr);
-    NodeId screenNodeId = 1;
+    NodeId displayNodeId = 1;
     auto rsContext = std::make_shared<RSContext>();
-    auto displayNode = std::make_shared<RSScreenRenderNode>(screenNodeId, 0, rsContext->weak_from_this());
+    auto displayNode = std::make_shared<RSScreenRenderNode>(displayNodeId, 0, rsContext->weak_from_this());
     displayNode->curMainAndLeashSurfaceNodes_.push_back(nullptr);
     rsUniRenderVisitor->curScreenNode_ = displayNode;
     ASSERT_NE(rsUniRenderVisitor->curScreenNode_, nullptr);
@@ -2583,6 +2609,8 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByBackgroundAlpha005, TestSize.
     RsCommonHook::Instance().SetHardwareEnabledByBackgroundAlphaFlag(false);
     surfaceNode->UpdateRenderParams();
     RsCommonHook::Instance().SetIsWhiteListForSolidColorLayerFlag(false);
+    bool isTargeted = rsUniHwcVisitor->IsTargetedSolidLayerScheme(*surfaceNode);
+    ASSERT_TRUE(isTargeted);
     rsUniHwcVisitor->UpdateHwcNodeEnableByBackgroundAlpha(*surfaceNode);
     auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams *>(surfaceNode->GetStagingRenderParams().get());
     auto solidLayerColor = stagingSurfaceParams->GetSolidLayerColor();
