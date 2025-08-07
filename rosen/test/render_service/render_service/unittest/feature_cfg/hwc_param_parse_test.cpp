@@ -26,6 +26,10 @@ using namespace testing::ext;
 namespace {
 const xmlChar NODE_NAME_SINGLE_PARAM[] = "FeatureSingleParam";
 
+const xmlChar NODE_NAME_SWITCH[] = "FeatureSwitch";
+ 
+const xmlChar SOLIDLAYER_IN_MULTI_WINDOW_ENABLED[] = "SolidLayerInMultiWindowEnabled";
+
 const xmlChar ATTRIBUTE_NAME[] = "name";
 const xmlChar ATTRIBUTE_VALUE[] = "value";
 
