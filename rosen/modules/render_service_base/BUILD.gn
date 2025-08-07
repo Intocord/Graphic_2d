@@ -17,10 +17,6 @@ import("//foundation/graphic/graphic_2d/rosen/modules/platform/config.gni")
 import(
     "//foundation/graphic/graphic_2d/rosen/modules/render_service_base/config.gni")
 
-enable_compiler_rust = !ohos_indep_compiler_enable &&
-                       ((!is_mingw && !is_mac && !is_cross_platform &&
-                        !(host_os == "linux" && host_cpu == "arm64")))
-
 config("export_config") {
   include_dirs = [
     "include",
@@ -35,7 +31,8 @@ config("export_config") {
   }
 }
 
-if (enable_compiler_rust) {
+if (!is_mingw && !is_mac && !is_cross_platform &&
+    !(host_os == "linux" && host_cpu == "arm64")) {
   defines = [ "ENABLE_RUST" ]
   rust_cxx("particle_cxx_gen") {
     sources = [ "rust/src/lib.rs" ]
@@ -628,7 +625,8 @@ ohos_source_set("render_service_base_src") {
     ]
   }
 
-  if (enable_compiler_rust) {
+  if (!is_mingw && !is_mac && !is_cross_platform &&
+      !(host_os == "linux" && host_cpu == "arm64")) {
     defines += [ "ENABLE_RUST" ]
     sources += get_target_outputs(":particle_cxx_gen")
     include_dirs += [ "${target_gen_dir}/rust/src" ]
