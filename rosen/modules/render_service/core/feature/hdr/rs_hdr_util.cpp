@@ -174,11 +174,10 @@ void RSHdrUtil::UpdateSurfaceNodeNit(RSSurfaceRenderNode& surfaceNode, ScreenId 
         RS_LOGE("RSHdrUtil::UpdateSurfaceNodeNit screenNode is null");
         return;
     }
-
     float brightnessFactor = screenNode->GetRenderProperties().GetHDRBrightnessFactor();
     if (ROSEN_NE(surfaceNode.GetHDRBrightnessFactor(), brightnessFactor)) {
         RS_LOGD("RSHdrUtil::UpdateSurfaceNodeNit GetHDRBrightnessFactor: %{public}f, "
-            "displayNode brightnessFactor: %{public}f, nodeId: %{public}" PRIu64 "",
+            "screenNode brightnessFactor: %{public}f, nodeId: %{public}" PRIu64 "",
             surfaceNode.GetHDRBrightnessFactor(), brightnessFactor, surfaceNode.GetId());
         surfaceNode.SetHDRBrightnessFactor(brightnessFactor);
         surfaceNode.SetContentDirty();
@@ -230,10 +229,10 @@ void RSHdrUtil::UpdateSurfaceNodeLayerLinearMatrix(RSSurfaceRenderNode& surfaceN
     std::vector<uint8_t> dynamicMetadataVec;
     GSError ret = GSERROR_OK;
 #ifdef USE_VIDEO_PROCESSING_ENGINE
-    if (srcColorMatrix == CM_Matrix::MATRIX_BT2020) {
+    if (srcTransFunc == CM_TransFunc::TRANSFUNC_PT || srcTransFunc == CM_TransFunc::TRANSFUNC_HLG) {
         RSColorSpaceConvert::Instance().GetHDRDynamicMetadata(surfaceBuffer, dynamicMetadataVec, ret);
     } else {
-        RSColorSpaceConvert::Instance().GetVideoDynamicMetadata(surfaceBuffer, dynamicMetadataVec, ret);
+        RSColorSpaceConvert::Instance().GetSDRDynamicMetadata(surfaceBuffer, dynamicMetadataVec, ret);
     }
 #endif
     std::vector<float> layerLinearMatrix = RSColorTemperature::Get().GetLayerLinearCct(screenId,
@@ -255,24 +254,19 @@ void RSHdrUtil::UpdatePixelFormatAfterHwcCalc(RSScreenRenderNode& node)
             RS_LOGD("RSHdrUtil::UpdatePixelFormatAfterHwcCalc selfDrawingNode is nullptr");
             continue;
         }
-        auto ancestorPtr = selfDrawingNode->GetAncestorScreenNode().lock();
-        if (!ancestorPtr) {
-            RS_LOGD("RSHdrUtil::UpdatePixelFormatAfterHwcCalc ancestor is nullptr");
-            continue;
-        }
-        auto ancestor = ancestorPtr->ReinterpretCastTo<RSScreenRenderNode>();
+        auto ancestor = selfDrawingNode->GetAncestorScreenNode().lock();
         if (!ancestor) {
-            RS_LOGD("RSHdrUtil::UpdatePixelFormatAfterHwcCalc ancestor is not screen node");
+            RS_LOGD("RSHdrUtil::UpdatePixelFormatAfterHwcCalc ancestor is nullptr");
             continue;
         }
         if (node.GetId() == ancestor->GetId()) {
             CheckPixelFormatWithSelfDrawingNode(*selfDrawingNode, node);
-        }
-        bool needSetExistHWCNode = !ancestor->GetExistHWCNode() && selfDrawingNode->IsOnTheTree() &&
-            !selfDrawingNode->IsHardwareForcedDisabled() && node.GetId() == ancestor->GetId();
-        if (needSetExistHWCNode) {
-            RS_LOGD("RSHdrUtil::UpdatePixelFormatAfterHwcCalc there exist HWCNode");
-            ancestor->SetExistHWCNode(true);
+            bool needSetExistHWCNode = !node.GetExistHWCNode() && selfDrawingNode->IsOnTheTree() &&
+                !selfDrawingNode->IsHardwareForcedDisabled();
+            if (needSetExistHWCNode) {
+                RS_LOGD("RSHdrUtil::UpdatePixelFormatAfterHwcCalc there exist HWCNode");
+                node.SetExistHWCNode(true);
+            }
         }
     }
 }
@@ -304,7 +298,7 @@ void RSHdrUtil::CheckPixelFormatWithSelfDrawingNode(RSSurfaceRenderNode& surface
     }
     if (surfaceNode.GetVideoHdrStatus() != HdrStatus::NO_HDR) {
         SetHDRParam(screenNode, surfaceNode, true);
-        if (screenNode.GetIsLuminanceStatusChange() && !screenNode.GetForceCloseHdr()) {
+        if (screenNode.GetIsLuminanceStatusChange()) {
             surfaceNode.SetContentDirty();
         }
         RS_LOGD("RSHdrUtil::CheckPixelFormatWithSelfDrawingNode HDRService surfaceNode %{public}s is HDR",
@@ -527,7 +521,7 @@ bool RSHdrUtil::SetHDRCastShader(std::shared_ptr<Drawing::Image>& image, Drawing
     using namespace HDI::Display::Graphic::Common::V1_0;
     Media::VideoProcessingEngine::ColorSpaceConverterDisplayParameter parameter;
     if (!image) {
-        RS_LOGE("RSHdrUtil::SetHDRCastShader image is nullptr");
+        RS_LOGE("RSHdrUtil::SetHDRCastShader image is nullptr.");
         return false;
     }
     auto inputShader = Drawing::ShaderEffect::CreateImageShader(*image, Drawing::TileMode::CLAMP,
@@ -544,7 +538,7 @@ bool RSHdrUtil::SetHDRCastShader(std::shared_ptr<Drawing::Image>& image, Drawing
     std::shared_ptr<Drawing::ShaderEffect> outputShader;
     auto colorSpaceConverterDisplay = Media::VideoProcessingEngine::ColorSpaceConverterDisplay::Create();
     if (!colorSpaceConverterDisplay) {
-        RS_LOGE("RSHDRUtil::SetHDRCastShader VPE create failed");
+        RS_LOGE("RSHdrUtil::SetHDRCastShader VPE create failed");
         return false;
     }
     auto convRet = colorSpaceConverterDisplay->Process(inputShader, outputShader, parameter);
@@ -561,7 +555,7 @@ bool RSHdrUtil::SetHDRCastShader(std::shared_ptr<Drawing::Image>& image, Drawing
     return true;
 }
 
-GSError RSHdrUtil::SetMetadata(const HDI::Display::Graphic::Common::V1_0::CM_ColorSpaceInfo& colorspaceInfo,
+GSError RSHdrUtil::SetMetadata(const Media：：VideoProcessingEngine::CM_ColorSpaceInfo& colorspaceInfo,
     std::unique_ptr<RSRenderFrame>& renderFrame)
 {
     if (renderFrame == nullptr) {
@@ -603,7 +597,8 @@ GSError RSHdrUtil::SetMetadata(const HDI::Display::Graphic::Common::V1_0::CM_Col
 }
 
 GSError RSHdrUtil::SetMetadata(SurfaceBuffer* buffer,
-    const HDI::Display::Graphic::Common::V1_0::CM_ColorSpaceInfo& colorspaceInfo, uint32_t value)
+    const HDI::Display::Graphic::Common::V1_0::CM_ColorSpaceInfo& colorspaceInfo,
+    const HDI::Display::Graphic::Common::V1_0::CM_HDR_Metadata_Type& value)
 {
     if (buffer == nullptr) {
         RS_LOGE("RSHdrUtil::SetMetadata failed buffer nullptr");
