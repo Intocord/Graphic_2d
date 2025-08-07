@@ -1094,6 +1094,7 @@ VsyncError VSyncGenerator::CheckAndUpdateReferenceTime(int64_t hardwareVsyncInte
     return VSYNC_ERROR_OK;
 }
 
+
 VsyncError VSyncGenerator::RemoveListener(const sptr<OHOS::Rosen::VSyncGenerator::Callback>& cb)
 {
     ScopedBytrace func("RemoveListener");
