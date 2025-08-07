@@ -264,7 +264,7 @@ HWTEST_F(RSUIDirectorTest, SendMessagesTest001, TestSize.Level1)
     auto transaction = std::make_shared<RSTransactionHandler>();
     auto node = RSCanvasNode::Create();
     NodeId nodeId = node->GetId();
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, FINISHED);
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, AnimationCallbackEvent::FINISHED);
     transaction->AddCommonCommand(command);
 
     director->rsUIContext_->rsTransactionHandler_ = transaction;
@@ -293,7 +293,7 @@ HWTEST_F(RSUIDirectorTest, SendMessagesTest002, TestSize.Level1)
     auto rsTransactionProxy = RSTransactionProxy::GetInstance();
     auto node = RSCanvasNode::Create();
     NodeId nodeId = node->GetId();
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, FINISHED);
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, AnimationCallbackEvent::FINISHED);
     RSTransactionProxy::GetInstance()->AddCommand(command, false, FollowType::FOLLOW_TO_PARENT, 1);
     director->rsUIContext_ = nullptr;
     std::function<void()> callback = []() { std::cout << "for test" << std::endl; };
@@ -661,7 +661,8 @@ HWTEST_F(RSUIDirectorTest, ProcessMessagesTest002, TestSize.Level1)
     ASSERT_NE(uiContext, nullptr);
     uiContext->SetUITaskRunner([](const std::function<void()>& task, uint32_t delay) { task(); });
     uint64_t token = uiContext->GetToken();
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(token, token, token, FINISHED);
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSAnimationCallback>(token, token, token, AnimationCallbackEvent::FINISHED);
     ASSERT_NE(command->GetToken(), 0);
     cmds->AddCommand(command, token, FollowType::FOLLOW_TO_SELF);
     director->ProcessMessages(cmds);
@@ -687,8 +688,8 @@ HWTEST_F(RSUIDirectorTest, ProcessMessagesTest003, TestSize.Level1)
     auto node1 = RSCanvasNode::Create();
     auto node2 = RSCanvasNode::Create();
     node2->SetInstanceId(instanceId);
-    std::unique_ptr<RSCommand> command1 = std::make_unique<RSAnimationCallback>(node1->GetId(), 0, 0, FINISHED);
-    std::unique_ptr<RSCommand> command2 = std::make_unique<RSAnimationCallback>(node2->GetId(), 0, 0, FINISHED);
+    std::unique_ptr<RSCommand> command1 = std::make_unique<RSAnimationCallback>(node1->GetId(), 0, 0, AnimationCallbackEvent::FINISHED);
+    std::unique_ptr<RSCommand> command2 = std::make_unique<RSAnimationCallback>(node2->GetId(), 0, 0, AnimationCallbackEvent::FINISHED);
     ASSERT_EQ(command1->GetToken(), 0);
     ASSERT_EQ(command2->GetToken(), 0);
     cmds->AddCommand(command1, node1->GetId(), FollowType::FOLLOW_TO_SELF);
@@ -708,7 +709,7 @@ HWTEST_F(RSUIDirectorTest, ProcessUIContextMessagesTest001, TestSize.Level1)
     std::map<uint64_t, std::vector<std::unique_ptr<RSCommand>>> cmdMap;
     uint64_t token = 12345;
     std::vector<std::unique_ptr<RSCommand>> commands;
-    auto command = std::make_unique<RSAnimationCallback>(token, token, token, FINISHED);
+    auto command = std::make_unique<RSAnimationCallback>(token, token, token, AnimationCallbackEvent::FINISHED);
     commands.push_back(std::move(command));
     cmdMap[token] = std::move(commands);
     RSUIDirector::ProcessUIContextMessages(cmdMap, 1);
@@ -731,7 +732,7 @@ HWTEST_F(RSUIDirectorTest, ProcessUIContextMessagesTest002, TestSize.Level1)
     std::map<uint64_t, std::vector<std::unique_ptr<RSCommand>>> cmdMap;
     uint64_t token = uiContext->GetToken();
     std::vector<std::unique_ptr<RSCommand>> commands;
-    auto command = std::make_unique<RSAnimationCallback>(token, token, token, FINISHED);
+    auto command = std::make_unique<RSAnimationCallback>(token, token, token, AnimationCallbackEvent::FINISHED);
     commands.push_back(std::move(command));
     cmdMap[token] = std::move(commands);
     director->ProcessUIContextMessages(cmdMap, 1);
@@ -751,7 +752,7 @@ HWTEST_F(RSUIDirectorTest, AnimationCallbackProcessor, TestSize.Level1)
     NodeId nodeId = 0;
     AnimationId animId = 0;
     uint64_t token = 0;
-    AnimationCallbackEvent event = REPEAT_FINISHED;
+    AnimationCallbackEvent event = AnimationCallbackEvent::REPEAT_FINISHED;
     director->AnimationCallbackProcessor(nodeId, animId, token, event);
 }
 
@@ -1054,8 +1055,8 @@ HWTEST_F(RSUIDirectorTest, TestTransactionHandler001, TestSize.Level1)
     uint64_t id = 1;
     auto node1 = RSCanvasNode::Create();
     auto node2 = RSCanvasNode::Create();
-    std::unique_ptr<RSCommand> cmd1 = std::make_unique<RSAnimationCallback>(node1->GetId(), id, id, FINISHED);
-    std::unique_ptr<RSCommand> cmd2 = std::make_unique<RSAnimationCallback>(node2->GetId(), id, id, FINISHED);
+    std::unique_ptr<RSCommand> cmd1 = std::make_unique<RSAnimationCallback>(node1->GetId(), id, id, AnimationCallbackEvent::FINISHED);
+    std::unique_ptr<RSCommand> cmd2 = std::make_unique<RSAnimationCallback>(node2->GetId(), id, id, AnimationCallbackEvent::FINISHED);
     cmds->AddCommand(cmd1, node1->GetId(), FollowType::FOLLOW_TO_SELF);
     cmds->AddCommand(cmd2, node2->GetId(), FollowType::FOLLOW_TO_SELF);
     // test cmd is nullptr
@@ -1084,8 +1085,8 @@ HWTEST_F(RSUIDirectorTest, TestTransactionHandler002, TestSize.Level1)
     uint64_t id = 1;
     auto node1 = RSCanvasNode::Create();
     auto node2 = RSCanvasNode::Create();
-    std::unique_ptr<RSCommand> cmd1 = std::make_unique<RSAnimationCallback>(node1->GetId(), id, id, FINISHED);
-    std::unique_ptr<RSCommand> cmd2 = std::make_unique<RSAnimationCallback>(node2->GetId(), id, id, FINISHED);
+    std::unique_ptr<RSCommand> cmd1 = std::make_unique<RSAnimationCallback>(node1->GetId(), id, id, AnimationCallbackEvent::FINISHED);
+    std::unique_ptr<RSCommand> cmd2 = std::make_unique<RSAnimationCallback>(node2->GetId(), id, id, AnimationCallbackEvent::FINISHED);
     RSNodeMap::MutableInstance().RegisterAnimationInstanceId(0, node1->GetId(), id);
     RSNodeMap::MutableInstance().RegisterAnimationInstanceId(0, node2->GetId(), ++id);
     cmds->AddCommand(cmd1, node1->GetId(), FollowType::FOLLOW_TO_SELF);
@@ -1114,8 +1115,8 @@ HWTEST_F(RSUIDirectorTest, TestTransactionHandler003, TestSize.Level1)
     uint64_t id = 1;
     auto node1 = RSCanvasNode::Create();
     auto node2 = RSCanvasNode::Create();
-    std::unique_ptr<RSCommand> cmd1 = std::make_unique<RSAnimationCallback>(node1->GetId(), id, id, FINISHED);
-    std::unique_ptr<RSCommand> cmd2 = std::make_unique<RSAnimationCallback>(node2->GetId(), id, id, FINISHED);
+    std::unique_ptr<RSCommand> cmd1 = std::make_unique<RSAnimationCallback>(node1->GetId(), id, id, AnimationCallbackEvent::FINISHED);
+    std::unique_ptr<RSCommand> cmd2 = std::make_unique<RSAnimationCallback>(node2->GetId(), id, id, AnimationCallbackEvent::FINISHED);
     cmds->AddCommand(cmd1, node1->GetId(), FollowType::FOLLOW_TO_SELF);
     cmds->AddCommand(cmd2, node2->GetId(), FollowType::FOLLOW_TO_SELF);
     ASSERT_NE(director->rsUIContext_, nullptr);
