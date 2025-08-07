@@ -16,6 +16,7 @@
 #include "gtest/gtest.h"
 #include "animation/rs_animation.h"
 #include "core/transaction/rs_interfaces.h"
+#include "modifier_render_thread/rs_modifiers_draw_thread.h"
 #include "ui/rs_canvas_node.h"
 #include "ui/rs_ui_director.h"
 #include "draw/paint.h"
@@ -75,7 +76,10 @@ public:
 };
 
 void RSCanvasNodeTest::SetUpTestCase() {}
-void RSCanvasNodeTest::TearDownTestCase() {}
+void RSCanvasNodeTest::TearDownTestCase()
+{
+    RSModifiersDrawThread::Destroy();
+}
 void RSCanvasNodeTest::SetUp() {}
 void RSCanvasNodeTest::TearDown() {}
 
