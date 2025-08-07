@@ -12,6 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+//
 #include "hwc_param.h"
 #include "rs_uni_hwc_visitor.h"
 
@@ -38,8 +39,8 @@ constexpr int MIN_OVERLAP = 2;
 
 bool GetSolidLayerEnabled()
 {
-    return (HWCParam::IsSolidLayerEnable() || RsCommonHook::Instance().GetIsWhiteListForSolidColorLayerFlag()) &&
-        RSSystemParameters::GetSolidLayerHwcEnabled();
+    return (HWCParam::IsSolidLayerEnable() || RsCommonHook::Instance().GetIsWhiteListForSolidColorLayerFlag() ||
+        HWCParam::IsSolidLayerInMultiWindowEnable()) && RSSystemParameters::GetSolidLayerHwcEnabled();
 }
 
 bool IntersectHwcDamage(RSSurfaceRenderNode& hwcNode, const RectI& filterRect)
@@ -423,6 +424,15 @@ void RSUniHwcVisitor::ProcessSolidLayerEnabled(RSSurfaceRenderNode& node)
     IncreaseSolidLayerHwcEnableCount();
 }
 
+bool RSUniHwcVisitor::IsTargetedSolidLayerScheme(RSSurfaceRenderNode& node)
+{
+    auto solidLayerConfigFromHgm = RsCommonHook::Instance().GetSolidColorLayerConfigFromHgm();
+    auto hwcSolidLayerConfigFromHgm = RsCommonHook::Instance().GetHwcSolidColorLayerConfigFromHgm();
+    auto iter = solidLayerConfigFromHgm.find(node.GetBundleName());
+    auto hwcIter = hwcSolidLayerConfigFromHgm.find(node.GetBundleName());
+    return (iter != solidLayerConfigFromHgm.end() || hwcIter != hwcSolidLayerConfigFromHgm.end());
+}
+
 void RSUniHwcVisitor::UpdateHwcNodeEnableByBackgroundAlpha(RSSurfaceRenderNode& node)
 {
     auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams *>(node.GetStagingRenderParams().get());
@@ -452,22 +462,25 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByBackgroundAlpha(RSSurfaceRenderNode& 
         }
         return false;
     };
+    bool isTargeted = IsTargetedSolidLayerScheme(node);
     bool isNodeOpaque = ROSEN_EQ(renderProperties.GetAlpha(), 1.f);
     bool isSolidLayerEnabled =
-        isTargetNodeType && isTargetColor && isNodeOpaque && !isSpecialNodeType;
+        isTargetNodeType && isTargetColor && isNodeOpaque && !isSpecialNodeType &&
+        isTargeted;
     bool isHdrOn = false;
     bool hasBrightness = false;
     if (isSolidLayerEnabled) {
         isHdrOn = uniRenderVisitor_.curScreenNode_->GetHasUniRenderHdrSurface() || GetHwcNodeHdrEnabled();
-        hasBrightness = renderProperties.GetBgBrightnessParams().has_value();
+        hasBrightness = renderProperties.GetBgBrightnessParams().has_value() &&
+                        ROSEN_NE(renderProperties.GetBgBrightnessFract(), 1.f);
         if (!isHdrOn && !hasBrightness) {
             ProcessSolidLayerEnabled(node);
             return;
         }
     }
     RS_LOGD("solidLayer: SolidLayer enabling conditions, isTargetNodeType:%{public}d, isTargetColor:%{public}d, "
-        "Alpha: %{public}d, !isSpecialNodeType: %{public}d, !isHdrOn: %{public}d, !hasBrightness: %{public}d",
-        isTargetNodeType, isTargetColor, isNodeOpaque, !isSpecialNodeType, !isHdrOn, !hasBrightness);
+        "Alpha: %{public}d, isTargeted: %{public}d, !isSpecialNodeType: %{public}d, !isHdrOn: %{public}d, !hasBrightness: %{public}d",
+        isTargetNodeType, isTargetColor, isNodeOpaque, !isSpecialNodeType, isTargeted, !isHdrOn, !hasBrightness);
     ProcessSolidLayerDisabled(node);
 }
 

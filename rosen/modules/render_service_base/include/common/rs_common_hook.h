@@ -12,7 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
+//
 #ifndef RS_COMMON_HOOK_H
 #define RS_COMMON_HOOK_H
 
@@ -53,6 +53,13 @@ public:
     bool GetIsWhiteListForSolidColorLayerFlag() const;
     void SetIsWhiteListForSolidColorLayerFlag(bool isWhiteListForSolidColorLayerFlag);
 
+    void SetSolidColorLayerConfigFromHgm(
+        const std::unordered_map<std::string, std::string>& solidLayerConfigFromHgm);
+    void SetHwcSolidColorLayerConfigFromHgm(
+        const std::unordered_map<std::string, std::string>& hwcSolidLayerConfigFromHgm);
+    std::unordered_map<std::string, std::string> GetSolidColorLayerConfigFromHgm() const;
+    std::unordered_map<std::string, std::string> GetHwcSolidColorLayerConfigFromHgm() const;
+
 private:
     std::function<void(const std::string&)> startNewAniamtionFunc_ = nullptr;
     // source crop tuning
@@ -71,6 +78,9 @@ private:
     std::atomic<bool> isWhiteListForSolidColorLayerFlag_{false};
     
     std::function<void(FrameRateRange& range)> componentPowerFpsFunc_ = nullptr;
+
+    std::unordered_map<std::string, std::string> solidLayerConfigFromHgm_;
+    std::unordered_map<std::string, std::string> hwcSolidLayerConfigFromHgm_;
 };
 } // namespace OHOS::Rosen
 #endif
