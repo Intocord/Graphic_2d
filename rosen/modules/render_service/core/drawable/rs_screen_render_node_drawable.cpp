@@ -202,9 +202,13 @@ std::unique_ptr<RSRenderFrame> RSScreenRenderNodeDrawable::RequestFrame(
     }
     RSAncoManager::Instance()->SetAncoHebcStatus(AncoHebcStatus::INITIAL);
     if (params.IsHDRStatusChanged()) {
-        RS_TRACE_NAME("RSScreenRenderNodeDrawable::SetBufferReallocFlag isHDRStatusChanged");
-        renderEngine->SetHDRStatusChanged(params.IsHDRStatusChanged());
-        RS_LOGI("RSScreenRenderNodeDrawable::SetBufferReallocFlag isHDRStatusChanged");
+        if (std::static_pointer_cast<RSSurfaceOhos>(rsSurface)->GetSurface() == nullptr) {
+            RS_LOGE("RSScreenRenderNodeDrawable::rsSurface->GetSurface is nullptr!!");
+        } else {
+            RS_TRACE_NAME("RSScreenRenderNodeDrawable::SetBufferReallocFlag isHDRStatusChanged");
+            std::static_pointer_cast<RSSurfaceOhos>(rsSurface)->GetSurface()->SetBufferReallocFlag(true);
+            RS_LOGI("RSScreenRenderNodeDrawable::SetBufferReallocFlag isHDRStatusChanged");
+        }
     }
     auto renderFrame = renderEngine->RequestFrame(std::static_pointer_cast<RSSurfaceOhos>(rsSurface),
         bufferConfig, false, isHebc);
