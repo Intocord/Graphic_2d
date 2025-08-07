@@ -628,7 +628,7 @@ bool RSSystemProperties::GetOptimizeHwcComposeAreaEnabled()
 
 bool RSSystemProperties::GetOptimizeCanvasDrawRegionEnabled()
 {
-    return false;
+    return true;
 }
 
 bool RSSystemProperties::GetSurfaceOffscreenEnadbled()
