@@ -23,6 +23,17 @@ NClass &NClass::GetInstance()
     static NClass nClass;
     return nClass;
 }
+NClass::~NClass()
+{
+    lock_guard<std::mutex> lock(exClassMapLock);
+    if (env && !exClassMap.empty()) {
+        auto it = exClassMap.begin();
+        while (it != exClassMap.end()) {
+            napi_delete_reference(env, it->second);
+            it = exClassMap.erase(it);
+        }
+    }
+}
 
 tuple<bool, napi_value> NClass::DefineClass(napi_env env, string className, napi_callback constructor,
     vector<napi_property_descriptor> &&properties)
@@ -45,6 +56,7 @@ bool NClass::SaveClass(napi_env env, string className, napi_value exClass)
     napi_ref constructor;
     napi_status res = napi_create_reference(env, exClass, 2, &constructor);
     if (res == napi_ok) {
+        NClass.env = env;
         nClass.exClassMap.insert({ className, constructor });
     }
     return res == napi_ok;
