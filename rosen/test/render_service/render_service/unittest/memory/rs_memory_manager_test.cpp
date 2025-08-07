@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+ #include <string>
 #include "gtest/gtest.h"
 #include "memory/rs_memory_manager.h"
 
@@ -808,5 +809,83 @@ HWTEST_F(RSMemoryManagerTest, MemoryOverForReportTest001, testing::ext::TestSize
     MemoryManager::gpuMemoryControl_ = 2000;
     MemoryManager::MemoryOverForReport(infoMap, false);
     ASSERT_TRUE(MemoryManager::processKillReportPidSet_.count(pid));
+}
+
+/**
+ * @tc.name: MemoryOverReport
+ * @tc.desc: Test MemoryOverReport
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMemoryManagerTest, MemoryOverReport, testing::ext::TestSize.Level1)
+{
+    pid_t pid = 1434;
+    MemorySnapshotInfo info;
+    auto& instance = MemorySnapshot::Instance();
+    instance.GetMemorySnapshotInfoByPid(pid, info);
+    std::string hidumperReport = "report";
+    MemoryManager::MemoryOverReport(pid, info, "RENDER_MEMORY_OVER_ERROR", hidumperReport);
+}
+
+/**
+ * @tc.name: WriteInfoToFile
+ * @tc.desc: Test WriteInfoToFile
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMemoryManagerTest, WriteInfoToFile, testing::ext::TestSize.Level1)
+{
+    std::string filePath = "";
+    std::string gpuMemInfo = "info";
+    std::string hidumperReport = "";
+    MemoryManager::WriteInfoToFile(filePath, gpuMemInfo, hidumperReport);
+    filePath = "/data/service/el0/render_service/renderservice_mem_0.txt";
+    MemoryManager::WriteInfoToFile(filePath, gpuMemInfo, hidumperReport);
+    hidumperReport = "hidumper";
+    MemoryManager::WriteInfoToFile(filePath, gpuMemInfo, hidumperReport);
+}
+
+/**
+ * @tc.name: NeedCleanNow
+ * @tc.desc: Test NeedCleanNow
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMemoryManagerTest, NeedCleanNow, testing::ext::TestSize.Level1)
+{
+    std::string filePath = "/data/service/el0/render_service/renderservice_mem_0.txt";
+    std::string gpuMemInfo = "info";
+    std::string hidumperReport = "report";
+    MemoryManager::WriteInfoToFile(filePath, gpuMemInfo, hidumperReport);
+    std::vector<std::string> needCleanFileName;
+    bool result1 = MemoryManager::NeedCleanNow(needCleanFileName);
+    int fileNum = 10;
+    for (int i = 1; i < fileNum; i++) {
+        std::string fp = "/data/service/el0/render_service/renderservice_mem_" + std::to_string(i) + ".txt";
+        MemoryManager::WriteInfoToFile(fp, gpuMemInfo, hidumperReport);
+    }
+    bool result2 = MemoryManager::NeedCleanNow(needCleanFileName);
+    ASSERT_FALSE(result1);
+    ASSERT_TRUE(result2);
+}
+
+/**
+ * @tc.name: CleanFiles
+ * @tc.desc: Test CleanFiles
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMemoryManagerTest, CleanFiles, testing::ext::TestSize.Level1)
+{
+    std::string gpuMemInfo = "info";
+    std::string hidumperReport = "report";
+    int fileNum = 10;
+    for (int i = 1; i < fileNum; i++) {
+        std::string fp = "/data/service/el0/render_service/renderservice_mem_" + std::to_string(i) + ".txt";
+        MemoryManager::WriteInfoToFile(fp, gpuMemInfo, hidumperReport);
+    }
+    std::vector<std::string> needCleanFileName;
+    MemoryManager::NeedCleanNow(needCleanFileName);
+    MemoryManager::CleanFiles(needCleanFileName);
 }
 } // namespace OHOS::Rosen
