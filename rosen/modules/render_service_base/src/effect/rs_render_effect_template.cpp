@@ -62,7 +62,7 @@ void RSNGRenderEffectHelper::UpdateVisualEffectParamImpl(Drawing::GEVisualEffect
 }
 
 void RSNGRenderEffectHelper::UpdateVisualEffectParamImpl(Drawing::GEVisualEffect& geFilter,
-    const std::string& desc, const VectorVector2F& value)
+    const std::string& desc, const std::vector<Vector2f>& value)
 {
     geFilter.SetParam(desc, value);
 }
@@ -115,7 +115,7 @@ void RSNGRenderEffectHelper::CalculatePropTagHashImpl(uint32_t& hash, std::share
     hash = hashFunc_(&maskHash, sizeof(maskHash), hash);
 }
 
-void RSNGRenderEffectHelper::CalculatePropTagHashImpl(uint32_t& hash, const VectorVector2F& value)
+void RSNGRenderEffectHelper::CalculatePropTagHashImpl(uint32_t& hash, const std::vector<Vector2f>& value)
 {
     for (size_t i = 0; i < value.size(); i++) {
         hash = hashFunc_(value[i].data_, Vector2f::DATA_SIZE, hash);
