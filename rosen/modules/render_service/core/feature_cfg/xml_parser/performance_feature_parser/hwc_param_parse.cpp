@@ -62,6 +62,7 @@ int32_t HWCParamParse::ParseHwcInternal(FeatureParamMapType& featureMap, xmlNode
     auto name = ExtractPropertyValue("name", *currNode);
     auto val = ExtractPropertyValue("value", *currNode);
     if (xmlParamType == PARSE_XML_FEATURE_SWITCH) {
+        bool isEnabled = ParseFeatureSwitch(val);
         if (name == "SolidLayerInMultiWindowEnabled") {
             HWCParam::SetSolidLayerInMultiWindowEnable(isEnabled);
             RS_LOGI("parse SetSolidLayerInMultiWindowEnable %{public}d", HWCParam::IsSolidLayerInMultiWindowEnable());
