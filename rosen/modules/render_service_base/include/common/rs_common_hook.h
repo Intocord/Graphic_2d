@@ -59,6 +59,9 @@ public:
         const std::unordered_map<std::string, std::string>& hwcSolidLayerConfigFromHgm);
     std::unordered_map<std::string, std::string> GetSolidColorLayerConfigFromHgm() const;
     std::unordered_map<std::string, std::string> GetHwcSolidColorLayerConfigFromHgm() const;
+    // DISPLAY ENGINE
+    void SetCurrentPkgName(const std::string& pkgName);
+    std::string GetCurrentPkgName() const;
 
 private:
     std::function<void(const std::string&)> startNewAniamtionFunc_ = nullptr;
@@ -81,6 +84,8 @@ private:
 
     std::unordered_map<std::string, std::string> solidLayerConfigFromHgm_;
     std::unordered_map<std::string, std::string> hwcSolidLayerConfigFromHgm_;
+    // DISPLAY ENGINE
+    std::string pkgName_{};
 };
 } // namespace OHOS::Rosen
 #endif
