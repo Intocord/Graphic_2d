@@ -478,7 +478,8 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByBackgroundAlpha(RSSurfaceRenderNode& 
         }
     }
     RS_LOGD("solidLayer: SolidLayer enabling conditions, isTargetNodeType:%{public}d, isTargetColor:%{public}d, "
-        "Alpha: %{public}d, isTargeted: %{public}d, !isSpecialNodeType: %{public}d, !isHdrOn: %{public}d, !hasBrightness: %{public}d",
+        "Alpha: %{public}d, isTargeted: %{public}d, !isSpecialNodeType: %{public}d, !isHdrOn: %{public}d, "
+        "!hasBrightness: %{public}d",
         isTargetNodeType, isTargetColor, isNodeOpaque, !isSpecialNodeType, isTargeted, !isHdrOn, !hasBrightness);
     ProcessSolidLayerDisabled(node);
 }
