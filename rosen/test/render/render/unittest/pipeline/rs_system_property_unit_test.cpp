@@ -1079,7 +1079,7 @@ HWTEST_F(RSSystemPropertyUnitTest, GetOptimizeHwcComposeAreaEnabled, TestSize.Le
  */
 HWTEST_F(RSSystemPropertyUnitTest, GetOptimizeCanvasDrawRegionEnabled, TestSize.Level1)
 {
-    ASSERT_FALSE(RSSystemProperties::GetOptimizeCanvasDrawRegionEnabled());
+    ASSERT_TRUE(RSSystemProperties::GetOptimizeCanvasDrawRegionEnabled());
 }
 
 /**
