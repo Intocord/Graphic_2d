@@ -503,10 +503,7 @@ HWTEST_F(HgmFrameRateMgrTest, MultiThread001, Function | SmallTest | Level0)
     sptr<VSyncDistributor> appDistributor = new VSyncDistributor(appController, "connection");
     frameRateMgr.Init(rsController, appController, vsyncGenerator, appDistributor);
     frameRateMgr.forceUpdateCallback_ = [](bool idleTimerExpired, bool forceUpdate) { return; };
-<<<<<<< HEAD
 
-=======
->>>>>>> 2e5f9b395259bb726b99ce5b011b4e8c0aaa577f
     auto& touchManager = frameRateMgr.GetTouchManager();
     touchManager.ChangeState(TouchState::DOWN_STATE);
     touchManager.ChangeState(TouchState::UP_STATE);
@@ -515,10 +512,7 @@ HWTEST_F(HgmFrameRateMgrTest, MultiThread001, Function | SmallTest | Level0)
     touchManager.ChangeState(TouchState::IDLE_STATE);
     usleep(100000); // 100000us
     ASSERT_EQ(touchManager.GetState(), TouchState::IDLE_STATE);
-<<<<<<< HEAD
 
-=======
->>>>>>> 2e5f9b395259bb726b99ce5b011b4e8c0aaa577f
     ASSERT_NE(vsyncGenerator, nullptr);
     ASSERT_NE(rsController, nullptr);
     ASSERT_NE(appController, nullptr);
