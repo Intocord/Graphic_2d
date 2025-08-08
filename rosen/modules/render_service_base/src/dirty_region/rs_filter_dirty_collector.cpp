@@ -15,6 +15,8 @@
 
 #include "dirty_region/rs_filter_dirty_collector.h"
 
+#include "metadata_helper.h"
+
 namespace OHOS {
 namespace Rosen {
 std::unordered_set<NodeId> RSFilterDirtyCollector::validOcclusionFilterCache_ = {};

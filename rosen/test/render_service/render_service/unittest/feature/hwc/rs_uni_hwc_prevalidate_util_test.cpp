@@ -312,72 +312,6 @@ HWTEST_F(RSUniHwcPrevalidateUtilTest, IsPrevalidateEnable001, TestSize.Level1)
 }
 
 /**
- * @tc.name: CheckHwcNodeAndGetPointerWindow001
- * @tc.desc: CheckHwcNodeAndGetPointerWindow, input nullptr or hwcNode not on the tree
- * @tc.type: FUNC
- * @tc.require: issueIATEBN
- */
-HWTEST_F(RSUniHwcPrevalidateUtilTest, CheckHwcNodeAndGetPointerWindow001, TestSize.Level1)
-{
-    std::shared_ptr<RSSurfaceRenderNode> hwcNode = nullptr;
-    std::shared_ptr<RSSurfaceRenderNode> pointerWindow = nullptr;
-    bool ret = RSUniHwcPrevalidateUtil::CheckHwcNodeAndGetPointerWindow(hwcNode, pointerWindow);
-    EXPECT_EQ(ret, false);
-    hwcNode = RSTestUtil::CreateSurfaceNode();
-    hwcNode->isOnTheTree_ = false;
-    ret = RSUniHwcPrevalidateUtil::CheckHwcNodeAndGetPointerWindow(hwcNode, pointerWindow);
-    EXPECT_EQ(ret, false);
-}
-
-/**
- * @tc.name: CheckHwcNodeAndGetPointerWindow002
- * @tc.desc: CheckHwcNodeAndGetPointerWindow, input pointerWindow
- * @tc.type: FUNC
- * @tc.require: issueIATEBN
- */
-HWTEST_F(RSUniHwcPrevalidateUtilTest, CheckHwcNodeAndGetPointerWindow002, TestSize.Level1)
-{
-    std::shared_ptr<RSSurfaceRenderNode> hwcNode = RSTestUtil::CreateSurfaceNode();
-    std::shared_ptr<RSSurfaceRenderNode> pointerWindow = nullptr;
-    hwcNode->isOnTheTree_ = true;
-    hwcNode->nodeType_ = RSSurfaceNodeType::CURSOR_NODE;
-    hwcNode->name_ = "pointer window";
-    bool ret = RSUniHwcPrevalidateUtil::CheckHwcNodeAndGetPointerWindow(hwcNode, pointerWindow);
-    EXPECT_EQ(ret, false);
-}
-
-/**
- * @tc.name: CheckHwcNodeAndGetPointerWindow003
- * @tc.desc: CheckHwcNodeAndGetPointerWindow, input normal hwcNode
- * @tc.type: FUNC
- * @tc.require: issueIATEBN
- */
-HWTEST_F(RSUniHwcPrevalidateUtilTest, CheckHwcNodeAndGetPointerWindow003, TestSize.Level1)
-{
-    std::shared_ptr<RSSurfaceRenderNode> hwcNode = RSTestUtil::CreateSurfaceNode();
-    std::shared_ptr<RSSurfaceRenderNode> pointerWindow = nullptr;
-    hwcNode->isOnTheTree_ = true;
-    hwcNode->dstRect_ = { DEFAULT_POSITION, DEFAULT_POSITION, DEFAULT_WIDTH, DEFAULT_HEIGHT };
-    bool ret = RSUniHwcPrevalidateUtil::CheckHwcNodeAndGetPointerWindow(hwcNode, pointerWindow);
-    EXPECT_EQ(ret, true);
-}
-
-/**
- * @tc.name: CheckHwcNodeAndGetPointerWindow003
- * @tc.desc: CheckHwcNodeAndGetPointerWindow, input surfaceNode without buffer
- * @tc.type: FUNC
- * @tc.require: issueIBQDHZ
- */
-HWTEST_F(RSUniHwcPrevalidateUtilTest, CheckHwcNodeAndGetPointerWindow004, TestSize.Level1)
-{
-    std::shared_ptr<RSSurfaceRenderNode> hwcNode = RSTestUtil::CreateSurfaceNode();
-    std::shared_ptr<RSSurfaceRenderNode> pointerWindow = nullptr;
-    hwcNode->isOnTheTree_ = true;
-    bool ret = RSUniHwcPrevalidateUtil::CheckHwcNodeAndGetPointerWindow(hwcNode, pointerWindow);
-    EXPECT_EQ(ret, false);
-}
-
-/**
  * @tc.name: CheckIfDoArsrPre001
  * @tc.desc: CheckIfDoArsrPre, input normal surfacenode
  * @tc.type: FUNC
@@ -566,6 +500,27 @@ HWTEST_F(RSUniHwcPrevalidateUtilTest, CollectSurfaceNodeLayerInfo001, TestSize.L
     ScreenInfo screenInfo;
     uint32_t zOrder = DEFAULT_Z_ORDER;
     uniHwcPrevalidateUtil.CollectSurfaceNodeLayerInfo(prevalidLayers, surfaceNodes, DEFAULT_FPS, zOrder, screenInfo);
+}
+
+/**
+ * @tc.name: CollectSurfaceNodeLayerInfo002
+ * @tc.desc: test for CollectSurfaceNodeLayerInfo when SurfaceNode is cursor
+ * @tc.type: FUNC
+ * @tc.require: issueICIKKC
+ */
+HWTEST_F(RSUniHwcPrevalidateUtilTest, CollectSurfaceNodeLayerInfo002, TestSize.Level1)
+{
+    auto& uniHwcPrevalidateUtil = RSUniHwcPrevalidateUtil::GetInstance();
+    std::vector prevalidLayers;
+    std::vectorRSBaseRenderNode::SharedPtr surfaceNodes;
+    std::shared_ptr surfaceNode = RSTestUtil::CreateSurfaceNode();
+    surfaceNode->isOnTheTree_ = true;
+    surfaceNode->dstRect_ = { DEFAULT_POSITION, DEFAULT_POSITION, DEFAULT_WIDTH, DEFAULT_HEIGHT };
+    surfaceNodes.push_back(surfaceNode);
+    ScreenInfo screenInfo;
+    uint32_t zOrder = DEFAULT_Z_ORDER;
+    uniHwcPrevalidateUtil.CollectSurfaceNodeLayerInfo(prevalidLayers, surfaceNodes, DEFAULT_FPS, zOrder, screenInfo);
+    ASSERT_EQ(prevalidLayers.size(), 1);
 }
 
 /**
