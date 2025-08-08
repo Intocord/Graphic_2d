@@ -225,7 +225,7 @@ void ApplyFitTransform(std::shared_ptr<Media::PixelMap> pixelMap,
     if (std::fabs(transformData.rotateD) > kEpsilon) {
         ApplyRotationTransform(transformData, dst, matrix, realSize);
     }
-    if (transformData.translateX != 0 || transformData.translateY != 0) {
+    if (std::fabs(transformData.translateX) > kEpsilon || std::fabs(transformData.translateY) > kEpsilon) {
         float ratiox = realSize.width /(float)pixelmapSize.width;
         float ratioy = realSize.height /(float)pixelmapSize.height;
         if (transformData.translateX > 0) {
@@ -294,10 +294,10 @@ void ApplyNoneFitTransformstd(std::shared_ptr<Media::PixelMap> pixelMap,
         transformData.cropTop + transformData.cropHeight <= realSize.height) {
         src.SetLeft(src.GetLeft() + transformData.cropLeft);
         src.SetTop(src.GetTop() + transformData.cropTop);
-        src.SetRight(src.GetLeft() + pixelmapSize.width);
-        src.SetBottom(src.GetTop() + pixelmapSize.height);
+        src.SetRight(src.GetLeft() + transformData.cropWidth);
+        src.SetBottom(src.GetTop() + transformData.cropHeight);
     }
-    if (transformData.translateX != 0 && transformData.translateY != 0) {
+    if (std::fabs(transformData.translateX) > kEpsilon || std::fabs(transformData.translateY) > kEpsilon) {
         if (transformData.translateX > 0) {
             dst.SetLeft(dst.GetLeft() + transformData.translateX);
         } else {

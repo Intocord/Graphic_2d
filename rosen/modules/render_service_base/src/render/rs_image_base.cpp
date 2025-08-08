@@ -603,7 +603,7 @@ void RSImageBase::ProcessYUVImage(std::shared_ptr<Drawing::GPUContext> gpuContex
 }
 #endif
 
-void RSImageBase::SetCompressData(const std::shared_ptr<Drawing::Data> compressData)
+void RSImageBase::SetCompressData(const std::shared_ptr<Drawing::Data>& compressData)
 {
 #if defined(ROSEN_OHOS) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     isDrawn_ = false;
