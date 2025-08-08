@@ -18,6 +18,7 @@
 
 #include <iremote_proxy.h>
 
+#include "common/rs_common_tools.h"
 #include "ipc_callbacks/buffer_available_callback.h"
 #include "ipc_callbacks/buffer_available_callback_ipc_interface_code.h"
 
@@ -29,7 +30,6 @@ public:
     virtual ~RSBufferAvailableCallbackProxy() noexcept = default;
 
     void OnBufferAvailable() override;
-    int32_t SendRequest(uint32_t code, MessageParcel& data, MessageParcel& reply, MessageOption& option);
 
 private:
     static inline BrokerDelegator<RSBufferAvailableCallbackProxy> delegator_;

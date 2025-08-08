@@ -18,6 +18,7 @@
 
 #include <iremote_proxy.h>
 
+#include "common/rs_common_tools.h"
 #include "ipc_callbacks/iapplication_agent.h"
 #include "ipc_callbacks/iapplication_agent_ipc_interface_code.h"
 
@@ -29,7 +30,6 @@ public:
     virtual ~RSApplicationAgentProxy() noexcept = default;
 
     void OnTransaction(std::shared_ptr<RSTransactionData> transactionData) override;
-    int32_t SendRequest(uint32_t code, MessageParcel& data, MessageParcel& reply, MessageOption& option);
 
 private:
     static inline BrokerDelegator<RSApplicationAgentProxy> delegator_;
