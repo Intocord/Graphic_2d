@@ -236,8 +236,9 @@ enum class CacheProcessStatus : uint8_t {
 
 // the type of surfaceCapture
 enum class SurfaceCaptureType : uint8_t {
-    DEFAULT_CAPTURE = 0, // displayNode capture or window capture
-    UICAPTURE,
+    DEFAULT_CAPTURE = 0,       // displayNode capture or window capture
+    UICAPTURE = 1,             // UI capture
+    SURFACE_CAPTURE_TYPE_BUTT, // a boundary for SurfaceTureCaptureType Security Check
 };
 
 #ifdef TP_FEATURE_ENABLE
@@ -320,6 +321,7 @@ struct RSSurfaceCaptureParam {
     bool isSelfCapture = false;
     bool isFreeze = false;
     RSSurfaceCaptureBlurParam blurParam = {};
+    bool secExemption = false;
 };
 
 struct RSSurfaceCapturePermissions {
@@ -383,6 +385,7 @@ enum class SystemAnimatedScenes : uint32_t {
     LOCKSCREEN_TO_LAUNCHER, // Enter unlock screen for pc scene
     ENTER_MIN_WINDOW, // Enter the window minimization state
     RECOVER_MIN_WINDOW, // Recover minimized window
+    SNAPSHOT_ROTATION,  //  Enter tablet's snapshot rotation scene
     OTHERS, // 1.Default state 2.The state in which the animation ends
 };
 

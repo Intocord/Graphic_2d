@@ -3153,6 +3153,30 @@ HWTEST_F(RSMainThreadTest, RegisterSurfaceOcclusionChangeCallBack002, TestSize.L
 }
 
 /**
+ * @tc.name: RegisterSurfaceOcclusionChangeCallBack003
+ * @tc.desc: Test RegisterSurfaceOcclusionChangeCallBack with the container size reaches its limit
+ * @tc.type: FUNC
+ * @tc.require: issueICPT5N
+ */
+HWTEST_F(RSMainThreadTest, RegisterSurfaceOcclusionChangeCallBack003, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    NodeId id = 0;
+    pid_t pid = 0;
+    sptr<RSISurfaceOcclusionChangeCallback> callback = nullptr;
+    std::vector<float> partitionPoints;
+    mainThread->RegisterSurfaceOcclusionChangeCallback(id, pid, callback, partitionPoints);
+    EXPECT_EQ(mainThread->surfaceOcclusionListeners_.size(), 1);
+    for (; id <= std::numeric_limits<uint16_t>::max(); ++id) {
+        mainThread->RegisterSurfaceOcclusionChangeCallback(id, pid, callback, partitionPoints);
+    }
+    EXPECT_EQ(mainThread->surfaceOcclusionListeners_.size(), std::numeric_limits<uint16_t>::max());
+    mainThread->surfaceOcclusionListeners_.clear();
+    EXPECT_EQ(mainThread->surfaceOcclusionListeners_.size(), 0);
+}
+
+/**
  * @tc.name: ClearSurfaceOcclusionChangeCallBack
  * @tc.desc: RegisterSurfaceOcclusionChangeCallBack Test
  * @tc.type: FUNC
@@ -6308,5 +6332,72 @@ HWTEST_F(RSMainThreadTest, CheckAndUpdateTransactionIndex001, TestSize.Level1)
     ret = mainThread->NeedConsumeMultiCommand(pid);
     ASSERT_EQ(ret, false);
     mainThread->rsVSyncDistributor_ = nullptr;
+}
+
+/**
+ * @tc.name: DoDirectComposition
+ * @tc.desc: DoDirectComposition when screen frozen
+ * @tc.type: FUNC
+ * @tc.require: issueICQ74B
+ */
+HWTEST_F(RSMainThreadTest, DoDirectComposition_Freeze, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    NodeId rootId = 0;
+    NodeId screenNodeId = 1;
+    auto rootNode = std::make_shared<RSBaseRenderNode>(rootId);
+    ASSERT_NE(rootNode, nullptr);
+    auto rsContext = std::make_shared<RSContext>();
+    ASSERT_NE(rsContext, nullptr);
+    auto screenNode = std::make_shared<RSScreenRenderNode>(screenNodeId, 0, rsContext->weak_from_this());
+    ASSERT_NE(screenNode, nullptr);
+    auto childNode = std::make_shared<RSRenderNode>(screenNodeId + 1, true);
+    screenNode->AddChild(childNode);
+    screenNode->InitRenderParams();
+    screenNode->SetCompositeType(CompositeType::UNI_RENDER_COMPOSITE);
+    screenNode->SetForceFreeze(false);
+    rootNode->AddChild(screenNode);
+    rootNode->GenerateFullChildrenList();
+    auto ret = mainThread->DoDirectComposition(rootNode, false);
+    ASSERT_FALSE(ret);
+
+    ASSERT_NE(screenNode->stagingRenderParams_, nullptr);
+    screenNode->SetForceFreeze(true);
+    ret = mainThread->DoDirectComposition(rootNode, false);
+    ASSERT_TRUE(ret);
+}
+
+/**
+ * @tc.name: NotifyPackageEvent001
+ * @tc.desc: NotifyPackageEvent001
+ * @tc.type: FUNC
+ * @tc.require: issueICPQ8S
+ */
+HWTEST_F(RSMainThreadTest, NotifyPackageEvent001, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    std::vector<std::string> packageList = {};
+    mainThread->NotifyPackageEvent(packageList);
+}
+
+/**
+ * @tc.name: SetForceRsDVsync001
+ * @tc.desc: SetForceRsDVsync001
+ * @tc.type: FUNC
+ * @tc.require: issueICPQPM
+ */
+HWTEST_F(RSMainThreadTest, SetForceRsDVsync001, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    std::string sceneId = "APP_SWIPER_FLING";
+    if (mainThread->rsVSyncDistributor_ == nullptr) {
+        auto vsyncGenerator = CreateVSyncGenerator();
+        auto vsyncController = new VSyncController(vsyncGenerator, 0);
+        mainThread->rsVSyncDistributor_ = new VSyncDistributor(vsyncController, "rs");
+    }
+    mainThread->SetForceRsDVsync(sceneId);
 }
 } // namespace OHOS::Rosen

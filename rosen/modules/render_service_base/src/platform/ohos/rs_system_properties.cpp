@@ -1382,6 +1382,14 @@ bool RSSystemProperties::GetBatchRemovingOnRemoteDiedEnabled()
     return ConvertToInt(num, 1) != 0;
 }
 
+bool RSSystemProperties::GetOptBatchRemovingOnRemoteDiedEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.graphic.optbatchRemovingOnRemoteDied.enabled", "1");
+    int changed = 0;
+    const char *num = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(num, 1) != 0;
+}
+
 std::string RSSystemProperties::GetVersionType()
 {
     static std::string versionType = system::GetParameter("const.logsystem.versiontype", "");
@@ -1659,6 +1667,14 @@ bool RSSystemProperties::GetAIBarOptEnabled()
 bool RSSystemProperties::GetRSMemoryInfoManagerParam()
 {
     return false;
+}
+
+bool RSSystemProperties::GetSupportScreenFreezeEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.debug.screen.freeze.enabled", "1");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(enable, 1) != 0;
 }
 
 bool RSSystemProperties::GetSelfDrawingDirtyRegionEnabled()

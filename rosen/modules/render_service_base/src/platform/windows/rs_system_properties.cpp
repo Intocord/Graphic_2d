@@ -591,6 +591,11 @@ bool RSSystemProperties::GetBatchRemovingOnRemoteDiedEnabled()
     return false;
 }
 
+bool RSSystemProperties::GetOptBatchRemovingOnRemoteDiedEnabled()
+{
+    return false;
+}
+
 std::string RSSystemProperties::GetVersionType()
 {
     return "";
@@ -772,6 +777,11 @@ void RSSystemProperties::SetTypicalResidentProcess(bool isTypicalResidentProcess
 bool RSSystemProperties::GetAIBarOptEnabled()
 {
     return true;
+}
+
+bool RSSystemProperties::GetSupportScreenFreezeEnabled()
+{
+    return false;
 }
 
 bool RSSystemProperties::GetSelfDrawingDirtyRegionEnabled()
