@@ -2155,6 +2155,7 @@ void RSNode::SetVisualEffect(const VisualEffect* visualEffect)
         return;
     }
     // To do: generate composed visual effect here. Now we just set background brightness in v1.0.
+    std::shared_ptr<RSNGShaderBase> headVisualEffect = nullptr; std::shared_ptr<RSNGShaderBase> headVisualEffect = nullptr;
     auto visualEffectParas = visualEffect->GetAllPara();
     bool hasHdrBrightnessBlender = false;
     for (const auto& visualEffectPara : visualEffectParas) {
@@ -2163,6 +2164,14 @@ void RSNode::SetVisualEffect(const VisualEffect* visualEffect)
         }
         if (visualEffectPara->GetParaType() == VisualEffectPara::BORDER_LIGHT_EFFECT) {
             SetBorderLightShader(visualEffectPara);
+        }
+        if (auto curVisualEffect = RSNGShaderBase::Create(visualEffectPara)) {
+            if (headVisualEffect) {
+                headVisualEffect->Append(curVisualEffect);
+            } else {
+                headVisualEffect = curVisualEffect; // init headFilter
+            }
+            continue;
         }
         if (visualEffectPara->GetParaType() != VisualEffectPara::BACKGROUND_COLOR_EFFECT) {
             continue;
@@ -2185,6 +2194,7 @@ void RSNode::SetVisualEffect(const VisualEffect* visualEffect)
             { brightnessBlender->GetNegativeCoeff().data_[0], brightnessBlender->GetNegativeCoeff().data_[1],
                 brightnessBlender->GetNegativeCoeff().data_[2] } });
     }
+    SetBackgroundNGShader(headVisualEffect);
 }
 
 void RSNode::SetBorderLightShader(std::shared_ptr<VisualEffectPara> visualEffectPara)
