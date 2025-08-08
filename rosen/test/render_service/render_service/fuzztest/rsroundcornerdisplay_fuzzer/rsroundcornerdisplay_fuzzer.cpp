@@ -496,6 +496,145 @@ bool RSRcdSurfacePrintResetFuzzTest(const uint8_t* data, size_t size)
     return true;
 }
 
+bool RSRcdSurfaceRenderNodeIsSurfaceCreatedFuzzTest(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < sizeof(uint32_t)) {
+        return false;
+    }
+
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    Rosen::NodeId id = GetData<Rosen::NodeId>();
+    Rosen::RCDSurfaceType type = static_cast<Rosen::RCDSurfaceType>(GetData<uint32_t>());
+    Rosen::RCDSurfaceType surfaceType = type;
+
+    auto node1 = Rosen::RSRcdSurfaceRenderNode::Create(id, surfaceType);
+    node1->SetRenderTargetId(id);
+    sptr<IBufferConsumerListener> listener = nullptr;
+
+    bool isCreatedBefore = node1->IsSurfaceCreated();
+    if (isCreatedBefore != false) {
+        return false;
+    }
+
+    node1->CreateSurface(listener);
+    bool isCreatedAfter = node1->IsSurfaceCreated();
+    if (isCreatedAfter != true) {
+        return false;
+    }
+
+    node1->Reset();
+    bool isCreatedAfterReset = node1->IsSurfaceCreated();
+    if (isCreatedAfterReset != false) {
+        return false;
+    }
+
+    return true;
+}
+
+bool RSRcdSurfaceRenderNodeGetRSSurfaceFuzzTest(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < 0) {
+        return false;
+    }
+
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    Rosen::NodeId id = GetData<Rosen::NodeId>();
+    Rosen::RCDSurfaceType type = static_cast<Rosen::RCDSurfaceType>(GetData<uint32_t>());
+    Rosen::RCDSurfaceType surfaceType = type;
+
+    auto node1 = Rosen::RSRcdSurfaceRenderNode::Create(id, surfaceType);
+    node1->SetRenderTargetId(id);
+    sptr<IBufferConsumerListener> listener = nullptr;
+
+    std::shared_ptr<Rosen::RSSurface> surfaceBefore = node1->GetRSSurface();
+    if (surfaceBefore != nullptr) {
+        return false;
+    }
+
+    node1->CreateSurface(listener);
+    std::shared_ptr<Rosen::RSSurface> surfaceAfter = node1->GetRSSurface();
+    if (surfaceAfter == nullptr) {
+        return false;
+    }
+
+    node1->Reset();
+    std::shared_ptr<Rosen::RSSurface> surfaceAfterReset = node1->GetRSSurface();
+    if (surfaceAfterReset != nullptr) {
+        return false;
+    }
+
+    return true;
+}
+
+bool RSRcdSurfaceRenderNodeClearBufferCacheFuzzTest(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < 0) {
+        return false;
+    }
+
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    Rosen::NodeId id = GetData<Rosen::NodeId>();
+    Rosen::RCDSurfaceType type = static_cast<Rosen::RCDSurfaceType>(GetData<uint32_t>());
+    Rosen::RCDSurfaceType surfaceType = type;
+
+    auto node = Rosen::RSRcdSurfaceRenderNode::Create(id, surfaceType);
+    node->SetRenderTargetId(id);
+
+    sptr<IBufferConsumerListener> listener = nullptr;
+    node->ClearBufferCache();
+
+    node->CreateSurface(listener);
+    node->ClearBufferCache();
+
+    node->Reset();
+    node->ClearBufferCache();
+
+    return true;
+}
+
+bool RSRcdSurfaceRenderNodeFillHardwareResourceFuzzTest(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < sizeof(int)) {
+        return false;
+    }
+
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    Rosen::NodeId id = GetData<Rosen::NodeId>();
+    Rosen::RCDSurfaceType type = static_cast<Rosen::RCDSurfaceType>(GetData<uint32_t>());
+
+    auto node = Rosen::RSRcdSurfaceRenderNode::Create(id, type);
+    if (node == nullptr) {
+        return false;
+    }
+
+    Rosen::HardwareLayerInfo cldLayerInfo;
+    cldLayerInfo.bufferSize = GetData<int>();
+    cldLayerInfo.cldWidth = GetData<int>();
+    cldLayerInfo.cldHeight = GetData<int>();
+    std::string pathBin = reinterpret_cast<const char*>(g_data + g_pos);
+    g_pos += pathBin.size() + 1;
+    cldLayerInfo.pathBin = pathBin;
+
+    int height = GetData<int>();
+    int width = GetData<int>();
+
+    bool result = node->FillHardwareResource(cldLayerInfo, height, width);
+
+    return result;
+}
+
 bool RSRoundCornerDisplayFuzzTest(const uint8_t* data, size_t size)
 {
     if (data == nullptr || size == 0) {
@@ -519,6 +658,11 @@ bool RSRoundCornerDisplayFuzzTest(const uint8_t* data, size_t size)
     RSRcdSurfaceRenderNodeSetHardwareFuzzTest(data, size);
     RSRcdSurfaceIsTypeFuzzTest(data, size);
     RSRcdSurfacePrintResetFuzzTest(data, size);
+
+    RSRcdSurfaceRenderNodeIsSurfaceCreatedFuzzTest(data, size);
+    RSRcdSurfaceRenderNodeGetRSSurfaceFuzzTest(data, size);
+    RSRcdSurfaceRenderNodeClearBufferCacheFuzzTest(data, size);
+    RSRcdSurfaceRenderNodeFillHardwareResourceFuzzTest(data, size);
 
     return true;
 }
