@@ -229,6 +229,8 @@ constexpr const char* ENABLE_DEBUG_FMT_TRACE = "sys.graphic.openTestModeTrace";
 constexpr uint64_t ONE_SECOND_TIMESTAMP = 1e9;
 constexpr int SKIP_FIRST_FRAME_DRAWING_NUM = 1;
 constexpr uint32_t MAX_ANIMATED_SCENES_NUM = 0xFFFF;
+constexpr size_t MAX_SURFACE_OCCLUSION_LISTENERS_SIZE = std::numeric_limits<uint16_t>::max();
+constexpr uint32_t MAX_DROP_FRAME_PID_LIST_SIZE = 1024;
 
 #ifdef RS_ENABLE_GL
 constexpr size_t DEFAULT_SKIA_CACHE_SIZE        = 96 * (1 << 20);
@@ -1651,13 +1653,11 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
                 }
             }
             surfaceHandler->ResetCurrentFrameBufferConsumed();
-            bool enableAdaptive = rsVSyncDistributor_->AdaptiveDVSyncEnable(
-                surfaceNode->GetName(), timestamp_, surfaceHandler->GetAvailableBufferCount());
             auto parentNode = surfaceNode->GetParent().lock();
             bool needSkip = IsSurfaceConsumerNeedSkip(surfaceHandler->GetConsumer());
             LppVideoHandler::Instance().AddLppSurfaceNode(surfaceNode);
-            if (!needSkip && RSBaseRenderUtil::ConsumeAndUpdateBuffer(*surfaceHandler, timestamp_,
-                IsNeedDropFrameByPid(surfaceHandler->GetNodeId()), enableAdaptive,
+            if (!needSkip && RSBaseRenderUtil::ConsumeAndUpdateBuffer(
+                *surfaceHandler, timestamp_, IsNeedDropFrameByPid(surfaceHandler->GetNodeId()),
                 parentNode ? parentNode->GetId() : 0)) {
                 HandleTunnelLayerId(surfaceHandler, surfaceNode);
                 if (!isUniRender_) {
@@ -2532,6 +2532,10 @@ bool RSMainThread::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNod
         RS_LOGE("DoDirectComposition screenNode state error");
         RS_OPTIONAL_TRACE_NAME("hwc debug: disable directComposition by screenNode state error");
         return false;
+    }
+    if (UNLIKELY(screenNode->GetForceFreeze())) {
+        RS_TRACE_NAME("DoDirectComposition skip, screen frozen");
+        return true;
     }
     sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
     if (screenManager == nullptr) {
@@ -3691,7 +3695,7 @@ void RSMainThread::RecvRSTransactionData(std::unique_ptr<RSTransactionData>& rsT
     if (!rsTransactionData) {
         return;
     }
-    int64_t timestamp = rsTransactionData->GetTimestamp();
+    int64_t timestamp = static_cast<int64_t>(rsTransactionData->GetTimestamp());
     if (isUniRender_) {
 #ifdef RS_ENABLE_GPU
         std::lock_guard<std::mutex> lock(transitionDataMutex_);
@@ -3801,7 +3805,14 @@ void RSMainThread::RegisterSurfaceOcclusionChangeCallback(
     if (!partitionPoints.empty()) {
         level = partitionPoints.size();
     }
-    surfaceOcclusionListeners_[id] = std::make_tuple(pid, callback, partitionPoints, level);
+    auto it = surfaceOcclusionListeners_.find(id);
+    if (it != surfaceOcclusionListeners_.end()) {
+        it->second = std::make_tuple(pid, callback, partitionPoints, level);
+    } else if (surfaceOcclusionListeners_.size() < MAX_SURFACE_OCCLUSION_LISTENERS_SIZE) {
+        surfaceOcclusionListeners_.emplace(id, std::make_tuple(pid, callback, partitionPoints, level));
+    } else {
+        RS_LOGW("%{public}s: register failed because surfaceOcclusionListeners_ reached max size", __func__);
+    }
 }
 
 void RSMainThread::UnRegisterSurfaceOcclusionChangeCallback(NodeId id)
@@ -5112,6 +5123,10 @@ void RSMainThread::SetCurtainScreenUsingStatus(bool isCurtainScreenOn)
 
 void RSMainThread::AddPidNeedDropFrame(std::vector<int32_t> pidList)
 {
+    if (surfacePidNeedDropFrame_.size() > MAX_DROP_FRAME_PID_LIST_SIZE) {
+        surfacePidNeedDropFrame_.clear();
+    }
+
     for (const auto& pid: pidList) {
         surfacePidNeedDropFrame_.insert(pid);
     }
@@ -5338,11 +5353,6 @@ void RSMainThread::MultiDisplayChange(bool isMultiDisplay)
     isMultiDisplayPre_ = isMultiDisplay;
 }
 
-void RSMainThread::NotifyPackageEvent(const std::vector<std::string>& packageList)
-{
-    rsVSyncDistributor_->NotifyPackageEvent(packageList);
-}
-
 void RSMainThread::HandleTouchEvent(int32_t touchStatus, int32_t touchCnt)
 {
     rsVSyncDistributor_->HandleTouchEvent(touchStatus, touchCnt);
@@ -5354,9 +5364,9 @@ void RSMainThread::SetBufferInfo(uint64_t id, const std::string &name, uint32_t 
     rsVSyncDistributor_->SetBufferInfo(id, name, queueSize, bufferCount, lastConsumeTime, isUrgent);
 }
 
-void RSMainThread::SetBufferQueueInfo(const std::string &name, int32_t bufferCount, int64_t lastFlushedTimeStamp)
+void RSMainThread::NotifyPackageEvent(const std::vector<std::string>& packageList)
 {
-    rsVSyncDistributor_->SetBufferQueueInfo(name, bufferCount, lastFlushedTimeStamp);
+    rsVSyncDistributor_->NotifyPackageEvent(packageList);
 }
 
 void RSMainThread::SetTaskEndWithTime(int64_t time)
@@ -5468,11 +5478,11 @@ void RSMainThread::DVSyncUpdate(uint64_t dvsyncTime, uint64_t vsyncTime)
     rsVSyncDistributor_->DVSyncUpdate(dvsyncTime, vsyncTime);
 }
 
-void RSMainThread::SetForceRsDVsync()
+void RSMainThread::SetForceRsDVsync(const std::string& sceneId)
 {
     if (rsVSyncDistributor_ != nullptr) {
         RS_TRACE_NAME("RSMainThread::SetForceRsDVsync");
-        rsVSyncDistributor_->ForceRsDVsync();
+        rsVSyncDistributor_->ForceRsDVsync(sceneId);
     }
 }
 } // namespace Rosen

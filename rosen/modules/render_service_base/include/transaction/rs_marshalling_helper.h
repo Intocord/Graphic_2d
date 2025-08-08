@@ -93,6 +93,7 @@ class RectT;
 template<typename T>
 class RRectT;
 struct PixelMapInfo;
+class RSRenderParticleVector;
 
 class RSB_EXPORT RSMarshallingHelper {
 public:
@@ -252,6 +253,7 @@ public:
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<RSImageBase>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<AnnulusRegion>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<Shape>)
+    DECLARE_FUNCTION_OVERLOAD(RSRenderParticleVector)
     DECLARE_FUNCTION_OVERLOAD(EmitterConfig)
     DECLARE_FUNCTION_OVERLOAD(ParticleVelocity)
     DECLARE_FUNCTION_OVERLOAD(RenderParticleParaType<float>)
