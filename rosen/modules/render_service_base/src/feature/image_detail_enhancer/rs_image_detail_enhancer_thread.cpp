@@ -123,8 +123,9 @@ std::shared_ptr<Drawing::Image> RSImageDetailEnhancerThread::ScaleByAAE(sptr<Sur
     return nullptr;
 }
 
-std::shared_ptr<Drawing::Image> RSImageDetailEnhancerThread::ScaleByHDSampler(int srcWidth, int srcHeight, int dstWidth, int dstHeight,
-    std::shared_ptr<Drawing::Surface> new_surface, std::shared_ptr<Drawing::Canvas> new_canvas,  std::shared_ptr<Drawing::Image> srcImage)
+std::shared_ptr<Drawing::Image> RSImageDetailEnhancerThread::ScaleByHDSampler(int srcWidth, int srcHeight,
+    int dstWidth, int dstHeight, std::shared_ptr<Drawing::Surface> new_surface, std::shared_ptr<Drawing::Canvas> new_canvas,
+    std::shared_ptr<Drawing::Image> srcImage)
 {
     auto src = Drawing::Rect(0, 0, srcWidth, srcHeight);
     auto dst = Drawing::Rect(0, 0, dstWidth, dstHeight);
@@ -149,14 +150,17 @@ std::shared_ptr<Drawing::Image> RSImageDetailEnhancerThread::ScaleByHDSampler(in
     return new_surface->GetImageSnapshot();
 }
 
-void RSImageDetailEnhancerThread::ResetStatus(int srcWidth, int srcHeight, int dstWidth, int dstHeight, uint64_t imageId)
+void RSImageDetailEnhancerThread::ResetStatus(int srcWidth, int srcHeight,
+    int dstWidth, int dstHeight, uint64_t imageId)
 {
-    if (GetProcessStatus(imageId) && GetProcessReady(imageId) && IsSizeSupport(srcWidth, srcHeight, dstWidth, dstHeight)) {
+    if (GetProcessStatus(imageId) && GetProcessReady(imageId) &&
+        IsSizeSupport(srcWidth, srcHeight, dstWidth, dstHeight)) {
         std::shared_ptr<Drawing::Image> dstImage = GetOutImage(imageId);
         if (dstImage != nullptr) {
             int dstImageWidth = dstImage->GetWidth();
             int dstImageHeight = dstImage->GetHeight();
-            if (dstImageWidth != dstWidth && dstImageHeight != dstHeight && abs(dstImageWidth- dstWidth) > IMAGE_DIFF_VALUE &&
+            if (dstImageWidth != dstWidth && dstImageHeight != dstHeight &&
+                abs(dstImageWidth- dstWidth) > IMAGE_DIFF_VALUE &&
                 abs(dstImageHeight - dstHeight) > IMAGE_DIFF_VALUE) {
                 SetProcessStatus(imageId, false);
                 SetProcessReady(imageId, false);
@@ -166,16 +170,19 @@ void RSImageDetailEnhancerThread::ResetStatus(int srcWidth, int srcHeight, int d
     }
 }
 
-std::shared_ptr<Drawing::Surface> RSImageDetailEnhancerThread::InitSurface(int dstWidth, int dstHeight, sptr<SurfaceBuffer>& dstSurfaceBuffer)
+std::shared_ptr<Drawing::Surface> RSImageDetailEnhancerThread::InitSurface(int dstWidth, int dstHeight,
+    sptr<SurfaceBuffer>& dstSurfaceBuffer, std::shared_ptr<Drawing::Image> image)
 {
-    auto colorspaceForRenderTarget = Drawing::ColorSpace::CreateRGB(Drawing::CMSTransferFuncType::DOT2, Drawing::CMSMatrixType::DCIP3);
-    Drawing::ImageInfo imageInfoForRenderTarget(dstWidth, dstHeight, Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::AlphaType::ALPHATYPE_OPAQUE,
-        colorspaceForRenderTarget);
+    auto colorSpace = image->GetColorSpace();
+    Drawing::ImageInfo imageInfoForRenderTarget(dstWidth, dstHeight, Drawing::ColorType::COLORTYPE_RGBA_8888,
+        Drawing::AlphaType::ALPHATYPE_OPAQUE, colorSpace);
     auto context = RsVulkanContext::GetSingleton().GetDrawingContext();
-    std::unique_ptr<NativeBufferUtils::NativeSurfaceInfo> nativeSurfaceInfo = std::make_unique<NativeBufferUtils::NativeSurfaceInfo>();
+    std::unique_ptr<NativeBufferUtils::NativeSurfaceInfo> nativeSurfaceInfo =
+        std::make_unique<NativeBufferUtils::NativeSurfaceInfo>();
     OHNativeWindowBuffer* nativeWindowBuffer = CreaetNativeWindowBufferFromSurfaceBuffer(&dstSurfaceBuffer);
     nativeSurfaceInfo->nativeWindowBuffer = nativeWindowBuffer;
-    std::shared_ptr<Drawing::Surface> new_surface = NativeBufferUtils::CreateFromNativeWindowBuffer(context.get(), imageInfoForRenderTarget, *nativeSurfaceInfo);
+    std::shared_ptr<Drawing::Surface> new_surface = NativeBufferUtils::CreateFromNativeWindowBuffer(context.get(),
+        imageInfoForRenderTarget, *nativeSurfaceInfo);
     DestroyNativeWindowBuffer(nativeWindowBuffer);
     return new_surface;
 }
@@ -188,7 +195,8 @@ void RSImageDetailEnhancerThread::ImageAsyncScaling(std::shared_ptr<Media::Pixel
     int dstWidth = int(dst.GetWidth());
     int dstHeight = int(dst.GetHeight());
     ResetStatus(srcWidth, srcHeight, dstWidth, dstHeight, imageId);
-    if (IsSizeSupport(pixelMap) && IsSizeSupport(srcWidth, srcHeight, dstWidth, dstHeight) && !GetProcessStatus(imageId)) {
+    if (IsSizeSupport(pixelMap) && IsSizeSupport(srcWidth, srcHeight, dstWidth, dstHeight) &&
+        !GetProcessStatus(imageId)) {
         SetProcessStatus(imageId, true);
         auto asyncEnhancerTask = [this, nodeId, imageId, srcWidth, srcHeight, dstWidth, dstHeight, image, pixelMap] () {
             sptr<SurfaceBuffer> dstSurfaceBuffer = CreateSurfaceBuffer(dstWidth, dstHeight);
@@ -199,7 +207,7 @@ void RSImageDetailEnhancerThread::ImageAsyncScaling(std::shared_ptr<Media::Pixel
             if (SetMemoryName(dstSurfaceBuffer) != 0) {
                 return;
             }
-            std::shared_ptr<Drawing::Surface> new_surface = InitSurface(dstWidth, dstHeight, dstSurfaceBuffer);
+            std::shared_ptr<Drawing::Surface> new_surface = InitSurface(dstWidth, dstHeight, dstSurfaceBuffer, image);
             if (new_surface == nullptr) {
                 RS_LOGE("RSImageDetailEnhancerThread ImageAsyncScaling create new_surface failed");
                 return;

@@ -65,13 +65,16 @@ private:
     bool IsTypeSupport(std::shared_ptr<Media::PixelMap> pixelMap);
     int SetMemoryName(sptr<SurfaceBuffer>& buffer);
     sptr<SurfaceBuffer> CreateSurfaceBuffer(int width, int height);
-    std::shared_ptr<Drawing::Surface> InitSurface(int dstWidth, int dstHeight, sptr<SurfaceBuffer>& dstSurfaceBuffer);
+    std::shared_ptr<Drawing::Surface> InitSurface(int dstWidth, int dstHeight, sptr<SurfaceBuffer>& dstSurfaceBuffer,
+        std::shared_ptr<Drawing::Image> image);
     std::shared_ptr<Drawing::Image> ScaleByHDSampler(int srcWidth, int srcHeight, int dstWidth, int dstHeight,
-        std::shared_ptr<Drawing::Surface> new_surface, std::shared_ptr<Drawing::Canvas> new_canvas,  std::shared_ptr<Drawing::Image> srcImage);
+        std::shared_ptr<Drawing::Surface> new_surface, std::shared_ptr<Drawing::Canvas> new_canvas,
+        std::shared_ptr<Drawing::Image> srcImage);
     std::shared_ptr<Drawing::Image> ScaleByAAE(sptr<SurfaceBuffer> dstSurfaceBuffer, std::shared_ptr<Media::PixelMap> pixelMap,
         std::shared_ptr<Drawing::Canvas> new_canvas);
 #if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
-    std::shared_ptr<Drawing::Image> MakeImageFromSurfaceBuffer(std::shared_ptr<Drawing::Canvas> canvas, sptr<SurfaceBuffer> surfaceBuffer);
+    std::shared_ptr<Drawing::Image> MakeImageFromSurfaceBuffer(std::shared_ptr<Drawing::Canvas> canvas,
+        sptr<SurfaceBuffer> surfaceBuffer);
     Drawing::ColorType GetColorTypeWithVKFormat(VkFormat vkFormat);
 #endif
     

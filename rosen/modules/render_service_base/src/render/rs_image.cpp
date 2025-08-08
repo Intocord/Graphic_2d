@@ -221,7 +221,8 @@ void RSImage::ApplyImageOrientation(Drawing::Canvas& canvas)
     }
 }
 
-bool RSImage::AsyncImageDetailEnhancer(Drawing::Canvas& canvas, const Drawing::SamplingOptions& samplingOptions, bool needDetachpen) const
+bool RSImage::AsyncImageDetailEnhancer(Drawing::Canvas& canvas, const Drawing::SamplingOptions& samplingOptions,
+    bool needDetachpen) const
 {
     bool isEnable = RSLuminanceControl::Get().EnalbeImageDetailEnhance();
     if (!isEnable || pixelMap_ == nullptr) {
@@ -231,7 +232,8 @@ bool RSImage::AsyncImageDetailEnhancer(Drawing::Canvas& canvas, const Drawing::S
     std::shared_ptr<Drawing::Image> dstImage = RSImageDetailEnhancerThread::Instance().GetOutImage(uniqueId_);
     if (dstImage != nullptr) {
         Drawing::Rect newSrcRect(0, 0, dstImage->GetWidth(), dstImage->GetHeight());
-        canvas.DrwingImageRect(*dstImage, newSrcRect, dst_, samplingOptions, Drawing::SrcRectConstraint::FAST_SRC_RECT_CONSTAINT);
+        canvas.DrwingImageRect(*dstImage, newSrcRect, dst_, samplingOptions,
+            Drawing::SrcRectConstraint::FAST_SRC_RECT_CONSTAINT);
         if (needDetachpen) {
             canvas.DetachPen();
         }
