@@ -89,9 +89,10 @@ enum class RSNGEffectType : int16_t {
     WAVE_GRADIENT_MASK,
     // shader type
     CONTOUR_DIAGONAL_FLOW_LIGHT,
+    PARTICLE_CIRCULAR_HALO,
     WAVY_RIPPLE_LIGHT,
     AURORA_NOISE,
-    PARTICLE_CIRCULAR_HALO,
+    COLOR_GRADIENT_EFFECT
 };
 
 using RSNGEffectTypeUnderlying = std::underlying_type<RSNGEffectType>::type;
