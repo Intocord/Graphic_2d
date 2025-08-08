@@ -1262,6 +1262,11 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
+            if (status > static_cast<uint32_t>(ScreenPowerStatus::INVALID_POWER_STATUS)) {
+                RS_LOGE("RSRenderServiceConnectionStub::SET_SCREEN_POWER_STATUS status is invalid!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
             SetScreenPowerStatus(id, static_cast<ScreenPowerStatus>(status));
             break;
         }
@@ -1410,7 +1415,14 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            bool isFreeze{false};
+            if (ExtractPid(id) != callingPid) {
+                RS_LOGE("RSRenderServiceConnectionStub::SET_WINDOW_FREEZE_IMMEDIATELY calling is no legal, "
+                        "id:%{public}" PRIu64 ", callingPid:%{public}d ",
+                    id, callingPid);
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            bool isFreeze {false};
             if (!data.ReadBool(isFreeze)) {
                 RS_LOGE("RSRenderServiceConnectionStub::SET_WINDOW_FREEZE_IMMEDIATELY Read isFreeze failed!");
                 ret = ERR_INVALID_DATA;
@@ -1843,9 +1855,14 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_GAMUT_MAP): {
             ScreenId id{INVALID_SCREEN_ID};
-            int32_t mode{0};
-            if (!data.ReadUint64(id) || !data.ReadInt32(mode)) {
+            uint32_t mode{0};
+            if (!data.ReadUint64(id) || !data.ReadUint32(mode)) {
                 RS_LOGE("RSRenderServiceConnectionStub::SET_SCREEN_GAMUT_MAP Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            if (mode > static_cast<uint32_t>(ScreenGamutMap::GAMUT_MAP_HDR_EXTENSION)) {
+                RS_LOGE("RSRenderServiceConnectionStub::SET_SCREEN_GAMUT_MAP mode is invalid!");
                 ret = ERR_INVALID_DATA;
                 break;
             }
@@ -1858,9 +1875,14 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_CORRECTION): {
             ScreenId id{INVALID_SCREEN_ID};
-            int32_t screenRotation{0};
-            if (!data.ReadUint64(id) || !data.ReadInt32(screenRotation)) {
+            uint32_t screenRotation{0};
+            if (!data.ReadUint64(id) || !data.ReadUint32(screenRotation)) {
                 RS_LOGE("RSRenderServiceConnectionStub::SET_SCREEN_CORRECTION Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            if (screenRotation > static_cast<uint32_t>(ScreenRotation::INVALID_SCREEN_ROTATION)) {
+                RS_LOGE("RSRenderServiceConnectionStub::SET_SCREEN_CORRECTION screenRotation is invalid!");
                 ret = ERR_INVALID_DATA;
                 break;
             }
@@ -2563,6 +2585,11 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
+            if (gravity < 0 || gravity > static_cast<int32_t>(Gravity::RESIZE_ASPECT_FILL_BOTTOM_RIGHT)) {
+                RS_LOGE("RSRenderServiceConnectionStub::SET_SCREEN_FRAME_GRAVITY gravity is invalid!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
             SetScreenFrameGravity(id, gravity);
             break;
         }
@@ -2705,6 +2732,11 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             bool isShow{false};
             if (!data.ReadBool(isShow)) {
                 RS_LOGE("RSRenderServiceConnectionStub::SHOW_WATERMARK Read isShow failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            if (!watermarkImg) {
+                RS_LOGE("RSRenderServiceConnectionStub::SHOW_WATERMARK watermarkImg is nullptr");
                 ret = ERR_INVALID_DATA;
                 break;
             }
@@ -3373,6 +3405,10 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_REPLY;
                 break;
             }
+            if (pidList.size() > MAX_DROP_FRAME_PID_LIST_SIZE) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
             DropFrameByPid(pidList);
             break;
         }
@@ -3950,6 +3986,10 @@ bool RSRenderServiceConnectionStub::ReadSurfaceCaptureConfig(RSSurfaceCaptureCon
         !data.ReadFloat(captureConfig.specifiedAreaRect.bottom_) ||
         !data.ReadUInt64Vector(&captureConfig.blackList) ||
         !data.ReadUint32(captureConfig.backGroundColor)) {
+        RS_LOGE("RSRenderServiceConnectionStub::ReadSurfaceCaptureConfig Read captureConfig failed!");
+        return false;
+    }
+    if (captureType < 0 || captureType >= static_cast<uint8_t>(SurfaceCaptureType::SURFACE_CAPTURE_TYPE_BUTT)) {
         RS_LOGE("RSRenderServiceConnectionStub::ReadSurfaceCaptureConfig Read captureType failed!");
         return false;
     }

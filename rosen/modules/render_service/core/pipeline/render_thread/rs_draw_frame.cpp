@@ -137,10 +137,10 @@ void RSDrawFrame::EndCheck()
         exceptionCheck_.exceptionCnt_ = longFrameCount_;
         exceptionCheck_.exceptionMoment_ = timer_->GetSeconds();
         exceptionCheck_.UploadRenderExceptionData();
-        if (RSSystemProperties::GetVersionType() == "beta") {
-            sleep(1); // sleep 1s : abort will kill RS, sleep 1s for hisysevent report.
-            abort(); // The RS process needs to be restarted because 12 consecutive frames times out.
-        }
+        RS_LOGE("RSHardwareThread::EndCheck PID:%{public}d, UID:%{public}u, PROCESS_NAME:%{public}s, \
+            EXCEPTION_CNT:%{public}d, EXCEPTION_TIME:%{public}lld, EXCEPTION_POINT:%{public}s",
+            getpid(), getuid(), exceptionCheck_.processName_.c_str(), longFrameCount_,
+            exceptionCheck_.exceptionMoment_, exceptionCheck_.exceptionPoint_.c_str());
     }
 }
 
@@ -174,7 +174,7 @@ void RSDrawFrame::PostAndWait()
                 unirenderInstance_.SetMainLooping(true);
                 RS_PROFILER_ON_PARALLEL_RENDER_BEGIN();
                 RenderFrame();
-                unirenderInstance_.RunImageReleaseTask();
+                unirenderInstance_.ClearResource();
                 RS_PROFILER_ON_PARALLEL_RENDER_END(renderFrameNumber);
                 unirenderInstance_.SetMainLooping(false);
             });
@@ -182,7 +182,7 @@ void RSDrawFrame::PostAndWait()
         }
         case RsParallelType::RS_PARALLEL_TYPE_SINGLE_THREAD: { // render in main thread
             RenderFrame();
-            unirenderInstance_.RunImageReleaseTask();
+            unirenderInstance_.ClearResource();
             break;
         }
         case RsParallelType::RS_PARALLEL_TYPE_ASYNC: // wait until sync finish in render thread
@@ -194,7 +194,7 @@ void RSDrawFrame::PostAndWait()
                 RS_PROFILER_ON_PARALLEL_RENDER_BEGIN();
                 RSMainThread::Instance()->GetRSVsyncRateReduceManager().FrameDurationBegin();
                 RenderFrame();
-                unirenderInstance_.RunImageReleaseTask();
+                unirenderInstance_.ClearResource();
                 RSMainThread::Instance()->GetRSVsyncRateReduceManager().FrameDurationEnd();
                 RS_PROFILER_ON_PARALLEL_RENDER_END(renderFrameNumber);
                 unirenderInstance_.SetMainLooping(false);
