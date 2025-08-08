@@ -13,6 +13,10 @@
  * limitations under the License.
  */
 
+#include <linux/dma-buf.h>
+#include <sys/ioctl.h>
+#include <thread>
+
 #include "feature/image_detail_enhancer/rs_image_detail_enhancer_thread.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
@@ -20,14 +24,13 @@
 #include "platform/ohos/backend/rs_vulkan_context.h"
 #include "render/rs_pixel_map_util.h"
 #include "rs_trace.h"
-#include <linux/dma-buf.h>
-#include <sys/ioctl.h>
-#include <thread>
+
 #ifdef RES_BASE_SCHED_ENABLE
 #include "qos.h"
 #endif
 
-namespace OHOS::Rosen {
+namespace OHOS {
+namespace Rosen {
 const int IMAGE_MAX_SIZE = 3000;
 const int IMAGE_MIN_SIZE = 500;
 const float IMAGE_MIN_SCALE_RATIO = 0.89;
@@ -59,21 +62,21 @@ void RSImageDetailEnhancerThread::PostTask(const std::function<void()>& task)
     }
 }
 
-int RSImageDetailEnhancerThread::RegisterCallback(const std::shared_ptr<DetailEnhancerCallback>& callback)
+bool RSImageDetailEnhancerThread::RegisterCallback(std::function<void(uint64_t)>& callback)
 {
     if (callback != nullptr) {
         std::lock_guard<std::mutex> lock(lock_);
         callback_ = callback;
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 void RSImageDetailEnhancerThread::MarkDirty(uint64_t nodeId)
 {
     if (callback != nullptr) {
         std::lock_guard<std::mutex> lock(lock_);
-        callback_->MarkNodeImageDirty(nodeId);
+        callback_(nodeId);
     } else {
         RS_LOGE("RSImageDetailEnhancerThread, MarkDirty failed");
     }
@@ -93,23 +96,26 @@ bool RSImageDetailEnhancerThread::IsSizeSupport(int srcWidth, int SrcHeight, int
     return false;
 }
 
-bool RSImageDetailEnhancerThread::IsTypeSupport(std::shared_ptr<Media::PixelMap> pixelMap)
+bool RSImageDetailEnhancerThread::IsTypeSupport(const std::shared_ptr<Media::PixelMap>& pixelMap)
 {
-    if (!pixelMap->IsEditable() && !pixelMap->IsHdr() && pixelMap->GetAllocatorType() == 
-        Meida::AllocatorType::DMA_ALLOC) {
+    if (pixelMap != nullptr && !pixelMap->IsEditable() && !pixelMap->IsHdr() &&
+        pixelMap->GetAllocatorType() == Meida::AllocatorType::DMA_ALLOC) {
         return true;
     }
     return false;
 }
 
-std::shared_ptr<Drawing::Image> RSImageDetailEnhancerThread::ScaleByAAE(sptr<SurfaceBuffer> dstSurfaceBuffer,
-    std::shared_ptr<Media::PixelMap> pixelMap, std::shared_ptr<Drawing::Canvas> new_canvas)
+std::shared_ptr<Drawing::Image> RSImageDetailEnhancerThread::ScaleByAAE(sptr<SurfaceBuffer>& dstSurfaceBuffer,
+    const std::shared_ptr<Media::PixelMap>& pixelMap, std::shared_ptr<Drawing::Canvas>& new_canvas)
 {
     Drawing::ScaleImageResult ret = Drawing::ScaleImageResult::SCALE_ERROR_UNSUPPORTED;
-    sptr<SurfaceBuffer> srcSurfaceBuffer = reinterpret_cast<SurfaceBuffer*<(pixelMap->GetFd());
+    if (pixelMap == nullptr) {
+        return nullptr;
+    }
+    sptr<SurfaceBuffer> srcSurfaceBuffer = reinterpret_cast<SurfaceBuffer*>(pixelMap->GetFd());
     std::shared_ptr<Drawing::Image> srcImage = MakeImageFromSurfaceBuffer(new_canvas, srcSurfaceBuffer);
     std::shared_ptr<Drawing::Image> dstImage = MakeImageFromSurfaceBuffer(new_canvas, dstSurfaceBuffer);
-    if (srcImage != nullptr && dstImage != nullptr) {
+    if (srcImage != nullptr && dstImage != nullptr && srcSurfaceBuffer != nullptr && dstSurfaceBuffer != nullptr) {
         Drawing::RectI srcRect = Drawing::RectI(0, 0, srcSurfaceBuffer->GetWidth(), srcSurfaceBuffer->GetHeight());
         Drawing::RectI dstRect = Drawing::RectI(0, 0, dstSurfaceBuffer->GetWidth(), dstSurfaceBuffer->GetHeight());
         Drawing::ScalingOption option = {srcRect, dstRect, Drawing::ScalingType::OPTION_AAE_ARSR};
@@ -124,8 +130,8 @@ std::shared_ptr<Drawing::Image> RSImageDetailEnhancerThread::ScaleByAAE(sptr<Sur
 }
 
 std::shared_ptr<Drawing::Image> RSImageDetailEnhancerThread::ScaleByHDSampler(int srcWidth, int srcHeight,
-    int dstWidth, int dstHeight, std::shared_ptr<Drawing::Surface> new_surface, std::shared_ptr<Drawing::Canvas> new_canvas,
-    std::shared_ptr<Drawing::Image> srcImage)
+    int dstWidth, int dstHeight, std::shared_ptr<Drawing::Surface>& new_surface, std::shared_ptr<Drawing::Canvas>& new_canvas,
+    std::shared_ptr<Drawing::Image>& srcImage)
 {
     auto src = Drawing::Rect(0, 0, srcWidth, srcHeight);
     auto dst = Drawing::Rect(0, 0, dstWidth, dstHeight);
@@ -171,7 +177,7 @@ void RSImageDetailEnhancerThread::ResetStatus(int srcWidth, int srcHeight,
 }
 
 std::shared_ptr<Drawing::Surface> RSImageDetailEnhancerThread::InitSurface(int dstWidth, int dstHeight,
-    sptr<SurfaceBuffer>& dstSurfaceBuffer, std::shared_ptr<Drawing::Image> image)
+    sptr<SurfaceBuffer>& dstSurfaceBuffer, const std::shared_ptr<Drawing::Image>& image)
 {
     auto colorSpace = image->GetColorSpace();
     Drawing::ImageInfo imageInfoForRenderTarget(dstWidth, dstHeight, Drawing::ColorType::COLORTYPE_RGBA_8888,
@@ -187,9 +193,12 @@ std::shared_ptr<Drawing::Surface> RSImageDetailEnhancerThread::InitSurface(int d
     return new_surface;
 }
 
-void RSImageDetailEnhancerThread::ImageAsyncScaling(std::shared_ptr<Media::PixelMap> pixelMap, Drawing::Rect dst, uint64_t nodeId,
-        uint64_t imageId, std::shared_ptr<Drawing::Image> image);
+void RSImageDetailEnhancerThread::ImageAsyncScaling(const std::shared_ptr<Media::PixelMap>& pixelMap,
+    Drawing::Rect dst, uint64_t nodeId, uint64_t imageId, const std::shared_ptr<Drawing::Image>& image);
 {
+    if (image == nullptr) {
+        return;
+    }
     int srcWidth = image->GetWidth();
     int srcHeight = image->GetHeight();
     int dstWidth = int(dst.GetWidth());
@@ -273,7 +282,7 @@ sptr<SurfaceBuffer> RSImageDetailEnhancerThread::CreateSurfaceBuffer(int width, 
     return surfaceBuf;
 }
 
-void RSImageDetailEnhancerThread::SetOutImage(uint64_t imageId, std::shared_ptr<Drawing::Image> iamge)
+void RSImageDetailEnhancerThread::SetOutImage(uint64_t imageId, const std::shared_ptr<Drawing::Image>& iamge)
 {
     std::lock_guard<std::mutex> mapMutex(mapMutex_);
     outImageMap_[imageId] = image;
@@ -320,7 +329,7 @@ bool RSImageDetailEnhancerThread:: GetProcessReady(uint64_t imageId)
 
 #if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
 std::shared_ptr<Drawing::Image> RSImageDetailEnhancerThread::MakeImageFromSurfaceBuffer(
-    std::shared_ptr<Drawing::Canvas> canvas, sptr<SurfaceBuffer> surfaceBuffer)
+    std::shared_ptr<Drawing::Canvas>& canvas, sptr<SurfaceBuffer>& surfaceBuffer)
 {
     if (RSSystemProperties::GetGpuApiType() != GpuApiType::VULKAN &&
         RSSystemProperties::GetGpuApiType() != GpuApiType::DDGR ) {
@@ -378,4 +387,5 @@ Drawing::ColorType RSImageDetailEnhancerThread::GetColorTypeWithVKFormat(VkForma
     }
 }
 #endif
+}
 }

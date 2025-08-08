@@ -91,14 +91,10 @@ private:
 };
 } // namespace Detail
 
-class RSImageDetailEnhancerCallback : public DetailEnhancerCallback {
-public:
-    void MarkNodeImageDirty(uint64_t nodeId) override;
-}
-
 class RSMainThread {
 public:
     static RSMainThread* Instance();
+    static void MarkNodeImageDirty();
 
     void Init();
     void Start();
