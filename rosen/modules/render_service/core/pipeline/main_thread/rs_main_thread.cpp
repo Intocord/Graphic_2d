@@ -406,6 +406,19 @@ static inline void WaitUntilUploadTextureTaskFinished(bool isUniRender)
 #endif
 }
 
+void RSImageEnhancerCallback::MarkNodeImageDirty(uint64_t nodeId)
+{
+    if (!(RSMainThread::Instance()->IsRequestedNextVSync())) {
+        RSMainThread::Instance()->RequestNextVSync();
+    }
+    auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+    auto node = nodeMap.GetRenderNode(nodeId);
+    if (node) {
+        RSMainThread::Instance()->SetDirtyFlag();
+        node->SetDirty(true);
+    }
+}
+
 RSMainThread* RSMainThread::Instance()
 {
     static RSMainThread instance;
@@ -586,6 +599,7 @@ void RSMainThread::Init()
     });
     RSTaskDispatcher::GetInstance().RegisterTaskDispatchFunc(gettid(), taskDispatchFunc);
     RsFrameReport::GetInstance().Init();
+    RSImageDetailEnhancerThread::Instance().RegisterCallback(std::make_shared<RSImageDetialEnhancerCallback>());
     RSUniHwcPrevalidateUtil::GetInstance().Init();
     RSSystemProperties::WatchSystemProperty(HIDE_NOTCH_STATUS, OnHideNotchStatusCallback, nullptr);
     RSSystemProperties::WatchSystemProperty(DRAWING_CACHE_DFX, OnDrawingCacheDfxSwitchCallback, nullptr);

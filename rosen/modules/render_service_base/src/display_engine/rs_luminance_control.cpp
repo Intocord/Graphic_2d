@@ -198,5 +198,11 @@ bool RSLuminanceControl::IsScreenNoHeadroom(ScreenId screenId)
     return (rSLuminanceControlInterface_ != nullptr) ?
         rSLuminanceControlInterface_->IsScreenNoHeadroom(screenId) : false;
 }
+
+bool RSLuminanceControl::EnableImageDetailEnhance() const
+{
+    return (rSLuminanceControlInterface_ != nullptr) ?
+        rSLuminanceControlInterface_->EnableImageDetailEnhance() : false;
+}
 } // namespace Rosen
 } // namespace OHOS
