@@ -287,7 +287,7 @@ const std::string TEST_XML_CONTENT_1 = (R"(<?xml version="1.0" encoding="UTF-8" 
             <App name="333" strategy="33" />
         </Category>
         <Category name="app_page_url_config">
-            <APP name="aaa" strategy="12" />
+            <App name="aaa" strategy="12" />
         </Category>
         <Category name="performance_config">
             <Ltpo name="pluseNum" value="1" />
