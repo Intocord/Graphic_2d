@@ -334,7 +334,7 @@ namespace effectKit {
   native function createColorPickerNormal(source: image.PixelMap): ColorPicker
   native function createColorPickerWithRegion(source: image.PixelMap, region: Array<number>): ColorPicker
 
-  export function createColorPicker(source: image.PixelMap): Promise<ColorPicker> {
+  export function createColorPickerReturnPromise(source: image.PixelMap): Promise<ColorPicker> {
     return new Promise<ColorPicker>((resolve : (v: ColorPicker) => void, reject: RejectString) => {
       let cb = (): ColorPicker => {
         return createColorPickerNormal(source)
@@ -358,7 +358,7 @@ namespace effectKit {
     });
   }
 
-  export function createColorPicker(source: image.PixelMap, region: Array<number>): Promise<ColorPicker> {
+  export function createColorPickerWithRegionReturnPromise(source: image.PixelMap, region: Array<number>): Promise<ColorPicker> {
     return new Promise<ColorPicker>((resolve : (v: ColorPicker) => void, reject: RejectString) => {
       let cb = (): ColorPicker => { return createColorPickerWithRegion(source, region) };
       taskpool.execute(cb).then((ret: NullishType): void => {
@@ -380,7 +380,7 @@ namespace effectKit {
     });
   }
 
-  export function createColorPicker(source: image.PixelMap, callback: AsyncCallback<ColorPicker | undefined>): void {
+  export function createColorPickerWithCallback(source: image.PixelMap, callback: AsyncCallback<ColorPicker | undefined>): void {
     try {
       const result = createColorPickerNormal(source);
       if (result) {
@@ -405,7 +405,7 @@ namespace effectKit {
 
   }
 
-  export function createColorPicker(source: image.PixelMap, region: Array<number>, callback: AsyncCallback<ColorPicker | undefined>): void {
+  export function createColorPickerWithRegionCallback(source: image.PixelMap, region: Array<number>, callback: AsyncCallback<ColorPicker | undefined>): void {
     try {
       const result = createColorPickerWithRegion(source, region);
       if (result) {
@@ -428,6 +428,8 @@ namespace effectKit {
       callback(error, undefined);
     }
   }
+
+  export overload createColorPicker { createColorPickerReturnPromise, createColorPickerWithRegionReturnPromise, createColorPickerWithCallback, createColorPickerWithRegionCallback };
 }
 
 export default effectKit;
