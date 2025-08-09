@@ -21,13 +21,11 @@
 
 #include "command/rs_canvas_node_command.h"
 #include "command/rs_node_command.h"
-#include "common/rs_optional_trace.h"
-#include "platform/ohos/backend/native_buffer_utils.h"
-#include "pipeline/rs_draw_cmd.h"
-#include "recording/cmd_list_helper.h"
-#include "recording/draw_cmd_list.h"
-#include "recording/draw_cmd.h"
 #include "surface_buffer.h"
+
+#include "common/rs_common_def.h"
+#include "common/rs_rect.h"
+#include "platform/ohos/backend/native_buffer_utils.h"
 #include "transaction/rs_irender_client.h"
 #include "transaction/rs_transaction_data.h"
 
@@ -46,6 +44,15 @@ struct DrawOpInfo {
     std::shared_ptr<Drawing::DrawCmdList> cmdList = nullptr;
     std::shared_ptr<Media::PixelMap> pixelMap = nullptr;
 };
+
+namespace Drawing {
+class DrawCmdList;
+using DrawCmdListPtr = std::shared_ptr<DrawCmdList>;
+class DrawOpItem;
+}
+namespace Media {
+class PixelMap;
+}
 
 class RSModifiersDraw {
 public:

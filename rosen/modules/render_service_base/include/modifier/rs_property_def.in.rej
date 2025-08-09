@@ -1,0 +1,13 @@
+diff a/rosen/modules/render_service_base/include/modifier/rs_property_def.in b/rosen/modules/render_service_base/include/modifier/rs_property_def.in	(rejected hunks)
+@@ -37,4 +60,9 @@ DECLARE_ANIMATABLE_PROPERTY(Matrix3f, MATRIX3F);
+ DECLARE_ANIMATABLE_PROPERTY(RRect, RRECT);
+ DECLARE_ANIMATABLE_PROPERTY(Color, RS_COLOR);
+ DECLARE_ANIMATABLE_PROPERTY(Vector4<Color>, VECTOR4_COLOR);
+-DECLARE_ANIMATABLE_PROPERTY(std::vector<float>, VECTOR_FLOAT);
+\ No newline at end of file
++
++// =============================================================================
++// Planning: Remove the following properties after deprecating complex shader
++DECLARE_PROPERTY(std::vector<Vector2f>, VECTOR_VECTOR2F);
++DECLARE_ANIMATABLE_PROPERTY(std::vector<float>, VECTOR_FLOAT);
++// =============================================================================

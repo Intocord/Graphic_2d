@@ -62,7 +62,7 @@ void RSNGRenderEffectHelper::UpdateVisualEffectParamImpl(Drawing::GEVisualEffect
 }
 
 void RSNGRenderEffectHelper::UpdateVisualEffectParamImpl(Drawing::GEVisualEffect& geFilter,
-    const std::string& desc, const VectorVector2F& value)
+    const std::string& desc, const std::vector<Vector2f>& value)
 {
     geFilter.SetParam(desc, value);
 }
