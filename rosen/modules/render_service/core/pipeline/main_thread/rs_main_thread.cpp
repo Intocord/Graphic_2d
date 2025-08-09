@@ -408,13 +408,13 @@ static inline void WaitUntilUploadTextureTaskFinished(bool isUniRender)
 
 void RSMainThread::MarkNodeImageDirty(uint64_t nodeId)
 {
-    if (!(IsRequestedNextVSync())) {
-        RequestNextVSync();
+    if (!(RSMainThread::Instance()->IsRequestedNextVSync())) {
+        RSMainThread::Instance()->RequestNextVSync();
     }
-    auto& nodeMap = GetContext().GetNodeMap();
+    auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
     auto node = nodeMap.GetRenderNode(nodeId);
     if (node) {
-        SetDirtyFlag();
+        RSMainThread::Instance()->SetDirtyFlag();
         node->SetDirty(true);
     }
 }
