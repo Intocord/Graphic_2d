@@ -394,7 +394,6 @@ std::shared_ptr<Drawing::Image> DetailEnhancerUtils::MakeImageFromSurfaceBuffer(
 #endif
 }
 
-#if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
 Drawing::ColorType DetailEnhancerUtils::GetColorTypeWithVKFormat(VkFormat vkFormat)
 {
     if (RSSystemProperties::GetGpuApiType() != GpuApiType::VULKAN &&
@@ -414,6 +413,5 @@ Drawing::ColorType DetailEnhancerUtils::GetColorTypeWithVKFormat(VkFormat vkForm
             return Drawing::COLORTYPE_RGBA_8888;
     }
 }
-#endif
 }
 }
