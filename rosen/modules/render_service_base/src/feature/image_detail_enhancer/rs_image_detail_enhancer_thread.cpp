@@ -209,7 +209,7 @@ void RSImageDetailEnhancerThread::ImageAsyncScaling(const std::shared_ptr<Media:
                 RS_LOGE("RSImageDetailEnhancerThread ImageAsyncScaling create dstSurfaceBuffer failed");
                 return;
             }
-            if (DetailEnhancerUtils::Instance().SetMemoryName(dstSurfaceBuffer) != 0) {
+            if (!DetailEnhancerUtils::Instance().SetMemoryName(dstSurfaceBuffer)) {
                 return;
             }
             std::shared_ptr<Drawing::Surface> newSurface =
@@ -311,23 +311,23 @@ std::shared_ptr<Drawing::Surface> DetailEnhancerUtils::InitSurface(int dstWidth,
     return newSurface;
 }
 
-int DetailEnhancerUtils::SetMemoryName(sptr<SurfaceBuffer>& buffer)
+bool DetailEnhancerUtils::SetMemoryName(sptr<SurfaceBuffer>& buffer)
 {
 #if !define(_WIN32) && !define(_APPLE) && !defined(IOS_PLATFORM) && !defined(ANDROID_PLATFORM)
     std::string MemoryName = "hape_memory_asyncscaling";
     int fd = buffer->GetFileDescriptor();
     if (fd < 0) {
-        return -1;
+        return false;
     }
     int ret = TEMP_FAILURE_RETRY(ioctl(fd, DMA_BUF_SET_NAME_A, MemoryName.c_str()));
     if (ret != 0) {
         RS_LOGE("DetailEnhancerUtils SetMemoryName set dma name failed");
-        return -1;
+        return false;
     }
-    return 0;
+    return true;
 #else
     RS_LOGE("DetailEnhancerUtils SetMemoryName not support on crossed platform");
-    return -1;
+    return false;
 #endif
 }
 

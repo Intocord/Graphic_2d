@@ -73,7 +73,7 @@ class DetailEnhancerUtils {
 public:
     static DetailEnhancerUtils& Instance();
     sptr<SurfaceBuffer> CreateSurfaceBuffer(int width, int height);
-    int SetMemoryName(sptr<SurfaceBuffer>& buffer);
+    bool SetMemoryName(sptr<SurfaceBuffer>& buffer);
     std::shared_ptr<Drawing::Surface> InitSurface(int dstWidth, int dstHeight, sptr<SurfaceBuffer>& dstSurfaceBuffer,
         const std::shared_ptr<Drawing::Image>& image);
     std::shared_ptr<Drawing::Image> MakeImageFromSurfaceBuffer(std::shared_ptr<Drawing::Canvas>& canvas,
