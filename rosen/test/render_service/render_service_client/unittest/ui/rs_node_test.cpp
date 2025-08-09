@@ -16,8 +16,14 @@
 #include <memory>
 
 #include "gmock/gmock.h"
+#include "feature/composite_layer/rs_composite_layer_utils.h"
 #include "gtest/gtest.h"
+#include "ui_effect/effect/include/background_color_effect_para.h"
+#include "ui_effect/effect/include/border_light_effect_para.h"
 #include "ui_effect/effect/include/brightness_blender.h"
+#include "ui_effect/filter/include/filter_hdr_para.h"
+#include "ui_effect/filter/include/filter_pixel_stretch_para.h"
+#include "ui_effect/filter/include/filter_radius_gradient_blur_para.h"
 #include "ui_effect/property/include/rs_ui_bezier_warp_filter.h"
 #include "ui_effect/property/include/rs_ui_blur_filter.h"
 #include "ui_effect/property/include/rs_ui_content_light_filter.h"
@@ -34,17 +40,16 @@
 #include "animation/rs_implicit_animator_map.h"
 #include "animation/rs_transition.h"
 #include "common/rs_vector4.h"
-#include "feature/composite_layer/rs_composite_layer_utils.h"
+#include "modifier/rs_extended_modifier.h"
 #include "modifier/rs_modifier.h"
 #include "modifier/rs_property_modifier.h"
-#include "modifier/rs_extended_modifier.h"
 #include "modifier_ng/appearance/rs_background_filter_modifier.h"
 #include "modifier_ng/appearance/rs_foreground_filter_modifier.h"
 #include "render/rs_filter.h"
 #include "render/rs_material_filter.h"
-#include "ui/rs_node.h"
 #include "ui/rs_canvas_node.h"
 #include "ui/rs_display_node.h"
+#include "ui/rs_node.h"
 #include "ui/rs_surface_node.h"
 #include "ui/rs_ui_director.h"
 
@@ -6462,7 +6467,7 @@ HWTEST_F(RSNodeTest, AnimationCallback, TestSize.Level1)
 {
     auto rsNode = RSCanvasNode::Create();
     AnimationId animationId = 1;
-    AnimationCallbackEvent event = FINISHED;
+    AnimationCallbackEvent event = AnimationCallbackEvent::FINISHED;
     bool res = rsNode->AnimationCallback(animationId, event);
     EXPECT_EQ(res, false);
 
@@ -6471,11 +6476,11 @@ HWTEST_F(RSNodeTest, AnimationCallback, TestSize.Level1)
     res = rsNode->AnimationCallback(animationId, event);
     EXPECT_EQ(res, true);
 
-    event = REPEAT_FINISHED;
+    event = AnimationCallbackEvent::REPEAT_FINISHED;
     res = rsNode->AnimationCallback(animationId, event);
     EXPECT_EQ(res, true);
 
-    event = LOGICALLY_FINISHED;
+    event = AnimationCallbackEvent::LOGICALLY_FINISHED;
     res = rsNode->AnimationCallback(animationId, event);
     EXPECT_EQ(res, true);
 }

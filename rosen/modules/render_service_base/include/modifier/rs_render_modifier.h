@@ -19,7 +19,6 @@
 #include <memory>
 
 #include "parcel.h"
-#include "recording/draw_cmd_list.h"
 #include "rs_modifier_type.h"
 
 #include "common/rs_color.h"
@@ -31,6 +30,10 @@
 
 namespace OHOS {
 namespace Rosen {
+namespace Drawing {
+class DrawCmdList;
+using DrawCmdListPtr = std::shared_ptr<DrawCmdList>;
+}
 class RSProperties;
 class RSPaintFilterCanvas;
 class RSRenderNode;

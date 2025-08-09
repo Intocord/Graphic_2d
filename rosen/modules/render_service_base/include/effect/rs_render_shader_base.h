@@ -88,33 +88,10 @@ public:
 #define ADD_PROPERTY_TAG(Effect, Prop) Effect##Prop##RenderTag
 
 #define DECLARE_SHADER(ShaderName, ShaderType, ...) \
-    using RSNGRender##ShaderName = RSNGRenderShaderTemplate<RSNGEffectType::ShaderType, __VA_ARGS__>
+    using RSNGRender##ShaderName = RSNGRenderShaderTemplate<RSNGEffectType::ShaderType, __VA_ARGS__>; \
+    extern template class RSB_EXPORT RSNGRenderShaderTemplate<RSNGEffectType::ShaderType, __VA_ARGS__>
 
-DECLARE_SHADER(ContourDiagonalFlowLight, CONTOUR_DIAGONAL_FLOW_LIGHT,
-    ADD_PROPERTY_TAG(ContourDiagonalFlowLight, Contour),
-    ADD_PROPERTY_TAG(ContourDiagonalFlowLight, Line1Start),
-    ADD_PROPERTY_TAG(ContourDiagonalFlowLight, Line1Length),
-    ADD_PROPERTY_TAG(ContourDiagonalFlowLight, Line1Color),
-    ADD_PROPERTY_TAG(ContourDiagonalFlowLight, Line2Start),
-    ADD_PROPERTY_TAG(ContourDiagonalFlowLight, Line2Length),
-    ADD_PROPERTY_TAG(ContourDiagonalFlowLight, Line2Color)
-);
-
-DECLARE_SHADER(WavyRippleLight, WAVY_RIPPLE_LIGHT,
-    ADD_PROPERTY_TAG(WavyRippleLight, Center),
-    ADD_PROPERTY_TAG(WavyRippleLight, Radius),
-    ADD_PROPERTY_TAG(WavyRippleLight, Thickness)
-);
-
-DECLARE_SHADER(AuroraNoise, AURORA_NOISE,
-    ADD_PROPERTY_TAG(AuroraNoise, Noise)
-);
-
-DECLARE_SHADER(ParticleCircularHalo, PARTICLE_CIRCULAR_HALO,
-    ADD_PROPERTY_TAG(ParticleCircularHalo, Center),
-    ADD_PROPERTY_TAG(ParticleCircularHalo, Radius),
-    ADD_PROPERTY_TAG(ParticleCircularHalo, Noise)
-);
+#include "effect/rs_render_shader_def.in"
 
 #undef ADD_PROPERTY_TAG
 #undef DECLARE_SHADER
