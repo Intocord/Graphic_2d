@@ -17,6 +17,8 @@
 #include "render/rs_image_cache.h"
 #include "pixel_map.h"
 
+#include "common/rs_ImageDetailEnhancer_thread.h"
+
 namespace OHOS {
 namespace Rosen {
 // modify the RSImageCache instance as global to extend life cycle, fix destructor crash
@@ -193,6 +195,7 @@ void RSImageCache::ReleaseDrawingImageCacheByPixelMapId(uint64_t uniqueId)
     auto it = pixelMapIdRelatedDrawingImageCache_.find(uniqueId);
     if (it != pixelMapIdRelatedDrawingImageCache_.end()) {
         pixelMapIdRelatedDrawingImageCache_.erase(it);
+        RSImageDetailEnhancerThread::Instance().ReleaseOutImage(uniqueId);
     }
 }
 } // namespace Rosen

@@ -58,6 +58,7 @@
 #endif
 
 #include "hgm_core.h"
+#include "common/rs_ImageDetailEnhancer_thread.h"
 
 namespace OHOS::Rosen {
 #if defined(ACCESSIBILITY_ENABLE)
@@ -89,6 +90,11 @@ private:
     std::packaged_task<Return()> task_;
 };
 } // namespace Detail
+
+class RSImageCallback : public DetailEnhancerCallback {
+public:
+    void MarkNodeImageDirty(uint64_t nodeId) override;
+}
 
 class RSMainThread {
 public:
