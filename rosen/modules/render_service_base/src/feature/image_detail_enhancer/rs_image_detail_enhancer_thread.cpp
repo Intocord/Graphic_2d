@@ -348,10 +348,10 @@ sptr<SurfaceBuffer> DetailEnhancerUtils::CreateSurfaceBuffer(int width, int heig
     return surfaceBuf;
 }
 
-#if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
 std::shared_ptr<Drawing::Image> DetailEnhancerUtils::MakeImageFromSurfaceBuffer(
     std::shared_ptr<Drawing::Canvas>& canvas, sptr<SurfaceBuffer>& surfaceBuffer)
 {
+#if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
     if (RSSystemProperties::GetGpuApiType() != GpuApiType::VULKAN &&
         RSSystemProperties::GetGpuApiType() != GpuApiType::DDGR ) {
         RS_LOGE("DetailEnhancerUtils MakeImageFromSurfaceBuffer failed, GpuApiType is not support");
@@ -389,8 +389,12 @@ std::shared_ptr<Drawing::Image> DetailEnhancerUtils::MakeImageFromSurfaceBuffer(
     DestroyNativeWindowBuffer(nativeWindowBuffer);
     NativeBufferUtils::DeleteVkImage(cleanUpHelper);
     return dmaImage;
+#else
+    return nullptr;
+#endif
 }
 
+#if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
 Drawing::ColorType DetailEnhancerUtils::GetColorTypeWithVKFormat(VkFormat vkFormat)
 {
     if (RSSystemProperties::GetGpuApiType() != GpuApiType::VULKAN &&

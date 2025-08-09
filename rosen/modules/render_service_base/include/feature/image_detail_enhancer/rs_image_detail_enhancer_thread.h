@@ -76,9 +76,9 @@ public:
     int SetMemoryName(sptr<SurfaceBuffer>& buffer);
     std::shared_ptr<Drawing::Surface> InitSurface(int dstWidth, int dstHeight, sptr<SurfaceBuffer>& dstSurfaceBuffer,
         const std::shared_ptr<Drawing::Image>& image);
-#if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
     std::shared_ptr<Drawing::Image> MakeImageFromSurfaceBuffer(std::shared_ptr<Drawing::Canvas>& canvas,
         sptr<SurfaceBuffer>& surfaceBuffer);
+#if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
     Drawing::ColorType GetColorTypeWithVKFormat(VkFormat vkFormat);
 #endif
 };
