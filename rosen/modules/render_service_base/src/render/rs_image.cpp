@@ -222,7 +222,7 @@ void RSImage::ApplyImageOrientation(Drawing::Canvas& canvas)
 }
 
 bool RSImage::AsyncImageDetailEnhancer(Drawing::Canvas& canvas, const Drawing::SamplingOptions& samplingOptions,
-    bool needDetachpen) const
+    bool needDetachPen) const
 {
     bool isEnable = RSLuminanceControl::Get().EnalbeImageDetailEnhance();
     if (!isEnable || pixelMap_ == nullptr) {
@@ -234,7 +234,7 @@ bool RSImage::AsyncImageDetailEnhancer(Drawing::Canvas& canvas, const Drawing::S
         Drawing::Rect newSrcRect(0, 0, dstImage->GetWidth(), dstImage->GetHeight());
         canvas.DrwingImageRect(*dstImage, newSrcRect, dst_, samplingOptions,
             Drawing::SrcRectConstraint::FAST_SRC_RECT_CONSTAINT);
-        if (needDetachpen) {
+        if (needDetachPen) {
             canvas.DetachPen();
         }
         return true;
