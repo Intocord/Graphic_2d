@@ -3828,6 +3828,7 @@ HWTEST_F(RSNodeTest, SetUICompositingFilter001, TestSize.Level1)
     }
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: SetUICompositingFilter002
  * @tc.desc: test results of SetUICompositingFilter
@@ -3887,6 +3888,7 @@ HWTEST_F(RSNodeTest, SetUICompositingFilter003, TestSize.Level1)
     EXPECT_EQ(linearGradientBlurPara->fractionStops_, fractionStops);
     EXPECT_EQ(linearGradientBlurPara->direction_, direction);
 }
+#endif // !MODIFIER_NG
 
 /**
  * @tc.name: SetUICompositingFilter004
@@ -8463,6 +8465,7 @@ HWTEST_F(RSNodeTest, SetPerspY, TestSize.Level1)
     rsNode->SetPerspY(1.f);
     EXPECT_TRUE(!rsNode->propertyModifiers_.empty());
 }
+
 /**
  * @tc.name: SetModifier001
  * @tc.desc:
@@ -8576,7 +8579,7 @@ HWTEST_F(RSNodeTest, SetModifier002, TestSize.Level1)
     node1->DumpNode(0);
     ASSERT_TRUE(node1->GetModifierIds().size() == 1);
 }
-#endif
+
 /**
  * @tc.name: SetMagnifierParams
  * @tc.desc: test results of SetMagnifierParams
@@ -8597,7 +8600,7 @@ HWTEST_F(RSNodeTest, SetMagnifierParams, TestSize.Level1)
     ASSERT_TRUE(property != nullptr);
     EXPECT_EQ(property->Get(), para);
 }
-
+#endif
 /**
  * @tc.name: SetIsCustomTextType
  * @tc.desc: test results of SetIsCustomTextType
