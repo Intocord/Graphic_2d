@@ -500,6 +500,7 @@ ohos_source_set("librender_service_client_static") {
   subsystem_name = "graphic"
 }
 
+
 group("test") {
   if (rosen_is_ohos) {
     testonly = true

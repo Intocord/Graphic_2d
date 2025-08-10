@@ -20,6 +20,7 @@
 #include "platform/ohos/backend/rs_vulkan_context.h"
 #endif
 
+
 using namespace testing;
 using namespace testing::ext;
 
