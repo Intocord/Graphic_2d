@@ -211,7 +211,7 @@ HWTEST(RSCanvasRenderNodeDrawableTest, OnDrawTest001, TestSize.Level1)
     ASSERT_TRUE(canvas);
     canvasDrawable->OnDraw(*canvas);
     ASSERT_NE(canvasDrawable->renderParams_, nullptr);
-    canvas->SetQuickGetDrawState(true);
+    canvas->SetSubTreeParallelState(RSPaintFilterCanvas::SubTreeStatus::SUBTREE_QUICK_DRAW_STATE);
     canvasDrawable->OnDraw(*canvas);
     ASSERT_NE(canvasDrawable->renderParams_, nullptr);
 }
@@ -230,17 +230,17 @@ HWTEST(RSCanvasRenderNodeDrawableTest, QuickDrawTest001, TestSize.Level1)
     auto canvasNode = std::make_shared<RSCanvasRenderNode>(0);
     auto canvasDrawable = static_cast<RSCanvasRenderNodeDrawable*>(
         RSCanvasRenderNodeDrawable::OnGenerate(canvasNode));
-    pCanvas->SetQuickGetDrawState(false);
-    canvasDrawable->QuickGetDrawState(*pCanvas);
+    pCanvas->SetSubTreeParallelState(RSPaintFilterCanvas::SubTreeStatus::DEFAULT_STATE);
+    canvasDrawable->QuickGetDrawState(pCanvas.get());
 
-    pCanvas->SetQuickGetDrawState(true);
+    pCanvas->SetSubTreeParallelState(RSPaintFilterCanvas::SubTreeStatus::SUBTREE_QUICK_DRAW_STATE);
     canvasDrawable->nodeId_ = 0;
-    canvasDrawable->QuickGetDrawState(*pCanvas);
+    canvasDrawable->QuickGetDrawState(pCanvas.get();
 
     canvasDrawable->nodeId_ = 1;
     canvasDrawable->occlusionCullingEnabled_ = true;
     pCanvas->culledEntireSubtree_.insert(1);
-    canvasDrawable->QuickGetDrawState(*pCanvas);
+    canvasDrawable->QuickGetDrawState(pCanvas.get());
 }
 #endif
 
@@ -254,7 +254,8 @@ HWTEST(RSCanvasRenderNodeDrawableTest, IsUiRangeCaptureEndNodeTest, TestSize.Lev
 {
     NodeId nodeId = 3;
     auto node = std::make_shared<RSRenderNode>(nodeId);
-    auto drawable = std::make_shared<RSCanvasRenderNodeDrawable>(std::move(node));
+    auto drawable = std::static_pointer_cast<DrawableV2::RSCanvasRenderNodeDrawable>(
+        DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(node));
     Drawing::Canvas drawingCanvas;
     RSPaintFilterCanvas canvas(&drawingCanvas);
 

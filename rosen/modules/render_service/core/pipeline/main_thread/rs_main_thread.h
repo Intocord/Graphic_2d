@@ -46,6 +46,7 @@
 #include "pipeline/rs_uni_render_judgement.h"
 #include "pipeline/hwc/rs_direct_composition_helper.h"
 #include "feature/hyper_graphic_manager/hgm_context.h"
+#include "feature/image_detail_enhancer/rs_image_detail_enhancer_thread.h"
 #include "feature/vrate/rs_vsync_rate_reduce_manager.h"
 #include "platform/common/rs_event_manager.h"
 #include "screen_manager/rs_screen_node_listener.h"
@@ -444,6 +445,7 @@ public:
 
     uint32_t GetVsyncRefreshRate();
     void DVSyncUpdate(uint64_t dvsyncTime, uint64_t vsyncTime);
+    void MarkNodeImageDirty(uint64_t nodeId);
 
 private:
     using TransactionDataIndexMap = std::unordered_map<pid_t,
@@ -538,7 +540,6 @@ private:
     void PrintCurrentStatus();
     void UpdateGpuContextCacheSize();
     void ProcessScreenHotPlugEvents();
-    void WaitUntilUploadTextureTaskFinishedForGL();
 #ifdef RES_SCHED_ENABLE
     void SubScribeSystemAbility();
 #endif
@@ -746,14 +747,6 @@ private:
     std::condition_variable unmarshalTaskCond_;
     std::mutex unmarshalMutex_;
 
-#if defined(RS_ENABLE_PARALLEL_UPLOAD) && defined(RS_ENABLE_GL)
-    RSTaskMessage::RSTask uploadTextureBarrierTask_;
-    std::condition_variable uploadTextureTaskCond_;
-    std::mutex uploadTextureMutex_;
-    int32_t uploadTextureFinishedCount_ = 0;
-    EGLSyncKHR uploadTextureFence;
-#endif
-
     mutable std::mutex uniRenderMutex_;
 
     // Used to refresh the whole display when luminance is changed
@@ -844,8 +837,6 @@ private:
 #endif
     std::unique_ptr<RSRenderThreadParams> renderThreadParams_ = nullptr; // sync to render thread
     std::unordered_set<int32_t> surfacePidNeedDropFrame_;
-    std::unordered_set<int32_t> selfDrawingGpuDirtyPidList_;
-    std::mutex pidListMutex_;
     RSVsyncRateReduceManager rsVsyncRateReduceManager_;
 
     // for record fastcompose time change

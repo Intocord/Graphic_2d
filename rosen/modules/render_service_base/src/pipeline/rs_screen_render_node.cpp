@@ -52,7 +52,7 @@ RSScreenRenderNode::RSScreenRenderNode(
 {
     RS_LOGI("RSScreen RSScreenRenderNode ctor id:%{public}" PRIu64 ", config[screenid:%{public}" PRIu64,
         id, screenId_);
-    MemoryInfo info = {sizeof(*this), ExtractPid(id), id, 0, MEMORY_TYPE::MEM_RENDER_NODE, ExtractPid(id)};
+    MemoryInfo info = {sizeof(*this), ExtractPid(id), id, MEMORY_TYPE::MEM_RENDER_NODE};
     MemoryTrack::Instance().AddNodeRecord(id, info);
     MemorySnapshot::Instance().AddCpuMemory(ExtractPid(id), sizeof(*this));
 }
@@ -116,8 +116,12 @@ void RSScreenRenderNode::SetForceSoftComposite(bool flag)
 
 void RSScreenRenderNode::SetMirrorSource(SharedPtr node)
 {
-    if (!isMirroredScreen_ || node == nullptr) {
+    if (!isMirroredScreen_ || node == nullptr || node == mirrorSource_.lock()) {
         return;
+    }
+
+    if (auto mirrorSource = mirrorSource_.lock()) {
+        mirrorSource->SetHasMirrorScreen(false);
     }
     node->SetHasMirrorScreen(true);
     mirrorSource_ = node;

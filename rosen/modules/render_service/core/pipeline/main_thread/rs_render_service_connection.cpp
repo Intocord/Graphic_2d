@@ -33,6 +33,8 @@
 #include "command/rs_display_node_command.h"
 #include "command/rs_surface_node_command.h"
 #include "common/rs_background_thread.h"
+#include "dirty_region/rs_gpu_dirty_collector.h"
+#include "dirty_region/rs_optimize_canvas_dirty_collector.h"
 #include "display_engine/rs_luminance_control.h"
 #include "drawable/rs_canvas_drawing_render_node_drawable.h"
 #include "feature/capture/rs_ui_capture.h"
@@ -103,6 +105,7 @@ constexpr uint32_t MAX_BLACK_LIST_NUM = 1024;
 constexpr uint32_t MAX_WHITE_LIST_NUM = 1024;
 constexpr uint32_t PIDLIST_SIZE_MAX = 128;
 constexpr uint64_t BUFFER_USAGE_GPU_RENDER_DIRTY = BUFFER_USAGE_HW_RENDER | BUFFER_USAGE_AUXILLARY_BUFFER0;
+constexpr uint64_t MAX_TIME_OUT_NS = 1e9;
 }
 // we guarantee that when constructing this object,
 // all these pointers are valid, so will not check them.
@@ -388,7 +391,7 @@ ErrCode RSRenderServiceConnection::ExecuteSynchronousTask(const std::shared_ptr<
     // After a synchronous task times out, it will no longer be executed.
     auto isTimeout = std::make_shared<bool>(0);
     std::weak_ptr<bool> isTimeoutWeak = isTimeout;
-    std::chrono::nanoseconds span(task->GetTimeout());
+    std::chrono::nanoseconds span(std::min(task->GetTimeout(), MAX_TIME_OUT_NS));
     mainThread_->ScheduleTask([task, mainThread = mainThread_, isTimeoutWeak] {
         if (task == nullptr || mainThread == nullptr || isTimeoutWeak.expired()) {
             return;
@@ -489,7 +492,8 @@ ErrCode RSRenderServiceConnection::CreateNodeAndSurface(const RSSurfaceRenderNod
     auto defaultUsage = surface->GetDefaultUsage();
     auto nodeId = node->GetId();
     bool isUseSelfDrawBufferUsage = RSSystemProperties::GetSelfDrawingDirtyRegionEnabled() &&
-        mainThread_->IsGpuDirtyEnable(nodeId) && config.nodeType == RSSurfaceNodeType::SELF_DRAWING_NODE;
+        RSGpuDirtyCollector::GetInstance().IsGpuDirtyEnable(nodeId) &&
+        config.nodeType == RSSurfaceNodeType::SELF_DRAWING_NODE;
     if (isUseSelfDrawBufferUsage) {
         defaultUsage |= BUFFER_USAGE_GPU_RENDER_DIRTY;
     }
@@ -575,6 +579,7 @@ ErrCode RSRenderServiceConnection::CreateVSyncConnection(sptr<IVSyncConnection>&
     }
     auto ret = appVSyncDistributor_->AddConnection(conn, windowNodeId);
     if (ret != VSYNC_ERROR_OK) {
+        UnregisterFrameRateLinker(conn->id_);
         vsyncConn = nullptr;
         return ERR_INVALID_VALUE;
     }
@@ -944,6 +949,18 @@ int32_t RSRenderServiceConnection::SetScreenChangeCallback(sptr<RSIScreenChangeC
     // update
     int32_t status = screenManager_->AddScreenChangeCallback(callback);
     screenChangeCallback_ = callback;
+    return status;
+}
+
+int32_t RSRenderServiceConnection::SetScreenSwitchingNotifyCallback(sptr<RSIScreenSwitchingNotifyCallback> callback)
+{
+    if (screenManager_ == nullptr) {
+        RS_LOGE("%{public}s: screenManager_ is nullptr", __func__);
+        return SCREEN_NOT_FOUND;
+    }
+
+    // update
+    int32_t status = screenManager_->SetScreenSwitchingNotifyCallback(callback);
     return status;
 }
 
@@ -1486,11 +1503,11 @@ void RSRenderServiceConnection::TakeSelfSurfaceCapture(
     mainThread_->PostTask(selfCaptureTask);
 }
 
-ErrCode RSRenderServiceConnection::SetScreenFreezeImmediately(NodeId id, bool isFreeze,
+ErrCode RSRenderServiceConnection::TaskSurfaceCaptureWithAllWindows(NodeId id,
     sptr<RSISurfaceCaptureCallback> callback, const RSSurfaceCaptureConfig& captureConfig,
-    RSSurfaceCapturePermissions permissions)
+    bool checkDrmAndSurfaceLock, RSSurfaceCapturePermissions permissions)
 {
-    bool hasPermission = permissions.screenCapturePermission & permissions.isSystemCalling;
+    bool hasPermission = permissions.screenCapturePermission && permissions.isSystemCalling;
     if (!mainThread_ || !hasPermission) {
         if (callback) {
             callback->OnSurfaceCapture(id, captureConfig, nullptr);
@@ -1498,30 +1515,47 @@ ErrCode RSRenderServiceConnection::SetScreenFreezeImmediately(NodeId id, bool is
         RS_LOGE("%{public}s mainThread_ is nullptr or permission denied", __func__);
         return ERR_PERMISSION_DENIED;
     }
-    std::function<void()> setScreenFreezeTask =
-        [id, isFreeze, callback, captureConfig, hasPermission]() -> void {
+    RS_TRACE_NAME_FMT("TaskSurfaceCaptureWithAllWindows checkDrmAndSurfaceLock: %d", checkDrmAndSurfaceLock);
+    std::function<void()> takeSurfaceCaptureTask =
+        [id, checkDrmAndSurfaceLock, callback, captureConfig, hasPermission]() -> void {
+        auto displayNode = RSBaseRenderNode::ReinterpretCast<RSLogicalDisplayRenderNode>(
+            RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode(id));
+        if (!displayNode) {
+            if (callback) {
+                callback->OnSurfaceCapture(id, captureConfig, nullptr);
+            }
+            RS_LOGE("%{public}s failed, displayNode is nullptr", __func__);
+            return;
+        }
+        RSSurfaceCaptureParam captureParam;
+        captureParam.id = id;
+        captureParam.config = captureConfig;
+        captureParam.isSystemCalling = hasPermission;
+        captureParam.secExemption = hasPermission;
+        RSSurfaceCaptureTaskParallel::CheckModifiers(id, captureConfig.useCurWindow);
+        RSSurfaceCaptureTaskParallel::Capture(callback, captureParam);
+    };
+    mainThread_->PostTask(takeSurfaceCaptureTask);
+    return ERR_OK;
+}
+ 
+ErrCode RSRenderServiceConnection::FreezeScreen(NodeId id, bool isFreeze)
+{
+    if (!mainThread_) {
+        RS_LOGE("%{public}s mainThread_ is nullptr", __func__);
+        return ERR_INVALID_OPERATION;
+    }
+    RS_TRACE_NAME_FMT("FreezeScreen isFreeze: %d", isFreeze);
+    std::function<void()> setScreenFreezeTask = [id, isFreeze]() -> void {
         auto displayNode = RSBaseRenderNode::ReinterpretCast<RSLogicalDisplayRenderNode>(
             RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode(id));
         auto screenNode = displayNode == nullptr ? nullptr :
             std::static_pointer_cast<RSScreenRenderNode>(displayNode->GetParent().lock());
         if (!screenNode) {
-            if (callback) {
-                callback->OnSurfaceCapture(id, captureConfig, nullptr);
-            }
             RS_LOGE("%{public}s failed, screenNode is nullptr", __func__);
             return;
         }
         screenNode->SetForceFreeze(isFreeze);
-        if (isFreeze) {
-            RSSurfaceCaptureParam captureParam;
-            captureParam.id = id;
-            captureParam.config = captureConfig;
-            captureParam.isSystemCalling = hasPermission;
-            captureParam.isFreeze = isFreeze;
-            captureParam.secExemption = hasPermission;
-            RSSurfaceCaptureTaskParallel::CheckModifiers(id, captureConfig.useCurWindow);
-            RSSurfaceCaptureTaskParallel::Capture(callback, captureParam);
-        }
     };
     mainThread_->PostTask(setScreenFreezeTask);
     return ERR_OK;
@@ -1694,23 +1728,9 @@ ErrCode RSRenderServiceConnection::GetMemoryGraphics(std::vector<MemoryGraphic>&
         return ERR_INVALID_VALUE;
     }
     
-    const auto& nodeMap = mainThread_->GetContext().GetNodeMap();
-    std::vector<pid_t> pids;
-    nodeMap.TraverseSurfaceNodes([&pids] (const std::shared_ptr<RSSurfaceRenderNode>& node) {
-        auto pid = ExtractPid(node->GetId());
-        if (std::find(pids.begin(), pids.end(), pid) == pids.end()) {
-            pids.emplace_back(pid);
-        }
-    });
-    renderThread_.PostSyncTask(
-        [weakThis = wptr<RSRenderServiceConnection>(this), &memoryGraphics, &pids] {
-            sptr<RSRenderServiceConnection> connection = weakThis.promote();
-            if (connection == nullptr) {
-                return;
-            }
-            MemoryManager::CountMemory(pids,
-                connection->renderThread_.GetRenderEngine()->GetRenderContext()->GetDrGPUContext(), memoryGraphics);
-        });
+    mainThread_->ScheduleTask([mainThread = mainThread_, &memoryGraphics]() {
+            mainThread->CountMem(memoryGraphics);
+        }).wait();
     return ERR_OK;
 }
 
@@ -3233,9 +3253,18 @@ ErrCode RSRenderServiceConnection::SetGpuCrcDirtyEnabledPidList(const std::vecto
             if (connection == nullptr || connection->mainThread_ == nullptr) {
                 return;
             }
-            connection->mainThread_->SetSelfDrawingGpuDirtyPidList(pidList);
+            RSGpuDirtyCollector::GetInstance().SetSelfDrawingGpuDirtyPidList(pidList);
         }
     );
+    return ERR_OK;
+}
+
+ErrCode RSRenderServiceConnection::SetOptimizeCanvasDirtyPidList(const std::vector<int32_t>& pidList)
+{
+    if (pidList.size() > PIDLIST_SIZE_MAX) {
+        return ERR_INVALID_VALUE;
+    }
+    RSOptimizeCanvasDirtyCollector::GetInstance().SetOptimizeCanvasDirtyPidList(pidList);
     return ERR_OK;
 }
 
