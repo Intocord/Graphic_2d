@@ -1247,6 +1247,7 @@ VKAPI_ATTR VkResult VKAPI_CALL QueuePresentKHR(
 #if USE_APS_IGAMESERVICE_FUNC
     OHOS::GameService::VulkanSliceReport::GetInstance().ReportVulkanRender();
 #endif
+    OHOS::Rosen::IApsPlugin::Instance()->PowerCtrllofSwapbuffer();
     return ret;
 }
 
@@ -1572,6 +1573,7 @@ VKAPI_ATTR VkResult VKAPI_CALL CreateInstance(
 #if USE_APS_IGAMESERVICE_FUNC
     OHOS::GameService::VulkanSliceReport::GetInstance().InitVulkanReport();
 #endif
+    OHOS::Rosen::IApsPlugin::Instance()->InitGameFpsCtrol();
 
     LayerData* instanceLayerData = GetLayerDataPtr(GetDispatchKey(*pInstance));
     instanceLayerData->instance = *pInstance;
