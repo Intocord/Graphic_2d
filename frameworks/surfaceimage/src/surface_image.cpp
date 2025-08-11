@@ -97,6 +97,46 @@ void SurfaceImage::UpdateBasicInfo(const sptr<SurfaceBuffer>& buffer, int64_t ti
         buffer->GetWidth(),
         buffer->GetHeight()
     };
+    using namespace HDI::Display::Graphic::Common::V1_0;
+    CM_ColorSpaceInfo colorSpaceInfo;
+    if (MetadataHelper::GetColorSpaceInfo(buffer, colorSpaceInfo) != GSERROR_OK) {
+        BLOGD("UpdateBasicInfo failed.");
+        return;   
+    }
+
+    GraphicColorGamut oldGamut;
+    switch (colorSpaceInfo.primaries) {
+        case COLORPRIMARIES_ADOBERGB:
+        case COLORPRIMARIES_P3_DCI:
+        case COLORPRIMARIES_P3_D65:
+            oldGamut = GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
+            break;
+        case COLORPRIMARIES_BT2020: // COLORPRIMARIES_BT2100 = COLORPRIMARIES_BT2020
+            oldGamut = GRAPHIC_COLOR_GAMUT_DISPLAY_BT2020;
+            break;
+        default:
+            oldGamut = GRAPHIC_COLOR_GAMUT_SRGB;
+            break;
+    }
+
+    GraphicColorGamut newGamut;
+    switch (oldGamut) {
+        case GRAPHIC_COLOR_GAMUT_ADOBE_RGB:
+        case GRAPHIC_COLOR_GAMUT_DCI_P3:
+        case GRAPHIC_COLOR_GAMUT_DISPLAY_P3:
+            newGamut = GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
+            break;
+        case GRAPHIC_COLOR_GAMUT_BT2020:
+        case GRAPHIC_COLOR_GAMUT_BT2100_PQ:
+        case GRAPHIC_COLOR_GAMUT_BT2100_HLG:
+        case GRAPHIC_COLOR_GAMUT_DISPLAY_BT2020:
+            newGamut = GRAPHIC_COLOR_GAMUT_DISPLAY_BT2020;
+            break;
+        default:
+            newGamut = GRAPHIC_COLOR_GAMUT_SRGB;
+            break;
+    }
+    colorSpace_ = newGamut;
 }
 
 void SurfaceImage::UpdateSurfaceInfo(sptr<SurfaceBuffer> buffer, const sptr<SyncFence> &acquireFence,
@@ -568,5 +608,78 @@ SurfaceError SurfaceImage::OnBufferAvailable()
     }
     listener(context);
     return SURFACE_ERROR_OK;
+}
+
+sptr<SurfaceBuffer> SurfaceImage::GetDebugTexImageBuffer()
+{
+    std::lock_guard<std::mutex> lockGuard(staticInitLock_);
+    if (releaseTexImageBuffer_ == nullptr) {
+        // The first time, create the debug texture in case the application continues to use it.
+        sptr<SurfaceBuffer> bufferImpl = new SurfaceBufferImpl();
+        releaseTexImageBuffer_ = bufferImpl;
+    }
+    return releaseTexImageBuffer_;
+}
+
+SurfaceError SurfaceImage::ReleaseTextImage()
+{
+    std::lock_guard<std::mutex> lockGuard(opMutex_);
+
+    // validate egl state
+    SurfaceError ret = ValidateEglState();
+    if (ret != SURFACE_ERROR_OK) {
+        return ret;
+    }
+
+    // Wait fence object for current image
+    auto iter = imageCacheSeqs_.find(currentSurfaceImage_);
+    if (iter != imageCacheSeqs_.end()) {
+        auto &currentImage = iter->second;
+        auto preSync = currentImage.eglSync_;
+        if (preSync != EGL_NO_SYNC_KHR) {
+            EGLint ret = eglClientWaitSyncKHR(eglDisplay_, currentImage.eglSync_, 0, 3000);
+            if (ret != EGL_NO_SYNC_KHR) {
+                BLOGE("Wait for pre fence falied: %{public}d, uniqueId: %{public}" PRIu64, ret, uniqueId_);
+                return SURFACE_ERROR_UNKOWN;
+            } else if (ret == EGL_TIMEOUT_EXPIRED_KHR) {
+                BLOGE("Wait for pre fence timeout, uniqueId: %{public}" PRIu64, uniqueId_);
+                // to do：需要换成超时错误码
+                return SURFACE_ERROR_UNKOWN;
+            }
+            eglDestroySyncKHR(eglDisplay_, preSync);
+        }
+        currentImage.eglSync_ = eglCreateSyncKHR(eglDisplay_, EGL_SYNC_NATIVE_FENCE_ANDROID, nullptr);
+        if (currentImage.eglSync_ == EGL_SYNC_FENCE_KHR) {
+            BLOGE("Create fence falied, uniqueId: %{public}" PRIu64, uniqueId_);
+            return SURFACE_ERROR_UNKOWN;         
+        }
+        glFlush();
+    }
+
+    // release buffer
+    // There is no need to close this fd, because in function ReleaseBuffer it will be closed.
+    sptr<SyncFence> fenceFd = SyncFence::InvalidFence();
+    SurfaceError ret = ReleaseBuffer(currentSurfaceBuffer_, fenceFd);
+    if (ret != SURFACE_ERROR_OK) {
+        BLOGE("ReleaseBuffer failed: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, uniqueId_);
+        return ret;
+    }
+
+    if (releasedTexImage_ == EGL_NO_IMAGE_KHR) {
+        releasedTexImage_ = CreateEGLImage(eglDisplay_, GetDebugTexImageBuffer());
+        if (releasedTexImage_ == EGL_NO_IMAGE_KHR) {
+            return SURFACE_ERROR_EGL_API_FAILED;
+        }
+    }
+
+    currentTimeStamp_ = 0;
+    colorSpace_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
+    
+    return ret;
+}
+
+GraphicColorGamut SurfaceImage::GetColorSpace()
+{
+    return colorSpace_;
 }
 } // namespace OHOS

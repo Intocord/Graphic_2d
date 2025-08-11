@@ -77,6 +77,7 @@ public:
     OnBufferAvailableListener listener_ = nullptr;
     void *context_ = nullptr;
 
+
     SurfaceError AcquireNativeWindowBuffer(OHNativeWindowBuffer** nativeWindowBuffer, int32_t* fenceFd);
     SurfaceError ReleaseNativeWindowBuffer(OHNativeWindowBuffer* nativeWindowBuffer, int32_t fenceFd);
     
@@ -84,6 +85,8 @@ public:
     SurfaceError SetDefaultSize(int32_t width, int32_t height);
     SurfaceError SetDropBufferMode(bool enableDrop);
     SurfaceError OnBufferAvailable();
+    SurfaceError ReleaseTextImage();
+    GraphicColorGamut GetColorSpace();
 private:
     void UpdateBasicInfo(const sptr<SurfaceBuffer>& buffer, int64_t timestamp);
     Rect GetBufferCropRegion(const sptr<OHOS::SurfaceBuffer>& buffer);
@@ -97,6 +100,7 @@ private:
     void DestroyEGLSync(EGLSyncKHR &eglSync);
     void NewBufferDestroyEGLImage(bool isNewBuffer, uint32_t seqNum);
     void DestroyEGLImageBySeq(uint32_t seqNum);
+    sptr<SurfaceBuffer> GetDebugTexImageBuffer();
 
     uint32_t textureId_ = 0;
     uint32_t textureTarget_ = GL_TEXTURE_EXTERNAL_OES;
@@ -111,6 +115,10 @@ private:
     uint32_t currentSurfaceImage_ = UINT_MAX;
     sptr<SurfaceBuffer> currentSurfaceBuffer_;
     int64_t currentTimeStamp_;
+    GraphicColorGamut colorSpace_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
+    std::mutex staticInitLock_;
+    sptr<SurfaceBuffer> releaseTexImageBuffer_;
+    EGLImageKHR mReleasedTexImage_;
     float currentTransformMatrix_[TRANSFORM_MATRIX_ELE_COUNT] = {0.0};
     float currentTransformMatrixV2_[TRANSFORM_MATRIX_ELE_COUNT] = {0.0};
     float currentBufferMatrix_[TRANSFORM_MATRIX_ELE_COUNT] = {0.0};
