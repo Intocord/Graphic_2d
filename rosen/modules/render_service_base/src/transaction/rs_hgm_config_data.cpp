@@ -18,6 +18,8 @@
 
 namespace {
     static constexpr size_t PARCEL_MAX_CAPACITY = 2000 * 1024;
+    constexpr uint32_t MAX_ANIM_DYNAMIC_ITEM_SIZE = 256;
+    constexpr uint32_t MAX_PAGE_NAME_SIZE = 64;
 }
 
 namespace OHOS {
@@ -35,6 +37,10 @@ RSHgmConfigData* RSHgmConfigData::Unmarshalling(Parcel& parcel)
     if (!parcel.ReadFloat(data->ppi_) || !parcel.ReadFloat(data->xDpi_) || !parcel.ReadFloat(data->yDpi_) ||
         !parcel.ReadUint32(size)) {
         RS_LOGE("RSHgmConfigData Unmarshalling read failed");
+        return data;
+    }
+    if (size > MAX_ANIM_DYNAMIC_ITEM_SIZE) {
+        RS_LOGE("RSHgmConfigData Unmarshalling Failed size");
         return data;
     }
     size_t readableSize = parcel.GetReadableBytes() / sizeof(uint64_t);
@@ -60,6 +66,10 @@ RSHgmConfigData* RSHgmConfigData::Unmarshalling(Parcel& parcel)
 
     if (!parcel.ReadUint32(pageNameSize)) {
         RS_LOGE("RSHgmConfigData Unmarshalling read data failed");
+        return data;
+    }
+    if (pageNameSize > MAX_PAGE_NAME_SIZE) {
+        RS_LOGE("RSHgmConfigData Unmarshalling Failed pageNameSize");
         return data;
     }
     len = static_cast<size_t>(pageNameSize);

@@ -575,6 +575,9 @@ ErrCode RSRenderServiceConnection::CreateVSyncConnection(sptr<IVSyncConnection>&
     }
     auto ret = appVSyncDistributor_->AddConnection(conn, windowNodeId);
     if (ret != VSYNC_ERROR_OK) {
+        if (ret == VSYNC_ERROR_API_FAILED) {
+            UnregisterFrameRateLinker(conn->id_);
+        }
         vsyncConn = nullptr;
         return ERR_INVALID_VALUE;
     }

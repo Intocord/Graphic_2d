@@ -165,6 +165,11 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, CreateVSyncConnection, TestSize.Lev
     token = new IRemoteStub<VSyncIConnectionToken>();
     proxy->CreateVSyncConnection(conn, name, token, vsyncConnParam);
     ASSERT_EQ(conn, nullptr);
+    for (uint64_t id2 = 2; id2 < 260; id2++) {
+        windowNodeId++;
+        auto token2 = new IRemoteStub<VSyncIConnectionToken>();
+        proxy->CreateVsyncConnection(name, token2, id2, windowNodeId);
+    }
 }
 
 /**
