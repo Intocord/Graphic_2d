@@ -659,7 +659,7 @@ bool ImageFuzzTest017(const uint8_t* data, size_t size)
     if (srcBitmap.GetWidth() != srcWidth || srcBitmap.GetHeight() != srcHeight) {
         return false;
     }
-    std::shared_ptr<Image> srcImage = std::make_shared<Image>();;
+    std::shared_ptr<Image> srcImage = std::make_shared<Image>();
     srcImage->BuildFromBitmap(srcBitmap);
     Bitmap dstBitmap;
     int dstWidth = static_cast<int>(data[0]);
@@ -668,12 +668,12 @@ bool ImageFuzzTest017(const uint8_t* data, size_t size)
     if (dstBitmap.GetWidth() != dstWidth || dstBitmap.GetHeight() != dstHeight) {
         return false;
     }
-    std::shared_ptr<Image> dstImage = std::make_shared<Image>();;
+    std::shared_ptr<Image> dstImage = std::make_shared<Image>();
     dstImage->BuildFromBitmap(dstBitmap);
 
     ScalingType type = static_cast<ScalingType>(static_cast<uint32_t>(data[0]) %
         static_cast<uint32_t>(ScalingType::OPTION_MAX_NUM));
-    ScalingOption option = (RectI(0, 0, srcWidth, srcHeight), RectI(0, 0, dstWidth, dstHeight), type);
+    ScalingOption option = {RectI(0, 0, srcWidth, srcHeight), RectI(0, 0, dstWidth, dstHeight), type};
     Image::ScaleImage(srcImage, dstImage, option);
     return true;
 }
