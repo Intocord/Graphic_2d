@@ -30,7 +30,6 @@ config("effect_SKeffectChian_config") {
 
   include_dirs = [
     "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
     "$graphic_2d_root/rosen/modules/effect/color_picker/include",
   ]
 
@@ -57,8 +56,6 @@ config("effect_SKeffectChian_public_config") {
       "//foundation/multimedia/image_framework/interfaces/innerkits/include",
       "//foundation/graphic/graphic_2d/utils/color_manager/export",
       "//base/hiviewdfx/hilog/interfaces/native/innerkits",
-      "//foundation/graphic/graphics_effect/include",
-      "//foundation/graphic/graphic_surface/interfaces/inner_api/surface",
     ]
   }
 }
@@ -95,8 +92,14 @@ if (is_arkui_x) {
       "skia:skia_canvaskit_static",
     ]
 
+    external_deps = [
+      "graphics_effect:graphics_effect_core",
+      "hitrace:hitrace_meter",
+    ]
+
     deps = [
-      "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base_static",
+      "$graphic_2d_root/rosen/modules/2d_graphics/drawing_ndk:native_drawing_ndk",
+      "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     ]
 
     sources = [
@@ -105,14 +108,6 @@ if (is_arkui_x) {
       "src/sk_image_chain.cpp",
       "src/sk_image_filter_factory.cpp",
     ]
-  
-    if (rs_enable_gpu) {
-      if (graphic_2d_feature_enable_vulkan) {
-        sources += [
-          "src/effect_vulkan_context.cpp",
-        ]
-      }
-    }
 
     configs = [ ":effect_SKeffectChian_config" ]
 
@@ -163,19 +158,13 @@ if (is_arkui_x) {
       "src/sk_image_chain.cpp",
       "src/sk_image_filter_factory.cpp",
     ]
-    if (rs_enable_gpu) {
-      if (graphic_2d_feature_enable_vulkan) {
-        sources += [
-          "src/effect_vulkan_context.cpp",
-        ]
-      }
-    }
 
     configs = [ ":effect_SKeffectChian_config" ]
 
     public_configs = [ ":effect_SKeffectChian_public_config" ]
 
     deps = [
+      "$graphic_2d_root/rosen/modules/2d_graphics/drawing_ndk:native_drawing_ndk",
       "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     ]
 
