@@ -31,8 +31,8 @@
 #include "egl_blob_cache.h"
 #if USE_APS_IGAMESERVICE_FUNC
 #include "egl_slice_report.h"
-#include "aps_game_fps_controller.h"
 #endif
+#include "iaps_plugin.h"
 
 using namespace OHOS;
 namespace OHOS {
