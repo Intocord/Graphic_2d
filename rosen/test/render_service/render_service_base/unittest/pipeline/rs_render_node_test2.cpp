@@ -16,10 +16,8 @@
 #include <gtest/gtest.h>
 #include <parameters.h>
 
-#if defined(MODIFIER_NG)
 #include "modifier_ng/appearance/rs_alpha_render_modifier.h"
 #include "modifier_ng/geometry/rs_transform_render_modifier.h"
-#endif
 #include "common/rs_obj_abs_geometry.h"
 #include "dirty_region/rs_gpu_dirty_collector.h"
 #include "drawable/rs_property_drawable_foreground.h"
@@ -440,6 +438,7 @@ HWTEST_F(RSRenderNodeTest2, CheckAndUpdateGeoTrans001, TestSize.Level1)
     ASSERT_EQ(node.CheckAndUpdateGeoTrans(geoPtr), false);
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: CheckAndUpdateGeoTrans002
  * @tc.desc: test
@@ -460,6 +459,7 @@ HWTEST_F(RSRenderNodeTest2, CheckAndUpdateGeoTrans002, TestSize.Level1)
     node.drawCmdModifiers_ = map;
     ASSERT_EQ(node.CheckAndUpdateGeoTrans(geoPtr), true);
 }
+#endif
 
 /**
  * @tc.name: UpdateAbsDirtyRegion001
@@ -658,6 +658,7 @@ HWTEST_F(RSRenderNodeTest2, Update001, TestSize.Level1)
     ASSERT_EQ(node.Update(*rsDirtyManager, parentNode, parentDirty, clipRect), false);
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: Update002
  * @tc.desc: test
@@ -684,6 +685,7 @@ HWTEST_F(RSRenderNodeTest2, Update002, TestSize.Level1)
     bool parentDirty = true;
     ASSERT_EQ(node.Update(*rsDirtyManager, parentNode, parentDirty, clipRect), true);
 }
+#endif
 
 /**
  * @tc.name: GetMutableRenderProperties
@@ -1227,7 +1229,6 @@ HWTEST_F(RSRenderNodeTest2, DumpSubClassNodeTest032, TestSize.Level1)
     std::shared_ptr<RSRenderProperty<Drawing::DrawCmdListPtr>> propertyTest =
         std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>();
     EXPECT_NE(propertyTest, nullptr);
-#if defined(MODIFIER_NG)
     auto modifier = std::make_shared<ModifierNG::RSCustomRenderModifier<ModifierNG::RSModifierType::CONTENT_STYLE>>();
     auto property = std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>();
     modifier->AttachProperty(ModifierNG::RSPropertyType::CONTENT_STYLE, property);
@@ -1236,12 +1237,6 @@ HWTEST_F(RSRenderNodeTest2, DumpSubClassNodeTest032, TestSize.Level1)
     auto property2 = std::make_shared<RSRenderProperty<float>>();
     modifier2->AttachProperty(ModifierNG::RSPropertyType::ALPHA, property2);
     nodeTest->modifiersNG_[static_cast<uint16_t>(ModifierNG::RSModifierType::ALPHA)].emplace_back(modifier2);
-#else
-    std::shared_ptr<RSDrawCmdListRenderModifier> drawCmdModifiersTest =
-        std::make_shared<RSDrawCmdListRenderModifier>(propertyTest);
-    EXPECT_NE(drawCmdModifiersTest, nullptr);
-    nodeTest->drawCmdModifiers_[RSModifierType::CHILDREN].emplace_back(drawCmdModifiersTest);
-#endif
     nodeTest->DumpDrawCmdModifiers(outTest6);
     EXPECT_NE(outTest6, "");
 }
@@ -1539,6 +1534,7 @@ HWTEST_F(RSRenderNodeTest2, SetEnableHdrEffect, TestSize.Level1)
     EXPECT_EQ(surfaceNode->hdrEffectNum_, 0);
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: RSRenderNodeDumpTest
  * @tc.desc: DumpNodeType DumpTree and DumpSubClassNode test
@@ -1583,6 +1579,7 @@ HWTEST_F(RSRenderNodeTest2, RSRenderNodeDumpTest, TestSize.Level1)
     nodeTest->DumpTree(257, outTest2);
     EXPECT_EQ(outTest2, "===== WARNING: exceed max depth for dumping render node tree =====\n");
 }
+#endif
 
 /**
  * @tc.name: ForceMergeSubTreeDirtyRegionTest02
@@ -1673,6 +1670,7 @@ HWTEST_F(RSRenderNodeTest2, UpdateRenderStatus02, TestSize.Level1)
     nodeTest->UpdateRenderStatus(dirtyRegion, isPartialRenderEnabled);
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: RSRenderNodeDumpTest02
  * @tc.desc: DumpNodeType DumpTree and DumpSubClassNode test
@@ -1705,6 +1703,7 @@ HWTEST_F(RSRenderNodeTest2, RSRenderNodeDumpTest02, TestSize.Level1)
     nodeTest->disappearingChildren_.emplace_back(std::make_shared<RSRenderNode>(0), 0);
     nodeTest->DumpTree(257, outTest);
 }
+#endif
 
 /**
  * @tc.name: ForceMergeSubTreeDirtyRegionTest03
@@ -2277,6 +2276,7 @@ HWTEST_F(RSRenderNodeTest2, MarkFilterCacheFlags08, TestSize.Level1)
     ASSERT_TRUE(true);
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: InitCacheSurfaceTest02
  * @tc.desc: InitCacheSurface test
@@ -2333,6 +2333,7 @@ HWTEST_F(RSRenderNodeTest2, InitCacheSurfaceTest02, TestSize.Level1)
     nodeTest->InitCacheSurface(gpuContextTest3, funcTest3, 1);
     EXPECT_EQ(nodeTest->cacheSurface_, nullptr);
 }
+#endif
 
 /**
  * @tc.name: ResortChildrenTest02
@@ -2432,7 +2433,6 @@ HWTEST_F(RSRenderNodeTest2, GenerateIDTest, TestSize.Level1)
     ASSERT_EQ(RSRenderNode::GenerateId() - id, 1);
 }
 
-#if defined(MODIFIER_NG)
 /**
  * @tc.name: DumpModifiersTest
  * @tc.desc: DumpModifiersTest test
@@ -2507,6 +2507,5 @@ HWTEST_F(RSRenderNodeTest2, FilterModifiersByPidTest, TestSize.Level1)
     node->FilterModifiersByPid(0);
     EXPECT_TRUE(node->modifiersNG_[transformModifierType].empty());
 }
-#endif
 } // namespace Rosen
 } // namespace OHOS
