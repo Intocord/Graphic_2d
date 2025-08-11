@@ -408,7 +408,7 @@ static inline void WaitUntilUploadTextureTaskFinished(bool isUniRender)
 
 void RSMainThread::MarkNodeImageDirty(uint64_t nodeId)
 {
-    if (!(RSMainThread::Instance()->IsRequestedNextVSync())) {
+    if (!RSMainThread::Instance()->IsRequestedNextVSync()) {
         RSMainThread::Instance()->RequestNextVSync();
     }
     auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();

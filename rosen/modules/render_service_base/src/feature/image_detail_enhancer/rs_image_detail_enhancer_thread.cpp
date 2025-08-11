@@ -65,7 +65,7 @@ void RSImageDetailEnhancerThread::PostTask(const std::function<void()>& task)
     }
 }
 
-bool RSImageDetailEnhancerThread::RegisterCallback(std::function<void(uint64_t)>& callback)
+bool RSImageDetailEnhancerThread::RegisterCallback(std::function<void(uint64_t)> callback)
 {
     if (callback != nullptr) {
         std::lock_guard<std::mutex> lock(lock_);
@@ -120,10 +120,11 @@ std::shared_ptr<Drawing::Image> RSImageDetailEnhancerThread::ScaleByAAE(sptr<Sur
         return nullptr;
     }
     sptr<SurfaceBuffer> srcSurfaceBuffer = reinterpret_cast<SurfaceBuffer*>(pixelMap->GetFd());
+    Media::AlphaType alphaType = pixelMap->GetAlphaType();
     std::shared_ptr<Drawing::Image> srcImage = DetailEnhancerUtils::Instance().MakeImageFromSurfaceBuffer(
-        newCanvas, srcSurfaceBuffer);
+        newCanvas, srcSurfaceBuffer, alphaType);
     std::shared_ptr<Drawing::Image> dstImage = DetailEnhancerUtils::Instance().MakeImageFromSurfaceBuffer(
-        newCanvas, dstSurfaceBuffer);
+        newCanvas, dstSurfaceBuffer, alphaType);
     if (srcImage && dstImage && srcSurfaceBuffer && dstSurfaceBuffer) {
         Drawing::RectI srcRect = Drawing::RectI(0, 0, srcSurfaceBuffer->GetWidth(), srcSurfaceBuffer->GetHeight());
         Drawing::RectI dstRect = Drawing::RectI(0, 0, dstSurfaceBuffer->GetWidth(), dstSurfaceBuffer->GetHeight());
@@ -186,7 +187,7 @@ void RSImageDetailEnhancerThread::ResetStatus(int srcWidth, int srcHeight,
 }
 
 void RSImageDetailEnhancerThread::ImageAsyncScaling(const std::shared_ptr<Media::PixelMap>& pixelMap,
-    Drawing::Rect dst, uint64_t nodeId, uint64_t imageId, const std::shared_ptr<Drawing::Image>& image);
+    Drawing::Rect dst, uint64_t nodeId, uint64_t imageId, const std::shared_ptr<Drawing::Image>& image)
 {
     if (image == nullptr || !IsTypeSupport(pixelMap)) {
         RS_LOGD("RSImageDetailEnhancerThread ImageAsyncScaling, input is invalid!");
@@ -228,8 +229,6 @@ void RSImageDetailEnhancerThread::ImageAsyncScaling(const std::shared_ptr<Media:
                 dstImage = ScaleByHDSampler(srcWidth, srcHeight, dstWidth, dstHeight, newSurface, newCanvas, image);
             }
             if (dstImage != nullptr) {
-                SetProcessStatus(imageId, true);
-                SetProcessReady(imageId, true);
                 SetOutImage(imageId, dstImage);
                 MarkDirty(nodeId);
             }
@@ -265,7 +264,7 @@ void RSImageDetailEnhancerThread::SetProcessStatus(uint64_t imageId, bool flag)
     processStatusMap_[imageId] = flag;
 }
 
-bool RSImageDetailEnhancerThread::GetProcessStatus(uint64_t ImageId)
+bool RSImageDetailEnhancerThread::GetProcessStatus(uint64_t ImageId) const
 {
     std::lock_guard<std::mutex> mapMutex(mapMutex_);
     auto it = processStatusMap_.find(ImageId);
@@ -278,7 +277,7 @@ void RSImageDetailEnhancerThread::SetProcessReady(uint64_t imageId, bool flag)
     processReadyMap_[imageId] = flag;
 }
 
-bool RSImageDetailEnhancerThread:: GetProcessReady(uint64_t imageId) const
+bool RSImageDetailEnhancerThread::GetProcessReady(uint64_t imageId) const
 {
     std::lock_guard<std::mutex> mapMutex(mapMutex_);
     auto it = processReadyMap_.find(imageId);
@@ -299,7 +298,7 @@ std::shared_ptr<Drawing::Surface> DetailEnhancerUtils::InitSurface(int dstWidth,
     auto context = RsVulkanContext::GetSingleton().GetDrawingContext();
     std::unique_ptr<NativeBufferUtils::NativeSurfaceInfo> nativeSurfaceInfo =
         std::make_unique<NativeBufferUtils::NativeSurfaceInfo>();
-    OHNativeWindowBuffer* nativeWindowBuffer = CreaetNativeWindowBufferFromSurfaceBuffer(&dstSurfaceBuffer);
+    OHNativeWindowBuffer* nativeWindowBuffer = CreateNativeWindowBufferFromSurfaceBuffer(&dstSurfaceBuffer);
     nativeSurfaceInfo->nativeWindowBuffer = nativeWindowBuffer;
     std::shared_ptr<Drawing::Surface> newSurface = NativeBufferUtils::CreateFromNativeWindowBuffer(context.get(),
         imageInfoForRenderTarget, *nativeSurfaceInfo);
@@ -309,8 +308,8 @@ std::shared_ptr<Drawing::Surface> DetailEnhancerUtils::InitSurface(int dstWidth,
 
 bool DetailEnhancerUtils::SetMemoryName(sptr<SurfaceBuffer>& buffer)
 {
-#if !define(_WIN32) && !define(_APPLE) && !defined(IOS_PLATFORM) && !defined(ANDROID_PLATFORM)
-    std::string MemoryName = "hape_memory_asyncscaling";
+#if !defined(_WIN32) && !defined(_APPLE) && !defined(IOS_PLATFORM) && !defined(ANDROID_PLATFORM)
+    static std::string MemoryName = "hape_memory_asyncscaling";
     int fd = buffer->GetFileDescriptor();
     if (fd < 0) {
         return false;
@@ -329,23 +328,23 @@ bool DetailEnhancerUtils::SetMemoryName(sptr<SurfaceBuffer>& buffer)
 
 sptr<SurfaceBuffer> DetailEnhancerUtils::CreateSurfaceBuffer(int width, int height)
 {
-    sptr<SurfaceBuffer> surfaceBuf = SurfaceBuffer::Create();
-    BufferRequestConfig bufConifg = {
-        .width = static_cast<int32_t>(width);
-        .height = static_cast<int32_t>(height);
-        .strideAlignment = 0x8;
-        .format = GRAPHIC_PIXEL_FMT_RGBA_8888;
+    sptr<SurfaceBuffer> surfaceBuffer = SurfaceBuffer::Create();
+    BufferRequestConfig bufConfig = {
+        .width = static_cast<int32_t>(width),
+        .height = static_cast<int32_t>(height),
+        .strideAlignment = 0x8,
+        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
         .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA  |
             BUFFER_USAGE_MEM_MMZ_CACHE | BUFFER_USAGE_HW_RENDER | BUFFER_USAGE_HW_TEXTURE,
-        .timeout = 0;
+        .timeout = 0,
         .transform = GraphicTransformType::GRAPHIC_ROTATE_NONE,
     };
-    surfaceBuf->Alloc(bufConfig);
-    return surfaceBuf;
+    surfaceBuffer->Alloc(bufConfig);
+    return surfaceBuffer;
 }
 
 std::shared_ptr<Drawing::Image> DetailEnhancerUtils::MakeImageFromSurfaceBuffer(
-    std::shared_ptr<Drawing::Canvas>& canvas, sptr<SurfaceBuffer>& surfaceBuffer)
+    std::shared_ptr<Drawing::Canvas>& canvas, sptr<SurfaceBuffer>& surfaceBuffer, Media::AlphaType alphaType)
 {
 #if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
     if (RSSystemProperties::GetGpuApiType() != GpuApiType::VULKAN &&
@@ -376,7 +375,7 @@ std::shared_ptr<Drawing::Image> DetailEnhancerUtils::MakeImageFromSurfaceBuffer(
     std::shared_ptr<Drawing::Image> dmaImage = std::make_shared<Drawing::Image>();
     auto vkTextureInfo = backendTexture.GetTextureInfo().GetVKTextureInfo();
     Drawing::ColorType colorType = GetColorTypeWithVKFormat(vkTextureInfo->format);
-    Drawing::BitmapFormat bitmapFormat = { colorType, Drawing::AlphaType:::ALPHATYPE_PREMUL };
+    Drawing::BitmapFormat bitmapFormat = { colorType, static_cast<Drawing::AlphaType>(static_cast<int>(alphaType)) };
     if (cleanUpHelper != nullptr && !dmaImage->BuildFromTexture(*canvas->GetGPUContext(), backendTexture.GetTextureInfo(),
         Drawing::TextureOrigin::TOP_LEFT, bitmapFormat, nullptr, NativeBufferUtils::DeleteVkImage, cleanUpHelper->Ref())) {
         RS_LOGE("DetailEnhancerUtils MakeFromTextureForVK build image fail");
@@ -398,12 +397,12 @@ Drawing::ColorType DetailEnhancerUtils::GetColorTypeWithVKFormat(VkFormat vkForm
     }
     switch (vkFormat) {
         case VK_FORMAT_R8G8B8A8_UNORM:
-            reutrn Drawing::COLORTYPE_RGBA_8888;
+            return Drawing::COLORTYPE_RGBA_8888;
         case VK_FORMAT_R16G16B16A16_SFLOAT:
             return Drawing::COLORTYPE_RGBA_F16;
         case VK_FORMAT_R5G6B5_UNORM_PACK16:
             return Drawing::COLORTYPE_RGB_565;
-        case VK_FORMAT_A2B10G10R10_UNORM_PACK_32:
+        case VK_FORMAT_A2B10G10R10_UNORM_PACK32:
             return Drawing::COLORTYPE_RGBA_1010102;
         default:
             return Drawing::COLORTYPE_RGBA_8888;

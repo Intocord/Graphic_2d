@@ -30,7 +30,7 @@ class RSB_EXPORT RSImageDetailEnhancerThread final {
 public:
     static RSImageDetailEnhancerThread& Instance();
     void PostTask(const std::function<void()>& task);
-    bool RegisterCallback(const std::function<void(uint64_t)>& callback);
+    bool RegisterCallback(const std::function<void(uint64_t)> callback);
     void ImageAsyncScaling(const std::shared_ptr<Media::PixelMap>& pixelMap, Drawing::Rect dst, uint64_t nodeId,
         uint64_t imageId, const std::shared_ptr<Drawing::Image>& image);
     void SetOutImage(uint64_t imageId, const std::shared_ptr<Drawing::Image>& image);
@@ -69,7 +69,7 @@ private:
     mutable std::mutex lock_{};
 };
 
-class DetailEnhancerUtils {
+class RSB_EXPORT DetailEnhancerUtils {
 public:
     static DetailEnhancerUtils& Instance();
     sptr<SurfaceBuffer> CreateSurfaceBuffer(int width, int height);
@@ -77,8 +77,9 @@ public:
     std::shared_ptr<Drawing::Surface> InitSurface(int dstWidth, int dstHeight, sptr<SurfaceBuffer>& dstSurfaceBuffer,
         const std::shared_ptr<Drawing::Image>& image);
     std::shared_ptr<Drawing::Image> MakeImageFromSurfaceBuffer(std::shared_ptr<Drawing::Canvas>& canvas,
-        sptr<SurfaceBuffer>& surfaceBuffer);
+        sptr<SurfaceBuffer>& surfaceBuffer, Media::AlphaType alphaType);
     Drawing::ColorType GetColorTypeWithVKFormat(VkFormat vkFormat);
 };
+}
 }
 #endif
