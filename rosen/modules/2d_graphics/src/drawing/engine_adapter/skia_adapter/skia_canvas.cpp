@@ -201,13 +201,12 @@ bool SkiaCanvas::ReadPixels(const ImageInfo& dstInfo, void* dstPixels, size_t ds
                                          SkiaImageInfo::ConvertToSkColorType(dstInfo.GetColorType()),
                                          SkiaImageInfo::ConvertToSkAlphaType(dstInfo.GetAlphaType()),
                                          colorSpaceImpl ? colorSpaceImpl->GetColorSpace() : nullptr);
-    std::cout << "0811..." << typeid(info).name() << std::endl;
-    std::cout << "0811..." << sizeof(info) << std::endl;
-    std::cout << "0811..." << typeid(dstPixels).name() << std::endl;
-    std::cout << "0811..." << sizeof(dstPixels) << std::endl;
-    std::cout << "0811..." << typeid(dstRowBytes).name() << std::endl;
-    std::cout << "0811..." << sizeof(dstRowBytes) << std::endl;
-    std::cout << "0811..." << srcX << srcY << std::endl;
+                                         
+    LOGE("0811... %{public}s", typeid(info).name().c_str());
+    LOGE("0811... %{public}s", typeid(dstPixels).name().c_str());
+    LOGE("0811... %{public}s", typeid(dstRowBytes).name().c_str());
+    LOGE("0811... %{public}s", typeid(srcX).name().c_str());
+    LOGE("0811... %{public}s", typeid(srcY).name().c_str());
     return skCanvas_->readPixels(info, dstPixels, dstRowBytes, srcX, srcY);
 }
 
