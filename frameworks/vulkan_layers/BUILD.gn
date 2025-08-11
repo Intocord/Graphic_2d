@@ -37,6 +37,7 @@ config("vulkan_public_config") {
   include_dirs = [
     "swapchain",
     "include",
+    "//foundation/graphic/graphic_2d/rosen/modules/render_service_base/include/monitor",
   ]
   if (graphic_2d_feature_use_aps_igameservice_func) {
     include_dirs += gameservice_render_slice_report_include_dirs

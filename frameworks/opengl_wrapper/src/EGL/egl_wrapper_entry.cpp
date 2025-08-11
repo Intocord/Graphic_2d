@@ -31,8 +31,8 @@
 #include "egl_blob_cache.h"
 #if USE_APS_IGAMESERVICE_FUNC
 #include "egl_slice_report.h"
-#include "aps_game_fps_controller.h"
 #endif
+#include "iaps_plugin.h"
 
 using namespace OHOS;
 namespace OHOS {
@@ -352,6 +352,7 @@ EGLBoolean EglInitializeImpl(EGLDisplay dpy, EGLint *major, EGLint *minor)
 #if USE_APS_IGAMESERVICE_FUNC
     OHOS::GameService::EglSliceReport::GetInstance().InitSliceReport();
 #endif
+    OHOS::Rosen::IApsPlugin::Instance()->InitGameFpsCtrol();
     EglWrapperDisplay *display = EglWrapperDisplay::GetWrapperDisplay(dpy);
     if (!display) {
         WLOGE("EGLDislay is invalid.");
@@ -459,8 +460,8 @@ EGLBoolean EglSwapBuffersImpl(EGLDisplay dpy, EGLSurface surf)
     WLOGD("");
 #if USE_APS_IGAMESERVICE_FUNC
     OHOS::GameService::EglSliceReport::GetInstance().AddGraphicCount();
-    OHOS::Rosen::ApsGameFpsController::GetInstance().PowerCtrllofEglswapbuffer();
 #endif
+    OHOS::Rosen::IApsPlugin::Instance()->PowerCtrllofSwapbuffer();
     EglWrapperDisplay *display = ValidateDisplay(dpy);
     if (!display) {
         return EGL_FALSE;
