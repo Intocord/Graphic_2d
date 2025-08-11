@@ -218,6 +218,7 @@ DrawingError EffectImageChain::Draw()
         DrawOnFilter();
 
         bool needRead = (!forceCPU_ && dstPixelMap_);
+        EFFECT_LOG_I("0811...");
         if (needRead && !canvas_->ReadPixels(imageInfo_, reinterpret_cast<void*>(dstPixelMap_->GetWritablePixels()),
             static_cast<uint32_t>(dstPixelMap_->GetRowStride()), 0, 0)) {
             EFFECT_LOG_E("EffectImageChain::Draw: Failed to readPixels to target Pixmap.");
