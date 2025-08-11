@@ -470,7 +470,7 @@ HWTEST_F(ImageTest, ScaleImage001, TestSize.Level1)
     std::unique_ptr<Image> dstImage = std::make_unique<Image>();
     ASSERT_TRUE(dstImage != nullptr);
 
-    ScalingOption option = (RectI(0, 0, 0, 0), RectI(0, 0, 0, 0), ScalingType::OPTION_INVALID);
+    ScalingOption option = {RectI(0, 0, 0, 0), RectI(0, 0, 0, 0), ScalingType::OPTION_INVALID};
     ASSERT_EQ(Image::ScaleImage(srcImage, dstImage, option), ScaleImageResult::SCALE_ERROR_INVALID_INPUT);
 }
 
