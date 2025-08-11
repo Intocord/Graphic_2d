@@ -467,7 +467,7 @@ HWTEST_F(ImageTest, ScaleImage001, TestSize.Level1)
 {
     std::shared_ptr<Image> srcImage = std::make_shared<Image>();
     ASSERT_TRUE(srcImage != nullptr);
-    std::unique_ptr<Image> dstImage = std::make_unique<Image>();
+    std::shared_ptr<Image> dstImage = std::make_shared<Image>();
     ASSERT_TRUE(dstImage != nullptr);
 
     ScalingOption option = {RectI(0, 0, 0, 0), RectI(0, 0, 0, 0), ScalingType::OPTION_INVALID};
