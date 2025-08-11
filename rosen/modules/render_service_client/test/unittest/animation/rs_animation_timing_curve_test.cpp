@@ -28,7 +28,6 @@ using namespace ANIMATIONTEST;
 class RSAnimationTimingCurveTest : public RSAnimationBaseTest {
 };
 
-#ifndef MODIFIER_NG
 /**
  * @tc.name: CreateCustomCurveTest001
  * @tc.desc: Verify the CreateCustomCurve of animation
@@ -41,7 +40,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCustomCurveTest001, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto alphaProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+    alphaModifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
+#else
     auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaProperty);
+#endif
     canvasNode->AddModifier(alphaModifier);
     auto timingCurve = RSAnimationTimingCurve::CreateCustomCurve([](float input) { return input; });
     RSAnimationTimingProtocol protocol;
@@ -71,7 +75,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCustomCurveTest002, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto scaleProperty = std::make_shared<RSAnimatableProperty<Vector2f>>(ANIMATION_NORMAL_SCALE);
+#if defined(MODIFIER_NG)
+    auto scaleModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    scaleModifier->AttachProperty(ModifierNG::RSPropertyType::SCALE, scaleProperty);
+#else
     auto scaleModifier = std::make_shared<RSScaleModifier>(scaleProperty);
+#endif
     canvasNode->AddModifier(scaleModifier);
     auto timingCurve = RSAnimationTimingCurve::CreateCustomCurve([](float input) { return input * 2.f; });
     RSAnimationTimingProtocol protocol;
@@ -101,7 +110,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCustomCurveTest003, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+#else
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#endif
     canvasNode->AddModifier(rotationModifier);
     auto timingCurve = RSAnimationTimingCurve::CreateCustomCurve([](float input) { return 0.f; });
     RSAnimationTimingProtocol protocol;
@@ -131,7 +145,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCustomCurveTest004, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto alphaProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+    alphaModifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
+#else
     auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaProperty);
+#endif
     canvasNode->AddModifier(alphaModifier);
     auto interpolator = RSAnimationTimingCurve::DEFAULT.interpolator_;
     auto timingCurveDefault = RSAnimationTimingCurve::CreateCustomCurve([&](float input) {
@@ -164,7 +183,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCustomCurveTest005, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto alphaProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+    alphaModifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
+#else
     auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaProperty);
+#endif
     canvasNode->AddModifier(alphaModifier);
     auto interpolator = RSAnimationTimingCurve::LINEAR.interpolator_;
     auto timingCurveLinear = RSAnimationTimingCurve::CreateCustomCurve([&](float input) {
@@ -197,7 +221,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCustomCurveTest006, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto alphaProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+    alphaModifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
+#else
     auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaProperty);
+#endif
     canvasNode->AddModifier(alphaModifier);
     auto interpolator = RSAnimationTimingCurve::EASE.interpolator_;
     auto timingCurveEase = RSAnimationTimingCurve::CreateCustomCurve([&](float input) {
@@ -230,7 +259,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCustomCurveTest007, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto alphaProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+    alphaModifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
+#else
     auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaProperty);
+#endif
     canvasNode->AddModifier(alphaModifier);
     auto interpolator = RSAnimationTimingCurve::EASE_IN.interpolator_;
     auto timingCurveEaseIn = RSAnimationTimingCurve::CreateCustomCurve([&](float input) {
@@ -263,7 +297,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCustomCurveTest008, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto alphaProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+    alphaModifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
+#else
     auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaProperty);
+#endif
     canvasNode->AddModifier(alphaModifier);
     auto interpolator = RSAnimationTimingCurve::EASE_OUT.interpolator_;
     auto timingCurveEaseOut = RSAnimationTimingCurve::CreateCustomCurve([&](float input) {
@@ -296,7 +335,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCustomCurveTest009, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto alphaProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+    alphaModifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
+#else
     auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaProperty);
+#endif
     canvasNode->AddModifier(alphaModifier);
     auto interpolator = RSAnimationTimingCurve::EASE_IN_OUT.interpolator_;
     auto timingCurveEaseInOut = RSAnimationTimingCurve::CreateCustomCurve([&](float input) {
@@ -329,7 +373,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCustomCurveTest010, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto alphaProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+    alphaModifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
+#else
     auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaProperty);
+#endif
     canvasNode->AddModifier(alphaModifier);
     auto interpolator = RSAnimationTimingCurve::SPRING.interpolator_;
     auto timingCurveSpring = RSAnimationTimingCurve::CreateCustomCurve([&](float input) {
@@ -362,7 +411,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCustomCurveTest011, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto alphaProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+    alphaModifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
+#else
     auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaProperty);
+#endif
     canvasNode->AddModifier(alphaModifier);
     auto interpolator = RSAnimationTimingCurve::INTERACTIVE_SPRING.interpolator_;
     auto timingCurveInteractiveSpring = RSAnimationTimingCurve::CreateCustomCurve([&](float input) {
@@ -395,7 +449,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCustomCurveTest012, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto alphaProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+    alphaModifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
+#else
     auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaProperty);
+#endif
     canvasNode->AddModifier(alphaModifier);
     RSAnimationTimingCurve cubicCurve = RSAnimationTimingCurve::CreateCubicCurve(0.4f, 0.0f, 0.6f, 1.0f);
     auto interpolator = cubicCurve.interpolator_;
@@ -429,7 +488,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCustomCurveTest013, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto alphaProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+    alphaModifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
+#else
     auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaProperty);
+#endif
     canvasNode->AddModifier(alphaModifier);
     RSAnimationTimingCurve springCurve = RSAnimationTimingCurve::CreateSpringCurve(0.1f, 0.23f, 0.34f, 0.43f);
     auto interpolator = springCurve.interpolator_;
@@ -463,7 +527,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCustomCurveTest014, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto alphaProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+    alphaModifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
+#else
     auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaProperty);
+#endif
     canvasNode->AddModifier(alphaModifier);
     RSAnimationTimingCurve timeCurve = RSAnimationTimingCurve();
     auto interpolator = timeCurve.interpolator_;
@@ -497,7 +566,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCubicCurveTest001, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto alphaProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+    alphaModifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
+#else
     auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaProperty);
+#endif
     canvasNode->AddModifier(alphaModifier);
     RSAnimationTimingCurve timingCurve = RSAnimationTimingCurve::CreateCubicCurve(0.42f, 0.0f, 0.58f, 1.0f);
     RSAnimationTimingProtocol protocol;
@@ -527,7 +601,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCubicCurveTest002, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto scaleProperty = std::make_shared<RSAnimatableProperty<Vector2f>>(ANIMATION_NORMAL_SCALE);
+#if defined(MODIFIER_NG)
+    auto scaleModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    scaleModifier->AttachProperty(ModifierNG::RSPropertyType::SCALE, scaleProperty);
+#else
     auto scaleModifier = std::make_shared<RSScaleModifier>(scaleProperty);
+#endif
     canvasNode->AddModifier(scaleModifier);
     RSAnimationTimingCurve timingCurve = RSAnimationTimingCurve::CreateCubicCurve(0.25f, 0.1f, 0.25f, 1.0f);
     RSAnimationTimingProtocol protocol;
@@ -557,7 +636,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCubicCurveTest003, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+#else
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#endif
     canvasNode->AddModifier(rotationModifier);
     RSAnimationTimingCurve timingCurve = RSAnimationTimingCurve::CreateCubicCurve(0.0f, 0.0f, 0.58f, 1.0f);
     RSAnimationTimingProtocol protocol;
@@ -587,7 +671,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateStepsCurveTest001, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto scaleProperty = std::make_shared<RSAnimatableProperty<Vector2f>>(ANIMATION_NORMAL_SCALE);
+#if defined(MODIFIER_NG)
+    auto scaleModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    scaleModifier->AttachProperty(ModifierNG::RSPropertyType::SCALE, scaleProperty);
+#else
     auto scaleModifier = std::make_shared<RSScaleModifier>(scaleProperty);
+#endif
     canvasNode->AddModifier(scaleModifier);
     auto timingCurve = RSAnimationTimingCurve::CreateStepsCurve(5, StepsCurvePosition::START);
     RSAnimationTimingProtocol protocol;
@@ -617,7 +706,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateStepsCurveTest002, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+#else
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#endif
     canvasNode->AddModifier(rotationModifier);
     auto timingCurve = RSAnimationTimingCurve::CreateStepsCurve(5, StepsCurvePosition::END);
     RSAnimationTimingProtocol protocol;
@@ -647,7 +741,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateSpringCurveTest001, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto scaleProperty = std::make_shared<RSAnimatableProperty<Vector2f>>(ANIMATION_NORMAL_SCALE);
+#if defined(MODIFIER_NG)
+    auto scaleModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    scaleModifier->AttachProperty(ModifierNG::RSPropertyType::SCALE, scaleProperty);
+#else
     auto scaleModifier = std::make_shared<RSScaleModifier>(scaleProperty);
+#endif
     canvasNode->AddModifier(scaleModifier);
     auto timingCurve = RSAnimationTimingCurve::CreateSpringCurve(0.1f, 0.2f, 0.3f, 0.4f);
     RSAnimationTimingProtocol protocol;
@@ -677,7 +776,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateSpringCurveTest002, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto scaleProperty = std::make_shared<RSAnimatableProperty<Vector2f>>(ANIMATION_NORMAL_SCALE);
+#if defined(MODIFIER_NG)
+    auto scaleModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    scaleModifier->AttachProperty(ModifierNG::RSPropertyType::SCALE, scaleProperty);
+#else
     auto scaleModifier = std::make_shared<RSScaleModifier>(scaleProperty);
+#endif
     canvasNode->AddModifier(scaleModifier);
     auto timingCurve = RSAnimationTimingCurve::CreateSpringCurve(0.4f, 0.3f, 0.2f, 0.1f);
     RSAnimationTimingProtocol protocol;
@@ -707,7 +811,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateSpringTest001, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+#else
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#endif
     canvasNode->AddModifier(rotationModifier);
     auto timingCurve = RSAnimationTimingCurve::CreateSpring(0.1f, 0.5f);
     RSAnimationTimingProtocol protocol;
@@ -737,7 +846,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateSpringTest002, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+#else
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#endif
     canvasNode->AddModifier(rotationModifier);
     auto timingCurve = RSAnimationTimingCurve::CreateSpring(0.5f, 1.0f, 0.1f);
     RSAnimationTimingProtocol protocol;
@@ -754,7 +868,6 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateSpringTest002, TestSize.Level1)
     NotifyStartAnimation();
     GTEST_LOG_(INFO) << "RSAnimationTimingCurveTest CreateSpringTest002 end";
 }
-#endif
 
 /**
  * @tc.name: CreateSpringCurve001
@@ -807,7 +920,6 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateInterpolatingSpring001, TestSize.Leve
     GTEST_LOG_(INFO) << "RSAnimationTimingCurveTest CreateInterpolatingSpring001 end";
 }
 
-#ifndef MODIFIER_NG
 /**
  * @tc.name: CreateCubicCurveTest004
  * @tc.desc: Verify the CreateCubicCurve of animation
@@ -820,7 +932,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCubicCurveTest004, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto alphaProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+    alphaModifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
+#else
     auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaProperty);
+#endif
     canvasNode->AddModifier(alphaModifier);
     RSAnimationTimingCurve timingCurve = RSAnimationTimingCurve::CreateCubicCurve(0.9f, 0.1f, 0.56f, 1.0f);
     RSAnimationTimingProtocol protocol;
@@ -850,7 +967,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCubicCurveTest005, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto scaleProperty = std::make_shared<RSAnimatableProperty<Vector2f>>(ANIMATION_NORMAL_SCALE);
+#if defined(MODIFIER_NG)
+    auto scaleModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    scaleModifier->AttachProperty(ModifierNG::RSPropertyType::SCALE, scaleProperty);
+#else
     auto scaleModifier = std::make_shared<RSScaleModifier>(scaleProperty);
+#endif
     canvasNode->AddModifier(scaleModifier);
     RSAnimationTimingCurve timingCurve = RSAnimationTimingCurve::CreateCubicCurve(0.234f, 0.12f, 0.25f, 1.0f);
     RSAnimationTimingProtocol protocol;
@@ -880,7 +1002,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCubicCurveTest006, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+#else
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#endif
     canvasNode->AddModifier(rotationModifier);
     RSAnimationTimingCurve timingCurve = RSAnimationTimingCurve::CreateCubicCurve(0.33f, 0.5f, 0.58f, 1.0f);
     RSAnimationTimingProtocol protocol;
@@ -910,7 +1037,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCubicCurveTest007, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+#else
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#endif
     canvasNode->AddModifier(rotationModifier);
     RSAnimationTimingCurve timingCurve = RSAnimationTimingCurve::CreateCubicCurve(0.33f, 0.4f, 0.58f, 1.0f);
     RSAnimationTimingProtocol protocol;
@@ -940,7 +1072,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCubicCurveTest008, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+#else
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#endif
     canvasNode->AddModifier(rotationModifier);
     RSAnimationTimingCurve timingCurve = RSAnimationTimingCurve::CreateCubicCurve(0.178f, 0.523f, 0.58f, 1.0f);
     RSAnimationTimingProtocol protocol;
@@ -970,7 +1107,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCubicCurveTest009, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+#else
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#endif
     canvasNode->AddModifier(rotationModifier);
     RSAnimationTimingCurve timingCurve = RSAnimationTimingCurve::CreateCubicCurve(0.84f, 0.989f, 0.58f, 1.0f);
     RSAnimationTimingProtocol protocol;
@@ -1000,7 +1142,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCubicCurveTest010, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+#else
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#endif
     canvasNode->AddModifier(rotationModifier);
     RSAnimationTimingCurve timingCurve = RSAnimationTimingCurve::CreateCubicCurve(0.45f, 0.12f, 0.58f, 1.0f);
     RSAnimationTimingProtocol protocol;
@@ -1030,7 +1177,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCubicCurveTest011, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+#else
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#endif
     canvasNode->AddModifier(rotationModifier);
     RSAnimationTimingCurve timingCurve = RSAnimationTimingCurve::CreateCubicCurve(0.84f, 0.14f, 0.58f, 1.0f);
     RSAnimationTimingProtocol protocol;
@@ -1060,7 +1212,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCubicCurveTest012, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+#else
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#endif
     canvasNode->AddModifier(rotationModifier);
     RSAnimationTimingCurve timingCurve = RSAnimationTimingCurve::CreateCubicCurve(0.15f, 0.23f, 0.58f, 1.0f);
     RSAnimationTimingProtocol protocol;
@@ -1090,7 +1247,12 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateCubicCurveTest013, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+#else
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#endif
     canvasNode->AddModifier(rotationModifier);
     RSAnimationTimingCurve timingCurve = RSAnimationTimingCurve::CreateCubicCurve(0.314f, 0.541f, 0.58f, 1.0f);
     RSAnimationTimingProtocol protocol;
@@ -1120,7 +1282,12 @@ HWTEST_F(RSAnimationTimingCurveTest, ConstCurveTest001, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+#else
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#endif
     canvasNode->AddModifier(rotationModifier);
     RSAnimationTimingCurve linearCurve = RSAnimationTimingCurve::LINEAR;
     RSAnimationTimingProtocol protocol;
@@ -1150,7 +1317,12 @@ HWTEST_F(RSAnimationTimingCurveTest, ConstCurveTest002, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+#else
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#endif
     canvasNode->AddModifier(rotationModifier);
     RSAnimationTimingCurve easeCurve = RSAnimationTimingCurve::EASE;
     RSAnimationTimingProtocol protocol;
@@ -1180,7 +1352,12 @@ HWTEST_F(RSAnimationTimingCurveTest, ConstCurveTest003, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+#else
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#endif
     canvasNode->AddModifier(rotationModifier);
     RSAnimationTimingCurve easeInCurve = RSAnimationTimingCurve::EASE_IN;
     RSAnimationTimingProtocol protocol;
@@ -1210,7 +1387,12 @@ HWTEST_F(RSAnimationTimingCurveTest, ConstCurveTest004, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+#else
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#endif
     canvasNode->AddModifier(rotationModifier);
     RSAnimationTimingCurve easeOutCurve = RSAnimationTimingCurve::EASE_OUT;
     RSAnimationTimingProtocol protocol;
@@ -1240,7 +1422,12 @@ HWTEST_F(RSAnimationTimingCurveTest, ConstCurveTest005, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+#else
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#endif
     canvasNode->AddModifier(rotationModifier);
     RSAnimationTimingCurve easeInOutCurve = RSAnimationTimingCurve::EASE_IN_OUT;
     RSAnimationTimingProtocol protocol;
@@ -1270,7 +1457,12 @@ HWTEST_F(RSAnimationTimingCurveTest, ConstCurveTest006, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+#else
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#endif
     canvasNode->AddModifier(rotationModifier);
     RSAnimationTimingCurve defaultCurve = RSAnimationTimingCurve::DEFAULT;
     RSAnimationTimingProtocol protocol;
@@ -1300,7 +1492,12 @@ HWTEST_F(RSAnimationTimingCurveTest, ConstCurveTest007, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+#else
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#endif
     canvasNode->AddModifier(rotationModifier);
     RSAnimationTimingCurve springCurve = RSAnimationTimingCurve::SPRING;
     RSAnimationTimingProtocol protocol;
@@ -1330,7 +1527,12 @@ HWTEST_F(RSAnimationTimingCurveTest, ConstCurveTest008, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+#else
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#endif
     canvasNode->AddModifier(rotationModifier);
     RSAnimationTimingCurve interactiveSpringCurve = RSAnimationTimingCurve::INTERACTIVE_SPRING;
     RSAnimationTimingProtocol protocol;
@@ -1360,7 +1562,12 @@ HWTEST_F(RSAnimationTimingCurveTest, ConstCurveTest009, TestSize.Level1)
      * @tc.steps: step1. init animation
      */
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(ANIMATION_START_VALUE);
+#if defined(MODIFIER_NG)
+    auto rotationModifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    rotationModifier->AttachProperty(ModifierNG::RSPropertyType::ROTATION, rotationProperty);
+#else
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
+#endif
     canvasNode->AddModifier(rotationModifier);
     RSAnimationTimingCurve timeCurve = RSAnimationTimingCurve();
     RSAnimationTimingProtocol protocol;
@@ -1377,6 +1584,5 @@ HWTEST_F(RSAnimationTimingCurveTest, ConstCurveTest009, TestSize.Level1)
     NotifyStartAnimation();
     GTEST_LOG_(INFO) << "RSAnimationTimingCurveTest ConstCurveTest009 end";
 }
-#endif
 } // namespace Rosen
 } // namespace OHOS
