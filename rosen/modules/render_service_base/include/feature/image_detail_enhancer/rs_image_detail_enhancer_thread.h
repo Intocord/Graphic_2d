@@ -50,7 +50,7 @@ private:
     void MarkDirty(uint64_t nodeId);
     void ResetStatus(int srcWidth, int srcHeight, int dstWidth, int dstHeight, uint64_t imageId);
     void SetProcessReady(uint64_t imageId, bool flag);
-    bool GetProcessReady(uint64_t imageId);
+    bool GetProcessReady(uint64_t imageId) const;
     bool IsSizeSupport(int srcWidth, int srcHeight, int dstWidth, int dstHeight);
     bool IsTypeSupport(const std::shared_ptr<Media::PixelMap>& pixelMap);
     std::shared_ptr<Drawing::Image> ScaleByHDSampler(int srcWidth, int srcHeight, int dstWidth, int dstHeight,

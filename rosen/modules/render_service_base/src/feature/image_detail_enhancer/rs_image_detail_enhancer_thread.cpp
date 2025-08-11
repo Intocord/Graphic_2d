@@ -71,9 +71,8 @@ bool RSImageDetailEnhancerThread::RegisterCallback(std::function<void(uint64_t)>
         std::lock_guard<std::mutex> lock(lock_);
         callback_ = callback;
         return true;
-    } else {
-        RS_LOGE("RSImageDetailEnhancerThread, RegisterCallback failed, callBack is invalid!");
     }
+    RS_LOGE("RSImageDetailEnhancerThread, RegisterCallback failed, callBack is invalid!");
     return false;
 }
 
@@ -97,9 +96,8 @@ bool RSImageDetailEnhancerThread::IsSizeSupport(int srcWidth, int SrcHeight, int
             (scaleX < IMAGE_MIN_SCALE_RATIO && scaleY < IMAGE_MIN_SCALE_RATIO)) {
             return true;
         }
-    } else {
-        RS_LOGD("RSImageDetailEnhancerThread, size is not support");
     }
+    RS_LOGD("RSImageDetailEnhancerThread, size is not support");
     return false;
 }
 
@@ -108,9 +106,8 @@ bool RSImageDetailEnhancerThread::IsTypeSupport(const std::shared_ptr<Media::Pix
     if (pixelMap != nullptr && !pixelMap->IsEditable() && !pixelMap->IsHdr() &&
         pixelMap->GetAllocatorType() == Meida::AllocatorType::DMA_ALLOC) {
         return true;
-    } else {
-        RS_LOGD("RSImageDetailEnhancerThread, type is not support");
     }
+    RS_LOGD("RSImageDetailEnhancerThread, type is not support");
     return false;
 }
 
@@ -281,7 +278,7 @@ void RSImageDetailEnhancerThread::SetProcessReady(uint64_t imageId, bool flag)
     processReadyMap_[imageId] = flag;
 }
 
-bool RSImageDetailEnhancerThread:: GetProcessReady(uint64_t imageId)
+bool RSImageDetailEnhancerThread:: GetProcessReady(uint64_t imageId) const
 {
     std::lock_guard<std::mutex> mapMutex(mapMutex_);
     auto it = processReadyMap_.find(imageId);
@@ -297,9 +294,8 @@ DetailEnhancerUtils& DetailEnhancerUtils::Instance()
 std::shared_ptr<Drawing::Surface> DetailEnhancerUtils::InitSurface(int dstWidth, int dstHeight,
     sptr<SurfaceBuffer>& dstSurfaceBuffer, const std::shared_ptr<Drawing::Image>& image)
 {
-    auto colorSpace = image->GetColorSpace();
-    Drawing::ImageInfo imageInfoForRenderTarget(dstWidth, dstHeight, Drawing::ColorType::COLORTYPE_RGBA_8888,
-        Drawing::AlphaType::ALPHATYPE_OPAQUE, colorSpace);
+    Drawing::ImageInfo imageInfoForRenderTarget(dstWidth, dstHeight, image->GetColorType(),
+        image->GetAlphaType(), image->GetColorSpace());
     auto context = RsVulkanContext::GetSingleton().GetDrawingContext();
     std::unique_ptr<NativeBufferUtils::NativeSurfaceInfo> nativeSurfaceInfo =
         std::make_unique<NativeBufferUtils::NativeSurfaceInfo>();
