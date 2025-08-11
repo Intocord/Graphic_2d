@@ -80,6 +80,8 @@ public:
             case RSNGEffectType::MASK_TRANSITION: return "MaskTransition";
             case RSNGEffectType::VARIABLE_RADIUS_BLUR: return "VariableRadiusBlur";
             case RSNGEffectType::COLOR_GRADIENT_EFFECT: return "ColorGradientEffect";
+            case RSNGEffectType::CONTENT_LIGHT: return "ContentLight";
+            case RSNGEffectType::BORDER_LIGHT: return "BorderLight";
             default:
                 return "UNKNOWN";
         }
@@ -157,6 +159,18 @@ public:
     virtual std::string Dump() const = 0;
     virtual uint32_t CalculateHash() = 0;
     virtual void CalculateHashInner(uint32_t& hash) = 0;
+    bool ContainsType(RSNGEffectType type)
+    {
+        auto current = this;
+        while (current) {
+            if (current->GetType() == type) {
+                return true;
+            }
+            current = current->nextEffect_.get();
+        }
+        return false;
+    }
+
 protected:
     [[nodiscard]] virtual bool OnUnmarshalling(Parcel& parcel) = 0;
 

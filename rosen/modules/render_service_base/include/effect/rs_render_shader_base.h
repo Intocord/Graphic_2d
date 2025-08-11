@@ -83,6 +83,12 @@ protected:
 class RSB_EXPORT RSNGRenderShaderHelper {
 public:
     static bool CheckEnableEDR(std::shared_ptr<RSNGRenderShaderBase> shader);
+
+    static void SetRotationAngle(std::shared_ptr<RSNGRenderShaderBase> shader,
+        const Vector3f& rotationAngle);
+
+    static void SetCornerRadius(std::shared_ptr<RSNGRenderShaderBase> shader,
+        float cornerRadius);
 };
 
 #define ADD_PROPERTY_TAG(Effect, Prop) Effect##Prop##RenderTag
@@ -155,6 +161,15 @@ DECLARE_SHADER(ColorGradientEffect, COLOR_GRADIENT_EFFECT,
     ADD_PROPERTY_TAG(ColorGradientEffect, Strength11),
     ADD_PROPERTY_TAG(ColorGradientEffect, Mask),
     ADD_PROPERTY_TAG(ColorGradientEffect, ColorNumber)
+);
+
+DECLARE_SHADER(BorderLight, BORDER_LIGHT,
+    ADD_PROPERTY_TAG(BorderLight, Position),
+    ADD_PROPERTY_TAG(BorderLight, Color),
+    ADD_PROPERTY_TAG(BorderLight, Intensity),
+    ADD_PROPERTY_TAG(BorderLight, Width),
+    ADD_PROPERTY_TAG(BorderLight, RotationAngle),
+    ADD_PROPERTY_TAG(BorderLight, CornerRadius)
 );
 
 #undef ADD_PROPERTY_TAG

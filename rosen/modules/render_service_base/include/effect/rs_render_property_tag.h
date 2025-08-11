@@ -81,6 +81,7 @@ enum class RSNGEffectType : int16_t {
     ALWAYS_SNAPSHOT,
     MASK_TRANSITION,
     VARIABLE_RADIUS_BLUR,
+    CONTENT_LIGHT,
     // mask type
     RIPPLE_MASK,
     DOUBLE_RIPPLE_MASK,
@@ -92,7 +93,8 @@ enum class RSNGEffectType : int16_t {
     WAVY_RIPPLE_LIGHT,
     AURORA_NOISE,
     PARTICLE_CIRCULAR_HALO,
-    COLOR_GRADIENT_EFFECT
+    COLOR_GRADIENT_EFFECT,
+    BORDER_LIGHT,
 };
 
 using RSNGEffectTypeUnderlying = std::underlying_type<RSNGEffectType>::type;
