@@ -39,6 +39,7 @@
 #include "SkOverdrawCanvas.h"
 #include "include/utils/SkNoDrawCanvas.h"
 #include "src/core/SkCanvasPriv.h"
+#include<typeinfo>
 
 namespace OHOS {
 namespace Rosen {
@@ -200,6 +201,13 @@ bool SkiaCanvas::ReadPixels(const ImageInfo& dstInfo, void* dstPixels, size_t ds
                                          SkiaImageInfo::ConvertToSkColorType(dstInfo.GetColorType()),
                                          SkiaImageInfo::ConvertToSkAlphaType(dstInfo.GetAlphaType()),
                                          colorSpaceImpl ? colorSpaceImpl->GetColorSpace() : nullptr);
+    std::cout << "0811..." << typeid(info).name() << std::endl;
+    std::cout << "0811..." << sizeof(info) << std::endl;
+    std::cout << "0811..." << typeid(dstPixels).name() << std::endl;
+    std::cout << "0811..." << sizeof(dstPixels) << std::endl;
+    std::cout << "0811..." << typeid(dstRowBytes).name() << std::endl;
+    std::cout << "0811..." << sizeof(dstRowBytes) << std::endl;
+    std::cout << "0811..." << srcX << srcY << std::endl;
     return skCanvas_->readPixels(info, dstPixels, dstRowBytes, srcX, srcY);
 }
 
