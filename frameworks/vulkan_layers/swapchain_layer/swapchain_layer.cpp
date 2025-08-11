@@ -42,6 +42,7 @@
 #if USE_APS_IGAMESERVICE_FUNC
 #include "vulkan_slice_report.h"
 #endif
+#include "iaps_plugin.h"
 
 #define SWAPCHAIN_SURFACE_NAME "VK_LAYER_OHOS_surface"
 using namespace OHOS;
