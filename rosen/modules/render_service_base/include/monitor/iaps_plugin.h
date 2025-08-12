@@ -42,7 +42,7 @@ public:
             instance_ = new IApsPlugin();
             return instance_;
 #else
-            loadFileHandle_ = dlopen("/system/lib64/libaps_client.z.so", RTLD_NOW);
+            loadFileHandle_ = dlopen("libaps_client.z.so", RTLD_NOW);
             if (loadFileHandle_ == nullptr) {
                 instance_ = new IApsPlugin();
                 return instance_;
