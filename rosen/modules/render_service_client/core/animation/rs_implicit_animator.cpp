@@ -653,11 +653,6 @@ void RSImplicitAnimator::CreateImplicitAnimation(const std::shared_ptr<RSNode>& 
             animation = pathImplicitParam->CreateAnimation(property, startValue, endValue);
             break;
         }
-        case ImplicitAnimationParamType::TRANSITION: {
-            auto implicitTransitionParam = static_cast<RSImplicitTransitionParam*>(params.get());
-            animation = implicitTransitionParam->CreateAnimation(property, startValue, endValue);
-            break;
-        }
         case ImplicitAnimationParamType::CANCEL: {
             // CreateEmptyAnimation
             if (property->id_ == 0) {
