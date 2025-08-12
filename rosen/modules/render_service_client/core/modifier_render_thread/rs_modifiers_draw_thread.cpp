@@ -81,8 +81,8 @@ void RSModifiersDrawThread::ClearEventResource()
 
 RSModifiersDrawThread& RSModifiersDrawThread::Instance()
 {
-    static RSModifiersDrawThread instance;
-    return instance;
+    auto& instancePtr = RSModifiersDrawThread::InstancePtr();
+    return *instancePtr;
 }
 
 void RSModifiersDrawThread::SetCacheDir(const std::string& path)
