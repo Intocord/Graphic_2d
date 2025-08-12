@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2024-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -19,6 +19,9 @@ import drawing from "@ohos.graphics.drawing";
 import { NodeController, FrameNode, RenderNode, DrawContext, Size } from "@ohos.arkui.node"
 import {PrintCallback} from "./printcallback";
 import image from '@ohos.multimedia.image';
+
+
+
 
 const TAG = '[DrawingTest]';
 let printCallback: PrintCallback;

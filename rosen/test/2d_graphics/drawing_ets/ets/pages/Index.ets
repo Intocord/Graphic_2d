@@ -23,6 +23,7 @@ import image from '@ohos.multimedia.image';
 import componentSnapshot from '@ohos.arkui.componentSnapshot';
 import fs from '@ohos.file.fs'
 import taskpool from '@ohos.taskpool'
+import { BusinessError } from '@kit.BasicServicesKit';
 
 const TAG = '[DrawingTest]';
 
@@ -77,6 +78,7 @@ struct Index {
   scroller: Scroller = new Scroller();
   caseCountStr: string = '1000';
   myNodeController = new MyNodeController();
+  @State message: string = 'Stage Test'
 
   build() {
     Column() {
@@ -249,6 +251,8 @@ struct Index {
     console.log(TAG, msg);
   }
   async aboutToAppear() {
+
+
     const context : Context = getContext(this);
     try {
       const cpuPath : string = context.cacheDir + "/cpu";
@@ -324,6 +328,7 @@ struct Index {
     }
   }
 
+
   sleep(ms: number): Promise<void> {
     return new Promise(resolve => setTimeout(resolve, ms));
   }
@@ -337,6 +342,7 @@ struct Index {
         } else {
           await this.sleep(500);
         }
+        await this.sleep(5000);
       }
     } else {
       this.TestSingleFunctionGpu(str);

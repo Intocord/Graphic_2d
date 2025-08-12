@@ -40,7 +40,6 @@ export default class EntryAbility extends UIAbility {
       }
       hilog.info(0x0000, 'testTag', 'Succeeded in loading the content. Data: %{public}s', JSON.stringify(data) ?? '');
     });
-
     windowStage.getMainWindow().then((data) => {
       Global.setWindow(data);
       console.info('Succeeded in obtaining the main window. Data: ' + JSON.stringify(data));
