@@ -74,6 +74,10 @@ public:
     bool BuildFromVK(const GrVkBackendContext& context, const GPUContextOptions& options) override;
 #endif
 #endif
+#ifdef RS_ENABLE_METAL
+    virtual bool BuildFromMetal(const GrMtlBackendContext& context) override;
+    virtual bool BuildFromMetal(const GrMtlBackendContext& context, const GPUContextOptions& options) override;
+#endif
 
     void Flush() override;
     void FlushAndSubmit(bool syncCpu) override;
