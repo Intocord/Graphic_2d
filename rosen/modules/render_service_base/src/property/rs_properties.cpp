@@ -20,7 +20,8 @@
 #include <memory>
 #include <optional>
 #include <securec.h>
-
+#include <cmath>
+#include <math.h>
 #include "src/core/SkOpts.h"
 
 #include "animation/rs_render_particle_animation.h"
