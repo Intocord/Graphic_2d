@@ -267,6 +267,13 @@ std::unique_ptr<RSRenderFrame> RSBaseRenderEngine::RequestFrame(
     const BufferRequestConfig& config, bool forceCPU, bool useAFBC,
     const FrameContextConfig& frameContextConfig)
 {
+    RS_LOGI("RSBaseRenderEngine::RequestFrame(RSSurface)");
+    if (eglImageManager_ != nullptr) {
+        eglImageManager_->PrintLog();
+    } else {
+        RS_LOGI("RSBaseRenderEngine::RequestFrame(RSSurface) eglImageManager_ == nullptr");
+    }
+    
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
         RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
@@ -330,6 +337,12 @@ std::unique_ptr<RSRenderFrame> RSBaseRenderEngine::RequestFrame(const sptr<Surfa
     const BufferRequestConfig& config, bool forceCPU, bool useAFBC,
     const FrameContextConfig& frameContextConfig)
 {
+    RS_LOGI("RSBaseRenderEngine::RequestFrame(targetSurface)");
+    if (eglImageManager_ != nullptr) {
+        eglImageManager_->PrintLog();
+    } else {
+        RS_LOGI("RSBaseRenderEngine::RequestFrame(targetSurface) eglImageManager_ == nullptr");
+    }
     RS_OPTIONAL_TRACE_BEGIN("RSBaseRenderEngine::RequestFrame(targetSurface)");
     if (targetSurface == nullptr) {
         RS_LOGE("RSBaseRenderEngine::RequestFrame: surface is null!");
