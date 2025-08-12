@@ -28,7 +28,7 @@ import {
   ColorSpaceBrushSetColor4fAbnormalTest, ColorSpaceBrushSetColor4fBoundaryTest, ColorSpaceBrushGetColor4fTest }
   from '../testcase/interface/colorspacetest';
 import { PathEffectCreateComposePathEffect, PathEffectCreateDiscretePathEffect, PathEffectCreatePathDashEffect, PathEffectCreateSumPathEffect } from '../testcase/interface/patheffecttest';
-import { PathLineTo, PathArcTo, PathQuadTo, PathCubicTo,PathClose, PathReset, PathIsClosed, PathGetPositionAndTangent, PathGetMatrix, PathBuildFromSvgString, PathConstructor, PathGetPathIterator } from '../testcase/interface/pathtest';
+import { PathLineTo, PathArcTo, PathQuadTo, PathCubicTo,PathClose, PathReset, PathIsClosed, PathGetPositionAndTangent, PathGetMatrix, PathBuildFromSvgString, PathConstructor, PathGetPathIterator, PathInterpolate, PathIsInterpolate, PathApproximate } from '../testcase/interface/pathtest';
 import { PathIteratorConstructor, PathIteratorNext, PathIteratorHasNext, PathIteratorPeek } from '../testcase/interface/pathiteratortest';
 import { MatrixGetValue, MatrixPostRotate, MatrixPostTranslate, MatrixReset, MatrixGetAll, MatrixSetPolyToPoly, MatrixSetRectToRect, MatrixPreScale, MatrixPreTranslate, MatrixPreRotate, MatrixPostScale, MatrixMapPoints, MatrixMapRect } from '../testcase/interface/matrixtest';
 import { MakeFromRunBuffer, MakeFromString, TextBlobBounds, MakeFromPosText, MakeUniqueId} from '../testcase/interface/textblobtest';
@@ -201,6 +201,9 @@ export class CaseFactory {
       ['pathbuildfromsvgstring', () => { return new PathBuildFromSvgString(StyleType.DRAW_STYLE_COMPLEX); }],
       ['pathconstructor', () => { return new PathConstructor(); }],
       ['path_getPathIterator', () => { return new PathGetPathIterator(); }],
+      ['path_interpolate', () => {return new PathInterpolate();}],
+      ['path_isInterpolate', () => {return new PathIsInterpolate();}],
+      ['path_approximate', () => {return new PathApproximate();}],
       // pathiterator
       ['path_iterator_constructor', () => { return new PathIteratorConstructor(); }],
       ['path_iterator_next', () => { return new PathIteratorNext(); }],
@@ -292,6 +295,9 @@ export class CaseFactory {
       ['path_buildFromSVGString', () => { return new PathBuildFromSvgString(StyleType.DRAW_STYLE_COMPLEX); }],
       ['path_constructor', () => { return new PathConstructor(); }],
       ['path_getPathIterator', () => { return new PathGetPathIterator(); }],
+      ['path_interpolate', () => {return new PathInterpolate();}],
+      ['path_isInterpolate', () => {return new PathIsInterpolate();}],
+      ['path_approximate', () => {return new PathApproximate();}],
       // pathiterator
       ['path_iterator_constructor', () => { return new PathIteratorConstructor(); }],
       ['path_iterator_next', () => { return new PathIteratorNext(); }],

@@ -499,6 +499,15 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Func
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_4001
     { "functionPathArcToTest",
         []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionPathArcToTest>(); } },
+    // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_4101
+    { "functionPathApproximateTest",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionPathApproximateTest>(); } },
+    // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_4201
+    { "functionPathInterpolateTest",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionPathInterpolateTest>(); } },
+    // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_4301
+    { "functionPathIsInterpolateTest",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionPathIsInterpolateTest>(); } },
     // SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PEN_2001
     { "functionPenSetShaderEffectNullTest",
         []() -> std::shared_ptr<TestBase> { return std::make_shared<FunctionPenSetShaderEffectNullTest>(); } },
@@ -756,6 +765,12 @@ std::unordered_map<std::string, std::function<std::shared_ptr<TestBase>()>> Perf
             return std::make_shared<PathAddPathWithOffsetAndMode>(
                 TestBase::DRAW_STYLE_COMPLEX, OH_Drawing_PathAddMode::PATH_ADD_MODE_APPEND);
         } },
+    { "path_approximate",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PathApproximate>(TestBase::DRAW_STYLE_NONE); } },
+    { "path_interpolate",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PathInterpolate>(TestBase::DRAW_STYLE_NONE); } },
+    { "path_isInterpolate",
+        []() -> std::shared_ptr<TestBase> { return std::make_shared<PathIsInterpolate>(TestBase::DRAW_STYLE_NONE); } },
 
     // path effect
     { "patheffect_createcornerpatheffect",

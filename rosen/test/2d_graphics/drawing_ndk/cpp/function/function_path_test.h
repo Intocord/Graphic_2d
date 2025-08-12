@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2024-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -141,6 +141,69 @@ public:
         fileName_ = "FunctionPathArcToTest";
     }
     ~FunctionPathArcToTest() override {};
+
+protected:
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
+};
+
+// OH_Drawing_PathApproximate接口正常入参验证第三个参数为空 获取count
+// OH_Drawing_PathApproximate接口正常入参验证第一个参数为空
+// OH_Drawing_PathApproximate接口正常入参验证第二个参数小于0
+// OH_Drawing_PathApproximate接口正常入参验证第四个参数为空
+// OH_Drawing_PathApproximate接口正常入参
+// OH_Drawing_PathApproximate接口绘制图形
+class FunctionPathApproximateTest : public TestBase {
+public:
+    FunctionPathApproximateTest()
+    {
+        fileName_ = "FunctionPathApproximateTest";
+    }
+    ~FunctionPathApproximateTest() override {};
+
+protected:
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
+};
+
+// OH_Drawing_PathInterpolate接口正常入参验证第一个参数为空
+// OH_Drawing_PathInterpolate接口正常入参验证第二个参数为空
+// OH_Drawing_PathInterpolate接口正常入参验证第三个参数为小于0
+// OH_Drawing_PathInterpolate接口正常入参验证第三个参数为大于1
+// OH_Drawing_PathInterpolate接口正常入参验证第四个参数为空
+// OH_Drawing_PathInterpolate接口正常入参验证第五个参数为空
+// OH_Drawing_PathInterpolate接口正常入参验证第三个参数为等于0
+// OH_Drawing_PathInterpolate接口绘制图形
+// OH_Drawing_PathInterpolate接口正常入参验证第三个参数为等于1
+// OH_Drawing_PathInterpolate接口绘制图形
+// OH_Drawing_PathInterpolate接口正常入参验证第三个参数为等于0.5
+// OH_Drawing_PathInterpolate接口绘制图形
+class FunctionPathInterpolateTest : public TestBase {
+public:
+    FunctionPathInterpolateTest()
+    {
+        fileName_ = "FunctionPathInterpolateTest";
+    }
+    ~FunctionPathInterpolateTest() override {};
+
+protected:
+    void OnTestFunction(OH_Drawing_Canvas* canvas) override;
+};
+
+// OH_Drawing_PathIsInterpolate接口正常入参验证第一个参数为空
+// OH_Drawing_PathIsInterpolate接口正常入参验证第二个参数为空
+// OH_Drawing_PathIsInterpolate接口正常入参验证第三个参数为空
+// OH_Drawing_PathIsInterpolate接口正常入参（两个路径相同结构不同）
+// OH_Drawing_PathIsInterpolate接口正常入参（两个路径相同结构，不同顺序）
+// OH_Drawing_PathIsInterpolate接口正常入参（两个路径相同结构与顺序）
+// OH_Drawing_PathIsInterpolate接口正常入参（两个路径相同结构与顺序，Conic权重不一致）
+// OH_Drawing_PathIsInterpolate接口正常入参（两个路径相同结构与顺序，Conic权重一致）
+// OH_Drawing_PathIsInterpolate接口绘制图形
+class FunctionPathIsInterpolateTest : public TestBase {
+public:
+    FunctionPathIsInterpolateTest()
+    {
+        fileName_ = "FunctionPathIsInterpolateTest";
+    }
+    ~FunctionPathIsInterpolateTest() override {};
 
 protected:
     void OnTestFunction(OH_Drawing_Canvas* canvas) override;
