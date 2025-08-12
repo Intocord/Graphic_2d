@@ -143,6 +143,11 @@ public:
 #endif
 #endif
 
+#ifdef RS_ENABLE_METAL
+    bool BuildFromMetal(const GrMtlBackendContext& context) = 0;
+    bool BuildFromMetal(const GrMtlBackendContext& context, const GPUContextOptions& options) = 0;
+#endif
+
     /**
      * @brief   Call to ensure all drawing to the context has been flushed to underlying 3D API specific objects.
      */

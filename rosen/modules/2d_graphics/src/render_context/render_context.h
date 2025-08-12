@@ -60,7 +60,9 @@ public:
         return surface_;
     }
     virtual bool SetUpGpuContext(std::shared_ptr<Drawing::GPUContext> drawingContext = nullptr);
-
+#ifdef RS_ENABLE_METAL
+    bool RenderContext::SetUpGpuContext(const GrMtlBackendContext& context);
+#endif    
 #ifdef RS_ENABLE_VK
     void AbandonContext();
 #endif
@@ -145,6 +147,8 @@ public:
     bool ResourceMakeCurrent();
     static const EGLContext GetResourceContext();
 #endif
+#ifdef ROSEN_ENABLE_METAL
+#endif    
     static std::shared_ptr<Drawing::ColorSpace> ConvertColorGamutToColorSpace(GraphicColorGamut colorGamut);
 
 protected:
