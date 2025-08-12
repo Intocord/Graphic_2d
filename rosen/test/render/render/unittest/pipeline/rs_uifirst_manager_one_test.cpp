@@ -13,10 +13,13 @@
  * limitations under the License.
  */
 
+#include "feature/uifirst/rs_uifirst_manager.h"
 #include "gtest/gtest.h"
+#include "pipeline/main_thread/rs_uni_render_visitor.h"
+#include "pipeline/rs_test_util.h"
 #include "pipeline/rs_canvas_render_node.h"
-#include "pipeline/rs_uifirst_manager.h"
-#include "rs_test_util.h"
+#include "pipeline/rs_root_render_node.h"
+#include "pipeline/rs_surface_render_node.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -63,11 +66,13 @@ void RSUifirstManagerTest::TearDownTestCase()
     renderNodeMap.canvasDrawingNodeMap_.clear();
     renderNodeMap.uiExtensionSurfaceNodes_.clear();
 
+    uifirstManager_.subthreadProcessingNode_.clear();
     uifirstManager_.subthreadProcessDoneNode_.clear();
     uifirstManager_.markForceUpdateByUifirst_.clear();
     uifirstManager_.pendingPostNodes_.clear();
     uifirstManager_.pendingPostCardNodes_.clear();
     uifirstManager_.pendingResetNodes_.clear();
+    uifirstManager_.pendingResetWindowCachedNodes_.clear();
 
     mainThread->context_->globalRootRenderNode_->renderDrawable_ = nullptr;
     mainThread->context_->globalRootRenderNode_ = nullptr;
@@ -75,6 +80,30 @@ void RSUifirstManagerTest::TearDownTestCase()
 void RSUifirstManagerTest::SetUp() {}
 
 void RSUifirstManagerTest::TearDown() {}
+
+/**
+ * @tc.name: GetSurfaceDrawableByID
+ * @tc.desc: Test GetSurfaceDrawableByID
+ * @tc.type: FUNC
+ * @tc.require: #IBEL7U
+ */
+HWTEST_F(RSUifirstManagerTest, GetSurfaceDrawableByID, TestSize.Level1)
+{
+    auto surfaceNode = RSTestUtil::CreateSurfaceNode();
+    ASSERT_NE(surfaceNode, nullptr);
+    auto adapter = DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(surfaceNode);
+    uifirstManager_.subthreadProcessingNode_.insert(std::make_pair(surfaceNode->GetId(), adapter));
+    auto drawable = uifirstManager_.GetSurfaceDrawableByID(surfaceNode->GetId());
+    ASSERT_NE(drawable, nullptr);
+
+    NodeId id = 100;
+    auto canvasNode = std::make_shared<RSCanvasRenderNode>(id);
+    adapter = DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(canvasNode);
+    uifirstManager_.subthreadProcessingNode_.insert(std::make_pair(canvasNode->GetId(), adapter));
+    drawable = uifirstManager_.GetSurfaceDrawableByID(canvasNode->GetId());
+    ASSERT_EQ(drawable, nullptr);
+    uifirstManager_.subthreadProcessingNode_.clear();
+}
 
 /**
  * @tc.name: SetUifirstNodeEnableParam001
@@ -126,6 +155,72 @@ HWTEST_F(RSUifirstManagerTest, SetUifirstNodeEnableParam002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: MergeOldDirty001
+ * @tc.desc: Test MergeOldDirty
+ * @tc.type: FUNC
+ * @tc.require: #I9NVOG
+ */
+HWTEST_F(RSUifirstManagerTest, MergeOldDirty001, TestSize.Level1)
+{
+    auto surfaceNode = RSTestUtil::CreateSurfaceNode();
+    ASSERT_NE(surfaceNode, nullptr);
+    surfaceNode->oldDirty_ = RSUifirstManagerTest::DEFAULT_RECT;
+    auto surfaceDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(
+        DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(surfaceNode));
+    ASSERT_NE(surfaceDrawable, nullptr);
+
+    uifirstManager_.mainThread_ = nullptr;
+    uifirstManager_.MergeOldDirty(surfaceNode->GetId());
+    if (surfaceDrawable->GetSyncDirtyManager()) {
+        ASSERT_TRUE(surfaceDrawable->GetSyncDirtyManager()->GetCurrentFrameDirtyRegion().IsEmpty());
+    }
+
+    uifirstManager_.mainThread_ = mainThread_;
+    uifirstManager_.MergeOldDirty(surfaceNode->GetId());
+    if (surfaceDrawable->GetSyncDirtyManager()) {
+        ASSERT_TRUE(surfaceDrawable->GetSyncDirtyManager()->GetCurrentFrameDirtyRegion().IsEmpty());
+    }
+
+    mainThread_->context_->nodeMap.RegisterRenderNode(surfaceNode);
+    surfaceNode->SetSurfaceNodeType(RSSurfaceNodeType::APP_WINDOW_NODE);
+    uifirstManager_.MergeOldDirty(surfaceNode->GetId());
+    if (surfaceDrawable->GetSyncDirtyManager()) {
+        ASSERT_TRUE(surfaceDrawable->GetSyncDirtyManager()->GetCurrentFrameDirtyRegion().IsEmpty());
+    }
+}
+
+/**
+ * @tc.name: MergeOldDirty002
+ * @tc.desc: Test MergeOldDirty, merge children dirty region
+ * @tc.type: FUNC
+ * @tc.require: #I9NVOG
+ */
+HWTEST_F(RSUifirstManagerTest, MergeOldDirty002, TestSize.Level1)
+{
+    auto parentNode = RSTestUtil::CreateSurfaceNode();
+    ASSERT_NE(parentNode, nullptr);
+    auto surfaceNode = RSTestUtil::CreateSurfaceNode();
+    ASSERT_NE(surfaceNode, nullptr);
+    parentNode->AddChild(surfaceNode);
+    // add different children nodes
+    auto childNode = RSTestUtil::CreateSurfaceNode();
+    ASSERT_NE(childNode, nullptr);
+    auto childDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(
+        DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(childNode));
+    ASSERT_NE(childDrawable, nullptr);
+    childNode->SetSurfaceNodeType(RSSurfaceNodeType::APP_WINDOW_NODE);
+    childNode->oldDirty_= RSUifirstManagerTest::DEFAULT_RECT;
+    surfaceNode->AddChild(childNode);
+    surfaceNode->GenerateFullChildrenList();
+    uifirstManager_.mainThread_ = mainThread_;
+    mainThread_->context_->nodeMap.RegisterRenderNode(surfaceNode);
+    uifirstManager_.MergeOldDirty(surfaceNode->GetId());
+    if (childDrawable->GetSyncDirtyManager()) {
+        ASSERT_TRUE(childDrawable->GetSyncDirtyManager()->GetCurrentFrameDirtyRegion().IsEmpty());
+    }
+}
+
+/**
  * @tc.name: RenderGroupUpdate001
  * @tc.desc: Test RenderGroupUpdate, when parent node is nullptr
  * @tc.type: FUNC
@@ -155,8 +250,8 @@ HWTEST_F(RSUifirstManagerTest, RenderGroupUpdate002, TestSize.Level1)
     auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(++id);
     ASSERT_NE(surfaceNode, nullptr);
     displayNode->AddChild(surfaceNode);
-    auto surfaceDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(
-        DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(surfaceNode));
+    mainThread_->context_->nodeMap.RegisterRenderNode(surfaceNode);
+    auto surfaceDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(surfaceNode->GetRenderDrawable());
     uifirstManager_.RenderGroupUpdate(surfaceDrawable);
 }
 
@@ -234,19 +329,13 @@ HWTEST_F(RSUifirstManagerTest, ProcessDoneNode, TestSize.Level1)
 HWTEST_F(RSUifirstManagerTest, ProcessDoneNode001, TestSize.Level1)
 {
     NodeId id = 1;
-    uifirstManager_.capturedNodes_.push_back(id);
-    uifirstManager_.ProcessDoneNode();
-    EXPECT_TRUE(uifirstManager_.capturedNodes_.empty());
-    
     auto surfaceRenderNode = std::make_shared<RSSurfaceRenderNode>(id);
     auto adapter = DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(surfaceRenderNode);
     uifirstManager_.subthreadProcessingNode_.insert(std::make_pair(id, adapter));
-    uifirstManager_.capturedNodes_.push_back(id);
     uifirstManager_.ProcessDoneNode();
     EXPECT_FALSE(uifirstManager_.subthreadProcessingNode_.empty());
 
     uifirstManager_.pendingResetNodes_.insert(std::make_pair(id, surfaceRenderNode));
-    uifirstManager_.capturedNodes_.push_back(id);
     uifirstManager_.ProcessDoneNode();
     EXPECT_FALSE(uifirstManager_.pendingResetNodes_.empty());
 
@@ -257,8 +346,28 @@ HWTEST_F(RSUifirstManagerTest, ProcessDoneNode001, TestSize.Level1)
 }
 
 /**
- * @tc.name: CheckVisibleDirtyRegionIsEmpty
- * @tc.desc: Test CheckVisibleDirtyRegionIsEmpty, node has no child
+ * @tc.name: CurSurfaceHasVisibleDirtyRegion
+ * @tc.desc: Test CurSurfaceHasVisibleDirtyRegion, node has no child
+ * @tc.type: FUNC
+ * @tc.require: issueIBJQV8
+ */
+HWTEST_F(RSUifirstManagerTest, CurSurfaceHasVisibleDirtyRegion, TestSize.Level1)
+{
+    auto surfaceNode = RSTestUtil::CreateSurfaceNode();
+    ASSERT_NE(surfaceNode, nullptr);
+    ASSERT_FALSE(uifirstManager_.CurSurfaceHasVisibleDirtyRegion(surfaceNode));
+    Occlusion::Region region({50, 50, 100, 100});
+    surfaceNode->SetVisibleRegion(region);
+    ASSERT_FALSE(uifirstManager_.CurSurfaceHasVisibleDirtyRegion(surfaceNode));
+
+    auto surfaceDrawable = surfaceNode->GetRenderDrawable();
+    surfaceDrawable->GetSyncDirtyManager()->SetUifirstFrameDirtyRect(RectI{0, 0, 100, 100});
+    ASSERT_TRUE(uifirstManager_.CurSurfaceHasVisibleDirtyRegion(surfaceNode));
+}
+
+/**
+ * @tc.name: CheckVisibleDirtyRegionIsEmpty001
+ * @tc.desc: Test special case of CheckVisibleDirtyRegionIsEmpty
  * @tc.type: FUNC
  * @tc.require: #I9UNQP
  */
@@ -266,70 +375,105 @@ HWTEST_F(RSUifirstManagerTest, CheckVisibleDirtyRegionIsEmpty001, TestSize.Level
 {
     auto surfaceNode = RSTestUtil::CreateSurfaceNode();
     ASSERT_NE(surfaceNode, nullptr);
+
+    uifirstManager_.SetUiFirstType((int)UiFirstCcmType::SINGLE);
+    ASSERT_FALSE(uifirstManager_.CheckVisibleDirtyRegionIsEmpty(surfaceNode));
+
+    uifirstManager_.SetUiFirstType((int)UiFirstCcmType::MULTI);
+
+    // lockscreen to launcher anim
+    surfaceNode->SetGlobalAlpha(0.f);
+    surfaceNode->SetSurfaceNodeType(RSSurfaceNodeType::LEASH_WINDOW_NODE);
+    RSMainThread::Instance()->SetSystemAnimatedScenes(SystemAnimatedScenes::LOCKSCREEN_TO_LAUNCHER);
+    ASSERT_TRUE(uifirstManager_.CheckVisibleDirtyRegionIsEmpty(surfaceNode));
+
+    // uifirst content dirty
+    surfaceNode->SetGlobalAlpha(1.f);
+    surfaceNode->uifirstContentDirty_ = true;
+    RSMainThread::Instance()->SetSystemAnimatedScenes(SystemAnimatedScenes::OTHERS);
     ASSERT_FALSE(uifirstManager_.CheckVisibleDirtyRegionIsEmpty(surfaceNode));
 }
 
 /**
- * @tc.name: CheckVisibleDirtyRegionIsEmpty
- * @tc.desc: Test CheckVisibleDirtyRegionIsEmpty, child has empty dirty region
+ * @tc.name: CheckVisibleDirtyRegionIsEmpty002
+ * @tc.desc: Test if surface has visible dirty region
  * @tc.type: FUNC
  * @tc.require: #I9UNQP
  */
 HWTEST_F(RSUifirstManagerTest, CheckVisibleDirtyRegionIsEmpty002, TestSize.Level1)
 {
-    auto surfaceNode = RSTestUtil::CreateSurfaceNode();
-    ASSERT_NE(surfaceNode, nullptr);
-    auto childNode = RSTestUtil::CreateSurfaceNode();
-    ASSERT_NE(childNode, nullptr);
-    surfaceNode->AddChild(childNode);
-    surfaceNode->GenerateFullChildrenList();
+    uifirstManager_.SetUiFirstType((int)UiFirstCcmType::MULTI);
 
-    ASSERT_FALSE(uifirstManager_.CheckVisibleDirtyRegionIsEmpty(surfaceNode));
+    auto emptyRegion = Occlusion::Region();
+    auto leashWindow = RSTestUtil::CreateSurfaceNode();
+    ASSERT_NE(leashWindow, nullptr);
+    leashWindow->SetGlobalAlpha(1.f);
+    leashWindow->uifirstContentDirty_ = false;
+    leashWindow->SetVisibleRegion(emptyRegion);
+
+    auto appWindow = RSTestUtil::CreateSurfaceNode();
+    ASSERT_NE(appWindow, nullptr);
+    leashWindow->AddChild(appWindow);
+    leashWindow->GenerateFullChildrenList();
+    leashWindow->UpdateChildSubSurfaceNodes(appWindow, true);
+
+    // surface invisible
+    appWindow->SetVisibleRegion(emptyRegion);
+    ASSERT_TRUE(uifirstManager_.CheckVisibleDirtyRegionIsEmpty(leashWindow));
+
+    auto visibleRegion = Occlusion::Region({ 100, 100, 1440, 1000 });
+    appWindow->SetVisibleRegion(visibleRegion);
+
+    auto surfaceDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(appWindow->GetRenderDrawable());
+    ASSERT_NE(surfaceDrawable, nullptr);
+    auto dirtyManager = surfaceDrawable->GetSyncDirtyManager();
+    ASSERT_NE(dirtyManager, nullptr);
+
+    appWindow->renderDrawable_ = nullptr;
+    // drawable is null
+    ASSERT_FALSE(uifirstManager_.CheckVisibleDirtyRegionIsEmpty(leashWindow));
+    appWindow->renderDrawable_ = surfaceDrawable;
+
+    surfaceDrawable->syncDirtyManager_ = nullptr;
+    // dirty manager is null
+    ASSERT_FALSE(uifirstManager_.CheckVisibleDirtyRegionIsEmpty(leashWindow));
+    surfaceDrawable->syncDirtyManager_ = dirtyManager;
+
+    dirtyManager->SetUifirstFrameDirtyRect({ 0, 0, 0, 0 });
+    // empty dirty region
+    ASSERT_TRUE(uifirstManager_.CheckVisibleDirtyRegionIsEmpty(leashWindow));
+
+    dirtyManager->SetUifirstFrameDirtyRect({ 1500, 200, 200, 200 });
+    // no visible dirty region
+    ASSERT_TRUE(uifirstManager_.CheckVisibleDirtyRegionIsEmpty(leashWindow));
+
+    dirtyManager->SetUifirstFrameDirtyRect({ 200, 200, 200, 200 });
+    // has visible dirty region
+    ASSERT_FALSE(uifirstManager_.CheckVisibleDirtyRegionIsEmpty(leashWindow));
 }
 
 /**
- * @tc.name: CheckVisibleDirtyRegionIsEmpty
- * @tc.desc: Test CheckVisibleDirtyRegionIsEmpty, child has visible/invisible dirty region
+ * @tc.name: SyncHDRDisplayParam
+ * @tc.desc: Test SyncHDRDisplayParam
  * @tc.type: FUNC
- * @tc.require: #I9UNQP
+ * @tc.require: #IB8HZA
  */
-HWTEST_F(RSUifirstManagerTest, CheckVisibleDirtyRegionIsEmpty003, TestSize.Level1)
+HWTEST_F(RSUifirstManagerTest, SyncHDRDisplayParam, TestSize.Level1)
 {
-    std::shared_ptr<RSSurfaceRenderNode> node = std::make_shared<RSSurfaceRenderNode>(0);
-    std::shared_ptr<RSRenderNode> renderNode = std::make_shared<RSRenderNode>(0);
-    std::vector<std::shared_ptr<RSRenderNode>> children;
-    children.push_back(renderNode);
-    node->fullChildrenList_ = std::make_shared<std::vector<std::shared_ptr<RSRenderNode>>>(children);
-    bool res = uifirstManager_.CheckVisibleDirtyRegionIsEmpty(node);
-    EXPECT_FALSE(res);
-
-    std::shared_ptr<RSSurfaceRenderNode> surfaceRenderNode = std::make_shared<RSSurfaceRenderNode>(0);
-    surfaceRenderNode->dirtyManager_ = std::make_shared<RSDirtyRegionManager>();
-    children.clear();
-    children.push_back(surfaceRenderNode);
-    node->fullChildrenList_ = std::make_shared<std::vector<std::shared_ptr<RSRenderNode>>>(children);
-    res = uifirstManager_.CheckVisibleDirtyRegionIsEmpty(node);
-    EXPECT_TRUE(node->visibleRegion_.IsEmpty());
-    EXPECT_FALSE(res);
-
-    Occlusion::Rect rect(1, 2, 3, 4);
-    Occlusion::Rect bound(1, 2, 3, 4);
-    surfaceRenderNode->visibleRegion_.rects_.push_back(rect);
-    surfaceRenderNode->visibleRegion_.bound_ = bound;
-    res = uifirstManager_.CheckVisibleDirtyRegionIsEmpty(node);
-    EXPECT_FALSE(res);
-
-    surfaceRenderNode->GetDirtyManager()->SetCurrentFrameDirtyRect(RectI(1, 2, 3, 4));
-    surfaceRenderNode->SetUIFirstIsPurge(true);
-    res = uifirstManager_.CheckVisibleDirtyRegionIsEmpty(node);
-    EXPECT_FALSE(res);
-
-    surfaceRenderNode->SetUIFirstIsPurge(false);
-    res = uifirstManager_.CheckVisibleDirtyRegionIsEmpty(node);
-    EXPECT_FALSE(surfaceRenderNode->GetUIFirstIsPurge());
-    EXPECT_FALSE(res);
+    auto surfaceNode = RSTestUtil::CreateSurfaceNode();
+    ASSERT_NE(surfaceNode, nullptr);
+    auto surfaceDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(
+        DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(surfaceNode));
+    ASSERT_NE(surfaceDrawable, nullptr);
+    surfaceDrawable->GetRsSubThreadCache().SetTargetColorGamut(GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB);
+    NodeId id = 10;
+    RSDisplayNodeConfig config;
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config);
+    auto surfaceRenderParams = static_cast<RSSurfaceRenderParams*>(surfaceDrawable->renderParams_.get());
+    surfaceRenderParams->SetAncestorDisplayNode(displayNode);
+    auto colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
+    uifirstManager_.SyncHDRDisplayParam(surfaceDrawable, colorGamut);
 }
-
 /**
  * @tc.name: ProcessTreeStateChange
  * @tc.desc: Test ProcessTreeStateChange, early return case
@@ -342,12 +486,6 @@ HWTEST_F(RSUifirstManagerTest, ProcessTreeStateChange, TestSize.Level1)
     ASSERT_NE(surfaceNode1, nullptr);
     surfaceNode1->SetIsOnTheTree(true);
     uifirstManager_.ProcessTreeStateChange(*surfaceNode1);
-
-    auto surfaceNode2 = RSTestUtil::CreateSurfaceNode();
-    ASSERT_NE(surfaceNode2, nullptr);
-    surfaceNode1->SetIsOnTheTree(false);
-    surfaceNode1->SetIsNodeToBeCaptured(true);
-    uifirstManager_.ProcessTreeStateChange(*surfaceNode2);
 }
 
 /**
@@ -539,361 +677,89 @@ HWTEST_F(RSUifirstManagerTest, CheckIfAppWindowHasAnimation003, TestSize.Level1)
 
 /**
  * @tc.name: UpdateUifirstNodes
- * @tc.desc: Test UpdateUifirstNodes, with different nodes
+ * @tc.desc: Test UpdateUifirstNodes, with deviceType is Phone
  * @tc.type: FUNC
- * @tc.require: #I9UNQP
+ * @tc.require: #IBOBU1
  */
-HWTEST_F(RSUifirstManagerTest, UpdateUifirstNodes, TestSize.Level1)
+HWTEST_F(RSUifirstManagerTest, UpdateUifirstNodesPhone001, TestSize.Level1)
 {
+    uifirstManager_.isUiFirstOn_ = true;
+    uifirstManager_.SetUiFirstType((int)UiFirstCcmType::SINGLE);
     auto surfaceNode1 = RSTestUtil::CreateSurfaceNode();
-    ASSERT_NE(surfaceNode1, nullptr);
     surfaceNode1->SetSurfaceNodeType(RSSurfaceNodeType::LEASH_WINDOW_NODE);
-    surfaceNode1->isChildSupportUifirst_ = true;
+    surfaceNode1->firstLevelNodeId_ = surfaceNode1->GetId();
+    surfaceNode1->SetSubThreadAssignable(true);
+    // 1. surfaceNode1 only has animation.
     uifirstManager_.UpdateUifirstNodes(*surfaceNode1, true);
+    ASSERT_EQ(surfaceNode1->lastFrameUifirstFlag_, MultiThreadCacheType::LEASH_WINDOW);
+    // 2. surfaceNode1 not has animation.
+    uifirstManager_.UpdateUifirstNodes(*surfaceNode1, false);
+    ASSERT_EQ(surfaceNode1->lastFrameUifirstFlag_, MultiThreadCacheType::NONE);
+    // 3. surfaceNode1 has animation and filter.
+    surfaceNode1->SetHasFilter(true);
+    uifirstManager_.UpdateUifirstNodes(*surfaceNode1, true);
+    ASSERT_EQ(surfaceNode1->lastFrameUifirstFlag_, MultiThreadCacheType::NONE);
+    // 4. surfaceNode1 has animation, filter and rotation.
+    uifirstManager_.rotationChanged_ = true;
+    uifirstManager_.UpdateUifirstNodes(*surfaceNode1, true);
+    ASSERT_EQ(surfaceNode1->lastFrameUifirstFlag_, MultiThreadCacheType::NONE);
 
+    // 5. surfaceNode2 has animation, WindowType is scb.
     auto surfaceNode2 = RSTestUtil::CreateSurfaceNode();
-    ASSERT_NE(surfaceNode2, nullptr);
-    surfaceNode2->SetSurfaceNodeType(RSSurfaceNodeType::SELF_DRAWING_WINDOW_NODE);
-    surfaceNode2->isChildSupportUifirst_ = true;
+    surfaceNode2->SetSurfaceNodeType(RSSurfaceNodeType::LEASH_WINDOW_NODE);
+    surfaceNode2->firstLevelNodeId_ = surfaceNode2->GetId();
+    uifirstManager_.rotationChanged_ = false;
+    const_cast<SurfaceWindowType&>(surfaceNode2->surfaceWindowType_) = SurfaceWindowType::SYSTEM_SCB_WINDOW;
     uifirstManager_.UpdateUifirstNodes(*surfaceNode2, true);
+    ASSERT_EQ(surfaceNode2->lastFrameUifirstFlag_, MultiThreadCacheType::NONE);
 
+    // 6. surfaceNode3 has animation, nodeType is self_drawing.
     auto surfaceNode3 = RSTestUtil::CreateSurfaceNode();
-    ASSERT_NE(surfaceNode3, nullptr);
-    surfaceNode3->SetSurfaceNodeType(RSSurfaceNodeType::ABILITY_COMPONENT_NODE);
-    surfaceNode3->isChildSupportUifirst_ = true;
+    surfaceNode3->SetSurfaceNodeType(RSSurfaceNodeType::SELF_DRAWING_NODE);
+    surfaceNode3->firstLevelNodeId_ = surfaceNode3->GetId();
     uifirstManager_.UpdateUifirstNodes(*surfaceNode3, true);
-
-    auto surfaceNode4 = RSTestUtil::CreateSurfaceNode();
-    ASSERT_NE(surfaceNode4, nullptr);
-    surfaceNode4->SetSurfaceNodeType(RSSurfaceNodeType::SCB_SCREEN_NODE);
-    surfaceNode4->isChildSupportUifirst_ = true;
-    uifirstManager_.UpdateUifirstNodes(*surfaceNode4, true);
+    ASSERT_EQ(surfaceNode3->lastFrameUifirstFlag_, MultiThreadCacheType::NONE);
 }
 
 /**
- * @tc.name: ResetUifirstNode
- * @tc.desc: Test ResetUifirstNode
+ * @tc.name: UpdateUifirstNodes
+ * @tc.desc: Test UpdateUifirstNodes, with deviceType is Phone
  * @tc.type: FUNC
- * @tc.require: issueIADDL3
+ * @tc.require: #IBOBU1
  */
-HWTEST_F(RSUifirstManagerTest, ResetUifirstNode, TestSize.Level1)
+HWTEST_F(RSUifirstManagerTest, UpdateUifirstNodesPhone002, TestSize.Level1)
 {
-    auto nodePtr = std::make_shared<RSSurfaceRenderNode>(1);
-    nodePtr->stagingRenderParams_ = nullptr;
-    uifirstManager_.ResetUifirstNode(nodePtr);
-    EXPECT_TRUE(nodePtr);
-}
+    // 1. RecentTaskScene
+    // 2. surfaceNode1 not has animation, has scale, children is surfaceNdoe2
+    auto surfaceNode1 = RSTestUtil::CreateSurfaceNode();
+    surfaceNode1->SetSurfaceNodeType(RSSurfaceNodeType::LEASH_WINDOW_NODE);
+    surfaceNode1->firstLevelNodeId_ = surfaceNode1->GetId();
+    uifirstManager_.isRecentTaskScene_ = true;
+    uifirstManager_.SetUiFirstType((int)UiFirstCcmType::SINGLE);
+    surfaceNode1->SetIsScale(true);
+    auto surfaceNode2 = RSTestUtil::CreateSurfaceNode();
+    surfaceNode1->UpdateChildSubSurfaceNodes(surfaceNode2, true);
+    surfaceNode1->SetSubThreadAssignable(true);
+    uifirstManager_.UpdateUifirstNodes(*surfaceNode1, false);
+    ASSERT_EQ(surfaceNode1->lastFrameUifirstFlag_, MultiThreadCacheType::LEASH_WINDOW);
+    uifirstManager_.isRecentTaskScene_ = false;
 
-/**
- * @tc.name: NotifyUIStartingWindow
- * @tc.desc: Test NotifyUIStartingWindow
- * @tc.type: FUNC
- * @tc.require: issueIADDL3
- */
-HWTEST_F(RSUifirstManagerTest, NotifyUIStartingWindow, TestSize.Level1)
-{
-    NodeId id = 0;
-    auto rsContext = std::make_shared<RSContext>();
-    auto parentNode = std::make_shared<RSSurfaceRenderNode>(id, rsContext);
-    EXPECT_TRUE(parentNode);
-    parentNode->SetSurfaceNodeType(RSSurfaceNodeType::LEASH_WINDOW_NODE);
-    uifirstManager_.NotifyUIStartingWindow(id, false);
-
-    NodeId parentNodeId = parentNode->GetId();
-    pid_t parentNodePid = ExtractPid(parentNodeId);
-    mainThread_->GetContext().GetMutableNodeMap().renderNodeMap_[parentNodePid][parentNodeId] = parentNode;
-
-    auto childNode = std::make_shared<RSSurfaceRenderNode>(1, rsContext);
-    EXPECT_TRUE(childNode);
-    childNode->SetSurfaceNodeType(RSSurfaceNodeType::STARTING_WINDOW_NODE);
-    parentNode->AddChild(childNode);
-    EXPECT_FALSE(childNode->IsWaitUifirstFirstFrame());
-}
-
-/**
- * @tc.name: PostSubTaskAndPostReleaseCacheSurfaceSubTask001
- * @tc.desc: Test PostSubTask And PostReleaseCacheSurfaceSubTask
- * @tc.type: FUNC
- * @tc.require: issueIADDL3
- */
-HWTEST_F(RSUifirstManagerTest, PostSubTaskAndPostReleaseCacheSurfaceSubTask001, TestSize.Level1)
-{
-    NodeId id = 1;
-    uifirstManager_.PostSubTask(id);
-    uifirstManager_.PostReleaseCacheSurfaceSubTask(id);
-    EXPECT_FALSE(uifirstManager_.subthreadProcessingNode_.empty());
-    EXPECT_EQ(uifirstManager_.subthreadProcessingNode_.size(), 2);
-
-    id = 4;
-    uifirstManager_.PostSubTask(id);
-    uifirstManager_.PostReleaseCacheSurfaceSubTask(id);
-    EXPECT_FALSE(uifirstManager_.subthreadProcessingNode_.empty());
-
-    id = 2;
-    std::shared_ptr<const RSRenderNode> node = std::make_shared<const RSRenderNode>(id);
-    auto adapter = std::make_shared<RSRenderNodeDrawable>(std::move(node));
-    std::weak_ptr<RSRenderNodeDrawable> drawableAdapter = adapter;
-    DrawableV2::RSRenderNodeDrawableAdapter::RenderNodeDrawableCache_.insert(std::make_pair(id, drawableAdapter));
-    uifirstManager_.PostSubTask(id);
-    EXPECT_FALSE(uifirstManager_.subthreadProcessingNode_.empty());
-
-    id = 3;
-    std::shared_ptr<const RSRenderNode> renderNode = std::make_shared<const RSRenderNode>(id);
-    auto renderNodeDrawable = std::make_shared<RSRenderNodeDrawable>(std::move(renderNode));
-    std::weak_ptr<RSRenderNodeDrawable> nodeDrawableAdapter = renderNodeDrawable;
-    DrawableV2::RSRenderNodeDrawableAdapter::RenderNodeDrawableCache_.insert(std::make_pair(id, nodeDrawableAdapter));
-    uifirstManager_.PostReleaseCacheSurfaceSubTask(id);
-    EXPECT_FALSE(uifirstManager_.subthreadProcessingNode_.empty());
-}
-
-/**
- * @tc.name: UpdateSkipSyncNode001
- * @tc.desc: Test UpdateSkipSyncNode
- * @tc.type: FUNC
- * @tc.require: issueIADDL3
- */
-HWTEST_F(RSUifirstManagerTest, UpdateSkipSyncNode001, TestSize.Level1)
-{
-    uifirstManager_.UpdateSkipSyncNode();
-    EXPECT_TRUE(uifirstManager_.mainThread_);
-
-    uifirstManager_.mainThread_ = nullptr;
-    uifirstManager_.UpdateSkipSyncNode();
-    EXPECT_FALSE(uifirstManager_.mainThread_);
-    uifirstManager_.mainThread_ = mainThread_;
-    EXPECT_TRUE(uifirstManager_.mainThread_);
-
-    NodeId nodeId = 1;
-    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(nodeId);
-    auto pid = ExtractPid(nodeId);
-    mainThread_->GetContext().GetMutableNodeMap().renderNodeMap_[pid][nodeId] = surfaceNode;
-    uifirstManager_.UpdateSkipSyncNode();
-
-    uifirstManager_.subthreadProcessingNode_.clear();
-    uifirstManager_.UpdateSkipSyncNode();
-    EXPECT_TRUE(uifirstManager_.subthreadProcessingNode_.empty());
-}
-
-/**
- * @tc.name: ConvertPendingNodeToDrawable001
- * @tc.desc: Test ConvertPendingNodeToDrawable
- * @tc.type: FUNC
- * @tc.require: issueIADDL3
- */
-HWTEST_F(RSUifirstManagerTest, ConvertPendingNodeToDrawable001, TestSize.Level1)
-{
-    uifirstManager_.useDmaBuffer_ = false;
-    uifirstManager_.ConvertPendingNodeToDrawable();
-    EXPECT_FALSE(uifirstManager_.useDmaBuffer_);
-
-    uifirstManager_.useDmaBuffer_ = true;
-    uifirstManager_.ConvertPendingNodeToDrawable();
-    EXPECT_TRUE(uifirstManager_.useDmaBuffer_);
-
-    uifirstManager_.pendingPostNodes_.clear();
-    std::shared_ptr<RSSurfaceRenderNode> node = nullptr;
-    uifirstManager_.pendingPostNodes_.insert(std::make_pair(0, node));
-    uifirstManager_.ConvertPendingNodeToDrawable();
-    EXPECT_FALSE(uifirstManager_.pendingPostNodes_.empty());
-
-    uifirstManager_.pendingPostNodes_.clear();
-    auto renderNode = std::make_shared<RSSurfaceRenderNode>(0);
-    uifirstManager_.pendingPostNodes_.insert(std::make_pair(0, renderNode));
-    uifirstManager_.ConvertPendingNodeToDrawable();
-    EXPECT_FALSE(uifirstManager_.pendingPostNodes_.empty());
-}
-
-/**
- * @tc.name: CollectSkipSyncNode001
- * @tc.desc: Test CollectSkipSyncNode
- * @tc.type: FUNC
- * @tc.require: issueIADDL3
- */
-HWTEST_F(RSUifirstManagerTest, CollectSkipSyncNode001, TestSize.Level1)
-{
-    std::shared_ptr<RSRenderNode> node = nullptr;
-    bool res = uifirstManager_.CollectSkipSyncNode(node);
-    EXPECT_FALSE(res);
-    EXPECT_TRUE(uifirstManager_.pendingPostNodes_.size() == 1);
-
-    node = std::make_shared<RSRenderNode>(1);
-    DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(node);
-    uifirstManager_.pendingPostCardNodes_.clear();
-    res = uifirstManager_.CollectSkipSyncNode(node);
-    auto renderNode = std::make_shared<RSSurfaceRenderNode>(1);
-    uifirstManager_.pendingPostCardNodes_.insert(std::make_pair(1, renderNode));
-    res = uifirstManager_.CollectSkipSyncNode(node);
-    node->id_ = 1;
-    res = uifirstManager_.CollectSkipSyncNode(node);
-    node->id_ = 0;
-    res = uifirstManager_.CollectSkipSyncNode(node);
-    EXPECT_FALSE(res);
-
+    // 3. cardNode
+    RSDisplayNodeConfig displayConfig;
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(10, displayConfig);
+    RSSurfaceRenderNodeConfig surfaceConfig;
+    surfaceConfig.id = ++RSTestUtil::id;
+    surfaceConfig.name = "ArkTSCardNode";
+    auto surfaceNode3 = RSTestUtil::CreateSurfaceNode(surfaceConfig);
+    surfaceNode3->SetSurfaceNodeType(RSSurfaceNodeType::ABILITY_COMPONENT_NODE);
+    surfaceNode3->firstLevelNodeId_ = surfaceNode3->GetId();
+    surfaceNode3->SetAncestorDisplayNode(displayNode);
     uifirstManager_.entryViewNodeId_ = 1;
     uifirstManager_.negativeScreenNodeId_ = 1;
-    node->instanceRootNodeId_ = 1;
-    uifirstManager_.processingCardNodeSkipSync_.clear();
-    uifirstManager_.processingCardNodeSkipSync_.insert(0);
-    res = uifirstManager_.CollectSkipSyncNode(node);
-    EXPECT_FALSE(res);
-
-    node->uifirstRootNodeId_ = 1;
-    uifirstManager_.processingCardNodeSkipSync_.insert(1);
-    res = uifirstManager_.CollectSkipSyncNode(node);
-    EXPECT_TRUE(res);
-
-    uifirstManager_.entryViewNodeId_ = 0;
-    uifirstManager_.processingNodePartialSync_.clear();
-    uifirstManager_.processingNodePartialSync_.insert(0);
-    res = uifirstManager_.CollectSkipSyncNode(node);
-    EXPECT_FALSE(res);
-
-    uifirstManager_.processingNodePartialSync_.insert(1);
-    node->instanceRootNodeId_ = 1;
-    res = uifirstManager_.CollectSkipSyncNode(node);
-    EXPECT_TRUE(res);
-
-    uifirstManager_.processingNodePartialSync_.clear();
-    uifirstManager_.processingNodeSkipSync_.insert(1);
-    res = uifirstManager_.CollectSkipSyncNode(node);
-    EXPECT_TRUE(res);
-    node->renderDrawable_ = nullptr;
-}
-
-/**
- * @tc.name: RestoreSkipSyncNode001
- * @tc.desc: Test RestoreSkipSyncNode
- * @tc.type: FUNC
- * @tc.require: issueIADDL3
- */
-HWTEST_F(RSUifirstManagerTest, RestoreSkipSyncNode001, TestSize.Level1)
-{
-    auto node = std::make_shared<RSRenderNode>(0);
-    std::vector<std::shared_ptr<RSRenderNode>> renderNode;
-    renderNode.push_back(node);
-
-    uifirstManager_.pendingSyncForSkipBefore_.clear();
-    uifirstManager_.pendingSyncForSkipBefore_.insert(std::make_pair(1, renderNode));
-    uifirstManager_.RestoreSkipSyncNode();
-    EXPECT_TRUE(uifirstManager_.pendingSyncForSkipBefore_.size() == 1);
-
-    uifirstManager_.processingNodeSkipSync_.clear();
-    uifirstManager_.processingNodeSkipSync_.insert(0);
-    uifirstManager_.RestoreSkipSyncNode();
-    EXPECT_TRUE(uifirstManager_.processingNodeSkipSync_.size() == 1);
-
-    uifirstManager_.processingNodePartialSync_.clear();
-    uifirstManager_.processingNodePartialSync_.insert(0);
-    uifirstManager_.RestoreSkipSyncNode();
-    EXPECT_TRUE(uifirstManager_.processingNodePartialSync_.size() == 1);
-
-    uifirstManager_.processingCardNodeSkipSync_.clear();
-    uifirstManager_.processingCardNodeSkipSync_.insert(0);
-    uifirstManager_.RestoreSkipSyncNode();
-    EXPECT_TRUE(uifirstManager_.processingCardNodeSkipSync_.size() == 1);
-
-    uifirstManager_.processingCardNodeSkipSync_.clear();
-    uifirstManager_.RestoreSkipSyncNode();
-    EXPECT_TRUE(uifirstManager_.processingCardNodeSkipSync_.size() == 0);
-
-    uifirstManager_.processingNodePartialSync_.clear();
-    uifirstManager_.RestoreSkipSyncNode();
-    EXPECT_TRUE(uifirstManager_.processingNodePartialSync_.size() == 0);
-
-    uifirstManager_.processingNodeSkipSync_.clear();
-    uifirstManager_.RestoreSkipSyncNode();
-    EXPECT_TRUE(uifirstManager_.processingNodeSkipSync_.size() == 0);
-}
-
-/**
- * @tc.name: ClearSubthreadRes001
- * @tc.desc: Test ClearSubthreadRes
- * @tc.type: FUNC
- * @tc.require: issueIADDL3
- */
-HWTEST_F(RSUifirstManagerTest, ClearSubthreadRes001, TestSize.Level1)
-{
-    uifirstManager_.ClearSubthreadRes();
-    EXPECT_EQ(uifirstManager_.subthreadProcessingNode_.size(), 0);
-    EXPECT_EQ(uifirstManager_.pendingSyncForSkipBefore_.size(), 0);
-    EXPECT_EQ(uifirstManager_.noUifirstNodeFrameCount_, 1);
-
-    uifirstManager_.ClearSubthreadRes();
-    uifirstManager_.ClearSubthreadRes();
-    EXPECT_EQ(uifirstManager_.noUifirstNodeFrameCount_, 3);
-
-    uifirstManager_.ClearSubthreadRes();
-    EXPECT_EQ(uifirstManager_.noUifirstNodeFrameCount_, 4);
-
-    auto node = std::make_shared<RSRenderNode>(0);
-    std::vector<std::shared_ptr<RSRenderNode>> renderNode;
-    renderNode.push_back(node);
-    uifirstManager_.pendingSyncForSkipBefore_.insert(std::make_pair(1, renderNode));
-    uifirstManager_.ClearSubthreadRes();
-    EXPECT_EQ(uifirstManager_.pendingSyncForSkipBefore_.size(), 1);
-
-    NodeId nodeId = 1;
-    std::shared_ptr<const RSRenderNode> renderNodeDrawable = std::make_shared<const RSRenderNode>(1);
-    auto adapter = std::make_shared<RSRenderNodeDrawable>(std::move(renderNodeDrawable));
-    uifirstManager_.subthreadProcessingNode_.insert(std::make_pair(nodeId, adapter));
-    uifirstManager_.ClearSubthreadRes();
-    EXPECT_EQ(uifirstManager_.subthreadProcessingNode_.size(), 1);
-}
-
-/**
- * @tc.name: SetNodePriorty001
- * @tc.desc: Test SetNodePriorty
- * @tc.type: FUNC
- * @tc.require: issueIAOJHQ
- */
-HWTEST_F(RSUifirstManagerTest, SetNodePriorty001, TestSize.Level1)
-{
-    uifirstManager_.subthreadProcessingNode_.clear();
-    std::list<NodeId> result;
-    NodeId nodeId = 1;
-    auto surfaceRenderNode = std::make_shared<RSSurfaceRenderNode>(nodeId);
-    DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(surfaceRenderNode);
-    std::unordered_map<NodeId, std::shared_ptr<RSSurfaceRenderNode>> pendingNode;
-    pendingNode.insert(std::make_pair(nodeId, surfaceRenderNode));
-    uifirstManager_.SetNodePriorty(result, pendingNode);
-    EXPECT_EQ(pendingNode.size(), 1);
-
-    RSMainThread::Instance()->focusLeashWindowId_ = 1;
-    uifirstManager_.SetNodePriorty(result, pendingNode);
-    EXPECT_TRUE(RSMainThread::Instance()->GetFocusLeashWindowId());
-}
-
-/**
- * @tc.name: IsInLeashWindowTree001
- * @tc.desc: Test IsInLeashWindowTree
- * @tc.type: FUNC
- * @tc.require: issueIADDL3
- */
-HWTEST_F(RSUifirstManagerTest, IsInLeashWindowTree001, TestSize.Level1)
-{
-    RSSurfaceRenderNode node(0);
-    NodeId instanceRootId = 0;
-    bool res = uifirstManager_.IsInLeashWindowTree(node, instanceRootId);
-    EXPECT_TRUE(res);
-
-    node.instanceRootNodeId_ = 1;
-    res = uifirstManager_.IsInLeashWindowTree(node, instanceRootId);
-    EXPECT_FALSE(res);
-
-    std::vector<std::shared_ptr<RSRenderNode>> children;
-    std::shared_ptr<RSSurfaceRenderNode> surfaceRenderNode = std::make_shared<RSSurfaceRenderNode>(0);
-    surfaceRenderNode->instanceRootNodeId_ = 0;
-    children.push_back(surfaceRenderNode);
-    node.fullChildrenList_ = std::make_shared<std::vector<std::shared_ptr<RSRenderNode>>>(children);
-    node.nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
-    res = uifirstManager_.IsInLeashWindowTree(node, instanceRootId);
-    EXPECT_TRUE(res);
-
-    std::shared_ptr<RSRenderNode> renderNode = std::make_shared<RSRenderNode>(0);
-    children.clear();
-    children.push_back(renderNode);
-    node.fullChildrenList_ = std::make_shared<std::vector<std::shared_ptr<RSRenderNode>>>(children);
-    res = uifirstManager_.IsInLeashWindowTree(node, instanceRootId);
-    EXPECT_FALSE(res);
+    surfaceNode3->instanceRootNodeId_ = 1;
+    surfaceNode3->shouldPaint_ = true;
+    surfaceNode3->SetSubThreadAssignable(true);
+    uifirstManager_.UpdateUifirstNodes(*surfaceNode3, false);
+    ASSERT_EQ(surfaceNode3->lastFrameUifirstFlag_, MultiThreadCacheType::ARKTS_CARD);
 }
 }
