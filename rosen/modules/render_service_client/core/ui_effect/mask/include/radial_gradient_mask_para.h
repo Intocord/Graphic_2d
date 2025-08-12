@@ -64,7 +64,7 @@ public:
 
     void SetColors(std::vector<float>& colors)
     {
-        colors_ = colors;
+        colors_ = std::move(colors);
     }
 
     const std::vector<float>& GetColors() const
@@ -74,7 +74,7 @@ public:
 
     void SetPositions(std::vector<float>& positions)
     {
-        positions_ = positions;
+        positions_ = std::move(positions);
     }
 
     const std::vector<float>& GetPositions() const
