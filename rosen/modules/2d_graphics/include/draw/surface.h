@@ -81,7 +81,11 @@ public:
      * @return      true if Bind success.
      */
     bool Bind(const FrameBuffer& frameBuffer);
-
+#ifdef RS_ENABLE_METAL
+    static std::shared_ptr<Surface> MakeFromBackendRenderTarget(GPUContext* gpuContext, const TextureInfo& info,
+        TextureOrigin origin, ColorType colorType, std::shared_ptr<ColorSpace> colorSpace,
+    void (*deleteImage)(void *), void* cleanHelper);
+#endif    
 #ifdef RS_ENABLE_VK
     static std::shared_ptr<Surface> MakeFromBackendRenderTarget(GPUContext* gpuContext, const TextureInfo& info,
         TextureOrigin origin, ColorType colorType, std::shared_ptr<ColorSpace> colorSpace,

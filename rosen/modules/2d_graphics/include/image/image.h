@@ -211,6 +211,17 @@ public:
         vkTextureInfo_ = vkTextureInfo;
     }
 #endif
+
+#ifdef RS_ENABLE_METAL
+    std::shared_ptr<GrMtlTextureInfo> GetMetalTextureInfo() const
+    {
+        return metalTextureInfo_;
+    }
+    void SetMetalTextureInfo(std::shared_ptr<GrMtlTextureInfo> metalTextureInfo)
+    {
+        metalTextureInfo_ = metalTextureInfo;
+    }
+#endif
 private:
     int width_ = 0;
     int height_ = 0;
@@ -220,6 +231,9 @@ private:
     unsigned int format_ = 0;
 #ifdef RS_ENABLE_VK
     std::shared_ptr<VKTextureInfo> vkTextureInfo_ = nullptr;
+#endif
+#ifdef RS_ENABLE_METAL
+    std::shared_ptr<GrMtlTextureInfo> metalTextureInfo_ = nullptr;
 #endif
 };
 

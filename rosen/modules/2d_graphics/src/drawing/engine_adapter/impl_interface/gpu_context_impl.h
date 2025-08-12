@@ -54,6 +54,10 @@ public:
     virtual bool BuildFromVK(const GrVkBackendContext& context, const GPUContextOptions& options) = 0;
 #endif
 #endif
+#ifdef RS_ENABLE_METAL
+    virtual bool BuildFromMetal(const GrMtlBackendContext& context) = 0;
+    virtual bool BuildFromMetal(const GrMtlBackendContext& context, const GPUContextOptions& options) = 0;
+#endif
     virtual void Flush() = 0;
     virtual void FlushAndSubmit(bool syncCpu) = 0;
 

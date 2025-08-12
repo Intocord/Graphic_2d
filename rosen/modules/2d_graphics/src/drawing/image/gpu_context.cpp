@@ -72,7 +72,17 @@ bool GPUContext::BuildFromVK(const GrVkBackendContext& context, const GPUContext
     return impl_->BuildFromVK(context, options);
 }
 #endif
+#ifdef RS_ENABLE_METAL
+bool GPUContext::BuildFromMetal(const GrMtlBackendContext& context)
+{
+    return impl_->BuildFromMetal(context);
+}
 
+bool GPUContext::BuildFromMetal(const GrMtlBackendContext& context, const GPUContextOptions& options)
+{
+    return impl_->BuildFromMetal(context, options);
+}
+#endif
 void GPUContext::GetResourceCacheLimits(int* maxResource, size_t* maxResourceBytes) const
 {
     if (impl_ != nullptr) {

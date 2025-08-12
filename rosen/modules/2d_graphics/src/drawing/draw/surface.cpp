@@ -41,6 +41,15 @@ bool Surface::Bind(const FrameBuffer& frameBuffer)
     return impl_->Bind(frameBuffer);
 }
 
+#ifdef RS_ENABLE_METAL
+std::shared_ptr<Surface> Surface::MakeFromBackendRenderTarget(GPUContext* gpuContext, const TextureInfo& info,
+    TextureOrigin origin, ColorType colorType, std::shared_ptr<ColorSpace> colorSpace,
+    void (*deleteImage)(void *), void* cleanHelper)
+{
+    return StaticFactory::MakeFromBackendRenderTarget(gpuContext, info, origin, colorType, colorSpace,
+        deleteImage, cleanHelper);
+}
+#endif
 #ifdef RS_ENABLE_VK
 std::shared_ptr<Surface> Surface::MakeFromBackendRenderTarget(GPUContext* gpuContext, const TextureInfo& info,
     TextureOrigin origin, ColorType colorType, std::shared_ptr<ColorSpace> colorSpace,

@@ -20,6 +20,9 @@
 #ifdef RS_ENABLE_VK
 #include "include/gpu/ganesh/vk/GrVkDirectContext.h"
 #endif
+#ifdef RS_ENABLE_METAL
+#include "include/gpu/ganesh/mtl/GrMtlDirectContext.h"
+#endif
 #else
 #include "include/gpu/gl/GrGLInterface.h"
 #include "src/gpu/GrDirectContextPriv.h"
@@ -173,7 +176,44 @@ bool SkiaGPUContext::BuildFromVK(const GrVkBackendContext& context, const GPUCon
     return grContext_ != nullptr;
 }
 #endif
-
+#ifdef RS_ENABLE_METAL
+bool SkiaGPUContext::BuildFromMetal(const GrMtlBackendContext& context)
+{
+    GrContextOptions grOptions;
+    grOptions.fExecutor = &g_defaultExecutor;
+#ifdef USE_M133_SKIA
+    grContext_ = GrDirectContexts::MakeMetal(context, grOptions);
+#else
+    grContext_ = GrDirectContext::MakeMetal(context, grOptions);
+#endif
+    return grContext_ != nullptr;
+}
+bool SkiaGPUContext::BuildFromMetal(const GrMtlBackendContext& context, const GPUContextOptions& options)
+{
+    if (options.GetPersistentCache() != nullptr) {
+        skiaPersistentCache_ = std::make_shared<SkiaPersistentCache>(options.GetPersistentCache());
+    }
+    GrContextOptions grOptions;
+    grOptions.fGpuPathRenderers &= ~GpuPathRenderers::kCoverageCounting;
+    // fix svg antialiasing bug
+    grOptions.fGpuPathRenderers &= ~GpuPathRenderers::kAtlas;
+    grOptions.fPreferExternalImagesOverES3 = true;
+    grOptions.fDisableDistanceFieldPaths = true;
+    grOptions.fAllowPathMaskCaching = options.GetAllowPathMaskCaching();
+    grOptions.fPersistentCache = skiaPersistentCache_.get();
+    grOptions.fExecutor = &g_defaultExecutor;
+// #ifdef ROSEN_OHOS
+//     grOptions.fRuntimeProgramCacheSize =
+//         std::atoi(OHOS::system::GetParameter("persist.sys.graphics.skiapipelinelimit", "512").c_str());
+// #endif
+#ifdef USE_M133_SKIA
+    grContext_ = GrDirectContexts::MakeMetal(context, grOptions);
+#else
+    grContext_ = GrDirectContext::MakeMetal(context, grOptions);
+#endif
+    return grContext_ != nullptr;
+}
+#endif
 void SkiaGPUContext::Flush()
 {
     if (!grContext_) {

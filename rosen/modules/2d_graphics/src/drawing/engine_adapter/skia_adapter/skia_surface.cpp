@@ -217,6 +217,64 @@ bool SkiaSurface::Bind(const FrameBuffer& frameBuffer)
     return true;
 }
 
+#ifdef RS_ENABLE_METAL
+std::shared_ptr<Surface> SkiaSurface::MakeFromBackendRenderTarget(GPUContext* gpuContext, const TextureInfo& info,
+    TextureOrigin origin, ColorType colorType, std::shared_ptr<ColorSpace> colorSpace,
+    void (*deleteImage)(void *), void* cleanHelper)
+{
+        sk_sp<GrDirectContext> grContext = nullptr;
+        if (gpuContext) {
+            auto skiaGpuContext = gpuContext->GetImpl<SkiaGPUContext>();
+            if (skiaGpuContext) {
+                grContext = skiaGpuContext->GetGrContext();
+            }
+        }
+        GrMtlTextureInfo image_info = info.GetMetalTextureInfo();
+#ifdef USE_M133_SKIA
+    GrBackendRenderTarget backendRenderTarget = GrBackendRenderTargets::MakeMtl(
+        info.GetWidth(), info.GetHeight(), image_info);
+#else
+//   GrBackendRenderTarget metal_render_target(bounds.width * scale,   // width
+//                                             bounds.height * scale,  // height
+//                                             1,                      // sample count
+//                                             image_info      // metal texture info
+  );
+    // SkiaTextureInfo::ConvertToGrBackendTexture(info).getVkImageInfo(&image_info);
+    // GrMtlBackendContext backendRenderTarget(nullptr, nullptr) 
+    GrBackendRenderTarget backendRenderTarget(info.GetWidth(), info.GetHeight(), 0, image_info);
+#endif
+    SkSurfaceProps surfaceProps(0, SkPixelGeometry::kUnknown_SkPixelGeometry);
+
+    sk_sp<SkColorSpace> skColorSpace = nullptr;
+    if (colorSpace != nullptr) {
+        auto colorSpaceImpl = colorSpace->GetImpl<SkiaColorSpace>();
+        skColorSpace = colorSpaceImpl ? colorSpaceImpl->GetColorSpace() : SkColorSpace::MakeSRGB();
+    } else {
+        skColorSpace = SkColorSpace::MakeSRGB();
+    }
+
+#ifdef USE_M133_SKIA
+    sk_sp<SkSurface> skSurface =
+        SkSurfaces::WrapBackendRenderTarget(grContext.get(),
+        backendRenderTarget, SkiaTextureInfo::ConvertToGrSurfaceOrigin(origin),
+        SkiaImageInfo::ConvertToSkColorType(colorType),
+        skColorSpace, &surfaceProps, deleteImage, cleanHelper);
+#else
+    sk_sp<SkSurface> skSurface =
+        SkSurface::MakeFromBackendRenderTarget(grContext.get(),
+        backendRenderTarget, SkiaTextureInfo::ConvertToGrSurfaceOrigin(origin),
+        SkiaImageInfo::ConvertToSkColorType(colorType),
+        skColorSpace, &surfaceProps, deleteImage, cleanHelper);
+#endif
+    if (skSurface == nullptr) {
+        return nullptr;
+    }
+
+    std::shared_ptr<Surface> surface = std::make_shared<Surface>();
+    surface->GetImpl<SkiaSurface>()->SetSkSurface(skSurface);
+    return surface;
+}
+#endif
 #ifdef RS_ENABLE_VK
 std::shared_ptr<Surface> SkiaSurface::MakeFromBackendRenderTarget(GPUContext* gpuContext, const TextureInfo& info,
     TextureOrigin origin, ColorType colorType, std::shared_ptr<ColorSpace> colorSpace,
