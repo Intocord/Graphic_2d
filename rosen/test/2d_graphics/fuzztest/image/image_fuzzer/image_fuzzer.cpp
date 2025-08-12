@@ -672,7 +672,7 @@ bool ImageFuzzTest017(const uint8_t* data, size_t size)
     dstImage->BuildFromBitmap(dstBitmap);
 
     ScalingType type = static_cast<ScalingType>(static_cast<uint32_t>(data[0]) %
-        static_cast<uint32_t>(ScalingType::OPTION_MAX_NUM));
+        static_cast<uint32_t>(ScalingType::OPTION_INVALID));
     ScalingOption option = {RectI(0, 0, srcWidth, srcHeight), RectI(0, 0, dstWidth, dstHeight), type};
     Image::ScaleImage(srcImage, dstImage, option);
     return true;

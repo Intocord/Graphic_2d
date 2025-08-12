@@ -50,9 +50,8 @@ enum class TextureOrigin {
 };
 
 enum class ScalingType {
-    OPTION_INVALID = 0,
-    OPTION_AAE_ARSR,
-    OPTION_MAX_NUM,
+    OPTION_AAE_ARSR = 0,
+    OPTION_INVALID,
 };
 
 struct ScalingOption {
@@ -63,12 +62,11 @@ struct ScalingOption {
 
 enum class ScaleImageResult {
     SCALE_RESULT_SUCCESS = 0,
-    SCALE_ERROR_UNSUPPORTED = -1,
     SCALE_ERROR_INVALID_INPUT = 1,
     SCALE_ERROR_AAE_NOT_READY = 2,
     SCALE_ERROR_AAE_UNAVAILABLE = 3,
     SCALE_ERROR_AAE_FAILED = 4,
-    SCALE_RESULT_MAX_ENUM = 5
+    SCALE_ERROR_UNSUPPORTED = 5
 };
 
 class Surface;
