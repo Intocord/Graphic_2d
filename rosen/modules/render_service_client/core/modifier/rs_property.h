@@ -302,7 +302,6 @@ private:
     friend class RSImplicitAnimator;
     friend class RSGeometryTransModifier;
     friend class RSExtendedModifier;
-    friend class RSCustomTransitionEffect;
     friend class RSCurveAnimation;
     friend class ModifierNG::RSForegroundFilterModifier;
     friend class ModifierNG::RSBackgroundFilterModifier;

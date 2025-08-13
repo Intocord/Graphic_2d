@@ -302,40 +302,6 @@ protected:
 };
 
 /**
- * @class RSTransitionModifier
- *
- * @brief The modifier corresponding to arkui transition operations
- */
-class RSC_EXPORT RSTransitionModifier : public RSExtendedModifier {
-public:
-    /**
-     * @brief Constructs an RSTransitionModifier instance.
-     */
-    RSTransitionModifier() : RSExtendedModifier(RSModifierType::TRANSITION)
-    {}
-
-    /**
-     * @brief Gets the type of the modifier.
-     *
-     * @return The type of the modifier as an RSModifierType enum value.
-     */
-    RSModifierType GetModifierType() const override
-    {
-        return RSModifierType::TRANSITION;
-    }
-
-    /**
-     * @brief Gets whether the modifier is active.
-     */
-    virtual void Active() = 0;
-
-    /**
-     * @brief Gets the identity of the modifier.
-     */
-    virtual void Identity() = 0;
-};
-
-/**
  * @class RSBackgroundStyleModifier
  *
  * @brief The modifier corresponding to arkui background style operations

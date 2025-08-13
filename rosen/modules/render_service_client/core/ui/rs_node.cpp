@@ -2696,21 +2696,7 @@ void RSNode::NotifyTransition(const std::shared_ptr<const RSTransitionEffect>& e
     if (!implicitAnimator->NeedImplicitAnimation()) {
         return;
     }
-
-    auto& customEffects = isTransitionIn ? effect->customTransitionInEffects_ : effect->customTransitionOutEffects_;
-    // temporary close the implicit animation
-    ExecuteWithoutAnimation(
-        [&customEffects] {
-            for (auto& customEffect : customEffects) {
-                customEffect->Active();
-            }
-        },
-        rsUIContext, implicitAnimator);
-
     implicitAnimator->BeginImplicitTransition(effect, isTransitionIn);
-    for (auto& customEffect : customEffects) {
-        customEffect->Identity();
-    }
     implicitAnimator->CreateImplicitTransition(*this);
     implicitAnimator->EndImplicitTransition();
 }
