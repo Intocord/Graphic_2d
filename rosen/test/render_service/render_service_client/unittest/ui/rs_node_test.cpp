@@ -3565,9 +3565,9 @@ HWTEST_F(RSNodeTest, SetandGetBackgroundColor001, TestSize.Level1)
     auto rsNode = RSCanvasNode::Create();
     constexpr uint32_t colorValue = 0x034123;
     RSColor color = Color::FromArgbInt(colorValue);
-    color.ConvertToP3ColorSpace();
+    auto colorInP3 = ConvertToP3ColorSpace(color);
     rsNode->SetBackgroundColor(colorValue);
-    EXPECT_TRUE(rsNode->GetStagingProperties().GetBackgroundColor() == color);
+    EXPECT_TRUE(rsNode->GetStagingProperties().GetBackgroundColor() == colorInP3);
 }
 
 /**
@@ -3580,9 +3580,9 @@ HWTEST_F(RSNodeTest, SetandGetBackgroundColor002, TestSize.Level1)
     auto rsNode = RSCanvasNode::Create();
     constexpr uint32_t colorValue = std::numeric_limits<uint32_t>::max();
     RSColor color = Color::FromArgbInt(colorValue);
-    color.ConvertToP3ColorSpace();
+    auto colorInP3 = ConvertToP3ColorSpace(color);
     rsNode->SetBackgroundColor(colorValue);
-    EXPECT_TRUE(rsNode->GetStagingProperties().GetBackgroundColor() == color);
+    EXPECT_TRUE(rsNode->GetStagingProperties().GetBackgroundColor() == colorInP3);
 }
 
 /**
@@ -3595,9 +3595,9 @@ HWTEST_F(RSNodeTest, SetandGetBackgroundColor003, TestSize.Level1)
     auto rsNode = RSCanvasNode::Create();
     constexpr uint32_t colorValue = std::numeric_limits<uint32_t>::min();
     RSColor color = Color::FromArgbInt(colorValue);
-    color.ConvertToP3ColorSpace();
+    auto colorInP3 = ConvertToP3ColorSpace(color);
     rsNode->SetBackgroundColor(colorValue);
-    EXPECT_TRUE(rsNode->GetStagingProperties().GetBackgroundColor() == color);
+    EXPECT_TRUE(rsNode->GetStagingProperties().GetBackgroundColor() == colorInP3);
 }
 
 /**
