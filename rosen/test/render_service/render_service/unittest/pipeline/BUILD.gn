@@ -202,10 +202,7 @@ ohos_unittest("RSUniRenderProcessorTest") {
 ## Build RSUniRenderThreadTest
 ohos_unittest("RSUniRenderThreadTest") {
   module_out_path = module_output_path
-  sources = [
-    "$graphic_2d_root/rosen/test/unittest_main/test_main.cpp",
-    "render_thread/rs_uni_render_thread_test.cpp",
-  ]
+  sources = [ "render_thread/rs_uni_render_thread_test.cpp" ]
 
   deps = [
     ":rs_test_common",
@@ -215,6 +212,7 @@ ohos_unittest("RSUniRenderThreadTest") {
       [ "$graphic_2d_root/rosen/modules/render_service_base/include" ]
   external_deps = [
     "c_utils:utils",
+    "googletest:gtest_main",
     "hilog:libhilog",
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
@@ -409,16 +407,14 @@ ohos_unittest("RSProcessorFactoryTest") {
 ## Build RSPhysicalScreenProcessorTest
 ohos_unittest("RSPhysicalScreenProcessorTest") {
   module_out_path = module_output_path
-  sources = [
-    "$graphic_2d_root/rosen/test/unittest_main/test_main.cpp",
-    "render_thread/rs_physical_screen_processor_test.cpp",
-  ]
+  sources = [ "render_thread/rs_physical_screen_processor_test.cpp" ]
   deps = [
     ":rs_test_common",
     "$graphic_2d_root/rosen/modules/composer/vsync:libvsync",
   ]
   external_deps = [
     "c_utils:utils",
+    "googletest:gtest_main",
     "hilog:libhilog",
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
@@ -844,16 +840,14 @@ ohos_unittest("RSUniRenderVirtualProcessorTest") {
 ## Build RSBaseRenderEngineUnitTest
 ohos_unittest("RSBaseRenderEngineUnitTest") {
   module_out_path = module_output_path
-  sources = [
-    "$graphic_2d_root/rosen/test/unittest_main/test_main.cpp",
-    "render_thread/rs_base_render_engine_test.cpp",
-  ]
+  sources = [ "render_thread/rs_base_render_engine_test.cpp" ]
   deps = [
     ":rs_test_common",
     "$graphic_2d_root/rosen/modules/composer/vsync:libvsync",
   ]
   external_deps = [
     "c_utils:utils",
+    "googletest:gtest_main",
     "hilog:libhilog",
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
@@ -946,16 +940,14 @@ ohos_unittest("RSRealtimeRefreshRateManagerTest") {
 ## Build RSRenderEngineTest
 ohos_unittest("RSRenderEngineTest") {
   module_out_path = module_output_path
-  sources = [
-    "$graphic_2d_root/rosen/test/unittest_main/test_main.cpp",
-    "render_thread/rs_render_engine_test.cpp",
-  ]
+  sources = [ "render_thread/rs_render_engine_test.cpp" ]
   deps = [
     ":rs_test_common",
     "$graphic_2d_root/rosen/modules/composer/vsync:libvsync",
   ]
   external_deps = [
     "c_utils:utils",
+    "googletest:gtest_main",
     "hilog:libhilog",
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
@@ -1038,16 +1030,14 @@ ohos_unittest("RSDrawFrameTest") {
 ## Build RSUniRenderEngineTest
 ohos_unittest("RSUniRenderEngineTest") {
   module_out_path = module_output_path
-  sources = [
-    "$graphic_2d_root/rosen/test/unittest_main/test_main.cpp",
-    "render_thread/rs_uni_render_engine_test.cpp",
-  ]
+  sources = [ "render_thread/rs_uni_render_engine_test.cpp" ]
   deps = [
     ":rs_test_common",
     "$graphic_2d_root/rosen/modules/composer/vsync:libvsync",
   ]
   external_deps = [
     "c_utils:utils",
+    "googletest:gtest_main",
     "hilog:libhilog",
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
