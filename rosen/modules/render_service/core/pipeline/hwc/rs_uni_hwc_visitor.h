@@ -97,6 +97,7 @@ public:
 
     void IncreaseSolidLayerHwcEnableCount() { solidLayerHwcEnableCount_++; }
     size_t GetSolidLayerHwcEnableCount() const { return solidLayerHwcEnableCount_; }
+    bool IsTargetedSolidLayerScheme(RSSurfaceRenderNode& node);
 
 private:
     friend class RSUniRenderVisitor;

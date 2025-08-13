@@ -53,6 +53,12 @@ public:
     bool GetIsWhiteListForSolidColorLayerFlag() const;
     void SetIsWhiteListForSolidColorLayerFlag(bool isWhiteListForSolidColorLayerFlag);
 
+    void SetSolidColorLayerConfigFromHgm(
+        const std::unordered_map<std::string, std::string>& solidLayerConfigFromHgm);
+    void SetHwcSolidColorLayerConfigFromHgm(
+        const std::unordered_map<std::string, std::string>& hwcSolidLayerConfigFromHgm);
+    std::unordered_map<std::string, std::string> GetSolidColorLayerConfigFromHgm() const;
+    std::unordered_map<std::string, std::string> GetHwcSolidColorLayerConfigFromHgm() const;
     // DISPLAY ENGINE
     void SetCurrentPkgName(const std::string& pkgName);
     std::string GetCurrentPkgName() const;
@@ -76,6 +82,8 @@ private:
     
     std::function<void(FrameRateRange& range)> componentPowerFpsFunc_ = nullptr;
 
+    std::unordered_map<std::string, std::string> solidLayerConfigFromHgm_;
+    std::unordered_map<std::string, std::string> hwcSolidLayerConfigFromHgm_;
     // DISPLAY ENGINE
     std::string pkgName_{};
 };

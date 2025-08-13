@@ -119,6 +119,28 @@ std::string RsCommonHook::GetTvPlayerBundleName() const
     return tvPlayerBundleName_;
 }
 
+void RsCommonHook::SetSolidColorLayerConfigFromHgm(
+    const std::unordered_map<std::string, std::string>& solidLayerConfigFromHgm)
+{
+    solidLayerConfigFromHgm_ = solidLayerConfigFromHgm;
+}
+ 
+std::unordered_map<std::string, std::string> RsCommonHook::GetSolidColorLayerConfigFromHgm() const
+{
+    return solidLayerConfigFromHgm_;
+}
+ 
+void RsCommonHook::SetHwcSolidColorLayerConfigFromHgm(
+    const std::unordered_map<std::string, std::string>& hwcSolidLayerConfigFromHgm)
+{
+    hwcSolidLayerConfigFromHgm_ = hwcSolidLayerConfigFromHgm;
+}
+ 
+std::unordered_map<std::string, std::string> RsCommonHook::GetHwcSolidColorLayerConfigFromHgm() const
+{
+    return hwcSolidLayerConfigFromHgm_;
+}
+
 void RsCommonHook::SetFilterUnderHwcConfigByApp(std::string appName, std::string val)
 {
     filterUnderHwcConfig_[std::move(appName)] = std::move(val);

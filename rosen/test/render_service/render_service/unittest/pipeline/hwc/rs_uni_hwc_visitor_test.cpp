@@ -2469,6 +2469,14 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByBackgroundAlpha003, TestSize.
     RSSurfaceRenderNodeConfig surfaceConfig;
     surfaceConfig.id = 1;
     surfaceConfig.name = "solidColorNodeTest003";
+    surfaceConfig.bundleName = "key1";
+ 
+    std::unordered_map<std::string, std::string> solidLayerConfigFromHgm;
+    std::unordered_map<std::string, std::string> hwcSolidLayerConfigFromHgm;
+    solidLayerConfigFromHgm["key1"] = "value1";
+    hwcSolidLayerConfigFromHgm["key1"] = "value1";
+    RsCommonHook::Instance().SetSolidColorLayerConfigFromHgm(solidLayerConfigFromHgm);
+    RsCommonHook::Instance().SetHwcSolidColorLayerConfigFromHgm(hwcSolidLayerConfigFromHgm);
     auto surfaceNode = RSTestUtil::CreateSurfaceNode(surfaceConfig);
     surfaceNode->SetAncoForceDoDirect(false);
     auto& renderProperties = surfaceNode->GetMutableRenderProperties();
@@ -2524,6 +2532,14 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByBackgroundAlpha004, TestSize.
     RSSurfaceRenderNodeConfig surfaceConfig;
     surfaceConfig.id = ++id;
     surfaceConfig.name = "alphaColorNodeTest004";
+    surfaceConfig.bundleName = "key1";
+ 
+    std::unordered_map<std::string, std::string> solidLayerConfigFromHgm;
+    std::unordered_map<std::string, std::string> hwcSolidLayerConfigFromHgm;
+    solidLayerConfigFromHgm["key1"] = "value1";
+    hwcSolidLayerConfigFromHgm["key1"] = "value1";
+    RsCommonHook::Instance().SetSolidColorLayerConfigFromHgm(solidLayerConfigFromHgm);
+    RsCommonHook::Instance().SetHwcSolidColorLayerConfigFromHgm(hwcSolidLayerConfigFromHgm);
     auto surfaceNode = RSTestUtil::CreateSurfaceNode(surfaceConfig);
     surfaceNode->SetAncoForceDoDirect(false);
     auto& renderProperties = surfaceNode->GetMutableRenderProperties();
@@ -2617,6 +2633,13 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByBackgroundAlpha005, TestSize.
     RSSurfaceRenderNodeConfig surfaceConfig;
     surfaceConfig.id = 1;
     surfaceConfig.name = "solidColorNodeTest005";
+    surfaceConfig.bundleName = "key1";
+    std::unordered_map<std::string, std::string> solidLayerConfigFromHgm;
+    std::unordered_map<std::string, std::string> hwcSolidLayerConfigFromHgm;
+    solidLayerConfigFromHgm["key1"] = "value1";
+    hwcSolidLayerConfigFromHgm["key1"] = "value1";
+    RsCommonHook::Instance().SetSolidColorLayerConfigFromHgm(solidLayerConfigFromHgm);
+    RsCommonHook::Instance().SetHwcSolidColorLayerConfigFromHgm(hwcSolidLayerConfigFromHgm);
     auto surfaceNode = RSTestUtil::CreateSurfaceNode(surfaceConfig);
     surfaceNode->SetAncoForceDoDirect(false);
     auto& renderProperties = surfaceNode->GetMutableRenderProperties();
