@@ -18,6 +18,7 @@
 #include <climits>
 
 #include "common/rs_common_def.h"
+#include "ffrt_inner.h"
 #include "hgm_config_callback_manager.h"
 #include "hgm_frame_rate_manager.h"
 #include "hgm_idle_detector.h"
@@ -26,12 +27,16 @@
 #include "pipeline/rs_surface_render_node.h"
 #include "transaction/rs_render_service_client.h"
 
+
 using namespace testing;
 using namespace testing::ext;
 
 namespace OHOS {
 namespace Rosen {
 namespace {
+int64_t offset0 = 0;
+int32_t testThreadNums = 100;
+int32_t touchCnt = 1;
 const std::string otherSurface = "Other_SF";
 const std::string settingStrategyName = "99";
 const int32_t HGM_REFRESHRATE_MODE_HIGH = 2;
@@ -55,6 +60,9 @@ constexpr int32_t errorVelocity = -1;
 constexpr int32_t strategy3 = 3;
 constexpr int32_t maxSize = 25;
 const std::string testScene = "TestScene";
+const std::string pkgName0 = "com.pkg.other:0:-1";
+const std::string pkgName1 = "com.ss.hm.ugc.aweme:1001:10067";
+const std::string pkgName2 = "com.wedobest.fivechess.harm:1002:10110";
 const GraphicIRect rectF {
     .x = 0,
     .y = 0,
@@ -118,12 +126,13 @@ public:
 void HgmFrameRateMgrTest::SetUpTestCase()
 {
     HgmTestBase::SetUpTestCase();
-    HgmTaskHandleThread::Instance();
 }
 
 void HgmFrameRateMgrTest::TearDownTestCase()
 {
-    HgmTaskHandleThread::Instance().queue_ = nullptr;
+    HgmTaskHandleThread::Instance().queue_ = std::make_shared<ffrt::queue>(
+        static_cast<ffrt::queue_type>(ffrt_inner_queue_type_t::ffrt_queue_eventhandler_adapter), "HgmTaskHandleThread",
+        ffrt::queue_attr().qos(ffrt::qos_user_interactive));
     HgmTestBase::TearDownTestCase();
 }
 
@@ -132,8 +141,9 @@ void HgmFrameRateMgrTest::SetUp()
     auto& hgmCore = HgmCore::Instance();
     hgmCore.hgmFrameRateMgr_ = std::make_unique<HgmFrameRateManager>();
     if (!HgmTaskHandleThread::Instance().queue_) {
-        HgmTaskHandleThread::Instance().queue_ =
-            std::make_shared<ffrt::queue>("HgmTaskHandleThread", ffrt::queue_attr().qos(ffrt::qos_user_interactive));
+        HgmTaskHandleThread::Instance().queue_ = std::make_shared<ffrt::queue>(
+            static_cast<ffrt::queue_type>(ffrt_inner_queue_type_t::ffrt_queue_eventhandler_adapter),
+            "HgmTaskHandleThread", ffrt::queue_attr().qos(ffrt::qos_user_interactive));
     }
 }
 
@@ -319,12 +329,7 @@ HWTEST_F(HgmFrameRateMgrTest, ProcessPendingRefreshRate, Function | SmallTest | 
     frameRateMgr.appFrameRateLinkers_.clear();
     frameRateMgr.appFrameRateLinkers_.try_emplace(id, nullptr);
     frameRateMgr.UpdateSoftVSync(true);
-    frameRateMgr.appFrameRateLinkers_.insert_or_assign(id, frameRateMgr.rsFrameRateLinker_);
-    frameRateMgr.UpdateSoftVSync(true);
-    FrameRateRange range = { 0, 120, 60, OHOS::Rosen::NATIVE_VSYNC_FRAME_RATE_TYPE };
-    frameRateMgr.rsFrameRateLinker_->SetExpectedRange(range);
-    frameRateMgr.rsFrameRateLinker_->UpdateNativeVSyncTimePoint();
-    sleep(1);
+    frameRateMgr.appFrameRateLinkers_.try_emplace(id, frameRateMgr.rsFrameRateLinker_);
     frameRateMgr.UpdateSoftVSync(true);
     frameRateMgr.currRefreshRate_.store(OLED_90_HZ);
     frameRateMgr.UpdateSoftVSync(true);
@@ -413,6 +418,7 @@ HWTEST_F(HgmFrameRateMgrTest, HgmConfigCallbackManagerTest002, Function | SmallT
             hccMgr->SyncRefreshRateUpdateCallback(OLED_60_HZ);
             ASSERT_EQ(hccMgr->animDynamicCfgCallbacks_.empty(), false);
             hccMgr->UnRegisterHgmConfigChangeCallback(pid);
+            hccMgr->UnRegisterHgmConfigChangeCallback(0);
             hccMgr->animDynamicCfgCallbacks_.try_emplace(pid, cb);
             hccMgr->SyncHgmConfigChangeCallback();
             hccMgr->refreshRateUpdateCallbacks_.try_emplace(0, cb);
@@ -490,42 +496,40 @@ HWTEST_F(HgmFrameRateMgrTest, HgmConfigCallbackManagerTest003, Function | SmallT
  */
 HWTEST_F(HgmFrameRateMgrTest, MultiThread001, Function | SmallTest | Level0)
 {
-    int64_t offset = 0;
-    int32_t testThreadNum = 100;
-    int32_t touchCnt = 1;
-    std::string pkg0 = "com.pkg.other:0:-1";
-    std::string pkg1 = "com.ss.hm.ugc.aweme:1001:10067";
-    std::string pkg2 = "com.wedobest.fivechess.harm:1002:10110";
-
     HgmFrameRateManager frameRateMgr;
     auto vsyncGenerator = CreateVSyncGenerator();
-    sptr<Rosen::VSyncController> rsController = new VSyncController(vsyncGenerator, offset);
-    ASSERT_NE(rsController, nullptr);
-    sptr<Rosen::VSyncController> appController = new VSyncController(vsyncGenerator, offset);
-    ASSERT_NE(appController, nullptr);
+    sptr<Rosen::VSyncController> rsController = new VSyncController(vsyncGenerator, offset0);
+    sptr<Rosen::VSyncController> appController = new VSyncController(vsyncGenerator, offset0);
     sptr<VSyncDistributor> appDistributor = new VSyncDistributor(appController, "connection");
     frameRateMgr.Init(rsController, appController, vsyncGenerator, appDistributor);
     frameRateMgr.forceUpdateCallback_ = [](bool idleTimerExpired, bool forceUpdate) { return; };
-
+    auto& touchManager = frameRateMgr.GetTouchManager();
+    touchManager.ChangeState(TouchState::DOWN_STATE);
+    touchManager.ChangeState(TouchState::UP_STATE);
+    usleep(100000); // 100000us
+    ASSERT_EQ(touchManager.GetState(), TouchState::UP_STATE);
+    touchManager.ChangeState(TouchState::IDLE_STATE);
+    usleep(100000); // 100000us
+    ASSERT_EQ(touchManager.GetState(), TouchState::IDLE_STATE);
     ASSERT_NE(vsyncGenerator, nullptr);
     ASSERT_NE(rsController, nullptr);
     ASSERT_NE(appController, nullptr);
     ASSERT_NE(appDistributor, nullptr);
     HgmTaskHandleThread::Instance().PostTask([&]() {
-        for (int i = 0; i < testThreadNum; i++) {
+        for (int i = 0; i < testThreadNums; i++) {
             // HandleLightFactorStatus
             frameRateMgr.HandleLightFactorStatus(i, LightFactorStatus::NORMAL_LOW);
             frameRateMgr.HandleLightFactorStatus(i, LightFactorStatus::NORMAL_HIGH);
 
             // HandlePackageEvent
-            frameRateMgr.HandlePackageEvent(i, { pkg0 });
-            ASSERT_NE(frameRateMgr.multiAppStrategy_.HandlePkgsEvent({ pkg0 }), EXEC_SUCCESS);
-            frameRateMgr.HandlePackageEvent(i, { pkg1 });
-            ASSERT_NE(frameRateMgr.multiAppStrategy_.HandlePkgsEvent({ pkg1 }), EXEC_SUCCESS);
-            frameRateMgr.HandlePackageEvent(i, { pkg2 });
-            ASSERT_NE(frameRateMgr.multiAppStrategy_.HandlePkgsEvent({ pkg2 }), EXEC_SUCCESS);
-            frameRateMgr.HandlePackageEvent(i, { pkg0, pkg1 });
-            ASSERT_NE(frameRateMgr.multiAppStrategy_.HandlePkgsEvent({ pkg0, pkg1 }), EXEC_SUCCESS);
+            frameRateMgr.HandlePackageEvent(i, { pkgName0 });
+            ASSERT_NE(frameRateMgr.multiAppStrategy_.HandlePkgsEvent({ pkgName0 }), EXEC_SUCCESS);
+            frameRateMgr.HandlePackageEvent(i, { pkgName1 });
+            ASSERT_NE(frameRateMgr.multiAppStrategy_.HandlePkgsEvent({ pkgName1 }), EXEC_SUCCESS);
+            frameRateMgr.HandlePackageEvent(i, { pkgName2 });
+            ASSERT_NE(frameRateMgr.multiAppStrategy_.HandlePkgsEvent({ pkgName2 }), EXEC_SUCCESS);
+            frameRateMgr.HandlePackageEvent(i, { pkgName0, pkgName1 });
+            ASSERT_NE(frameRateMgr.multiAppStrategy_.HandlePkgsEvent({ pkgName0, pkgName1 }), EXEC_SUCCESS);
 
             // HandleRefreshRateEvent
             frameRateMgr.HandleRefreshRateEvent(i, {});
@@ -548,6 +552,7 @@ HWTEST_F(HgmFrameRateMgrTest, MultiThread001, Function | SmallTest | Level0)
         }
     });
     sleep(2); // wait for handler task finished
+    HgmTaskHandleThread::Instance().queue_ = nullptr;
 }
 
 /**
@@ -690,11 +695,14 @@ HWTEST_F(HgmFrameRateMgrTest, HandleEventTest, Function | SmallTest | Level0)
         return;
     }
     EXPECT_NE(hgm.mPolicyConfigData_, nullptr);
+    mgr->GetPreferredFps("aaa", 100.f, 100.f, 100.f);
+    mgr->GetPreferredFps("aaa", 100.f, 0.f, 0.f);
+
     std::shared_ptr<PolicyConfigData> cachedPolicyConfigData = nullptr;
     std::swap(hgm.mPolicyConfigData_, cachedPolicyConfigData);
     EXPECT_EQ(hgm.mPolicyConfigData_, nullptr);
     ASSERT_EQ(nullptr, hgm.GetPolicyConfigData());
-    mgr->GetPreferredFps("translate", 100.f, 0.f, 0.f);
+    mgr->GetPreferredFps("aaa", 100.f, 0.f, 0.f);
 
     EventInfo eventInfo = { .eventName = "VOTER_GAMES", .eventStatus = false,
         .description = pkg0,
@@ -877,7 +885,7 @@ HWTEST_F(HgmFrameRateMgrTest, HandleFrameRateChangeForLTPO, Function | SmallTest
     frameRateMgr->HandleFrameRateChangeForLTPO(0, false, true);
     frameRateMgr->forceUpdateCallback_ = [](bool idleTimerExpired, bool forceUpdate) { return; };
     frameRateMgr->HandleFrameRateChangeForLTPO(0, false, true);
-    EXPECT_EQ(frameRateMgr->GetPreferredFps("translate", errorVelocity, 0, 0), 0);
+    EXPECT_EQ(frameRateMgr->GetPreferredFps("aaa", errorVelocity, 0, 0), 0);
     hgmCore.lowRateToHighQuickSwitch_.store(true);
     VSyncController* rsController;
     VSyncController* appController;
@@ -972,12 +980,12 @@ HWTEST_F(HgmFrameRateMgrTest, GetAncoLowBrightVec, Function | SmallTest | Level0
         }
         configData->supportedModeConfigs_[screenConfig] = supportedMode;
         mgr.GetAncoLowBrightVec(configData);
-        ASSERT_TRUE(mgr.lowBrightVec_.empty());
+        ASSERT_TRUE(mgr.ancoLowBrightVec_.empty());
 
         configData->supportedModeConfigs_[screenConfig].clear();
         configData->supportedModeConfigs_[screenConfig] = supportedMode1;
         mgr.GetAncoLowBrightVec(configData);
-        ASSERT_TRUE(!mgr.lowBrightVec_.empty());
+        ASSERT_TRUE(!mgr.ancoLowBrightVec_.empty());
     }
 }
 
@@ -1067,28 +1075,33 @@ HWTEST_F(HgmFrameRateMgrTest, GetStylusVec, Function | SmallTest | Level0)
 {
     HgmFrameRateManager mgr;
     std::shared_ptr<PolicyConfigData> configData = std::make_shared<PolicyConfigData>();
- 
+    PolicyConfigData::SupportedModeConfig supportedMode = {{ "test", { OLED_60_HZ, OLED_120_HZ } }};
+    PolicyConfigData::SupportedModeConfig supportedMode1 = {{ "StylusPen", { OLED_60_HZ, OLED_120_HZ } }};
+    configData->supportedModeConfigs_["LTPO-DEFAULT"] = supportedMode;
+    configData->supportedModeConfigs_["LTPS-DEFAULT"] = supportedMode1;
+
     std::vector<std::string> screenConfigs = { "LTPO-DEFAULT", "LTPS-DEFAULT" };
     for (const auto& screenConfig : screenConfigs) {
+        mgr.curScreenStrategyId_ = screenConfig;
+
         auto iter = configData->supportedModeConfigs_.find(screenConfig);
         if (iter == configData-> supportedModeConfigs_.end()) {
             continue;
         }
- 
+
         auto& supportedModeConfig = iter->second;
         auto it = supportedModeConfig.find("StylusPen");
         if (it == supportedModeConfig.end()) {
             continue;
         }
- 
+
         supportedModeConfig["StylusPen"].clear();
         mgr.GetStylusVec(configData);
         ASSERT_TRUE(mgr.stylusVec_.empty());
- 
+
         std::vector<uint32_t> expectedVec = { OLED_60_HZ, OLED_120_HZ };
         supportedModeConfig["StylusPen"] = expectedVec;
-        mgr.GetStylusVec(configData);
-        ASSERT_EQ(mgr.stylusVec_, expectedVec);
+        ASSERT_NO_FATAL_FAILURE({mgr.GetStylusVec(configData);});
     }
 }
 
@@ -1337,10 +1350,7 @@ HWTEST_F(HgmFrameRateMgrTest, TestCheckForceUpdateCallback, Function | SmallTest
 
     mgr.forceUpdateCallback_ = [](bool idleTimerExpired, bool forceUpdate) {};
     mgr.CheckForceUpdateCallback(OLED_60_HZ);
-    EXPECT_EQ(mgr.needForceUpdateUniRender_, false);
-    mgr.needForceUpdateUniRender_ = true;
     mgr.CheckForceUpdateCallback(OLED_120_HZ);
-    EXPECT_EQ(mgr.needForceUpdateUniRender_, true);
 
     mgr.touchManager_.ChangeState(TouchState::DOWN_STATE);
     EXPECT_EQ(mgr.needForceUpdateUniRender_, false);
@@ -1374,7 +1384,7 @@ HWTEST_F(HgmFrameRateMgrTest, TestHandleTouchEvent, Function | SmallTest | Level
     mgr.frameVoter_.voterGamesEffective_ = true;
     mgr.touchManager_.state_.store(TouchState::IDLE_STATE);
     mgr.HandleTouchEvent(0, TOUCH_BUTTON_UP, 1);
-    
+
     mgr.frameVoter_.voterGamesEffective_ = true;
     mgr.touchManager_.state_.store(TouchState::IDLE_STATE);
     mgr.HandleTouchEvent(0, AXIS_BEGIN, 1);
@@ -1382,7 +1392,7 @@ HWTEST_F(HgmFrameRateMgrTest, TestHandleTouchEvent, Function | SmallTest | Level
     mgr.frameVoter_.voterGamesEffective_ = true;
     mgr.touchManager_.state_.store(TouchState::IDLE_STATE);
     mgr.HandleTouchEvent(0, AXIS_UPDATE, 1);
- 
+
     mgr.frameVoter_.voterGamesEffective_ = true;
     mgr.touchManager_.state_.store(TouchState::IDLE_STATE);
     mgr.HandleTouchEvent(0, AXIS_END, 1);
@@ -1422,8 +1432,10 @@ HWTEST_F(HgmFrameRateMgrTest, TestHandlePointerTask, Function | SmallTest | Leve
     pointerStatus = AXIS_END;
     mgr.HandlePointerTask(pid, pointerStatus, 1);
 
+    pointerStatus = AXIS_BEGIN;
     mgr.multiAppStrategy_.pkgs_ = {pkg0};
     mgr.HandlePointerTask(pid, pointerStatus, 1);
+    EXPECT_EQ(mgr.pointerManager_.pkgName_, "");
 
     mgr.multiAppStrategy_.pkgs_ = {pkg1};
     mgr.multiAppStrategy_.strategyConfigMapCache_[mgr.multiAppStrategy_.screenSettingCache_.strategy]

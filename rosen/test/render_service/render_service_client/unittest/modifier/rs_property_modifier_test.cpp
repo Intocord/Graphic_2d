@@ -525,40 +525,6 @@ HWTEST_F(RSPropertyModifierTest, RSComplexShaderParamModifierTest, TestSize.Leve
 }
 
 /**
- * @tc.name: RSBackgroundUIFilterModifierTest
- * @tc.desc: RSBackgroundUIFilterModifierTest
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(RSPropertyModifierTest, RSBackgroundUIFilterModifierTest, TestSize.Level1)
-{
-    std::shared_ptr<RSPropertyBase> property = std::make_shared<RSProperty<float>>();
-    ASSERT_NE(property, nullptr);
-    std::shared_ptr<RSBackgroundUIFilterModifier> modifier =
-        std::make_shared<RSBackgroundUIFilterModifier>(property);
-    ASSERT_NE(modifier, nullptr);
-    RSModifierType ModifierType = modifier->GetModifierType();
-    EXPECT_EQ(ModifierType, RSModifierType::BACKGROUND_UI_FILTER);
-}
-
-/**
- * @tc.name: RSForegroundUIFilterModifierTest
- * @tc.desc: RSForegroundUIFilterModifierTest
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(RSPropertyModifierTest, RSForegroundUIFilterModifierTest, TestSize.Level1)
-{
-    std::shared_ptr<RSPropertyBase> property = std::make_shared<RSProperty<float>>();
-    ASSERT_NE(property, nullptr);
-    std::shared_ptr<RSForegroundUIFilterModifier> modifier =
-        std::make_shared<RSForegroundUIFilterModifier>(property);
-    ASSERT_NE(modifier, nullptr);
-    RSModifierType ModifierType = modifier->GetModifierType();
-    EXPECT_EQ(ModifierType, RSModifierType::FOREGROUND_UI_FILTER);
-}
-
-/**
  * @tc.name: RSForegroundNGFilterModifierTest
  * @tc.desc: RSForegroundNGFilterModifierTest
  * @tc.type: FUNC

@@ -98,6 +98,17 @@ void RsCommonHook::GetComponentPowerFps(FrameRateRange& range)
     }
 }
 
+// DISPLAY ENGINE
+void RsCommonHook::SetCurrentPkgName(const std::string& pkgName)
+{
+    pkgName_ = pkgName;
+}
+
+std::string RsCommonHook::GetCurrentPkgName() const
+{
+    return pkgName_;
+}
+
 void RsCommonHook::SetTvPlayerBundleName(const std::string& bundleName)
 {
     tvPlayerBundleName_ = bundleName;
@@ -108,4 +119,16 @@ std::string RsCommonHook::GetTvPlayerBundleName() const
     return tvPlayerBundleName_;
 }
 
+void RsCommonHook::SetFilterUnderHwcConfigByApp(std::string appName, std::string val)
+{
+    filterUnderHwcConfig_[std::move(appName)] = std::move(val);
+}
+
+const std::string& RsCommonHook::GetFilterUnderHwcConfigByApp(const std::string& appName)
+{
+    if (auto it = filterUnderHwcConfig_.find(appName); it != filterUnderHwcConfig_.end()) {
+        return it->second;
+    }
+    return "";
+}
 } // namespace OHOS::Rosen

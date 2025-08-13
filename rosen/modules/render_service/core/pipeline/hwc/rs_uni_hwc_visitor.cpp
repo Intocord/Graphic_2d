@@ -41,23 +41,6 @@ bool GetSolidLayerEnabled()
     return (HWCParam::IsSolidLayerEnable() || RsCommonHook::Instance().GetIsWhiteListForSolidColorLayerFlag()) &&
         RSSystemParameters::GetSolidLayerHwcEnabled();
 }
-
-bool IntersectHwcDamage(RSSurfaceRenderNode& hwcNode, const RectI& filterRect)
-{
-    // Intersection judgment of layer boundaries has already been conducted
-    bool isIntersect = true;
-#ifndef ROSEN_CROSS_PLATFORM
-    if (RSSystemProperties::GetAIBarOptEnabled()) {
-        auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams *>(hwcNode.GetStagingRenderParams().get());
-        if (stagingSurfaceParams) {
-            auto damageRect = stagingSurfaceParams->GetBufferDamage();
-            RectI rect = {damageRect.x, damageRect.y, damageRect.w, damageRect.h};
-            isIntersect = rect.Intersect(filterRect);
-        }
-    }
-#endif
-    return isIntersect;
-}
 }
 
 RSUniHwcVisitor::RSUniHwcVisitor(RSUniRenderVisitor& visitor) : uniRenderVisitor_(visitor) {}
@@ -126,14 +109,36 @@ void RSUniHwcVisitor::UpdateDstRect(RSSurfaceRenderNode& node, const RectI& absR
             dstRect = dstRect.IntersectRect(clipRect);
         }
     }
+    auto widthRatio = uniRenderVisitor_.curScreenNode_->GetScreenInfo().GetRogWidthRatio();
+    auto heightRatio = uniRenderVisitor_.curScreenNode_->GetScreenInfo().GetRogHeightRatio();
+    dstRect.left_ = static_cast<int32_t>(std::floor(dstRect.left_ * widthRatio));
+    dstRect.top_ = static_cast<int32_t>(std::floor(dstRect.top_ * heightRatio));
+    dstRect.width_ = static_cast<int32_t>(std::ceil(dstRect.width_ * widthRatio));
+    dstRect.height_ = static_cast<int32_t>(std::ceil(dstRect.height_ * heightRatio));
 
     if (uniRenderVisitor_.curSurfaceNode_ && (node.GetId() != uniRenderVisitor_.curSurfaceNode_->GetId()) &&
         !node.GetHwcGlobalPositionEnabled()) {
         dstRect = dstRect.IntersectRect(uniRenderVisitor_.curSurfaceNode_->GetDstRect());
     }
+    UpdateRenderResolutionDstRectForDrm(node, dstRect);
     // Set the destination rectangle of the node
     node.SetDstRect(dstRect);
     node.SetDstRectWithoutRenderFit(dstRect);
+}
+
+void RSUniHwcVisitor::UpdateRenderResolutionDstRectForDrm(RSSurfaceRenderNode& node, RectI& dstRect)
+{
+    auto widthRatio = uniRenderVisitor_.curScreenNode_->GetScreenInfo().GetRogWidthRatio();
+    auto heightRatio = uniRenderVisitor_.curScreenNode_->GetScreenInfo().GetRogHeightRatio();
+    if (ROSEN_EQ(widthRatio, 0.f) || ROSEN_EQ(heightRatio, 0.f)) {
+        return;
+    }
+    if (node.GetSpecialLayerMgr().Find(SpecialLayerType::PROTECTED)) {
+        dstRect.left_ = static_cast<int32_t>(std::floor(dstRect.left_ / widthRatio));
+        dstRect.top_ = static_cast<int32_t>(std::floor(dstRect.top_ / heightRatio));
+        dstRect.width_ = static_cast<int32_t>(std::ceil(dstRect.width_ / widthRatio));
+        dstRect.height_ = static_cast<int32_t>(std::ceil(dstRect.height_ / heightRatio));
+    }
 }
 
 void RSUniHwcVisitor::UpdateHwcNodeByTransform(RSSurfaceRenderNode& node, const Drawing::Matrix& totalMatrix)
@@ -703,7 +708,7 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByHwcNodeBelowSelf(std::vector<RectI>& 
         return;
     }
     auto absBound = hwcNode->GetRenderProperties().GetBoundsGeometry()->GetAbsRect();
-    if (hwcNode->GetAncoForceDoDirect() || !isIntersectWithRoundCorner) {
+    if (!isIntersectWithRoundCorner) {
         hwcRects.emplace_back(absBound);
         return;
     }
@@ -843,11 +848,65 @@ void RSUniHwcVisitor::UpdateHardwareStateByHwcNodeBackgroundAlpha(
     }
 }
 
+bool RSUniHwcVisitor::IsBackgroundFilterUnderSurface(const std::shared_ptr<RSSurfaceRenderNode>& hwcNode,
+    const std::shared_ptr<RSRenderNode>& filterNode)
+{
+    auto buildRSRenderNodePath =
+        [this](const std::shared_ptr<RSRenderNode>& startNode) -> std::stack<std::shared_ptr<RSRenderNode>> {
+        std::stack<std::shared_ptr<RSRenderNode>> nodeStack;
+        auto currentNode = startNode;
+        while (currentNode && currentNode != uniRenderVisitor_.curSurfaceNode_) {
+            nodeStack.push(currentNode);
+            currentNode = currentNode->GetParent().lock();
+        }
+        if (currentNode != nullptr) {
+            nodeStack.push(currentNode);
+        }
+        return nodeStack;
+    };
+    std::stack<std::shared_ptr<RSRenderNode>> surfaceNodeStack = buildRSRenderNodePath(hwcNode);
+    std::stack<std::shared_ptr<RSRenderNode>> filterNodeStack = buildRSRenderNodePath(filterNode);
+    if (surfaceNodeStack.top() != filterNodeStack.top()) {
+        return false;
+    }
+
+    std::shared_ptr<RSRenderNode> publicParentNode = nullptr;
+    while (surfaceNodeStack.size() > 1 && filterNodeStack.size() > 1 &&
+        surfaceNodeStack.top() == filterNodeStack.top()) {
+        publicParentNode = surfaceNodeStack.top();
+        surfaceNodeStack.pop();
+        filterNodeStack.pop();
+    }
+    if (!publicParentNode) {
+        return false;
+    }
+
+    auto surfaceParent = surfaceNodeStack.top();
+    auto filterParent = filterNodeStack.top();
+    if (surfaceParent == filterParent) {
+        return (surfaceParent != hwcNode && filterParent == filterNode);
+    } else {
+        uint32_t surfaceZOrder = surfaceParent->GetHwcRecorder().GetZOrderForHwcEnableByFilter();
+        uint32_t filterZOrder = filterParent->GetHwcRecorder().GetZOrderForHwcEnableByFilter();
+        return publicParentNode->GetCurFrameInfoDetail().curFrameReverseChildren ?
+            (filterZOrder > surfaceZOrder) : (filterZOrder < surfaceZOrder);
+    }
+}
+
 void RSUniHwcVisitor::CalcHwcNodeEnableByFilterRect(std::shared_ptr<RSSurfaceRenderNode>& node,
-    RSRenderNode& filterNode, int32_t filterZOrder)
+    RSRenderNode& filterNode, uint32_t filterZOrder)
 {
     if (!node) {
         return;
+    }
+    if (filterZOrder != 0 && node->GetHwcRecorder().GetZOrderForHwcEnableByFilter() != 0 &&
+        node->GetInstanceRootNodeId() == filterNode.GetInstanceRootNodeId() &&
+        RSUniHwcComputeUtil::IsBlendNeedBackground(filterNode) && uniRenderVisitor_.curSurfaceNode_ &&
+        uniRenderVisitor_.curSurfaceNode_->GetId() == node->GetInstanceRootNodeId() &&
+        RsCommonHook::Instance().GetFilterUnderHwcConfigByApp(node->GetBundleName()) == "1") {
+        if (IsBackgroundFilterUnderSurface(node, filterNode.shared_from_this())) {
+            return;
+        }
     }
     auto bound = node->GetRenderProperties().GetBoundsGeometry()->GetAbsRect();
     bool isIntersect = !bound.IntersectRect(filterNode.GetOldDirtyInSurface()).IsEmpty();
@@ -865,7 +924,7 @@ void RSUniHwcVisitor::CalcHwcNodeEnableByFilterRect(std::shared_ptr<RSSurfaceRen
 }
 
 void RSUniHwcVisitor::UpdateHwcNodeEnableByFilterRect(std::shared_ptr<RSSurfaceRenderNode>& node,
-    RSRenderNode& filterNode, int32_t filterZOrder)
+    RSRenderNode& filterNode, uint32_t filterZOrder)
 {
     if (filterNode.GetOldDirtyInSurface().IsEmpty()) {
         return;
@@ -930,6 +989,32 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByGlobalFilter(std::shared_ptr<RSSurfac
     }
 }
 
+bool RSUniHwcVisitor::IntersectHwcDamage(RSSurfaceRenderNode& hwcNode, const RectI& filterRect)
+{
+    // Intersection judgment of layer boundaries has already been conducted
+    bool isIntersect = true;
+#ifndef ROSEN_CROSS_PLATFORM
+    if (RSSystemProperties::GetAIBarOptEnabled()) {
+        auto surfaceHandler = hwcNode.GetRSSurfaceHandler();
+        if (surfaceHandler && surfaceHandler->IsCurrentFrameBufferConsumed()) {
+            auto rect = surfaceHandler->GetDamageRegion();
+            const auto& matrix = hwcNode.GetBufferRelMatrix();
+            auto bufferDirtyRect = hwcNode.GetRenderProperties().GetBoundsGeometry()->MapRect(
+                RectF(rect.x, rect.y, rect.w, rect.h), matrix);
+            isIntersect = bufferDirtyRect.Intersect(filterRect);
+            RS_OPTIONAL_TRACE_FMT("RSUniHwcVisitor::IntersectHwcDamage "
+                "bufferDirtyRect: [%d,%d,%d,%d] filterRect: [%d,%d,%d,%d]",
+                bufferDirtyRect.GetLeft(), bufferDirtyRect.GetTop(),
+                bufferDirtyRect.GetWidth(), bufferDirtyRect.GetHeight(),
+                filterRect.GetLeft(), filterRect.GetTop(),
+                filterRect.GetWidth(), filterRect.GetHeight());
+        }
+    }
+#endif
+    RS_OPTIONAL_TRACE_FMT("RSUniHwcVisitor::IntersectHwcDamage isIntersect: %d", isIntersect);
+    return isIntersect;
+}
+
 void RSUniHwcVisitor::UpdateHwcNodeEnableByGlobalCleanFilter(
     const std::vector<std::pair<NodeId, RectI>>& cleanFilter, RSSurfaceRenderNode& hwcNode)
 {
@@ -948,7 +1033,6 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByGlobalCleanFilter(
             if (renderNode->IsAIBarFilter()) {
                 intersectedWithAIBar = true;
                 bool intersectHwcDamage = IntersectHwcDamage(hwcNode, filter->second);
-                RS_TRACE_NAME_FMT("AIBarFilter intersectHwcDamage: %d", intersectHwcDamage);
                 if (renderNode->CheckAndUpdateAIBarCacheStatus(intersectHwcDamage)) {
                     ROSEN_LOGD("UpdateHwcNodeByFilter: skip intersection for using cache");
                     continue;
@@ -976,7 +1060,6 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByGlobalCleanFilter(
     if (intersectedWithAIBar) {
         hwcNode.SetIntersectWithAIBar(intersectedWithAIBar);
     }
-    RS_TRACE_NAME_FMT("HwcNode checkDrawAIBar: %d intersectedWithAIBar: %d", checkDrawAIBar, intersectedWithAIBar);
 }
 
 void RSUniHwcVisitor::UpdateHwcNodeEnableByGlobalDirtyFilter(
@@ -1020,8 +1103,6 @@ void RSUniHwcVisitor::UpdateHwcNodeRectInSkippedSubTree(const RSRenderNode& root
                 hwcNodePtr->GetId(), parentNode ? parentNode->GetId() : 0,
                 hwcNodePtr->GetRSSurfaceHandler() && hwcNodePtr->GetRSSurfaceHandler()->GetBuffer());
             hwcNodePtr->SetHardwareForcedDisabledState(true);
-            Statistics().UpdateHwcDisabledReasonForDFX(hwcNodePtr->GetId(),
-                HwcDisabledReasons::DISABLED_BY_INVALID_PARAM, hwcNodePtr->GetName());
             continue;
         }
         auto renderNode = hwcNodePtr->ReinterpretCastTo<RSRenderNode>();
@@ -1211,10 +1292,11 @@ void RSUniHwcVisitor::UpdateHwcNodeInfo(RSSurfaceRenderNode& node,
     node.HwcSurfaceRecorder().SetIntersectWithPreviousFilter(false);
     node.SetInFixedRotation(uniRenderVisitor_.displayNodeRotationChanged_ ||
                             uniRenderVisitor_.isScreenRotationAnimating_);
-    if (!node.GetSpecialLayerMgr().Find(SpecialLayerType::PROTECTED) &&
+    bool isHardwareForcedDisabled = !node.GetSpecialLayerMgr().Find(SpecialLayerType::PROTECTED) &&
         (!uniRenderVisitor_.IsHardwareComposerEnabled() || !node.IsDynamicHardwareEnable() ||
          IsDisableHwcOnExpandScreen() || uniRenderVisitor_.curSurfaceNode_->GetVisibleRegion().IsEmpty() ||
-         !node.GetRSSurfaceHandler() || !node.GetRSSurfaceHandler()->GetBuffer())) {
+         !node.GetRSSurfaceHandler() || !node.GetRSSurfaceHandler()->GetBuffer());
+    if (isHardwareForcedDisabled) {
         auto parentNode = node.GetParent().lock();
         RS_OPTIONAL_TRACE_FMT("hwc debug: name:%s id:%" PRIu64 " parentId:%" PRIu64 " disabled by "
             "param/invisible/no buffer, IsHardwareComposerEnabled[%d], IsDynamicHardwareEnable[%d], "
@@ -1234,7 +1316,7 @@ void RSUniHwcVisitor::UpdateHwcNodeInfo(RSSurfaceRenderNode& node,
     UpdateSrcRect(node, absMatrix);
     UpdateHwcNodeEnableByBackgroundAlpha(node);
     UpdateHwcNodeByTransform(node, absMatrix);
-    // dstRect transform to globalposition after UpdateHwcNodeByTransform
+    // dstRect transform to global position after UpdateHwcNodeByTransform
     UpdateDstRectByGlobalPosition(node);
     UpdateHwcNodeEnableByBufferSize(node);
 }
