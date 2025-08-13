@@ -41,6 +41,7 @@
 #include "sync_fence.h"
 #if USE_APS_IGAMESERVICE_FUNC
 #include "vulkan_slice_report.h"
+#include "aps_game_fps_controller.h"
 #endif
 
 #define SWAPCHAIN_SURFACE_NAME "VK_LAYER_OHOS_surface"
@@ -1245,6 +1246,7 @@ VKAPI_ATTR VkResult VKAPI_CALL QueuePresentKHR(
     }
 #if USE_APS_IGAMESERVICE_FUNC
     OHOS::GameService::VulkanSliceReport::GetInstance().ReportVulkanRender();
+    OHOS::Rosen::ApsGameFpsController::GetInstance().PowerCtrllofswapbuffer();
 #endif
     return ret;
 }

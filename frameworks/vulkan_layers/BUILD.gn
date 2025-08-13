@@ -39,6 +39,7 @@ config("vulkan_public_config") {
     "include",
   ]
   if (graphic_2d_feature_use_aps_igameservice_func) {
+    include_dirs += aps_client_include_dirs
     include_dirs += gameservice_render_slice_report_include_dirs
   }
 }
@@ -46,6 +47,7 @@ config("vulkan_public_config") {
 ohos_shared_library("vulkan_swapchain_layer") {
   sources = [ "swapchain_layer/swapchain_layer.cpp" ]
   if (graphic_2d_feature_use_aps_igameservice_func) {
+    sources += aps_client_sources
     sources += gameservice_render_slice_report_sources
   }
 
@@ -64,6 +66,7 @@ ohos_shared_library("vulkan_swapchain_layer") {
     "vulkan-loader:vulkan_loader",
   ]
   if (graphic_2d_feature_use_aps_igameservice_func) {
+    external_deps += aps_client_external_deps
     external_deps += gameservice_render_slice_report_external_deps
   }
 
