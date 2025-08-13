@@ -142,6 +142,7 @@ public:
 
 private:
     explicit RSScreenRenderNodeDrawable(std::shared_ptr<const RSRenderNode>&& node);
+    bool PreCheckScreenNodeSkip(const std::unique_ptr<RSRenderThreadParams>& uniParam, RSScreenRenderParams& params);
     bool CheckScreenNodeSkip(RSScreenRenderParams& params, std::shared_ptr<RSProcessor> processor);
     std::unique_ptr<RSRenderFrame> RequestFrame(RSScreenRenderParams& params, std::shared_ptr<RSProcessor> processor);
     void DrawCurtainScreen() const;

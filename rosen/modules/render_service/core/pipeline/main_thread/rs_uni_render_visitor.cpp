@@ -2379,9 +2379,13 @@ void RSUniRenderVisitor::UpdateSurfaceDirtyAndGlobalDirty()
         CollectFilterInCrossDisplayWindow(surfaceNode, accumulatedDirtyRegion);
         // 5. accumulate dirty region of this surface.
         AccumulateSurfaceDirtyRegion(surfaceNode, accumulatedDirtyRegion);
-        hasMainAndLeashSurfaceDirty |=
-            dirtyManager && dirtyManager->IsCurrentFrameDirty() &&
+        bool isSurfaceNodeDirty = dirtyManager && dirtyManager->IsCurrentFrameDirty() &&
             surfaceNode->GetVisibleRegion().IsIntersectWith(dirtyManager->GetCurrentFrameDirtyRegion());
+        if (isSurfaceNodeDirty) {
+            RS_OPTIONAL_TRACE_NAME_FMT("rs debug: UpdateSurfaceDirtyAndGlobalDirty isSurfaceNodeDirty "
+                "surfaceNode: name[%s], id[%llu]", surfaceNode->GetName().c_str(), surfaceNode->GetId());
+        }
+        hasMainAndLeashSurfaceDirty |= isSurfaceNodeDirty;
     });
     curScreenNode_->SetMainAndLeashSurfaceDirty(hasMainAndLeashSurfaceDirty);
     CheckMergeDebugRectforRefreshRate(curMainAndLeashSurfaces);
