@@ -20,8 +20,9 @@
 #include <mutex>
 #include <vector>
 
+#include "ani.h"
 #include "include/core/SkImageFilter.h"
-#include "pixel_map_taihe_ani.h"
+#include "pixel_map_ani.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -29,7 +30,6 @@ enum class DrawError;
 class AniFilter {
 public:
     static ani_object Blur(ani_env* env, ani_object obj, ani_double param);
-    static ani_object Grayscale(ani_env* env, ani_object obj);
     static ani_object GetEffectPixelMap(ani_env* env, ani_object obj);
     static ani_object CreateEffect(ani_env* env, ani_object para);
     static ani_status Init(ani_env* env);

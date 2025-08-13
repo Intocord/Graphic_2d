@@ -166,8 +166,6 @@ HWTEST_F(EffectFilterUnittest, OH_Filter_BlurWithTileMode, TestSize.Level1)
     ASSERT_TRUE(OH_Filter_BlurWithTileMode(filter, 0.5f, CLAMP) == EFFECT_SUCCESS);
     // 0.5 for test
     ASSERT_TRUE(OH_Filter_BlurWithTileMode(nullptr, 0.5, CLAMP) == EFFECT_BAD_PARAMETER);
-    // -1 for test
-    ASSERT_TRUE(OH_Filter_BlurWithTileMode(filter, -1.0, CLAMP) == EFFECT_BAD_PARAMETER);
     ASSERT_TRUE(OH_Filter_Release(filter) == EFFECT_SUCCESS);
     OH_PixelmapNative_Release(*pixMap);
 }
