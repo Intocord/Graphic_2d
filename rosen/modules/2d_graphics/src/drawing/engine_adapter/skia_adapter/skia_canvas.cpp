@@ -39,7 +39,6 @@
 #include "SkOverdrawCanvas.h"
 #include "include/utils/SkNoDrawCanvas.h"
 #include "src/core/SkCanvasPriv.h"
-#include<typeinfo>
 
 namespace OHOS {
 namespace Rosen {
@@ -202,11 +201,12 @@ bool SkiaCanvas::ReadPixels(const ImageInfo& dstInfo, void* dstPixels, size_t ds
                                          SkiaImageInfo::ConvertToSkAlphaType(dstInfo.GetAlphaType()),
                                          colorSpaceImpl ? colorSpaceImpl->GetColorSpace() : nullptr);
                                          
-    LOGE("0811... %{public}s", typeid(info).name().c_str());
-    LOGE("0811... %{public}s", typeid(dstPixels).name().c_str());
-    LOGE("0811... %{public}s", typeid(dstRowBytes).name().c_str());
-    LOGE("0811... %{public}s", typeid(srcX).name().c_str());
-    LOGE("0811... %{public}s", typeid(srcY).name().c_str());
+    LOGE("0811... SkiaCanvas::ReadPixels dstInfo.GetWidth() %{public}d",dstInfo.GetWidth());
+    LOGE("0811... SkiaCanvas::ReadPixels dstInfo.GetHeight() %{public}d",dstInfo.Height());
+    LOGE("0811... SkiaCanvas::ReadPixels dstInfo.GetColorType() %{public}d",(int)dstInfo.GetColorType());
+    LOGE("0811... SkiaCanvas::ReadPixels dstInfo.GetAlphaType() %{public}d",(int)dstInfo.GetAlphaType());
+    LOGE("0811... SkiaCanvas::ReadPixels dstRowBytes %{public}zu",dstRowBytes);
+    LOGE("0811... SkiaCanvas::ReadPixels dstPixels %{public}p",dstPixels);
     return skCanvas_->readPixels(info, dstPixels, dstRowBytes, srcX, srcY);
 }
 
