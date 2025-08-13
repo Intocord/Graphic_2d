@@ -24,6 +24,7 @@
 #include "pipeline/rs_surface_render_node.h"
 #include "platform/common/rs_log.h"
 #include "gfx/fps_info/rs_surface_fps_manager.h"
+#include "rs_trace.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -254,6 +255,8 @@ void RSRenderNodeMap::FilterNodeByPid(pid_t pid, bool immediate)
     auto iter = renderNodeMap_.find(pid);
     if (iter != renderNodeMap_.end()) {
         auto& subMap = iter->second;
+        RS_TRACE_NAME_FMT("FilterNodeByPid pid:%u, immediate:%d, useBatchRemoving:%d, size:%lu", pid, immediate,
+            useBatchRemoving, subMap.size());
         for (auto subIter = subMap.begin(); subIter != subMap.end();) {
             if (subIter->second == nullptr) {
                 subIter = subMap.erase(subIter);
