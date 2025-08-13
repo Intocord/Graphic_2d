@@ -23,6 +23,7 @@
 #include "color_space_convertor.h"
 #endif
 #include "common/rs_common_def.h"
+#include "platform/common/rs_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -36,12 +37,13 @@ RSColor::RSColor(uint32_t rgba) noexcept
 
 RSColor::RSColor(int16_t red, int16_t green, int16_t blue) noexcept : RSColor(red, green, blue, UINT8_MAX) {}
 
-RSColor::RSColor(int16_t red, int16_t green, int16_t blue, int16_t alpha) noexcept
+RSColor::RSColor(int16_t red, int16_t green, int16_t blue, int16_t alpha, GraphicColorGamut colorSpace) noexcept
 {
     alpha_ = alpha;
     red_ = red;
     green_ = green;
     blue_ = blue;
+    colorSpace_ = colorSpace;
 }
 
 bool RSColor::operator==(const RSColor& rhs) const
@@ -59,12 +61,13 @@ bool RSColor::IsNearEqual(const RSColor& other, int16_t threshold) const
 
 RSColor RSColor::operator+(const RSColor& rhs) const
 {
-    return RSColor(red_ + rhs.red_, green_ + rhs.green_, blue_ + rhs.blue_, alpha_ + rhs.alpha_);
+    RS_LOGE("xtsTest RSColor +++ src colorSpace: %{public}d, dst colorSpace: %{public}d", this->colorSpace_, rhs.colorSpace_);
+    return RSColor(red_ + rhs.red_, green_ + rhs.green_, blue_ + rhs.blue_, alpha_ + rhs.alpha_, rhs.colorSpace_);
 }
 
 RSColor RSColor::operator-(const RSColor& rhs) const
 {
-    return RSColor(red_ - rhs.red_, green_ - rhs.green_, blue_ - rhs.blue_, alpha_ - rhs.alpha_);
+    return RSColor(red_ - rhs.red_, green_ - rhs.green_, blue_ - rhs.blue_, alpha_ - rhs.alpha_, rhs.colorSpace_);
 }
 
 RSColor RSColor::operator*(float scale) const
@@ -226,16 +229,20 @@ void RSColor::MultiplyAlpha(float alpha)
 
 void RSColor::ConvertToP3ColorSpace()
 {
+    static int mask = 0;
 #ifndef ROSEN_CROSS_PLATFORM
     if (colorSpace_ == GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3) {
         return;
     }
+    mask++;
+    RS_LOGE("xtsTest RSColor::ConvertToP3ColorSpace mask[%{public}d] before convert colorSpace_:%{public}d, red_:%{public}d", mask, colorSpace_, GetRed());
     OHOS::ColorManager::Vector3 rgbF = {GetRedF(), GetGreenF(), GetBlueF()};
     auto rgbInP3 = OHOS::ColorManager::ColorSpaceConvertor::ConvertSRGBToP3ColorSpace(rgbF);
     red_ = static_cast<int16_t>(round(rgbInP3[COLOR_ARRAY_RED_INDEX] * RGB_MAX_VALUE));
     green_ = static_cast<int16_t>(round(rgbInP3[COLOR_ARRAY_GREEN_INDEX] * RGB_MAX_VALUE));
     blue_ = static_cast<int16_t>(round(rgbInP3[COLOR_ARRAY_BLUE_INDEX] * RGB_MAX_VALUE));
     colorSpace_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
+    RS_LOGE("xtsTest RSColor::ConvertToP3ColorSpace mask[%{public}d] after convert colorSpace_:%{public}d, red_:%{public}d", mask, colorSpace_, red_);
 #endif
 }
 
@@ -251,6 +258,7 @@ void RSColor::ConvertToSRGBColorSpace()
     green_ = static_cast<int16_t>(round(rgbInSRGB[COLOR_ARRAY_GREEN_INDEX] * RGB_MAX_VALUE));
     blue_ = static_cast<int16_t>(round(rgbInSRGB[COLOR_ARRAY_BLUE_INDEX] * RGB_MAX_VALUE));
     colorSpace_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
+    RS_LOGE("xtsTest RSColor::ConvertToSRGBColorSpace colorSpace_:%{public}d, red_:%{public}d", colorSpace_, red_);
 #endif
 }
 

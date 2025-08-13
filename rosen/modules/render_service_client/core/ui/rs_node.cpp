@@ -1741,6 +1741,8 @@ void RSNode::SetBackgroundColor(uint32_t colorValue)
 void RSNode::SetBackgroundColor(RSColor color)
 {
 #ifndef ROSEN_CROSS_PLATFORM
+    RS_LOGE("xtsTest RSNode::SetBackgroundColor colorSpace:%{public}d, red:%{public}d",
+        color.GetColorSpace(), color.GetRed());
     color.ConvertToP3ColorSpace();
 #endif
     SetPropertyNG<ModifierNG::RSBackgroundColorModifier, &ModifierNG::RSBackgroundColorModifier::SetBackgroundColor>(
