@@ -2459,6 +2459,49 @@ HWTEST_F(RSRenderNodeTest, UpdateDrawingCacheInfoBeforeChildrenTest013, TestSize
 }
 
 /**
+ * @tc.name: IsUifirstArkTsCardNode()
+ * @tc.desc: IsUifirstArkTsCardNode() test
+ * @tc.type: FUNC
+ * @tc.require: issueICN9LC
+ */
+HWTEST_F(RSRenderNodeTest, IsUifirstArkTsCardNode, TestSize.Level1)
+{
+    NodeId id = 0;
+    std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(id);
+    EXPECT_NE(nodeTest, nullptr);
+
+    nodeTest->nodeGroupType_ = RSRenderNode::NONE;
+    EXPECT_FALSE(nodeTest->IsUifirstArkTsCardNode());
+
+    nodeTest->nodeGroupType_ = RSRenderNode::GROUPED_BY_ANIM;
+    EXPECT_FALSE(nodeTest->IsUifirstArkTsCardNode());
+
+    std::shared_ptr<RSSurfaceRenderNode> child = std::make_shared<RSSurfaceRenderNode>(++id);
+    EXPECT_NE(child, nullptr);
+    std::vector<std::shared_ptr<RSRenderNode>> children;
+    children.push_back(child);
+    nodeTest->fullChildrenList_ = std::make_shared<std::vector<std::shared_ptr<RSRenderNode>>>(children);
+
+    child->SetLastFrameUifirstFlag(MultiThreadCacheType::ARKTS_CARD);
+    EXPECT_TRUE(nodeTest->IsUifirstArkTsCardNode());
+
+    child->SetLastFrameUifirstFlag(MultiThreadCacheType::NONE);
+    EXPECT_FALSE(nodeTest->IsUifirstArkTsCardNode());
+
+    child->nodeType_ = RSSurfaceNodeType::DEFAULT;
+    child->SetNeedCacheSurface(true);
+    EXPECT_TRUE(nodeTest->IsUifirstArkTsCardNode());
+
+    child->nodeType_ = RSSurfaceNodeType::ABILITY_COMPONENT_NODE;
+    child->SetNeedCacheSurface(false);
+    EXPECT_TRUE(nodeTest->IsUifirstArkTsCardNode());
+
+    child->nodeType_ = RSSurfaceNodeType::ABILITY_COMPONENT_NODE;
+    child->SetNeedCacheSurface(true);
+    EXPECT_TRUE(nodeTest->IsUifirstArkTsCardNode());
+}
+
+/**
  * @tc.name: RemoveModifierTest014
  * @tc.desc: RemoveModifier test
  * @tc.type: FUNC
