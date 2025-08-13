@@ -63,6 +63,25 @@ HWTEST_F(RsCommonHookTest, OnStartNewAnimationTest2, TestSize.Level1)
     ASSERT_EQ(RsCommonHook::Instance().startNewAniamtionFunc_, nullptr);
 }
 
+ 
+/**
+ * @tc.name: SetComponentPowerFpsFuncTest
+ * @tc.desc: test results of SetComponentPowerFpsFuncTest
+ * @tc.type:FUNC
+ * @tc.require: issuesIA96Q3
+ */
+HWTEST_F(RsCommonHookTest, SetComponentPowerFpsFuncTest, TestSize.Level1)
+{
+    auto callback = [](FrameRateRange &range) {};
+    RsCommonHook::Instance().SetComponentPowerFpsFunc(callback);
+
+    auto callbackMax = [](FrameRateRange &range) {
+        range.preferred_ = RANGE_MAX_REFRESHRATE;
+    };
+    RsCommonHook::Instance().SetComponentPowerFpsFunc(callbackMax);
+    EXPECT_NE(RsCommonHook::Instance().componentPowerFpsFunc_, nullptr);
+}
+ 
 /**
  * @tc.name: GetComponentPowerFpsTest
  * @tc.desc: test results of GetComponentPowerFpsTest
