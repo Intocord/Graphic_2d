@@ -294,8 +294,9 @@ std::vector<std::pair<std::shared_ptr<RSAnimation>, NodeId>> RSImplicitAnimator:
         return {};
     }
     if (isAddImplictAnimation) {
-        if (globalImplicitParams_.empty()) {
-            ROSEN_LOGD("Failed to close interactive implicit animation, globalImplicitParams is empty!");
+        if (globalImplicitParams_.empty() || implicitAnimations_.empty()) {
+            ROSEN_LOGD(
+                "Failed to close interactive implicit animation, globalImplicitParams or implicitAnimations is empty!");
             return {};
         }
 
@@ -765,6 +766,11 @@ void RSImplicitAnimator::CreateImplicitAnimationWithInitialVelocity(const std::s
         return;
     }
 
+    if (velocity == nullptr) {
+        ROSEN_LOGE("RSImplicitAnimator::CreateImplicitAnimationWithInitialVelocity: failed to create "
+            "animation,velocity is nullptr");
+        return;
+    }
     animation->SetInitialVelocity(velocity);
     const auto& finishCallback = std::get<const std::shared_ptr<AnimationFinishCallback>>(globalImplicitParams_.top());
     if (finishCallback && finishCallback->finishCallbackType_ == FinishCallbackType::LOGICALLY) {
