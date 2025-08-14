@@ -1,3 +1,4 @@
+
 /*
  * Copyright (c) 2021-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -21,7 +22,7 @@
  * @{
  *
  * @brief Provides functions such as 2D graphics rendering, text drawing, and image display.
- * 
+ *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
  *
  * @since 8
@@ -236,11 +237,11 @@ void OH_Drawing_PathMoveTo(OH_Drawing_Path*, float x, float y);
 void OH_Drawing_PathLineTo(OH_Drawing_Path*, float x, float y);
 
 /**
- * @brief Draws an arc to a path. 
- * 
+ * @brief Draws an arc to a path.
+ *
  * This is done by using angle arc mode. In this mode, a rectangle that encloses an ellipse is specified first,
  * and then a start angle and a sweep angle are specified.
- * The arc is a portion of the ellipse defined by the start angle and the sweep angle. 
+ * The arc is a portion of the ellipse defined by the start angle and the sweep angle.
  * By default, a line segment from the last point of the path to the start point of the arc is also added.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
@@ -767,8 +768,8 @@ bool OH_Drawing_PathGetMatrix(OH_Drawing_Path* path, bool forceClosed,
  * @param count Returns with the size of array. The minimum size is 6.
  * @return Returns the error code.
  *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
- *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if path or count is nullptr.
- *         Returns {@link OH_DRAWING_ERROR_PARAMETER_OUT_OF_RANGE} if acceptableError is less than 0.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if path or count is nullptr, or acceptableError is
+ *                 less than 0.
  * @since 20
  * @version 1.0
  */
@@ -788,8 +789,7 @@ OH_Drawing_ErrorCode OH_Drawing_PathApproximate(OH_Drawing_Path* path, float acc
  * @return Returns the error code.
  *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
  *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if either path, other, success or interpolatedPath is
- *                 nullptr.
- *         Returns {@link OH_DRAWING_ERROR_PARAMETER_OUT_OF_RANGE} if weight is outside the range [0, 1].
+ *                 nullptr, or weight is outside the range [0, 1].
  * @since 20
  * @version 1.0
  */
