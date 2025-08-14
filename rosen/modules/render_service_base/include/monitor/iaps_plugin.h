@@ -38,6 +38,9 @@ public:
     {
         if (instance_ == nullptr) {
             std::lock_guard<std::mutex> lock(mutex_);
+            if (instance_ != nullptr) {
+                return instance_;
+            }
 #ifdef _WIN32
             instance_ = new IApsPlugin();
             return instance_;
