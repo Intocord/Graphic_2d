@@ -1305,12 +1305,6 @@ bool RSSystemProperties::GetHdrImageEnabled()
     return isHdrImageEnabled;
 }
 
-bool RSSystemProperties::GetHdrVideoEnabled()
-{
-    static bool isHdrVideoEnabled = system::GetBoolParameter("persist.sys.graphic.hdrvideo.enabled", true);
-    return isHdrVideoEnabled;
-}
-
 bool RSSystemProperties::IsForceClient()
 {
     static CachedHandle g_Handle = CachedParameterCreate("rosen.client_composition.enabled", "0");
@@ -1338,6 +1332,12 @@ uint32_t RSSystemProperties::GetUnMarshParallelSize()
         static_cast<uint32_t>(std::atoi(
             (system::GetParameter("rosen.graphic.UnmashParallelSize", "102400")).c_str())); // 100K
     return size;
+}
+
+bool RSSystemProperties::GetHdrVideoEnabled()
+{
+    static bool isHdrVideoEnabled = system::GetBoolParameter("persist.sys.graphic.hdrvideo.enabled", true);
+    return isHdrVideoEnabled;
 }
 
 bool RSSystemProperties::GetJankLoadOptimizeEnabled()
