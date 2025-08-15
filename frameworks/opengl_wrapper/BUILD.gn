@@ -56,7 +56,7 @@ config("egl_public_config") {
     "src/EGL/include/private/EGL",
   ]
   if (egl_use_aps_plugin) {
-    include_dirs += [ "//foundation/graphic/graphic_2d/rosen/modules/render_service_base/include/monitor" ]
+    include_dirs += [ "//foundation/graphic/graphic_2d/frameworks/aps_monitor/include" ]
   }
   if (graphic_2d_feature_use_igraphics_extend_hooks) {
     include_dirs += egl_igraphics_extend_hooks_include_dirs

@@ -46,7 +46,7 @@ config("vulkan_public_config") {
     "include",
   ]
   if (vulkan_use_aps_plugin) {
-    include_dirs += [ "//foundation/graphic/graphic_2d/rosen/modules/render_service_base/include/monitor" ]
+    include_dirs += [ "//foundation/graphic/graphic_2d/frameworks/aps_monitor/include" ]
   }
   if (graphic_2d_feature_use_aps_igameservice_func) {
     include_dirs += gameservice_render_slice_report_include_dirs
