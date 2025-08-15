@@ -1158,6 +1158,10 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<EmitterU
     success &= Unmarshalling(parcel, shape);
     if (success) {
         val = std::make_shared<EmitterUpdater>(emitterIndex, position, emitSize, emitRate);
+        if (!val) {
+            ROSEN_LOGE("RSMarshallingHelper::Unmarshalling EmitterUpdater failed to allocate memory");
+            return false;
+        }
         val->SetShape(shape);
     }
     return success;
@@ -1182,18 +1186,28 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::vector<std::shared_
         ROSEN_LOGE("RSMarshallingHelper::Unmarshalling EmitterUpdater Read size failed");
         return false;
     }
-    bool success = true;
-    std::vector<std::shared_ptr<EmitterUpdater>> emitterUpdaters;
     if (size > PARTICLE_EMMITER_UPPER_LIMIT) {
+        ROSEN_LOGE("RSMarshallingHelper::Unmarshalling EmitterUpdater size exceeds limit: %{public}u", size);
         return false;
     }
+    bool success = true;
+    std::vector<std::shared_ptr<EmitterUpdater>> emitterUpdaters;
+    emitterUpdaters.reserve(size);
     for (size_t i = 0; i < size; i++) {
         std::shared_ptr<EmitterUpdater> emitterUpdater;
         success &= Unmarshalling(parcel, emitterUpdater);
+        if (!success) {
+            ROSEN_LOGE("RSMarshallingHelper::Unmarshalling EmitterUpdater failed at index %{public}zu", i);
+            return false;
+        }
+        if (!emitterUpdater) {
+            ROSEN_LOGE("RSMarshallingHelper::Unmarshalling EmitterUpdater null at index %{public}zu", i);
+            return false;
+        }
         emitterUpdaters.push_back(emitterUpdater);
     }
     if (success) {
-        val = emitterUpdaters;
+        val = std::move(emitterUpdaters);
     }
     return success;
 }
@@ -1224,7 +1238,6 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Particle
 {
     if (parcel.ReadInt32() == -1) {
         val = nullptr;
-        ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleNoiseField ReadInt32 failed");
         return true;
     }
     int fieldStrength = 0;
@@ -1241,8 +1254,16 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Particle
     bool success = Unmarshalling(parcel, fieldStrength);
     success &= Unmarshalling(parcel, fieldShape);
     success &= Unmarshalling(parcel, fieldSizeX) && Unmarshalling(parcel, fieldSizeY);
+    if (!success) {
+        ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleNoiseField failed to read field size");
+        return false;
+    }
     Vector2f fieldSize(fieldSizeX, fieldSizeY);
     success &= Unmarshalling(parcel, fieldCenterX) && Unmarshalling(parcel, fieldCenterY);
+    if (!success) {
+        ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleNoiseField failed to read field center");
+        return false;
+    }
     Vector2f fieldCenter(fieldCenterX, fieldCenterY);
     success &= Unmarshalling(parcel, fieldFeather);
     success &= Unmarshalling(parcel, noiseScale);
@@ -1251,6 +1272,10 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Particle
     if (success) {
         val = std::make_shared<ParticleNoiseField>(fieldStrength, fieldShape, fieldSize, fieldCenter, fieldFeather,
             noiseScale, noiseFrequency, noiseAmplitude);
+        if (!val) {
+            ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleNoiseField failed to allocate memory");
+            return false;
+        }
     }
     return success;
 }
@@ -1282,14 +1307,27 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Particle
         return true;
     }
     uint32_t size = parcel.ReadUint32();
-    bool success = true;
     if (size > PARTICLE_EMMITER_UPPER_LIMIT) {
+        ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleNoiseFields size exceeds limit: %{public}u", size);
         return false;
     }
+    bool success = true;
     std::shared_ptr<ParticleNoiseFields> noiseFields = std::make_shared<ParticleNoiseFields>();
+    if (!noiseFields) {
+        ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleNoiseFields failed to allocate memory");
+        return false;
+    }
     for (size_t i = 0; i < size; i++) {
         std::shared_ptr<ParticleNoiseField> ParticleNoiseField;
         success &= Unmarshalling(parcel, ParticleNoiseField);
+        if (!success) {
+            ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleNoiseField failed at index %{public}zu", i);
+            return false;
+        }
+        if (!ParticleNoiseField) {
+            ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleNoiseField null at index %{public}zu", i);
+            return false;
+        }
         noiseFields->AddField(ParticleNoiseField);
     }
     if (success) {
@@ -1340,9 +1378,17 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, EmitterConfig& val)
     success &= Unmarshalling(parcel, emitShape);
     success &= Unmarshalling(parcel, positionX);
     success &= Unmarshalling(parcel, positionY);
+    if (!success) {
+        ROSEN_LOGE("RSMarshallingHelper::Unmarshalling EmitterConfig failed to read position");
+        return false;
+    }
     Vector2f position(positionX, positionY);
     success &= Unmarshalling(parcel, emitSizeWidth);
     success &= Unmarshalling(parcel, emitSizeHeight);
+    if (!success) {
+        ROSEN_LOGE("RSMarshallingHelper::Unmarshalling EmitterConfig failed to read emit size");
+        return false;
+    }
     Vector2f emitSize(emitSizeWidth, emitSizeHeight);
     success &= Unmarshalling(parcel, particleCount);
     success &= Unmarshalling(parcel, lifeTimeStart);
@@ -1352,6 +1398,10 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, EmitterConfig& val)
     Unmarshalling(parcel, image);
     success &= Unmarshalling(parcel, imageWidth);
     success &= Unmarshalling(parcel, imageHeight);
+    if (!success) {
+        ROSEN_LOGE("RSMarshallingHelper::Unmarshalling EmitterConfig failed to read image size");
+        return false;
+    }
     Vector2f imageSize(imageWidth, imageHeight);
     std::shared_ptr<Shape> shape = nullptr;
     success &= Unmarshalling(parcel, shape);
@@ -1580,6 +1630,10 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Particle
     success &= Unmarshalling(parcel, velocity);
     success &= Unmarshalling(parcel, accelerationValue);
     success &= Unmarshalling(parcel, accelerationAngle);
+    if (!success) {
+        ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleRenderParams failed to read acceleration");
+        return false;
+    }
     RenderParticleAcceleration acceleration = RenderParticleAcceleration(accelerationValue, accelerationAngle);
     success &= Unmarshalling(parcel, color);
     success &= Unmarshalling(parcel, opacity);
@@ -1588,6 +1642,10 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Particle
     if (success) {
         val =
             std::make_shared<ParticleRenderParams>(emitterConfig, velocity, acceleration, color, opacity, scale, spin);
+        if (!val) {
+            ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleRenderParams failed to allocate memory");
+            return false;
+        }
     }
     return success;
 }
@@ -1611,18 +1669,28 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::vector<std::shared_
         ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleRenderParams Read size failed");
         return false;
     }
-    bool success = true;
-    std::vector<std::shared_ptr<ParticleRenderParams>> particlesRenderParams;
     if (size > PARTICLE_EMMITER_UPPER_LIMIT) {
+        ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleRenderParams size exceeds limit: %{public}u", size);
         return false;
     }
+    bool success = true;
+    std::vector<std::shared_ptr<ParticleRenderParams>> particlesRenderParams;
+    particlesRenderParams.reserve(size);
     for (size_t i = 0; i < size; i++) {
         std::shared_ptr<ParticleRenderParams> particleRenderParams;
         success &= Unmarshalling(parcel, particleRenderParams);
+        if (!success) {
+            ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleRenderParams failed at index %{public}zu", i);
+            return false;
+        }
+        if (!particleRenderParams) {
+            ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleRenderParams null at index %{public}zu", i);
+            return false;
+        }
         particlesRenderParams.push_back(particleRenderParams);
     }
     if (success) {
-        val = particlesRenderParams;
+        val = std::move(particlesRenderParams);
     }
     return success;
 }
