@@ -482,7 +482,7 @@ HWTEST_F(RSAncoManagerTest, ShrinkAmountIfNeed, TestSize.Level2)
     RSAncoManager::ShrinkAmountIfNeed(ancoInfo, srcRect);
     ASSERT_TRUE(srcRect == Drawing::Rect(0, 0, 1, 1));
 
-    ancoInfo.format_ = GRAPHIC_PIXEL_FMT_BUTT;
+    ancoInfo.format = GRAPHIC_PIXEL_FMT_BUTT;
     srcRect = Drawing::Rect(0, 0, 100, 100);
     RSAncoManager::ShrinkAmountIfNeed(ancoInfo, srcRect);
     ASSERT_TRUE(srcRect == Drawing::Rect(1, 1, 99, 99));
