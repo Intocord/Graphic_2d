@@ -277,8 +277,7 @@ bool RSSymbolAnimation::SetReplaceAnimation(
             SetReplaceDisappear(disappearConfig, rsNode);
         }
     }
-    SetReplaceAppear(symbolAnimationConfig, rsNode,
-        !rsNode->replaceNodesSwapArr_[INVALID_STATUS].empty());
+    SetReplaceAppear(symbolAnimationConfig, rsNode, symbolAnimationConfig->animationStart);
     return true;
 }
 
