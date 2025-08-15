@@ -47,6 +47,7 @@ const std::vector<std::string> FEATURE_CONFIGS = {
     "AccessibilityConfig",
     "RotateOffScreenConfig",
     "SubtreeConfig",
+    123
 };
 
 enum FeatureModule {
