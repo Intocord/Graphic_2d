@@ -20,18 +20,22 @@
 #include <securec.h>
 
 #include "get_object.h"
+#include "pixel_map.h"
+
 #include "draw/surface.h"
 #include "image/bitmap.h"
 #include "image/gpu_context.h"
 #include "image/image.h"
 #include "utils/rect.h"
-#include "pixel_map.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace {
 constexpr size_t COMTYPE_SIZE = 7;
 constexpr size_t DATA_MIN_SIZE = 2;
+constexpr size_t COLORTYPE_NUM = 10;
+constexpr size_t ALPHATYPE_NUM = 4;
+constexpr size_t ARRAY_MAX_SIZE = 5000;
 constexpr size_t ENCODEFORMAT_SIZE = 4;
 constexpr size_t FILTERMODE_SIZE = 2;
 constexpr size_t FUNCTYPE_SIZE = 4;
@@ -45,11 +49,183 @@ namespace Drawing {
  *  测试使用 Bitmap 构建 Image 的功能，包括:
  *  1. Image::BuildFromBitmap()
  */
-bool BuildImageFuzzTest(const uint8_t* data, size_t size)
+bool BuildImageFuzzTest000(const uint8_t* data, size_t size)
 {
     if (data == nullptr || size < DATA_MIN_SIZE) {
         return false;
     }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    Bitmap bitmap;
+    int width = static_cast<int>(data[0]);
+    int height = static_cast<int>(data[1]);
+    BitmapFormat bitmapFormat = { COLORTYPE_ARGB_4444, ALPHATYPE_OPAQUE };
+    bitmap.Build(width, height, bitmapFormat);
+    if (bitmap.GetWidth() != width || bitmap.GetHeight() != height) {
+        return false;
+    }
+    Image image1;
+    image1.BuildFromBitmap(bitmap);
+
+    uint32_t colorType = GetObject<uint32_t>();
+    uint32_t alphaType = GetObject<uint32_t>();
+    size_t rowBytes = GetObject<size_t>();
+    uint32_t strSize = GetObject<uint32_t>() % ARRAY_MAX_SIZE + 1;
+    Pixmap pix;
+    ImageInfo imageInfo = ImageInfo(width, height, static_cast<ColorType>(colorType % COLORTYPE_NUM),
+        static_cast<AlphaType>(alphaType % ALPHATYPE_NUM));
+    char* addr = new char[strSize];
+    for (size_t i = 0; i < strSize; i++) {
+        addr[i] = GetObject<char>();
+    }
+    addr[strSize - 1] = '\0';
+    Pixmap pixmap = Pixmap(imageInfo, addr, rowBytes);
+    Image image2;
+    image2.MakeFromRaster(pixmap, nullptr, nullptr);
+    if (addr != nullptr) {
+        delete[] addr;
+        addr = nullptr;
+    }
+    return true;
+}
+
+bool InitializeTestObjects(const uint8_t* data, size_t size, Bitmap& bitmap, Image& image)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return false;
+    }
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    int width = static_cast<int>(data[0]);
+    int height = static_cast<int>(data[1]);
+    BitmapFormat format = { COLORTYPE_ARGB_4444, ALPHATYPE_OPAQUE };
+    bitmap.Build(width, height, format);
+    if (bitmap.GetWidth() != width || bitmap.GetHeight() != height) {
+        return false;
+    }
+
+    image.BuildFromBitmap(bitmap);
+    image.AsLegacyBitmap(bitmap);
+    return true;
+}
+
+bool BuildImageFuzzTest001(const uint8_t* data, size_t size)
+{
+    Bitmap bitmap;
+    Image image;
+    GPUContext gpuContext = GPUContext {};
+    std::shared_ptr<Drawing::Data> imageData = std::make_shared<Drawing::Data>();
+
+    if (!InitializeTestObjects(data, size, bitmap, image)) {
+        return false;
+    }
+
+    OH_NativeBuffer* nativeBuffer = nullptr;
+    imageData->BuildFromOHNativeBuffer(nativeBuffer, GetObject<size_t>());
+
+    auto image2 = std::make_shared<Image>();
+    image2->BuildFromCompressed(
+        gpuContext, imageData, GetObject<size_t>(), GetObject<size_t>(), CompressedType::ASTC_RGBA8_4x4);
+
+    Drawing::Image image3;
+    Drawing::TextureInfo info;
+    info.SetWidth(GetObject<int>());
+    auto colorSpace = std::make_shared<Drawing::ColorSpace>(Drawing::ColorSpace::ColorSpaceType::NO_TYPE);
+    Drawing::BitmapFormat fmt { Drawing::COLORTYPE_RGB_565, Drawing::ALPHATYPE_OPAQUE };
+    image3.BuildFromTexture(gpuContext, info, Drawing::TextureOrigin::TOP_LEFT, fmt, colorSpace);
+    TextureOrigin origin = TextureOrigin::TOP_LEFT;
+    auto textureInfo = image.GetBackendTexture(false, &origin);
+    textureInfo = image2->GetBackendTexture(false, &origin);
+    textureInfo = image3.GetBackendTexture(false, &origin);
+    std::shared_ptr<Image> img;
+    image3.BuildSubset(img,
+        Drawing::RectI(static_cast<int32_t>(GetObject<uint8_t>()), static_cast<int32_t>(GetObject<uint8_t>()),
+            static_cast<int32_t>(GetObject<uint8_t>()), static_cast<int32_t>(GetObject<uint8_t>())),
+        gpuContext);
+    return true;
+}
+
+bool BuildImageFuzzTest002(const uint8_t* data, size_t size)
+{
+    Bitmap bitmap;
+    Image image;
+    GPUContext gpuContext = GPUContext {};
+    std::shared_ptr<Drawing::Data> imageData = std::make_shared<Drawing::Data>();
+
+    if (!InitializeTestObjects(data, size, bitmap, image)) {
+        return false;
+    }
+
+    image.EncodeToData(EncodedImageFormat::PNG, static_cast<int>(GetObject<uint8_t>()));
+
+    Bitmap dst;
+    image.GetROPixels(dst);
+    image.IsValid(&gpuContext);
+
+    YUVInfo yuvInfo = {
+        GetObject<int>(),
+        GetObject<int>(),
+        YUVInfo::PlaneConfig::Y_UV,
+        YUVInfo::SubSampling::K420,
+        YUVInfo::YUVColorSpace::JPEG_FULL_YUVCOLORSPACE,
+        YUVInfo::YUVDataType::UNORM_8,
+    };
+    auto image5 = Image::MakeFromYUVAPixmaps(gpuContext, yuvInfo, bitmap.GetPixels());
+
+    return true;
+}
+
+bool BuildImageFuzzTest003(const uint8_t* data, size_t size)
+{
+    Bitmap bitmap;
+    Image image;
+    GPUContext gpuContext = GPUContext {};
+    std::shared_ptr<Drawing::Data> imageData = std::make_shared<Drawing::Data>();
+
+    if (!InitializeTestObjects(data, size, bitmap, image)) {
+        return false;
+    }
+
+    ImageInfo info1 = ImageInfo::MakeN32Premul(
+        static_cast<int32_t>(GetObject<uint8_t>()), static_cast<int32_t>(GetObject<uint8_t>()));
+
+    uint32_t pixels[][2] = { { GetObject<uint32_t>(), GetObject<uint32_t>() },
+        { GetObject<uint32_t>(), GetObject<uint32_t>() } };
+    imageData->BuildWithoutCopy((void*)pixels, sizeof(pixels));
+    auto image2 = Image::MakeRasterData(info1, imageData, GetObject<size_t>());
+
+    ImageInfo imageInfo(static_cast<int>(GetObject<uint8_t>()), static_cast<int>(GetObject<uint8_t>()),
+        COLORTYPE_BGRA_8888, ALPHATYPE_PREMUL);
+
+    Bitmap dst;
+    dst.Build(imageInfo);
+    Pixmap pix;
+    image.ReadPixels(pix, static_cast<int>(GetObject<uint8_t>()), static_cast<int>(GetObject<uint8_t>()));
+
+    SamplingOptions samplingoptions(FilterMode::LINEAR, MipmapMode::LINEAR);
+    image.ScalePixels(dst, samplingoptions);
+    return true;
+}
+
+/*
+ * 测试以下 Image 接口：
+ * 1. Serialize()
+ * 2. Deserialize(Data* data)
+ */
+bool BuildImageFuzzTest004(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return false;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
     Bitmap bitmap;
     int width = static_cast<int>(data[0]);
     int height = static_cast<int>(data[1]);
@@ -60,6 +236,17 @@ bool BuildImageFuzzTest(const uint8_t* data, size_t size)
     }
     Image image;
     image.BuildFromBitmap(bitmap);
+    image.AsLegacyBitmap(bitmap);
+    image.Serialize();
+    auto dataVal = std::make_shared<Drawing::Data>();
+    size_t length = GetObject<size_t>() % ARRAY_MAX_SIZE + 1;
+    auto dataPtr = std::make_unique<uint8_t[]>(length);
+    for (size_t i = 0; i < length; i++) {
+        dataPtr[i] = GetObject<uint8_t>();
+    }
+    dataPtr[length - 1] = '\0';
+    dataVal->BuildWithoutCopy(dataPtr.get(), length);
+    image.Deserialize(dataVal);
     return true;
 }
 
@@ -167,7 +354,7 @@ bool ImageFuzzTest003(const uint8_t* data, size_t size)
     Pixmap pixmap = Pixmap(imageInfo, static_cast<void*>(rawImg), count);
     std::shared_ptr<Image> image = Image::MakeFromRaster(pixmap, nullptr, nullptr);
     if (rawImg != nullptr) {
-        delete [] rawImg;
+        delete[] rawImg;
         rawImg = nullptr;
     }
     return true;
@@ -200,7 +387,7 @@ bool ImageFuzzTest004(const uint8_t* data, size_t size)
     ImageInfo imageInfo = { width, height, COLORTYPE_RGBA_8888, ALPHATYPE_UNPREMUL };
     std::shared_ptr<Image> image = Image::MakeRasterData(imageInfo, dataVal, length);
     if (dataText != nullptr) {
-        delete [] dataText;
+        delete[] dataText;
         dataText = nullptr;
     }
     return true;
@@ -296,7 +483,7 @@ bool ImageFuzzTest007(const uint8_t* data, size_t size)
     dataVal->BuildWithoutCopy(dataText, length);
     image.MakeFromEncoded(dataVal);
     if (dataText != nullptr) {
-        delete [] dataText;
+        delete[] dataText;
         dataText = nullptr;
     }
     return true;
@@ -329,10 +516,9 @@ bool ImageFuzzTest008(const uint8_t* data, size_t size)
     int height = GetObject<int>() % MAX_SIZE;
     uint32_t comType = GetObject<uint32_t>();
     std::unique_ptr<Image> image = std::make_unique<Image>();
-    image->BuildFromCompressed(gpuContext, dataVal, width, height,
-        static_cast<CompressedType>(comType % COMTYPE_SIZE));
+    image->BuildFromCompressed(gpuContext, dataVal, width, height, static_cast<CompressedType>(comType % COMTYPE_SIZE));
     if (dataText != nullptr) {
-        delete [] dataText;
+        delete[] dataText;
         dataText = nullptr;
     }
     return true;
@@ -377,11 +563,11 @@ bool ImageFuzzTest009(const uint8_t* data, size_t size)
     BitmapFormat bitmapFormat = { COLORTYPE_ARGB_4444, ALPHATYPE_OPAQUE };
     uint32_t funcType = GetObject<uint32_t>();
     uint32_t matrixType = GetObject<uint32_t>();
-    std::shared_ptr<ColorSpace> colorSpace = ColorSpace::CreateRGB(
-        static_cast<CMSTransferFuncType>(funcType % FUNCTYPE_SIZE),
-        static_cast<CMSMatrixType>(matrixType % MATRIXTYPE_SIZE));
-    image.BuildFromTexture(gpuContext, textureInfo, static_cast<TextureOrigin>(origin % ORIGIN_SIZE),
-        bitmapFormat, colorSpace);
+    std::shared_ptr<ColorSpace> colorSpace =
+        ColorSpace::CreateRGB(static_cast<CMSTransferFuncType>(funcType % FUNCTYPE_SIZE),
+            static_cast<CMSMatrixType>(matrixType % MATRIXTYPE_SIZE));
+    image.BuildFromTexture(
+        gpuContext, textureInfo, static_cast<TextureOrigin>(origin % ORIGIN_SIZE), bitmapFormat, colorSpace);
     return true;
 }
 
@@ -415,11 +601,11 @@ bool ImageFuzzTest010(const uint8_t* data, size_t size)
     uint32_t origin = GetObject<uint32_t>();
     uint32_t funcType = GetObject<uint32_t>();
     uint32_t matrixType = GetObject<uint32_t>();
-    std::shared_ptr<ColorSpace> colorSpace = ColorSpace::CreateRGB(
-        static_cast<CMSTransferFuncType>(funcType % FUNCTYPE_SIZE),
-        static_cast<CMSMatrixType>(matrixType % MATRIXTYPE_SIZE));
-    image.BuildFromSurface(gpuContext, surface, static_cast<TextureOrigin>(origin % ORIGIN_SIZE),
-        bitmapFormat, colorSpace);
+    std::shared_ptr<ColorSpace> colorSpace =
+        ColorSpace::CreateRGB(static_cast<CMSTransferFuncType>(funcType % FUNCTYPE_SIZE),
+            static_cast<CMSMatrixType>(matrixType % MATRIXTYPE_SIZE));
+    image.BuildFromSurface(
+        gpuContext, surface, static_cast<TextureOrigin>(origin % ORIGIN_SIZE), bitmapFormat, colorSpace);
     return true;
 }
 
@@ -488,7 +674,7 @@ bool ImageFuzzTest012(const uint8_t* data, size_t size)
     Pixmap pixmap = Pixmap(imageInfo, static_cast<void*>(rawImg), count);
     image.ReadPixels(pixmap, width, height);
     if (rawImg != nullptr) {
-        delete [] rawImg;
+        delete[] rawImg;
         rawImg = nullptr;
     }
     return true;
@@ -530,7 +716,7 @@ bool ImageFuzzTest013(const uint8_t* data, size_t size)
     rawImg[count - 1] = '\0';
     image.ReadPixels(imageInfo, static_cast<void*>(rawImg), count, width, height);
     if (rawImg != nullptr) {
-        delete [] rawImg;
+        delete[] rawImg;
         rawImg = nullptr;
     }
     return true;
@@ -635,8 +821,8 @@ bool ImageFuzzTest016(const uint8_t* data, size_t size)
     opts.useSourceIfMatch = GetObject<bool>();
     auto pixelmap = Media::PixelMap::Create(opts);
     if (pixelmap != nullptr) {
-        std::shared_ptr<Image> image = Image::MakeFromYUVAPixmaps(gpuContext, info,
-            const_cast<void *>(reinterpret_cast<const void*>(pixelmap->GetPixels())));
+        std::shared_ptr<Image> image = Image::MakeFromYUVAPixmaps(
+            gpuContext, info, const_cast<void*>(reinterpret_cast<const void*>(pixelmap->GetPixels())));
     }
     return true;
 }
@@ -649,7 +835,11 @@ bool ImageFuzzTest016(const uint8_t* data, size_t size)
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     /* Run your code on data */
-    OHOS::Rosen::Drawing::BuildImageFuzzTest(data, size);
+    OHOS::Rosen::Drawing::BuildImageFuzzTest000(data, size);
+    OHOS::Rosen::Drawing::BuildImageFuzzTest001(data, size);
+    OHOS::Rosen::Drawing::BuildImageFuzzTest002(data, size);
+    OHOS::Rosen::Drawing::BuildImageFuzzTest003(data, size);
+    OHOS::Rosen::Drawing::BuildImageFuzzTest004(data, size);
     OHOS::Rosen::Drawing::ImageFuzzTest001(data, size);
     OHOS::Rosen::Drawing::ImageFuzzTest002(data, size);
     OHOS::Rosen::Drawing::ImageFuzzTest003(data, size);
