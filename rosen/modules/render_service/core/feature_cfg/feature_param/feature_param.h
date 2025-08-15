@@ -12,7 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
- 123
 
 #ifndef FEATURE_PARAM_H
 #define FEATURE_PARAM_H
@@ -28,52 +27,51 @@ const std::vector<std::string> FEATURE_CONFIGS = {
     "DirtyRegionConfig",
     "ColorGamutConfig",
     "DrmConfig",
+    "SpecialLayerConfig",
     "HardCursorConfig",
     "HwcConfig",
-    "FilterConfig",
-    "HfbcConfig",
     "MemConfig",
-    "MultiScreenConfig",
-    "SpecialLayerConfig",
     "OcclusionCullingConfig",
+    "MultiScreenConfig",
     "OPIncConfig",
-    "PrevalidateConfig",
     "UIFirstConfig",
     "DvsyncConfig",
-    "SocperfConfig",
     "CaptureConfig",
     "SurfaceCaptureConfig",
     "UICaptureConfig",
+    "FilterConfig",
+    "SocperfConfig",
+    "PrevalidateConfig",
     "VRateConfig",
     "AccessibilityConfig",
     "RotateOffScreenConfig",
+    "HfbcConfig",
     "SubtreeConfig",
-    123
 };
 
 enum FeatureModule {
     DIRTYREGION = 0,
     COLOR_GAMUT,
     DRM,
+    SPECIALLAYER,
     HARDCURSOR,
     HWC,
-    HFBC,
     MEM,
-    MULTISCREEN,
-    SPECIALLAYER,
     OCCLUSION_CULLING,
+    MULTISCREEN,
     OPInc,
-    PREVALIDATE,
     UIFirst,
-    FILTER,
     DVSYNC,
-    SOC_PERF,
     CAPTURE_BASE,
     SURFACE_CAPTURE,
     UI_CAPTURE,
+    FILTER,
+    SOC_PERF,
+    PREVALIDATE,
     VRATE,
     ACCESSIBILITY,
     ROTATEOFFSCREEN,
+    HFBC,
     SUBTREEPARALLEL,
     // Do not change it.
     ENUM_LENGTH,
