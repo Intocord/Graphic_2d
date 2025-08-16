@@ -25,10 +25,6 @@
 #include "render/rs_pixel_map_util.h"
 #include "render_context/render_context.h"
 
-#ifdef RS_ENABLE_VK
-#include "effect_vulkan_context.h"
-#endif
-
 namespace OHOS::Rosen {
 Drawing::ColorType ImageUtil::PixelFormatToDrawingColorType(const Media::PixelFormat& pixelFormat)
 {
@@ -222,6 +218,7 @@ DrawingError EffectImageChain::Draw()
         DrawOnFilter();
 
         bool needRead = (!forceCPU_ && dstPixelMap_);
+        EFFECT_LOG_I("0811...");
         if (needRead && !canvas_->ReadPixels(imageInfo_, reinterpret_cast<void*>(dstPixelMap_->GetWritablePixels()),
             static_cast<uint32_t>(dstPixelMap_->GetRowStride()), 0, 0)) {
             EFFECT_LOG_E("EffectImageChain::Draw: Failed to readPixels to target Pixmap.");
@@ -304,21 +301,11 @@ std::shared_ptr<Drawing::Surface> EffectImageChain::CreateSurface(bool forceCPU)
         return Drawing::Surface::MakeRasterDirect(imageInfo_, address, dstPixelMap_->GetRowStride());
     }
 
-#ifdef RS_ENABLE_GPU
-    std::shared_ptr<Drawing::GPUContext> context = nullptr;
-    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
-        auto renderContext = std::make_shared<RenderContext>();
-        renderContext->InitializeEglContext();
-        renderContext->SetUpGpuContext();
-        context = renderContext->GetSharedDrGPUContext();
-    }
-
-#ifdef RS_ENABLE_VK
-    if (RSSystemProperties::IsUseVulkan()) {
-        context = EffectVulkanContext::GetSingleton().CreateDrawingContext();
-    }
-#endif
-
+#if RS_ENABLE_GPU
+    auto renderContext = std::make_shared<RenderContext>();
+    renderContext->InitializeEglContext();
+    renderContext->SetUpGpuContext(); // create context by gl or vk
+    auto context = renderContext->GetSharedDrGPUContext();
     if (context == nullptr) {
         EFFECT_LOG_E("EffectImageChain::CreateGPUSurface: create gpuContext failed.");
         return nullptr;

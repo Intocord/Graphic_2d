@@ -200,6 +200,13 @@ bool SkiaCanvas::ReadPixels(const ImageInfo& dstInfo, void* dstPixels, size_t ds
                                          SkiaImageInfo::ConvertToSkColorType(dstInfo.GetColorType()),
                                          SkiaImageInfo::ConvertToSkAlphaType(dstInfo.GetAlphaType()),
                                          colorSpaceImpl ? colorSpaceImpl->GetColorSpace() : nullptr);
+                                         
+    LOGE("0811... SkiaCanvas::ReadPixels dstInfo.GetWidth() %{public}d",dstInfo.GetWidth());
+    LOGE("0811... SkiaCanvas::ReadPixels dstInfo.GetHeight() %{public}d",dstInfo.Height());
+    LOGE("0811... SkiaCanvas::ReadPixels dstInfo.GetColorType() %{public}d",(int)dstInfo.GetColorType());
+    LOGE("0811... SkiaCanvas::ReadPixels dstInfo.GetAlphaType() %{public}d",(int)dstInfo.GetAlphaType());
+    LOGE("0811... SkiaCanvas::ReadPixels dstRowBytes %{public}zu",dstRowBytes);
+    LOGE("0811... SkiaCanvas::ReadPixels dstPixels %{public}p",dstPixels);
     return skCanvas_->readPixels(info, dstPixels, dstRowBytes, srcX, srcY);
 }
 
