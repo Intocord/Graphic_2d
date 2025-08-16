@@ -304,6 +304,8 @@ std::shared_ptr<Drawing::Surface> EffectImageChain::CreateSurface(bool forceCPU)
         return Drawing::Surface::MakeRasterDirect(imageInfo_, address, dstPixelMap_->GetRowStride());
     }
 
+    EFFECT_LOG_I("0813... EffectImageChain::CreateSurface RSSystemProperties::GetGpuApiType() %{public}d",RSSystemProperties::GetGpuApiType());
+
 #ifdef RS_ENABLE_GPU
     std::shared_ptr<Drawing::GPUContext> context = nullptr;
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
@@ -311,11 +313,13 @@ std::shared_ptr<Drawing::Surface> EffectImageChain::CreateSurface(bool forceCPU)
         renderContext->InitializeEglContext();
         renderContext->SetUpGpuContext();
         context = renderContext->GetSharedDrGPUContext();
+        EFFECT_LOG_I("0813... EffectImageChain::CreateSurface GpuApiType::OPENGL");
     }
 
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::IsUseVulkan()) {
         context = EffectVulkanContext::GetSingleton().CreateDrawingContext();
+        EFFECT_LOG_I("0813... EffectImageChain::CreateSurface GpuApiType::VULKAN");
     }
 #endif
 
@@ -323,6 +327,7 @@ std::shared_ptr<Drawing::Surface> EffectImageChain::CreateSurface(bool forceCPU)
         EFFECT_LOG_E("EffectImageChain::CreateGPUSurface: create gpuContext failed.");
         return nullptr;
     }
+    EFFECT_LOG_I("0813... EffectImageChain::CreateSurface Succeed");
     return Drawing::Surface::MakeRenderTarget(context.get(), false, imageInfo_);
 #else
     EFFECT_LOG_W("EffectImageChain::CreateGPUSurface: GPU rendering is not supported.");
