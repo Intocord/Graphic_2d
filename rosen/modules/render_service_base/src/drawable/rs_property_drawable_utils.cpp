@@ -557,7 +557,7 @@ void RSPropertyDrawableUtils::DrawLightUpEffect(Drawing::Canvas* canvas, const f
         Drawing::TileMode::CLAMP, Drawing::SamplingOptions(Drawing::FilterMode::LINEAR), scaleMat);
     auto shader = MakeLightUpShader(lightUpEffectDegree, imageShader);
     if (shader == nullptr) {
-        ROSEN_LOGE("RSPropertyDrawableUtils::DrawLightUpEffect shader is null");
+        ROSEN_LOGE("RSPropertyDrawableUtils::MakeLightUpShader shader is null");
         return;
     }
     Drawing::Brush brush;
@@ -572,7 +572,7 @@ std::shared_ptr<Drawing::ShaderEffect> RSPropertyDrawableUtils::MakeLightUpShade
     float lightUpDeg, std::shared_ptr<Drawing::ShaderEffect> imageShader)
 {
     static constexpr char prog[] = R"(
-        uniform half lightUpDeg;
+        uniform float lightUpDeg;
         uniform shader imageShader;
         vec3 rgb2hsv(in vec3 c)
         {
