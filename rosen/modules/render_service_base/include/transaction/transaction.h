@@ -393,7 +393,7 @@ public:
      *
      * @param queueSize [out] the Max Queue Size.
      * @return {@link GSERROR_OK} 0 - Success.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Inner error.
      */
     GSError GetMaxQueueSize(uint32_t& queueSize) const override
     {
@@ -483,7 +483,7 @@ public:
      *
      * @param lastFlushedDesiredPresentTimeStamp [out] The Last Flushed Desired Present Time Stamp
      * @return {@link GSERROR_OK} 0 - Success.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Internal error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Internal error.
      */
     GSError GetLastFlushedDesiredPresentTimeStamp(int64_t& lastFlushedDesiredPresentTimeStamp) const override;
     /**
@@ -491,7 +491,7 @@ public:
      *
      * @param bufferSupportFastCompose [out] The Buffer Support Fast Compose.
      * @return {@link GSERROR_OK} 0 - Success.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Internal error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Internal error.
      */
     GSError GetBufferSupportFastCompose(bool& bufferSupportFastCompose) override;
     /**
@@ -499,7 +499,7 @@ public:
      *
      * @param cycleBuffersNumber [out] The Cycle Buffers Number of the surface.
      * @return {@link GSERROR_OK} 0 - Success.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Inner error.
      */
     GSError GetCycleBuffersNumber(uint32_t& cycleBuffersNumber) override;
     /**
@@ -547,7 +547,7 @@ public:
      *
      * @param lastConsumeTime [out] The Last Consume Time.
      * @return {@link GSERROR_OK} 0 - Success.
-     * {@link SURFACE_ERROR_UNKOWN} 50002000 - Inner error.
+     * {@link SURFACE_ERROR_UNKNOWN} 50002000 - Inner error.
      */
     GSError GetLastConsumeTime(int64_t& lastConsumeTime) const override;
     /**

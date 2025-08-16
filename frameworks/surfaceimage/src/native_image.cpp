@@ -144,7 +144,7 @@ int32_t OH_NativeImage_GetSurfaceId(OH_NativeImage* image, uint64_t* surfaceId)
     if (image->pSurface == nullptr) {
         image->pSurface = Surface::CreateSurfaceAsProducer(image->producer);
     }
-    BLOGE_CHECK_AND_RETURN_RET(image->pSurface != nullptr, SURFACE_ERROR_UNKOWN, "pSurface is null");
+    BLOGE_CHECK_AND_RETURN_RET(image->pSurface != nullptr, SURFACE_ERROR_UNKNOWN, "pSurface is null");
     return SURFACE_ERROR_OK;
 }
 
