@@ -43,7 +43,7 @@
 #include "draw/core_canvas.h"
 #include "image/bitmap.h"
 #include "image/image.h"
-#include "modifier_ng/background_color_render_modifier.h"
+#include "modifier_ng/background/rs_background_color_render_modifier.h"
 #include "modifier_ng/geometry/rs_bounds_render_modifier.h"
 #include "modifier_ng/geometry/rs_frame_render_modifier.h"
 #include "modifier_ng/geometry/rs_transform_render_modifier.h"
