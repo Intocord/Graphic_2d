@@ -251,7 +251,7 @@ Drawing::RecordingCanvas::DrawFunc RSCustomModifierDrawable::CreateDrawFunc() co
                 canvas->ConcatMatrix(mat);
             }
             drawCmdList->Playback(*canvas, rect);
-            if (ptr->needClearOp_ && ptr->modifierType_ == ModifierNG::RSModifierType::CONTENT_STYLE) {
+            if (ptr->needClearOp_ && ptr->modifierTypeNG_ == ModifierNG::RSModifierType::CONTENT_STYLE) {
                 RS_PROFILER_DRAWING_NODE_ADD_CLEAROP(drawCmdList);
             }
         }
