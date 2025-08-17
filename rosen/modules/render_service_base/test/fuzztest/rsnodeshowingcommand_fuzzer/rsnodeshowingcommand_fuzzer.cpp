@@ -68,7 +68,6 @@ namespace OHOS {
         // get data
         RSContext context;
         NodeId nodeId = GetData<NodeId>();
-        PropertyId propertyId = GetData<PropertyId>();
         auto time = GetData<uint64_t>();
 
         auto property = std::make_shared<RSRenderProperty<Drawing::Matrix>>();

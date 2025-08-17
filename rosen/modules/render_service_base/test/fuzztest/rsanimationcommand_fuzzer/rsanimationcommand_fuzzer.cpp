@@ -101,7 +101,7 @@ namespace OHOS {
         std::shared_ptr<RSRenderParticleAnimation> particleAnimation = std::make_shared<RSRenderParticleAnimation>();
         AnimationCommandHelper::CreateParticleAnimationNG(context, targetId, 0, particleAnimation);
         std::shared_ptr<RSBaseRenderNode> node = std::make_shared<RSBaseRenderNode>(targetId);
-        context.GetMutableNodeMap().RegisterRenderNodeNG(node);
+        context.GetMutableNodeMap().RegisterRenderNode(node);
         AnimationCommandHelper::CreateParticleAnimationNG(context, targetId, 0, particleAnimation);
     }
 
