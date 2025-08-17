@@ -30,7 +30,6 @@
 #include "common/rs_vector4.h"
 #include "effect/shader_effect_lazy.h"
 #include "memory/rs_memory_track.h"
-#include "modifier/rs_render_modifier.h"
 #include "pipeline/rs_draw_cmd.h"
 #include "pipeline/rs_record_cmd_utils.h"
 #include "platform/common/rs_log.h"

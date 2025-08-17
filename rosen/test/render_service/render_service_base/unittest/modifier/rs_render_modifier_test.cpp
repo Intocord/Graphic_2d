@@ -25,7 +25,6 @@
 
 #include "common/rs_vector4.h"
 #include "effect/rs_render_filter_base.h"
-#include "modifier/rs_render_modifier.h"
 #include "pipeline/rs_recording_canvas.h"
 #include "property/rs_properties.h"
 

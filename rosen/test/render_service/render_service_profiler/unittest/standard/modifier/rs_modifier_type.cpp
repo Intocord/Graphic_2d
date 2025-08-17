@@ -15,8 +15,6 @@
 
 #include "gtest/gtest.h"
 
-#include "modifier/rs_modifier_type.h"
-
 using namespace testing;
 using namespace testing::ext;
 

@@ -107,10 +107,6 @@ enum RSNodeCommandType : uint16_t {
 
 class RSB_EXPORT RSNodeCommandHelper {
 public:
-    static void AddModifier(RSContext& context, NodeId nodeId, const std::shared_ptr<RSRenderModifier>& modifier);
-    static void RemoveModifier(RSContext& context, NodeId nodeId, PropertyId propertyId);
-    static void RemoveAllModifiers(RSContext& context, NodeId nodeId);
-
     template<typename T>
     static void UpdateProperty(RSContext& context, NodeId nodeId, T value, PropertyId id, PropertyUpdateType type)
     {
@@ -124,10 +120,6 @@ public:
         }
         if (auto property = node->GetProperty(id)) {
             std::static_pointer_cast<RSRenderProperty<T>>(property)->Set(value, type);
-        } else if (auto modifier = node->GetModifier(id)) {
-            std::shared_ptr<RSRenderPropertyBase> prop = std::make_shared<RSRenderProperty<T>>(value, id);
-            bool isDelta = (type == UPDATE_TYPE_INCREMENTAL);
-            modifier->Update(prop, isDelta);
         }
     }
 
@@ -141,11 +133,6 @@ public:
         if (!node) {
             return;
         }
-        auto modifier = node->GetModifier(id);
-        if (!modifier) {
-            return;
-        }
-        modifier->Update(prop, isDelta);
         if (value) {
             value->UpdateNodeIdToPicture(nodeId);
         }
@@ -196,13 +183,6 @@ public:
         ModifierNG::RSModifierType modifierType, ModifierNG::RSPropertyType type);
     static void RemoveAllModifiersNG(RSContext& context, NodeId nodeId);
 };
-
-ADD_COMMAND(RSAddModifier,
-    ARG(PERMISSION_APP, RS_NODE, ADD_MODIFIER,
-        RSNodeCommandHelper::AddModifier, NodeId, std::shared_ptr<RSRenderModifier>))
-ADD_COMMAND(RSRemoveModifier,
-    ARG(PERMISSION_APP, RS_NODE, REMOVE_MODIFIER,
-        RSNodeCommandHelper::RemoveModifier, NodeId, PropertyId))
 
 ADD_COMMAND(RSUpdatePropertyBool,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_BOOL,
@@ -370,9 +350,6 @@ ADD_COMMAND(RSRegisterGeometryTransitionNodePair,
 ADD_COMMAND(RSUnregisterGeometryTransitionNodePair,
     ARG(PERMISSION_APP, RS_NODE, UNREGISTER_GEOMETRY_TRANSITION,
         RSNodeCommandHelper::UnregisterGeometryTransitionPair, NodeId, NodeId))
-ADD_COMMAND(RSRemoveAllModifiers,
-    ARG(PERMISSION_APP, RS_NODE, REMOVE_ALL_MODIFIERS,
-        RSNodeCommandHelper::RemoveAllModifiers, NodeId))
 
 ADD_COMMAND(RSDumpClientNodeTree,
     ARG(PERMISSION_APP, RS_NODE, DUMP_CLIENT_NODE_TREE,

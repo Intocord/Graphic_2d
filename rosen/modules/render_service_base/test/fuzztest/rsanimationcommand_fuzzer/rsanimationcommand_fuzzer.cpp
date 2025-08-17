@@ -150,8 +150,10 @@ namespace OHOS {
         data_ = data;
         size_ = size;
         pos = 0;
+#ifndef MODIFIER_NG
         CreateAnimationFuzzerTest();
         CreateParticleAnimationFuzzerTest();
+#endif
         InteractiveAnimatiorFuzzerTest();
         return true;
     }

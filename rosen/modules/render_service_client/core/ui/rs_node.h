@@ -55,7 +55,6 @@
 #include "common/rs_vector2.h"
 #include "common/rs_vector4.h"
 #include "modifier/rs_modifier_extractor.h"
-#include "modifier/rs_modifier_type.h"
 #include "modifier/rs_showing_properties_freezer.h"
 #include "modifier_ng/rs_modifier_ng_type.h"
 #include "pipeline/rs_recording_canvas.h"
@@ -399,16 +398,6 @@ public:
 
     void SetMotionPathOptionToProperty(
         const ModifierNG::RSModifierType& modifierType, const ModifierNG::RSPropertyType& propertyType);
-
-    /**
-     * @brief Draws on the node using the specified modifier type and drawing function.
-     *
-     *  [PLANNING]: support SurfaceNode
-     *
-     * @param type The type of modifier to be applied during the drawing process.
-     * @param func The drawing function to be executed on the node.
-     */
-    virtual void DrawOnNode(RSModifierType type, DrawFunc func) {}
 
     /**
      * @brief Retrieves the staging properties associated with this node.
@@ -1972,7 +1961,6 @@ private:
     void SetShadowBlenderParams(const RSShadowBlenderPara& params);
 
     void NotifyPageNodeChanged();
-    void CheckModifierType(RSModifierType modifierType);
     bool AnimationCallback(AnimationId animationId, AnimationCallbackEvent event);
     bool HasPropertyAnimation(const PropertyId& id);
     std::vector<AnimationId> GetAnimationByPropertyId(const PropertyId& id);
@@ -2047,7 +2035,6 @@ private:
     std::map<PropertyId, std::shared_ptr<RSModifier>> modifiers_;
     std::map<PropertyId, std::shared_ptr<RSPropertyBase>> properties_;
     std::map<uint16_t, std::shared_ptr<RSModifier>> modifiersTypeMap_;
-    std::map<RSModifierType, std::shared_ptr<RSModifier>> propertyModifiers_;
     std::map<ModifierId, std::shared_ptr<ModifierNG::RSModifier>> modifiersNG_;
 
     std::shared_ptr<RectF> drawRegion_;
