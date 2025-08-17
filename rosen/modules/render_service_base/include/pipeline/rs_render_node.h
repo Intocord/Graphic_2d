@@ -534,7 +534,7 @@ public:
     std::shared_ptr<ModifierNG::RSRenderModifier> GetModifierNG(
         ModifierNG::RSModifierType type, ModifierId id = 0) const;
     const ModifierNGContainer& GetModifiersNG(ModifierNG::RSModifierType type) const;
-    const std::array<ModifierNGContainer, ModifierNG::MODIFIER_TYPE_COUNT>& GetAllModifiers()
+    const std::array<ModifierNGContainer, ModifierNG::MODIFIER_TYPE_COUNT>& GetAllModifiers();
     bool HasDrawCmdModifiers() const;
     bool HasContentStyleModifierOnly() const;
 
