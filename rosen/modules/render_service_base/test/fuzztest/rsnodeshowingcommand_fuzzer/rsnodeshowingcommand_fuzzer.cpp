@@ -143,9 +143,6 @@ namespace OHOS {
         std::shared_ptr<RSBaseRenderNode> node = std::make_shared<RSBaseRenderNode>(nodeId);
         context.GetMutableNodeMap().RegisterRenderNode(node);
         task->Process(context);
-        auto modifier = std::make_shared<RSGeometryTransRenderModifier>(property);
-        node->modifiers_[propertyId] = modifier;
-        task->Process(context);
 
         delete copy;
         copy = nullptr;
