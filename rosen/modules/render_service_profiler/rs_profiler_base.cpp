@@ -806,7 +806,7 @@ void RSProfiler::MarshalNodeModifiers(const RSRenderNode& node, std::stringstrea
     data.write(reinterpret_cast<const char*>(&node.firstLevelNodeId_), sizeof(node.firstLevelNodeId_));
 
     uint32_t modifierNGCount = 0;
-    for (auto& slot : node.GetAllModifiers()) {
+    for (const auto& slot : node.GetAllModifiers()) {
         for (auto& modifierNG : slot) {
             if (!modifierNG || modifierNG->GetType() == ModifierNG::RSModifierType::PARTICLE_EFFECT) {
                 continue;
@@ -815,7 +815,7 @@ void RSProfiler::MarshalNodeModifiers(const RSRenderNode& node, std::stringstrea
         }
     }
     data.write(reinterpret_cast<const char*>(&modifierNGCount), sizeof(modifierNGCount));
-    for (auto& slot : node.GetAllModifiers()) {
+    for (const auto& slot : node.GetAllModifiers()) {
         for (auto& modifierNG : slot) {
             if (!modifierNG || modifierNG->GetType() == ModifierNG::RSModifierType::PARTICLE_EFFECT) {
                 continue;
