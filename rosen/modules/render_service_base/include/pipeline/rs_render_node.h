@@ -85,6 +85,7 @@ public:
     using WeakPtr = std::weak_ptr<RSRenderNode>;
     using SharedPtr = std::shared_ptr<RSRenderNode>;
     using ModifierNGContainer = std::vector<std::shared_ptr<ModifierNG::RSRenderModifier>>;
+    using ModifiersNGContainer = std::array<RSRenderNode::ModifierNGContainer, ModifierNG::MODIFIER_TYPE_COUNT>;
     static inline constexpr RSRenderNodeType Type = RSRenderNodeType::RS_NODE;
     std::atomic<int32_t> cacheCnt_ = -1;
     virtual RSRenderNodeType GetType() const
@@ -534,7 +535,7 @@ public:
     std::shared_ptr<ModifierNG::RSRenderModifier> GetModifierNG(
         ModifierNG::RSModifierType type, ModifierId id = 0) const;
     const ModifierNGContainer& GetModifiersNG(ModifierNG::RSModifierType type) const;
-    const std::array<ModifierNGContainer, ModifierNG::MODIFIER_TYPE_COUNT>& GetAllModifiers() const;
+    const ModifiersNGContainer& GetAllModifiers() const;
     bool HasDrawCmdModifiers() const;
     bool HasContentStyleModifierOnly() const;
 

@@ -5047,8 +5047,7 @@ const RSRenderNode::ModifierNGContainer& RSRenderNode::GetModifiersNG(ModifierNG
     return modifiersNG_[static_cast<uint16_t>(type)];
 }
 
-const std::array<RSRenderNode::ModifierNGContainer, ModifierNG::MODIFIER_TYPE_COUNT>&
-    RSRenderNode::GetAllModifiers() const
+const ModifiersNGContainer& RSRenderNode::GetAllModifiers() const
 {
     return modifiersNG_;
 }

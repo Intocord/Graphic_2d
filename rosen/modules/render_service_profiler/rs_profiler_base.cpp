@@ -1033,7 +1033,7 @@ static std::shared_ptr<ModifierNG::RSRenderModifier> UnmarshalRenderModifier(
         constexpr size_t minBufferSize = 2;
         if (buffer.size() >= minBufferSize) {
             const auto typeModifier = *(reinterpret_cast<ModifierNG::RSModifierType *>(&buffer[0]));
-            errReason = RSModifierTypeString::GetModifierTypeString(typeModifier);
+            errReason = ModifierNG::RSModifierTypeString::GetModifierTypeString(typeModifier);
         } else {
             errReason = "RSRenderModifier buffer too short";
         }
