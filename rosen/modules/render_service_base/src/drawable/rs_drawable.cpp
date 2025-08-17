@@ -68,7 +68,7 @@ static const std::unordered_map<ModifierNG::RSModifierType, RSDrawableSlot> g_pr
     { ModifierNG::RSModifierType::CHILDREN,                     RSDrawableSlot::CHILDREN },
 };
 
-template<RSModifierType type>
+template<ModifierNG::RSModifierType type>
 static inline RSDrawable::Ptr ModifierGenerator(const RSRenderNode& node)
 {
     return RSCustomModifierDrawable::OnGenerate(node, type);

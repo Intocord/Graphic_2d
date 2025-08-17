@@ -2873,7 +2873,6 @@ void RSNode::ClearAllModifiers()
         }
     }
     modifiersNG_.clear();
-    propertyModifiers_.clear();
     modifiersTypeMap_.clear();
     properties_.clear();
 }
