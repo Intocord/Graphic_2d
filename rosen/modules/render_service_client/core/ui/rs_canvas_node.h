@@ -109,6 +109,14 @@ public:
     float GetPaintHeight() const;
 
     /**
+     * @brief Draws on the canvas node using the specified modifier type and drawing function.
+     *
+     * @param type The type of modifier to be applied during the drawing operation.
+     * @param func The drawing function that defines the drawing logic to be executed on the node.
+     */
+    void DrawOnNode(RSModifierType type, DrawFunc func) override;
+
+    /**
      * @brief Controls freeze state of canvas node rendering content
      *
      * Freezes current frame data when enabled, preventing content refresh until unfrozen.

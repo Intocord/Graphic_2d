@@ -51,7 +51,6 @@
 #include "ge_shader_filter.h"
 
 namespace OHOS::Rosen {
-using RenderModifier = ModifierNG::RSRenderModifier;
 std::atomic_bool RSProfiler::recordAbortRequested_ = false;
 std::atomic_uint32_t RSProfiler::mode_ = static_cast<uint32_t>(Mode::NONE);
 static std::vector<pid_t> g_pids;
@@ -745,7 +744,7 @@ void RSProfiler::MarshalNode(const RSRenderNode& node, std::stringstream& data, 
     MarshalNodeModifiers(node, data, fileVersion);
 }
 
-static void MarshalRenderModifier(const RenderModifier& modifier, std::stringstream& data)
+static void MarshalRenderModifier(const ModifierNG::RSRenderModifier& modifier, std::stringstream& data)
 {
     Parcel parcel;
     parcel.SetMaxCapacity(GetParcelMaxCapacity());
@@ -757,8 +756,7 @@ static void MarshalRenderModifier(const RenderModifier& modifier, std::stringstr
         return;
     }
 
-    const_cast<RenderModifier&>(modifier).Marshalling(parcel);
-
+    const_cast<ModifierNG::RSRenderModifier&>(modifier).Marshalling(parcel);
     const size_t dataSize = parcel.GetDataSize();
     data.write(reinterpret_cast<const char*>(&dataSize), sizeof(dataSize));
     data.write(reinterpret_cast<const char*>(parcel.GetData()), dataSize);
@@ -784,7 +782,7 @@ static void MarshalRenderModifier(const RenderModifier& modifier, std::stringstr
     }
 }
 
-static void MarshalDrawCmdModifiers(RenderModifier& modifier, std::stringstream& data)
+static void MarshalDrawCmdModifiers(ModifierNG::RSRenderModifier& modifier, std::stringstream& data)
 {
     auto propertyType = ModifierNG::ModifierTypeConvertor::GetPropertyType(modifier.GetType());
     auto oldCmdList = modifier.Getter<Drawing::DrawCmdListPtr>(propertyType, nullptr);
@@ -996,7 +994,8 @@ std::string RSProfiler::UnmarshalNode(RSContext& context, std::stringstream& dat
     return "";
 }
 
-static std::shared_ptr<RenderModifier> UnmarshalRenderModifier(std::stringstream& data, std::string& errReason)
+static std::shared_ptr<ModifierNG::RSRenderModifier> UnmarshalRenderModifier(
+    std::stringstream& data, std::string& errReason)
 {
     errReason = "";
 
@@ -1028,16 +1027,14 @@ static std::shared_ptr<RenderModifier> UnmarshalRenderModifier(std::stringstream
         parcel->RewindRead(0);
     }
 
-    auto ptr = RenderModifier::Unmarshalling(*parcel);
+    auto ptr = ModifierNG::RSRenderModifier::Unmarshalling(*parcel);
     if (!ptr) {
         constexpr size_t minBufferSize = 2;
         if (buffer.size() >= minBufferSize) {
-#ifndef MODIFIER_NG
-            const auto typeModifier = *(reinterpret_cast<RSModifierType *>(&buffer[0]));
-            errReason = RSModifierTypeString().GetModifierTypeString(typeModifier);
-#endif
+            const auto typeModifier = *(reinterpret_cast<ModifierNG::RSModifierType *>(&buffer[0]));
+            errReason = RSModifierTypeString().GetPropertyTypeString(typeModifier);
         } else {
-            errReason = "RenderModifier buffer too short";
+            errReason = "RSRenderModifier buffer too short";
         }
         errReason += ", size=" + std::to_string(buffer.size());
     }
@@ -1049,9 +1046,15 @@ static void SetupCanvasDrawingRenderNode(RSCanvasDrawingRenderNode& node)
 {
     int32_t width = 0;
     int32_t height = 0;
-#ifndef MODIFIER_NG
-    for (const auto& [type, modifiers] : node.GetDrawCmdModifiers()) {
-        for (const auto& modifier : modifiers) {
+    for (uint16_t type = 0; type < ModifierNG::MODIFIER_TYPE_COUNT; type++) {
+        auto& slot = modifiersNG_[type];
+        if (slot.empty()) {
+            continue;
+        }
+        if (!slot[0].IsCustom()) {
+            continue;
+        }
+        for (const auto& modifier : slot) {
             const auto commandList = modifier ? modifier->GetPropertyDrawCmdList() : nullptr;
             if (commandList) {
                 width = std::max(width, commandList->GetWidth());
@@ -1059,7 +1062,6 @@ static void SetupCanvasDrawingRenderNode(RSCanvasDrawingRenderNode& node)
             }
         }
     }
-#endif
     node.ResetSurface(width, height);
 }
 
@@ -1130,25 +1132,30 @@ std::string RSProfiler::DumpModifiers(const RSRenderNode& node)
 {
     std::string out;
     out += "<";
-#ifndef MODIFIER_NG
-    for (auto& [type, modifiers] : node.drawCmdModifiers_) {
+    for (uint16_t type = 0; type < ModifierNG::MODIFIER_TYPE_COUNT; type++) {
+        auto& slot = modifiersNG_[type];
+        if (slot.empty()) {
+            continue;
+        }
+        if (!slot[0].IsCustom()) {
+            continue;
+        }
         out += "(";
-        out += std::to_string(static_cast<int32_t>(type));
+        out += std::to_string(type);
         out += ", ";
-        for (auto& item : modifiers) {
+        for (auto& modifier : slot) {
             out += "[";
-            const auto propertyId = item->GetPropertyId();
-            out += std::to_string(Utils::ExtractPid(propertyId));
+            const auto modifierId = modifier->GetId();
+            out += std::to_string(Utils::ExtractPid(modifierId));
             out += "|";
-            out += std::to_string(Utils::ExtractNodeId(propertyId));
+            out += std::to_string(Utils::ExtractNodeId(modifierId));
             out += " type=";
-            out += std::to_string(static_cast<int32_t>(item->GetType()));
+            out += std::to_string(type);
             out += " [modifier dump is not implemented yet]";
             out += "]";
         }
         out += ")";
     }
-#endif
     out += ">";
     return out;
 }
@@ -1313,22 +1320,26 @@ uint32_t RSProfiler::PerfTreeFlatten(const std::shared_ptr<RSRenderNode> node,
 uint32_t RSProfiler::CalcNodeCmdListCount(RSRenderNode& node)
 {
     uint32_t nodeCmdListCount = 0;
-#ifndef MODIFIER_NG
-    for (auto& [type, modifiers] : node.drawCmdModifiers_) {
-        if (type >= RSModifierType::ENV_FOREGROUND_COLOR) {
+    for (uint16_t type = 0; type < ModifierNG::MODIFIER_TYPE_COUNT; type++) {
+        auto& slot = modifiersNG_[type];
+        if (slot.empty()) {
             continue;
         }
-        for (auto& modifier : modifiers) {
-            auto propertyPtr =
-                modifier ? std::static_pointer_cast<RSRenderProperty<Drawing::DrawCmdListPtr>>(modifier->GetProperty())
-                         : nullptr;
+        if (!slot[0].IsCustom()) {
+            continue;
+        }
+        for (auto& modifier : slot) {
+            std::shared_ptr<RSRenderProperty<Drawing::DrawCmdListPtr>> propertyPtr = nullptr;
+            if (modifier != nullptr) {
+                propertyPtr = std::static_pointer_cast<RSRenderProperty<Drawing::DrawCmdListPtr>>(
+                    modifier->GetProperty(ModifierNG::ModifierTypeConvertor::GetPropertyType(modifier->GetType())));
+            }
             auto propertyValue = propertyPtr ? propertyPtr->Get() : nullptr;
             if (propertyValue && propertyValue->GetOpItemSize() > 0) {
                 nodeCmdListCount = 1;
             }
         }
     }
-#endif
     return nodeCmdListCount;
 }
 

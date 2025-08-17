@@ -55,6 +55,7 @@
 #include "common/rs_vector2.h"
 #include "common/rs_vector4.h"
 #include "modifier/rs_modifier_extractor.h"
+#include "modifier/rs_modifier_type.h"
 #include "modifier/rs_showing_properties_freezer.h"
 #include "modifier_ng/rs_modifier_ng_type.h"
 #include "pipeline/rs_recording_canvas.h"
@@ -398,6 +399,16 @@ public:
 
     void SetMotionPathOptionToProperty(
         const ModifierNG::RSModifierType& modifierType, const ModifierNG::RSPropertyType& propertyType);
+
+    /**
+     * @brief Draws on the node using the specified modifier type and drawing function.
+     *
+     *  [PLANNING]: support SurfaceNode
+     *
+     * @param type The type of modifier to be applied during the drawing process.
+     * @param func The drawing function to be executed on the node.
+     */
+    virtual void DrawOnNode(RSModifierType type, DrawFunc func) {}
 
     /**
      * @brief Retrieves the staging properties associated with this node.

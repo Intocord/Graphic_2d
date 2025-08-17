@@ -24,7 +24,6 @@
 #include "common/rs_macros.h"
 #include "common/rs_rect.h"
 #include "modifier/rs_animatable_arithmetic.h"
-#include "modifier_ng/rs_modifier_ng_type.h"
 #include "property/rs_properties_def.h"
 #include "transaction/rs_marshalling_helper.h"
 #ifdef USE_M133_SKIA

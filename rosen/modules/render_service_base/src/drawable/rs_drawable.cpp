@@ -81,61 +81,61 @@ static const std::array<RSDrawable::Generator, GEN_LUT_SIZE> g_drawableGenerator
     nullptr, // SAVE_ALL
 
     // Bounds Geometry
-    RSMaskDrawable::OnGenerate,                    // MASK,
+    RSMaskDrawable::OnGenerate,                                      // MASK,
     ModifierGenerator<ModifierNG::RSModifierType::TRANSITION_STYLE>, // TRANSITION_STYLE,
-    RSEnvFGColorDrawable::OnGenerate,              // ENV_FOREGROUND_COLOR,
-    RSShadowDrawable::OnGenerate,                  // SHADOW,
-    RSForegroundFilterDrawable::OnGenerate,        // FOREGROUND_FILTER
-    RSOutlineDrawable::OnGenerate,                 // OUTLINE,
+    RSEnvFGColorDrawable::OnGenerate,                                // ENV_FOREGROUND_COLOR,
+    RSShadowDrawable::OnGenerate,                                    // SHADOW,
+    RSForegroundFilterDrawable::OnGenerate,                          // FOREGROUND_FILTER
+    RSOutlineDrawable::OnGenerate,                                   // OUTLINE,
 
     // BG properties in Bounds Clip
-    nullptr,                                             // BG_SAVE_BOUNDS,
-    nullptr,                                             // CLIP_TO_BOUNDS,
-    RSBeginBlenderDrawable::OnGenerate,                  // BLENDER,
-    RSBackgroundColorDrawable::OnGenerate,               // BACKGROUND_COLOR,
-    RSBackgroundShaderDrawable::OnGenerate,              // BACKGROUND_SHADER,
-    RSBackgroundNGShaderDrawable::OnGenerate,            // BACKGROUND_NG_SHADER,
-    RSBackgroundImageDrawable::OnGenerate,               // BACKGROUND_IMAGE,
-    RSBackgroundFilterDrawable::OnGenerate,              // BACKGROUND_FILTER,
-    RSUseEffectDrawable::OnGenerate,                     // USE_EFFECT,
+    nullptr,                                                         // BG_SAVE_BOUNDS,
+    nullptr,                                                         // CLIP_TO_BOUNDS,
+    RSBeginBlenderDrawable::OnGenerate,                              // BLENDER,
+    RSBackgroundColorDrawable::OnGenerate,                           // BACKGROUND_COLOR,
+    RSBackgroundShaderDrawable::OnGenerate,                          // BACKGROUND_SHADER,
+    RSBackgroundNGShaderDrawable::OnGenerate,                        // BACKGROUND_NG_SHADER,
+    RSBackgroundImageDrawable::OnGenerate,                           // BACKGROUND_IMAGE,
+    RSBackgroundFilterDrawable::OnGenerate,                          // BACKGROUND_FILTER,
+    RSUseEffectDrawable::OnGenerate,                                 // USE_EFFECT,
     ModifierGenerator<ModifierNG::RSModifierType::BACKGROUND_STYLE>, // BACKGROUND_STYLE,
-    RSDynamicLightUpDrawable::OnGenerate,                // DYNAMIC_LIGHT_UP,
-    RSEnvFGColorStrategyDrawable::OnGenerate,            // ENV_FOREGROUND_COLOR_STRATEGY,
-    nullptr,                                             // BG_RESTORE_BOUNDS,
+    RSDynamicLightUpDrawable::OnGenerate,                            // DYNAMIC_LIGHT_UP,
+    RSEnvFGColorStrategyDrawable::OnGenerate,                        // ENV_FOREGROUND_COLOR_STRATEGY,
+    nullptr,                                                         // BG_RESTORE_BOUNDS,
 
     // Frame Geometry
-    nullptr,                                             // SAVE_FRAME,
-    RSFrameOffsetDrawable::OnGenerate,                   // FRAME_OFFSET,
-    RSClipToFrameDrawable::OnGenerate,                   // CLIP_TO_FRAME,
-    RSCustomClipToFrameDrawable::OnGenerate,             // CUSTOM_CLIP_TO_FRAME,
+    nullptr,                                                         // SAVE_FRAME,
+    RSFrameOffsetDrawable::OnGenerate,                               // FRAME_OFFSET,
+    RSClipToFrameDrawable::OnGenerate,                               // CLIP_TO_FRAME,
+    RSCustomClipToFrameDrawable::OnGenerate,                         // CUSTOM_CLIP_TO_FRAME,
     ModifierGenerator<ModifierNG::RSModifierType::CONTENT_STYLE>,    // CONTENT_STYLE,
-    RSChildrenDrawable::OnGenerate,                      // CHILDREN,
+    RSChildrenDrawable::OnGenerate,                                  // CHILDREN,
     ModifierGenerator<ModifierNG::RSModifierType::FOREGROUND_STYLE>, // FOREGROUND_STYLE,
-    nullptr,                                             // RESTORE_FRAME,
+    nullptr,                                                         // RESTORE_FRAME,
 
     // FG properties in Bounds clip
-    nullptr,                                 // FG_SAVE_BOUNDS,
-    nullptr,                                 // FG_CLIP_TO_BOUNDS,
-    RSBinarizationDrawable::OnGenerate,      // BINARIZATION,
-    RSColorFilterDrawable::OnGenerate,       // COLOR_FILTER,
-    RSLightUpEffectDrawable::OnGenerate,     // LIGHT_UP_EFFECT,
-    RSDynamicDimDrawable::OnGenerate,        // DYNAMIC_DIM,
-    RSCompositingFilterDrawable::OnGenerate, // COMPOSITING_FILTER,
-    RSForegroundColorDrawable::OnGenerate,   // FOREGROUND_COLOR,
-    RSForegroundShaderDrawable::OnGenerate,  // FOREGROUND_SHADER,
-    nullptr,                                 // FG_RESTORE_BOUNDS,
+    nullptr,                                                         // FG_SAVE_BOUNDS,
+    nullptr,                                                         // FG_CLIP_TO_BOUNDS,
+    RSBinarizationDrawable::OnGenerate,                              // BINARIZATION,
+    RSColorFilterDrawable::OnGenerate,                               // COLOR_FILTER,
+    RSLightUpEffectDrawable::OnGenerate,                             // LIGHT_UP_EFFECT,
+    RSDynamicDimDrawable::OnGenerate,                                // DYNAMIC_DIM,
+    RSCompositingFilterDrawable::OnGenerate,                         // COMPOSITING_FILTER,
+    RSForegroundColorDrawable::OnGenerate,                           // FOREGROUND_COLOR,
+    RSForegroundShaderDrawable::OnGenerate,                          // FOREGROUND_SHADER,
+    nullptr,                                                         // FG_RESTORE_BOUNDS,
 
     // No clip (unless ClipToBounds is set)
-    RSPointLightDrawable::OnGenerate,                 // POINT_LIGHT,
-    RSBorderDrawable::OnGenerate,                     // BORDER,
-    ModifierGenerator<ModifierNG::RSModifierType::OVERLAY_STYLE>, // OVERLAY,
-    RSParticleDrawable::OnGenerate,                   // PARTICLE_EFFECT,
-    RSPixelStretchDrawable::OnGenerate,               // PIXEL_STRETCH,
+    RSPointLightDrawable::OnGenerate,                                // POINT_LIGHT,
+    RSBorderDrawable::OnGenerate,                                    // BORDER,
+    ModifierGenerator<ModifierNG::RSModifierType::OVERLAY_STYLE>,    // OVERLAY,
+    RSParticleDrawable::OnGenerate,                                  // PARTICLE_EFFECT,
+    RSPixelStretchDrawable::OnGenerate,                              // PIXEL_STRETCH,
 
     // Restore state
-    RSEndBlenderDrawable::OnGenerate,               // RESTORE_BLENDER,
-    RSForegroundFilterRestoreDrawable::OnGenerate,  // RESTORE_FOREGROUND_FILTER
-    nullptr,                                        // RESTORE_ALL,
+    RSEndBlenderDrawable::OnGenerate,                                // RESTORE_BLENDER,
+    RSForegroundFilterRestoreDrawable::OnGenerate,                   // RESTORE_FOREGROUND_FILTER
+    nullptr,                                                         // RESTORE_ALL,
 };
 
 enum DrawableVecStatus : uint8_t {
