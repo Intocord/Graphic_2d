@@ -93,7 +93,7 @@ namespace OHOS {
         const std::string frameNodeTag = GetStringFromData(STR_LEN);
         const int32_t frameNodeId = GetData<int32_t>();
         const RSUINodeType nodeType = static_cast<RSUINodeType>(GetData<uint32_t>());
-        RSModifierType modifierType = static_cast<RSModifierType>(GetData<int16_t>());
+        auto modifierType = static_cast<ModifierNG::RSModifierType>(GetData<uint16_t>());
         auto node = std::make_shared<RSRenderNode>(nodeId);
 
         // test
