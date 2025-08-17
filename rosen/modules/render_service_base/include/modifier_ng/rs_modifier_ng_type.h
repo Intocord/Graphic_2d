@@ -101,6 +101,50 @@ private:
 
 class RSModifierTypeString {
 public:
+    static std::string GetModifierTypeString(RSModifierType type)
+    {
+        switch (type) {
+            case INVALID: return "Invalid";
+            case BOUNDS: return "Bounds";
+            case FRAME: return "Frame";
+            case TRANSFORM: return "Transform";
+            case ALPHA: return "Alpha";
+            case FOREGROUND_COLOR: return "ForegroundColor";
+            case BACKGROUND_COLOR: return "BackgroundColor";
+            case BACKGROUND_SHADER: return "BackgroundShader";
+            case BACKGROUND_IMAGE: return "BackgroundImage";
+            case BORDER: return "Border";
+            case OUTLINE: return "Outline";
+            case CLIP_TO_BOUNDS: return "ClipToBounds";
+            case CLIP_TO_FRAME: return "ClipToFrame";
+            case VISIBILITY: return "Visibility";
+            case DYNAMIC_LIGHT_UP: return "DynamicLightUp";
+            case SHADOW: return "Shadow";
+            case MASK: return "Mask";
+            case PIXEL_STRETCH: return "PixelStretch";
+            case USE_EFFECT: return "UseEffect";
+            case BLENDER: return "Blender";
+            case POINT_LIGHT: return "PointLight";
+            case PARTICLE_EFFECT: return "ParticleEffect";
+            case COMPOSITING_FILTER: return "CompositingFilter";
+            case BACKGROUND_FILTER: return "BackgroundFilter";
+            case FOREGROUND_FILTER: return "ForegroundFilter";
+            case TRANSITION_STYLE: return "TransitionStyle";
+            case BACKGROUND_STYLE: return "BackgroundStyle";
+            case CONTENT_STYLE: return "ContentStyle";
+            case FOREGROUND_STYLE: return "ForegroundStyle";
+            case OVERLAY_STYLE: return "OverlayStyle";
+            case NODE_MODIFIER: return "NodeModifier";
+            case ENV_FOREGROUND_COLOR: return "EnvForegroundColor";
+            case HDR_BRIGHTNESS: return "HdrBrightness";
+            case BEHIND_WINDOW_FILTER: return "BehindWindowFilter";
+            case BACKGROUND_NG_SHADER: return "BackgroundNgShader";
+            case FOREGROUND_SHADER: return "ForegroundShader";
+            case CHILDREN: return "Children";
+            default: return "Invalid";
+        }
+    }
+
     static std::string GetPropertyTypeString(RSPropertyType type)
     {
         switch (type) {

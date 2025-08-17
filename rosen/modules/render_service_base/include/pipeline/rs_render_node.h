@@ -534,6 +534,7 @@ public:
     std::shared_ptr<ModifierNG::RSRenderModifier> GetModifierNG(
         ModifierNG::RSModifierType type, ModifierId id = 0) const;
     const ModifierNGContainer& GetModifiersNG(ModifierNG::RSModifierType type) const;
+    const std::array<ModifierNGContainer, ModifierNG::MODIFIER_TYPE_COUNT>& GetAllModifiers()
     bool HasDrawCmdModifiers() const;
     bool HasContentStyleModifierOnly() const;
 
@@ -1328,8 +1329,7 @@ private:
     std::vector<SharedPtr> cloneCrossNodeVec_;
     bool hasVisitedCrossNode_ = false;
 
-    std::array<std::vector<std::shared_ptr<ModifierNG::RSRenderModifier>>, ModifierNG::MODIFIER_TYPE_COUNT>
-        modifiersNG_;
+    std::array<ModifierNGContainer, ModifierNG::MODIFIER_TYPE_COUNT> modifiersNG_;
     std::map<PropertyId, std::shared_ptr<RSRenderPropertyBase>> properties_;
 
     std::unordered_set<RSDrawableSlot> dirtySlots_;

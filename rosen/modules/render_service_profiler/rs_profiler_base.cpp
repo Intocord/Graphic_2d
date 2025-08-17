@@ -806,7 +806,7 @@ void RSProfiler::MarshalNodeModifiers(const RSRenderNode& node, std::stringstrea
     data.write(reinterpret_cast<const char*>(&node.firstLevelNodeId_), sizeof(node.firstLevelNodeId_));
 
     uint32_t modifierNGCount = 0;
-    for (auto& slot : node.modifiersNG_) {
+    for (auto& slot : node.GetAllModifiers()) {
         for (auto& modifierNG : slot) {
             if (!modifierNG || modifierNG->GetType() == ModifierNG::RSModifierType::PARTICLE_EFFECT) {
                 continue;
@@ -815,7 +815,7 @@ void RSProfiler::MarshalNodeModifiers(const RSRenderNode& node, std::stringstrea
         }
     }
     data.write(reinterpret_cast<const char*>(&modifierNGCount), sizeof(modifierNGCount));
-    for (auto& slot : node.modifiersNG_) {
+    for (auto& slot : node.GetAllModifiers()) {
         for (auto& modifierNG : slot) {
             if (!modifierNG || modifierNG->GetType() == ModifierNG::RSModifierType::PARTICLE_EFFECT) {
                 continue;
@@ -1032,7 +1032,7 @@ static std::shared_ptr<ModifierNG::RSRenderModifier> UnmarshalRenderModifier(
         constexpr size_t minBufferSize = 2;
         if (buffer.size() >= minBufferSize) {
             const auto typeModifier = *(reinterpret_cast<ModifierNG::RSModifierType *>(&buffer[0]));
-            errReason = RSModifierTypeString::GetPropertyTypeString(typeModifier);
+            errReason = RSModifierTypeString::GetModifierTypeString(typeModifier);
         } else {
             errReason = "RSRenderModifier buffer too short";
         }
@@ -1047,11 +1047,11 @@ static void SetupCanvasDrawingRenderNode(RSCanvasDrawingRenderNode& node)
     int32_t width = 0;
     int32_t height = 0;
     for (uint16_t type = 0; type < ModifierNG::MODIFIER_TYPE_COUNT; type++) {
-        auto& slot = node.modifiersNG_[type];
+        auto& slot = node.GetAllModifiers()[type];
         if (slot.empty()) {
             continue;
         }
-        if (!slot[0].IsCustom()) {
+        if (!slot[0]->IsCustom()) {
             continue;
         }
         for (const auto& modifier : slot) {
@@ -1133,11 +1133,11 @@ std::string RSProfiler::DumpModifiers(const RSRenderNode& node)
     std::string out;
     out += "<";
     for (uint16_t type = 0; type < ModifierNG::MODIFIER_TYPE_COUNT; type++) {
-        auto& slot = node.modifiersNG_[type];
+        auto& slot = node.GetAllModifiers()[type];
         if (slot.empty()) {
             continue;
         }
-        if (!slot[0].IsCustom()) {
+        if (!slot[0]->IsCustom()) {
             continue;
         }
         out += "(";
@@ -1321,11 +1321,11 @@ uint32_t RSProfiler::CalcNodeCmdListCount(RSRenderNode& node)
 {
     uint32_t nodeCmdListCount = 0;
     for (uint16_t type = 0; type < ModifierNG::MODIFIER_TYPE_COUNT; type++) {
-        auto& slot = node.modifiersNG_[type];
+        auto& slot = node.GetAllModifiers()[type];
         if (slot.empty()) {
             continue;
         }
-        if (!slot[0].IsCustom()) {
+        if (!slot[0]->IsCustom()) {
             continue;
         }
         for (auto& modifier : slot) {
