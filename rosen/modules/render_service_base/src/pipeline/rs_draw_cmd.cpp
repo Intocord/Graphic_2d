@@ -204,7 +204,7 @@ void RSExtendImageObject::Playback(Drawing::Canvas& canvas, const Drawing::Rect&
     if (isPurgeable) {
         rsImage_->DePurge();
     }
-    if (pixelmap && canvas.GetUICapture()) {
+    if (pixelmap && (canvas.GetUICapture() || canvas.GetSurfaceCapture())) {
         canvas.SetExistCapturePixelMapFlag(true);
     }
     if (pixelmap && pixelmap->IsAstc()) {

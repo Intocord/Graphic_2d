@@ -122,6 +122,16 @@ bool Canvas::GetUICapture() const
     return isUICapture_;
 }
 
+void Canvas::SetSurfaceCapture(bool isSurfaceCapture)
+{
+    isSurfaceCapture_ = isSurfaceCapture;
+}
+
+bool Canvas::GetSurfaceCapture() const
+{
+    return isSurfaceCapture_;
+}
+
 void Canvas::SetExistCapturePixelMapFlag(bool flag)
 {
     isExistCapturePixelMap_ = flag;

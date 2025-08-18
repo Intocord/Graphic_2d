@@ -88,6 +88,10 @@ public:
 
     virtual bool GetUICapture() const;
 
+    virtual void SetSurfaceCapture(bool isSurfaceCapture);
+
+    virtual bool GetSurfaceCapture() const;
+
     virtual void SetExistCapturePixelMapFlag(bool flag);
 
     virtual bool GetExistCapturePixelMapFlag() const;
@@ -116,6 +120,7 @@ protected:
     bool recordingState_ = false;
     bool isOffscreen_ = false;
     bool isUICapture_ = false;
+    bool isSurfaceCapture_ = false;
     bool isExistCapturePixelMap_ = false;
     int64_t stencilVal_ = INVALID_STENCIL_VAL;
     int64_t maxStencilVal_ = 0;
