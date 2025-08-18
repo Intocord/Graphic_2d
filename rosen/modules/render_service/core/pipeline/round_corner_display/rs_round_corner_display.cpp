@@ -40,7 +40,7 @@ bool RoundCornerDisplay::Init()
     std::unique_lock<std::shared_mutex> lock(resourceMut_);
     LoadConfigFile();
     SeletedLcdModel(rs_rcd::ATTR_DEFAULT);
-    LoadImgsbyResolution(displayWidth_, displayHeight_);
+    LoadImgsbyResolution(displayRect_.GetWidth(), displayRect_.GetHeight());
     RS_LOGI("[%{public}s] RoundCornerDisplay init \n", __func__);
     return true;
 }
@@ -119,10 +119,7 @@ bool RoundCornerDisplay::SetHardwareLayerSize()
         RS_LOGE("[%{public}s] No bottomLayer found in hardInfo \n", __func__);
         return false;
     }
-    hardInfo_.topLayer->layerWidth = displayWidth_;
-    hardInfo_.topLayer->layerHeight = displayHeight_;
-    hardInfo_.bottomLayer->layerWidth = displayWidth_;
-    hardInfo_.bottomLayer->layerHeight = displayHeight_;
+    hardInfo_.displayRect = displayRect_;
     return true;
 }
 
@@ -209,20 +206,23 @@ bool RoundCornerDisplay::LoadImgsbyResolution(uint32_t width, uint32_t height)
     return true;
 }
 
-void RoundCornerDisplay::UpdateDisplayParameter(uint32_t width, uint32_t height)
+void RoundCornerDisplay::UpdateDisplayParameter(uint32_t left, uint32_t top, uint32_t width, uint32_t height)
 {
     std::unique_lock<std::shared_mutex> lock(resourceMut_);
-    if (width == displayWidth_ && height == displayHeight_) {
+    RectU displayRect(left, top, width, height);
+    if (displayRect != displayRect_) {
+        RS_LOGI_IF(DEBUG_PIPELINE,"[%{public}s] rcd last rect %{public}u, %{public}u, %{public}u, %{public}u"
+            "rcv rect %{public}u, %{public}u, %{public}u, %{public}u \n", __func__,
+            lastRcvDisplayRect_.GetLeft(), lastRcvDisplayRect_.GetTop(),
+            lastRcvDisplayRect_.GetWidth(), lastRcvDisplayRect_.GetHeight(),
+            displayRect.GetLeft(), displayRect.GetTop(), displayRect.GetWidth(), displayRect.GetHeight());
+    } else {
         RS_LOGD_IF(DEBUG_PIPELINE, "[%{public}s] DisplayParameter do not change \n", __func__);
         return;
     }
-    RS_LOGD_IF(DEBUG_PIPELINE, "[%{public}s] displayWidth_ updated from %{public}u -> %{public}u,"
-        "displayHeight_ updated from %{public}u -> %{public}u \n", __func__,
-        displayWidth_, width, displayHeight_, height);
-    if (LoadImgsbyResolution(width, height)) {
+    if (LoadImgsbyResolution(displayRect.GetWidth(), displayRect.GetHeight())) {
         updateFlag_["display"] = true;
-        displayWidth_ = width;
-        displayHeight_ = height;
+        displayRect_ = displayRect;
     }
 }
 
@@ -402,7 +402,7 @@ void RoundCornerDisplay::DrawOneRoundCorner(RSPaintFilterCanvas* canvas, int sur
         if (curTop_ != nullptr) {
             Drawing::Brush brush;
             canvas->AttachBrush(brush);
-            canvas->DrawImage(*curTop_, 0, 0, Drawing::SamplingOptions());
+            canvas->DrawImage(*curTop_, displayRect_.GetLeft(), displayRect_.GetTop(), Drawing::SamplingOptions());
             canvas->DetachBrush();
             RS_LOGD_IF(DEBUG_PIPELINE, "[%{public}s] Draw top \n", __func__);
         }
@@ -411,7 +411,8 @@ void RoundCornerDisplay::DrawOneRoundCorner(RSPaintFilterCanvas* canvas, int sur
         if (curBottom_ != nullptr) {
             Drawing::Brush brush;
             canvas->AttachBrush(brush);
-            canvas->DrawImage(*curBottom_, 0, displayHeight_ - curBottom_->GetHeight(), Drawing::SamplingOptions());
+            canvas->DrawImage(*curBottom_, displayRect_.GetLeft(), displayRect_.GetHeight() - curBottom_->GetHeight() +
+                displayRect_.GetTop(), Drawing::SamplingOptions());
             canvas->DetachBrush();
             RS_LOGD_IF(DEBUG_PIPELINE, "[%{public}s] Draw Bottom \n", __func__);
         }
