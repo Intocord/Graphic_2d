@@ -156,6 +156,7 @@ void RSProfiler::DumpNodeBaseInfo(const RSRenderNode& node, JsonWriter& out, boo
     out["id"] = AdjustNodeId(node.GetId(), clearMockFlag);
     out["instanceRootNodeId"] = AdjustNodeId(node.GetInstanceRootNodeId(), clearMockFlag);
     out["firstLevelNodeId"] = AdjustNodeId(node.GetFirstLevelNodeId(), clearMockFlag);
+    out["pixelMapId"] = Utils::PatchNodeId(MemoryTrack::Instance().ConvertNodeId2PixelMapId(node.GetId()));
     DumpNodeSubsurfaces(node, out);
     auto sharedTrans = node.GetSharedTransitionParam();
     if (sharedTrans) {

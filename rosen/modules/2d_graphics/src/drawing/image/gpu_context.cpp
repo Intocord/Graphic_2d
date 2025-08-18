@@ -315,6 +315,16 @@ void GPUContext::GetHpsEffectSupport(std::vector<const char*>& instanceExtension
     impl_->GetHpsEffectSupport(instanceExtensions);
 }
 
+uint64_t GPUContext::GetMetric(int type)
+{
+    return impl_->GetMetric(type);
+}
+
+std::string GPUContext::GetStateStr(int type)
+{
+    return impl_->GetStateStr(type);
+}
+
 void GPUContextOptions::SetStoreCachePath(const std::string& filePath)
 {
     filePath_ = filePath;

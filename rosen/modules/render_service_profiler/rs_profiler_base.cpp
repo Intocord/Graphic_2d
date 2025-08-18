@@ -150,6 +150,15 @@ bool RSProfiler::IsSavingMode()
     return GetMode() == Mode::SAVING;
 }
 
+void RSProfiler::AddTakeSurfaceCapture(uint32_t areaRender)
+{
+    if (!IsEnabled() || !IsWriteMode()) {
+        return;
+    }
+    GetCustomMetrics().AddInt(RSPROFILER_METRIC_SURF_CAPTURE_CNT, 1);
+    GetCustomMetrics().AddFloat(RSPROFILER_METRIC_SURF_CAPTURE_SIZE, areaRender);
+}
+
 void RSProfiler::AddLightBlursMetrics(uint32_t areaBlurs)
 {
     if (!IsEnabled() || !IsWriteMode()) {

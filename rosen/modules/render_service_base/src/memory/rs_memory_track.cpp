@@ -407,12 +407,71 @@ void MemoryTrack::AddPictureRecord(const void* addr, MemoryInfo info)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     memPicRecord_.emplace(addr, info);
+    if (info.type == MEMORY_TYPE::MEM_PIXELMAP) {
+        totalPixelmapCount++;
+        totalPixelmapSize += info.size;
+    }
+    if (info.type == MEMORY_TYPE::MEM_PIXELMAP && info.allocType == OHOS::Media::AllocatorType::DMA_ALLOC) {
+        dmaPixelmapCount++;
+        dmaPixelmapSize += info.size;
+    }
 }
 
 void MemoryTrack::RemovePictureRecord(const void* addr)
 {
     std::lock_guard<std::mutex> lock(mutex_);
+    if (memPicRecord_.count(addr)) {
+        auto& info = memPicRecord_[addr];
+        if (info.type == MEMORY_TYPE::MEM_PIXELMAP) {
+            if (totalPixelmapCount > 0) {
+                totalPixelmapCount--;
+            }
+            if (totalPixelmapSize >= info.size) {
+                totalPixelmapSize -= info.size;
+            } else {
+                totalPixelmapSize = 0;
+            }
+        }
+        if (info.type == MEMORY_TYPE::MEM_PIXELMAP && info.allocType == OHOS::Media::AllocatorType::DMA_ALLOC) {
+            if (dmaPixelmapCount > 0) {
+                dmaPixelmapCount--;
+            }
+            if (dmaPixelmapSize >= info.size) {
+                dmaPixelmapSize -= info.size;
+            } else {
+                dmaPixelmapSize = 0;
+            }
+        }
+    }
     memPicRecord_.erase(addr);
+}
+
+uint64_t MemoryTrack::GetTotalPixelmapCount()
+{
+    return totalPixelmapCount;
+}
+
+uint64_t MemoryTrack::GetTotalPixelmapSize()
+{
+    return totalPixelmapSize;
+}
+
+uint64_t MemoryTrack::GetDmaPixelmapCount()
+{
+    return dmaPixelmapCount;
+}
+
+uint64_t MemoryTrack::GetDmaPixelmapSize()
+{
+    return dmaPixelmapSize;
+}
+
+uint64_t MemoryTrack::ConvertNodeId2PixelMapId(NodeId nodeId)
+{
+    if (memNodeMap_.count(nodeId)) {
+        return memNodeMap_[nodeId].uid;
+    }
+    return 0;
 }
 
 #ifdef RS_MEMORY_INFO_MANAGER

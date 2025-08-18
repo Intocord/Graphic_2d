@@ -39,6 +39,8 @@
 #include "render/rs_drawing_filter.h"
 #include "render/rs_skia_filter.h"
 
+#include "rs_profiler.h"
+
 namespace OHOS {
 namespace Rosen {
 
@@ -83,6 +85,7 @@ std::shared_ptr<Media::PixelMap> RSUniUICapture::TakeLocalCapture()
     if (drSurface == nullptr) {
         return nullptr;
     }
+    RS_PROFILER_TAKE_SURFACE_CAPTURE(pixelmap->GetWidth() * pixelmap->GetHeight());
     auto canvas = std::make_shared<RSPaintFilterCanvas>(drSurface.get());
     canvas->SetOffscreen(true);
     RS_LOGD("RSUniUICapture::TakeLocalCapture: drawCallList size is %{public}zu", drawCallList->GetOpItemSize());
