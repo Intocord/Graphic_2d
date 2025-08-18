@@ -66,9 +66,7 @@
       ],
       "rom": "10000KB",
       "ram": "10000KB",
-      "hisysevent_config": [
-        "//foundation/graphic/graphic_2d/hisysevent.yaml"
-      ],
+      "hisysevent_config": [ "//foundation/graphic/graphic_2d/hisysevent.yaml" ],
       "deps": {
         "components": [
           "window_manager",
