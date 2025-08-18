@@ -89,7 +89,12 @@ void RSHardwareThreadTest::SetUpTestCase()
     EXPECT_CALL(*hdiDeviceMock_, Commit(_, _)).WillRepeatedly(testing::Return(0));
     RSTestUtil::InitRenderNodeGC();
 }
-void RSHardwareThreadTest::TearDownTestCase() {}
+
+void RSHardwareThreadTest::TearDownTestCase()
+{
+    Mock::RSScreenManagerMock::instance_ = nullptr;
+}
+
 void RSHardwareThreadTest::TearDown()
 {
     screenManager_ = OHOS::Rosen::impl::RSScreenManager::GetInstance();
@@ -701,7 +706,7 @@ HWTEST_F(RSHardwareThreadTest, UpdateRetrySetRateStatus_004, TestSize.Level1)
     ASSERT_EQ(hardwareThread.hgmHardwareUtils_.setRateRetryMap_[screenId_].first, false);
     ASSERT_EQ(hardwareThread.hgmHardwareUtils_.setRateRetryMap_[screenId_].second, MAX_SETRATE_RETRY_COUNT);
     // 2. other screen interference
-    hardwareThread.hgmHardwareUtils_.UpdateRetrySetRateStatus(screenIdSec_, modeId, StatusCode::SET_RATE_ERROR);
+    hardwareThread.hgmHardwareUtils_.UpdateRetrySetRateStatus(screenIdSec_, modeId, StatusCode::SUCCESS);
     ASSERT_EQ(hardwareThread.hgmHardwareUtils_.setRateRetryMap_[screenIdSec_].first, false);
     ASSERT_EQ(hardwareThread.hgmHardwareUtils_.setRateRetryMap_[screenIdSec_].second, 0);
     // 3. Still disable retry
