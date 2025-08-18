@@ -129,4 +129,5 @@ HWTEST_F(RSBackgroundFilterModifierNGTypeTest, GetTypeTest, TestSize.Level1)
 {
     EXPECT_EQ(modifier->GetType(), RSModifierType::BACKGROUND_FILTER);
 }
+
 } // namespace OHOS::Rosen

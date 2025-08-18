@@ -28,7 +28,7 @@ namespace Rosen {
 namespace {
 const uint8_t* DATA = nullptr;
 size_t g_size = 0;
-size_t g_pos = 0;
+size_t g_pos;
 constexpr size_t STR_LEN = 10;
 } // namespace
 

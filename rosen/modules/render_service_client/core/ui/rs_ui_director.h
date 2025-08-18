@@ -172,6 +172,7 @@ public:
      * @brief Post messages to render thread.
      */
     void SendMessages();
+
     /**
      * @brief Post messages to render thread with callback.
      * 

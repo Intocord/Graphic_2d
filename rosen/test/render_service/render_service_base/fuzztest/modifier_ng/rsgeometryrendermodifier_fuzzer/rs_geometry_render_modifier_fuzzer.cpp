@@ -64,6 +64,7 @@ bool RSBoundsClipRenderModifierFuzzTest(const uint8_t* data, size_t size)
     RSProperties properties;
     properties.SetClipToBounds(GetData<bool>());
     modifier->ResetProperties(properties);
+
     return true;
 }
 
