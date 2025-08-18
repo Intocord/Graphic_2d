@@ -2563,9 +2563,8 @@ void RSProperties::CreateColorfulShadowFilter()
     float elevation = GetShadowElevation();
     Drawing::scalar n1 = 0.25f * elevation * (1 + elevation / 128.0f); // 0.25f 128.0f
     Drawing::scalar blurRadius = elevation > 0.0f ? n1 : GetShadowRadius();
-    Drawing::Path path = RSPropertyDrawableUtils::CreateShadowPath(GetShadowPath(), GetClipBounds(), GetRRect());
-    auto colorfulShadowFilter = std::make_shared<RSColorfulShadowFilter>(
-        blurRadius, GetShadowOffsetX(), GetShadowOffsetY(), path, GetShadowIsFilled());
+    auto colorfulShadowFilter =
+        std::make_shared<RSColorfulShadowFilter>(blurRadius, GetShadowOffsetX(), GetShadowOffsetY());
     if (GetShadowMask() == SHADOW_MASK_STRATEGY::MASK_COLOR_BLUR) {
         colorfulShadowFilter->SetShadowColorMask(GetShadowColor());
     }
