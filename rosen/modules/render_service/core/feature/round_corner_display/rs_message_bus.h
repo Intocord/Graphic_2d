@@ -31,7 +31,7 @@ struct Impl;
 // @note recursion end
 template<typename T>
 struct Impl<T> {
-    static std::string name()
+    static std::string Name()
     {
         return std::to_string(sizeof(T));
     }
@@ -40,7 +40,7 @@ struct Impl<T> {
 // @note recursion end
 template<>
 struct Impl<> {
-    static std::string name()
+    static std::string Name()
     {
         return "";
     }
@@ -49,9 +49,9 @@ struct Impl<> {
 // @note recursion
 template<typename T, typename... Args>
 struct Impl<T, Args...> {
-    static std::string name()
+    static std::string Name()
     {
-        return std::to_string(sizeof(T)) + "," + Impl<Args...>::name();
+        return std::to_string(sizeof(T)) + "," + Impl<Args...>::Name();
     }
 };
 
@@ -59,7 +59,7 @@ struct Impl<T, Args...> {
 template<typename... Args>
 std::string GetTypeName()
 {
-    return Impl<Args...>::name();
+    return Impl<Args...>::Name();
 }
 
 class RsMessageBus : RsNotCopyable {
@@ -78,7 +78,7 @@ public:
         if (Object == nullptr) {
             return;
         }
-        std::function<void(Args...)> f = std::function<void(Args...)>([=](Args... arg) {
+        std::function<void(Args...)> f = std::function<void(Args...)>([Object, Member](Args... arg) {
             (Object->*Member)(arg...);
         });
         m_map.emplace(GetKey<Args...>(strTopic), f);
