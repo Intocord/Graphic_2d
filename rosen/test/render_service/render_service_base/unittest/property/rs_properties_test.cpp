@@ -2934,6 +2934,19 @@ HWTEST_F(RSPropertiesTest, SetNGetAttractionFraction003, TestSize.Level1)
 }
 
 /**
+ * @tc.name: CreateColorfulShadowFilter001
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSPropertiesTest, CreateColorfulShadowFilter001, TestSize.Level1)
+{
+    RSProperties properties;
+    properties.CreateColorfulShadowFilter();
+    EXPECT_NE(properties.foregroundFilter_, nullptr);
+}
+
+/**
  * @tc.name: SetLightUpEffect001
  * @tc.desc: test results of SetLightUpEffect
  * @tc.type:FUNC
