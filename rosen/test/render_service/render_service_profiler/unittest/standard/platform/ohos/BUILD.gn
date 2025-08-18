@@ -71,6 +71,7 @@ ohos_static_library("rs_test_common") {
   testonly = true
   defines = []
   defines += gpu_defines
+  defines += [ "MODIFIER_NG" ]
 
   public_configs = [ ":rs_test_common_public_config" ]
 

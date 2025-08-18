@@ -187,7 +187,7 @@ HWTEST_F(RSChildrenDrawableTest, RSCustomModifierDrawable002, TestSize.Level1)
 {
     NodeId id = 1;
     RSCanvasDrawingRenderNode node(id);
-    ASSERT_EQ(DrawableV2::RSCustomModifierDrawable::OnGenerate(node, RSModifierType::CONTENT_STYLE), nullptr);
+    ASSERT_EQ(DrawableV2::RSCustomModifierDrawable::OnGenerate(node, ModifierNG::RSModifierType::CONTENT_STYLE), nullptr);
 
     std::shared_ptr<Drawing::DrawCmdList> drawCmdList = std::make_shared<Drawing::DrawCmdList>();
     auto property = std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>();
@@ -210,7 +210,7 @@ HWTEST_F(RSChildrenDrawableTest, RSCustomModifierDrawable002, TestSize.Level1)
 
     node.AddDirtyType(ModifierNG::RSModifierType::CONTENT_STYLE);
     auto drawable = std::static_pointer_cast<DrawableV2::RSCustomModifierDrawable>(
-        DrawableV2::RSCustomModifierDrawable::OnGenerate(node, RSModifierType::CONTENT_STYLE));
+        DrawableV2::RSCustomModifierDrawable::OnGenerate(node, ModifierNG::RSModifierType::CONTENT_STYLE));
     ASSERT_NE(drawable, nullptr);
 
     drawable->OnSync();
@@ -228,7 +228,7 @@ HWTEST_F(RSChildrenDrawableTest, RSCustomModifierDrawable002, TestSize.Level1)
     modifier3->AttachProperty(ModifierNG::RSPropertyType::CONTENT_STYLE, property2);
     nodeTwo.AddModifier(modifier3);
     auto drawable2 = std::static_pointer_cast<DrawableV2::RSCustomModifierDrawable>(
-        DrawableV2::RSCustomModifierDrawable::OnGenerate(nodeTwo, RSModifierType::CONTENT_STYLE));
+        DrawableV2::RSCustomModifierDrawable::OnGenerate(nodeTwo, ModifierNG::RSModifierType::CONTENT_STYLE));
     ASSERT_NE(drawable2, nullptr);
 }
 #endif

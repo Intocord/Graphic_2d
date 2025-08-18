@@ -61,6 +61,7 @@ void RSCanvasDrawingRenderNodeTest::TearDownTestCase()
 void RSCanvasDrawingRenderNodeTest::SetUp() {}
 void RSCanvasDrawingRenderNodeTest::TearDown() {}
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: ProcessRenderContentsTest
  * @tc.desc: test results of ProcessRenderContents
@@ -89,6 +90,7 @@ HWTEST_F(RSCanvasDrawingRenderNodeTest, ProcessRenderContentsTest, TestSize.Leve
     rsCanvasDrawingRenderNode.ProcessRenderContents(*canvas_);
     ASSERT_FALSE(rsCanvasDrawingRenderNode.isNeedProcess_);
 }
+#endif
 
 /**
  * @tc.name: ProcessRenderContentsOtherTest
@@ -209,6 +211,7 @@ HWTEST_F(RSCanvasDrawingRenderNodeTest, GetSizeFromDrawCmdModifiersTest001, Test
     EXPECT_TRUE(rsCanvasDrawingRenderNode.GetSizeFromDrawCmdModifiers(width, height));
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: GetSizeFromDrawCmdModifiersTest002
  * @tc.desc: test results of GetSizeFromDrawCmdModifiers
@@ -261,6 +264,8 @@ HWTEST_F(RSCanvasDrawingRenderNodeTest, GetSizeFromDrawCmdModifiersTest003, Test
     rsCanvasDrawingRenderNode.drawCmdModifiers_.emplace(RSModifierType::CONTENT_STYLE, listModifier);
     EXPECT_FALSE(rsCanvasDrawingRenderNode.GetSizeFromDrawCmdModifiers(width, height));
 }
+#endif
+
 /**
  * @tc.name: IsNeedResetSurfaceTest
  * @tc.desc: test results of IsNeedResetSurface
@@ -330,6 +335,7 @@ HWTEST_F(RSCanvasDrawingRenderNodeTest, PlaybackInCorrespondThread, TestSize.Lev
     EXPECT_FALSE(rsCanvasDrawingRenderNode->isNeedProcess_);
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: ApplyDrawCmdModifier
  * @tc.desc: test results of ApplyDrawCmdModifier
@@ -358,6 +364,7 @@ HWTEST_F(RSCanvasDrawingRenderNodeTest, ApplyDrawCmdModifier, TestSize.Level1)
     contextArgs.canvas_ = &paintCanvas;
     rsCanvasDrawingRenderNode.ApplyDrawCmdModifier(contextArgs, type);
 }
+#endif
 
 /**
  * @tc.name: GetBitmap
@@ -457,6 +464,7 @@ HWTEST_F(RSCanvasDrawingRenderNodeTest, GetPixelmapSurfaceImgValidTest, TestSize
 #endif
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: AddDirtyType
  * @tc.desc: test results of AddDirtyType
@@ -507,6 +515,7 @@ HWTEST_F(RSCanvasDrawingRenderNodeTest, AddDirtyType, TestSize.Level1)
     const auto& curDrawCmdLists = rsCanvasDrawingRenderNode.GetDrawCmdLists();
     EXPECT_TRUE(curDrawCmdLists.empty());
 }
+#endif
 
 /**
  * @tc.name: ResetSurface
@@ -641,6 +650,7 @@ HWTEST_F(RSCanvasDrawingRenderNodeTest, GetImageTest, TestSize.Level1)
     EXPECT_TRUE(rsCanvasDrawingRenderNode->GetImage(tid) == nullptr);
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: ClearResourceTest
  * @tc.desc: Test ClearResource
@@ -655,6 +665,7 @@ HWTEST_F(RSCanvasDrawingRenderNodeTest, ClearResourceTest, TestSize.Level1)
     auto lists = rsCanvasDrawingRenderNode->GetDrawCmdLists();
     EXPECT_TRUE(lists.empty());
 }
+#endif
 
 /**
  * @tc.name: CheckCanvasDrawingPostPlaybacked
@@ -702,6 +713,7 @@ HWTEST_F(RSCanvasDrawingRenderNodeTest, ContentStyleSlotUpdateTest, TestSize.Lev
     node->ContentStyleSlotUpdate();
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: GetDrawCmdListsTest
  * @tc.desc: Test GetDrawCmdLists
@@ -726,4 +738,5 @@ HWTEST_F(RSCanvasDrawingRenderNodeTest, GetDrawCmdListsTest, TestSize.Level1)
     auto lists2 = node->GetDrawCmdLists();
     EXPECT_TRUE(lists2.empty());
 }
+#endif
 } // namespace OHOS::Rosen

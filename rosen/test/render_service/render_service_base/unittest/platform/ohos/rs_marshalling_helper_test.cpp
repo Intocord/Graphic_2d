@@ -1293,7 +1293,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest031, TestSize.Level1)
 HWTEST_F(RSMarshallingHelperTest, MarshallingTest031, TestSize.Level1)
 {
     Parcel parcel;
-    std::shared_ptr<RSRenderModifier> val;
+    std::shared_ptr<ModifierNG::RSRenderModifier> val;
     EXPECT_FALSE(RSMarshallingHelper::Marshalling(parcel, val));
 }
 
@@ -1306,7 +1306,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest031, TestSize.Level1)
 HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest032, TestSize.Level1)
 {
     Parcel parcel;
-    std::shared_ptr<RSRenderModifier> val;
+    std::shared_ptr<ModifierNG::RSRenderModifier> val;
     EXPECT_FALSE(RSMarshallingHelper::Unmarshalling(parcel, val));
 }
 
