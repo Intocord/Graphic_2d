@@ -86,6 +86,7 @@ enum LightFactorStatus : int32_t {
     LOW_LEVEL = 3,
     MIDDLE_LEVEL,
     HIGH_LEVEL,
+    DEFAULT_LEVEL
 };
 
 enum SupportASStatus : int32_t {
@@ -289,7 +290,7 @@ private:
     bool isLtpo_ = true;
     int32_t idleFps_ = OLED_60_HZ;
     std::unordered_map<std::string, std::pair<int32_t, bool>> screenExtStrategyMap_ = HGM_CONFIG_SCREENEXT_STRATEGY_MAP;
-    int32_t isAmbientStatus_ = 0;
+    int32_t isAmbientStatus_ = LightFactorStatus::DEFAULT_LEVEL;
     bool isAmbientEffect_ = false;
     bool isStylusWakeUp_ = false;
     VoteInfo lastVoteInfo_;
