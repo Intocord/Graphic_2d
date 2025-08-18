@@ -131,5 +131,14 @@ std::vector<RSUIFilterType>& RSUIFilter::GetUIFilterTypes()
     return propertyTypes_;
 }
 
+void RSUIFilter::AttachToNode(const std::weak_ptr<RSNode>& target)
+{
+    for (auto& [k, v] : paras_) {
+        if (v != nullptr) {
+            v->AttachToNode(target);
+        }
+    }
+}
+
 } // namespace Rosen
 } // namespace OHOS

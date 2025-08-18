@@ -46,7 +46,7 @@ public:
 
     virtual std::shared_ptr<RSRenderFilterParaBase> CreateRSRenderFilter() override;
 
-    virtual std::vector<std::shared_ptr<RSPropertyBase>> GetLeafProperties() override;
+    virtual void AttachToNode(const std::weak_ptr<RSNode>& target) override;
 };
 } // namespace Rosen
 } // namespace OHOS

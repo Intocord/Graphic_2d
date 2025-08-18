@@ -217,13 +217,15 @@ std::shared_ptr<RSRenderFilterParaBase> RSUISoundWaveFilterPara::CreateRSRenderF
     return frProperty;
 }
 
-std::vector<std::shared_ptr<RSPropertyBase>> RSUISoundWaveFilterPara::GetLeafProperties()
+void RSUISoundWaveFilterPara::AttachToNode(const std::weak_ptr<RSNode>& target)
 {
-    std::vector<std::shared_ptr<RSPropertyBase>> out;
-    for (auto& [k, v] : properties_) {
-        out.emplace_back(v);
+    for (auto& [k, prop] : properties_) {
+        if (!prop) {
+            continue;
+        }
+        prop->target_ = target;
+        node->RegisterProperty(prop);
     }
-    return out;
 }
 } // namespace ROSEN
 } // namespace OHOS

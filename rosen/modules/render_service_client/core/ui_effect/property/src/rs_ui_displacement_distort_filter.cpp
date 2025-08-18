@@ -139,24 +139,6 @@ std::shared_ptr<RSRenderFilterParaBase> RSUIDispDistortFilterPara::CreateRSRende
     return frProperty;
 }
 
-std::vector<std::shared_ptr<RSPropertyBase>> RSUIDispDistortFilterPara::GetLeafProperties()
-{
-    auto factor = std::static_pointer_cast<RSAnimatableProperty<Vector2f>>(
-        GetRSProperty(RSUIFilterType::DISPLACEMENT_DISTORT_FACTOR));
-    if (factor == nullptr) {
-        ROSEN_LOGE("RSUIDispDistortFilterPara::GetLeafProperties not found factor");
-        return {};
-    }
-    auto mask = std::static_pointer_cast<RSUIMaskPara>(GetRSProperty(maskType_));
-    if (mask == nullptr) {
-        ROSEN_LOGE("RSUIDispDistortFilterPara::GetLeafProperties not found mask");
-        return {};
-    }
-    std::vector<std::shared_ptr<RSPropertyBase>> out = mask->GetLeafProperties();
-    out.emplace_back(factor);
-    return out;
-}
-
 std::shared_ptr<RSUIMaskPara> RSUIDispDistortFilterPara::CreateMask(RSUIFilterType type)
 {
     switch (type) {
@@ -165,6 +147,20 @@ std::shared_ptr<RSUIMaskPara> RSUIDispDistortFilterPara::CreateMask(RSUIFilterTy
         }
         default:
             return nullptr;
+    }
+}
+
+void RSUIDispDistortFilterPara::AttachToNode(const std::weak_ptr<RSNode>& target)
+{
+    auto factor = std::static_pointer_cast<RSAnimatableProperty<Vector2f>>(
+        GetRSProperty(RSUIFilterType::DISPLACEMENT_DISTORT_FACTOR));
+    if (factor != nullptr) {
+        factor->target_ = target;
+        node->RegisterProperty(factor);
+    }
+    auto mask = std::static_pointer_cast<RSUIMaskPara>(GetRSProperty(maskType_));
+    if (mask != nullptr) {
+        mask->AttachToNode(target);
     }
 }
 

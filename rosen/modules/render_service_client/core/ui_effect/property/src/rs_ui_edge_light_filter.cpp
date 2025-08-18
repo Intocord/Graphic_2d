@@ -398,13 +398,16 @@ std::shared_ptr<RSRenderFilterParaBase> RSUIEdgeLightFilterPara::CreateRSRenderF
     return frProperty;
 }
 
-std::vector<std::shared_ptr<RSPropertyBase>> RSUIEdgeLightFilterPara::GetLeafProperties()
+void RSUIEdgeLightFilterPara::AttachToNode(const std::weak_ptr<RSNode>& target)
 {
-    std::vector<std::shared_ptr<RSPropertyBase>> out;
-    for (auto& [k, v] : properties_) {
-        out.emplace_back(v);
+    for (auto& [k, prop] : properties_) {
+        if (!prop) {
+            continue;
+        }
+        if (prop-> == maskType_)
+        prop->target_ = target;
+        node->RegisterProperty(prop);
     }
-    return out;
 }
 
 std::shared_ptr<RSUIMaskPara> RSUIEdgeLightFilterPara::CreateMask(RSUIFilterType type)

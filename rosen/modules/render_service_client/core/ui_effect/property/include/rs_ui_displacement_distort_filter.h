@@ -45,8 +45,7 @@ public:
 
     virtual std::shared_ptr<RSRenderFilterParaBase> CreateRSRenderFilter() override;
 
-    virtual std::vector<std::shared_ptr<RSPropertyBase>> GetLeafProperties() override;
-
+    virtual void AttachToNode(const std::weak_ptr<RSNode>& target) override;
 private:
     static std::shared_ptr<RSUIMaskPara> CreateMask(RSUIFilterType type);
 

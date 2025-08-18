@@ -65,9 +65,9 @@ public:
 
     virtual std::shared_ptr<RSRenderFilterParaBase> CreateRSRenderFilter() override;
 
-    virtual std::vector<std::shared_ptr<RSPropertyBase>> GetLeafProperties() override;
-
+    virtual void AttachToNode(const std::weak_ptr<RSNode>& target) override;
 private:
+    RSUIFilterType maskType_ = RSUIFilterType::NONE;
     static std::shared_ptr<RSUIMaskPara> CreateMask(RSUIFilterType type);
 
     template<typename PropertyType>
@@ -84,7 +84,6 @@ private:
     bool SetRSRenderPropertyWithUIFilterType(
         RSRenderEdgeLightFilterPara& renderPara, RSUIFilterType uiFilterType) const;
 
-    RSUIFilterType maskType_ = RSUIFilterType::NONE;
     bool CreateRSRenderFilterDetectColor(std::shared_ptr<RSRenderEdgeLightFilterPara> frProperty);
     bool CreateRSRenderFilterColor(std::shared_ptr<RSRenderEdgeLightFilterPara> frProperty);
     bool CreateRSRenderFilterThreshold(std::shared_ptr<RSRenderEdgeLightFilterPara> frProperty);
