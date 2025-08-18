@@ -1102,6 +1102,10 @@ HWTEST_F(VulkanLoaderUnitTest, fpAcquireNextImage2KHR_Test, TestSize.Level1)
         uint32_t imageIndex = 0;
         VkResult err = fpAcquireNextImage2KHR(device_, &pAcquireInfo, &imageIndex);
         EXPECT_EQ(err, VK_SUCCESS);
+
+        pAcquireInfo.timeout = 3000;
+        err = fpAcquireNextImage2KHR(device_, &pAcquireInfo, &imageIndex);
+        EXPECT_EQ(err, VK_SUCCESS);
     }
 }
 
