@@ -673,12 +673,12 @@ HWTEST_F(RSImageCacheTest, ReleasePixelMapCacheTest008, TestSize.Level1)
 }
 
 /**
- * @tc.name: ReleaseDrawingImageCacheByPixelMapIdTest001
+ * @tc.name: ReleaseDrawingImageCacheByPixelMapIdTest002
  * @tc.desc: Verify function ReleaseDrawingImageCacheByPixelMapIdTest
  * @tc.type: FUNC
  * @tc.require: issue#IBZ6NM
  */
-HWTEST_F(RSImageCacheTest, ReleaseDrawingImageCacheByPixelMapIdTest001, TestSize.Level1)
+HWTEST_F(RSImageCacheTest, ReleaseDrawingImageCacheByPixelMapIdTest002, TestSize.Level1)
 {
     RSImageCache& imageCache = RSImageCache::Instance();
     auto img = std::make_shared<Drawing::Image>();

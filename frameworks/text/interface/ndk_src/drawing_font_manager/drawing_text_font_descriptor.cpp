@@ -144,11 +144,7 @@ OH_Drawing_Array* OH_Drawing_GetSystemFontFullNamesByType(OH_Drawing_SystemFontT
         num += 1;
     }
     if (num == 0) {
-<<<<<<< HEAD
-        TEXT_LOGI("Failed to get font full name, font type: %{public}d", static_cast<int32_t>(fontType));
-=======
         TEXT_LOGI_LIMIT3_MIN("Failed to get font full name, font type: %{public}d", static_cast<int32_t>(fontType));
->>>>>>> upstream/master
         return nullptr;
     }
     array->num = num;
