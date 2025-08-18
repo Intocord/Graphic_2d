@@ -76,8 +76,35 @@ static std::unordered_map<RSNGEffectType, FilterEDRChecker> edrFilterCheckerLUT 
     {RSNGEffectType::COLOR_GRADIENT, GetEnableEDREffectColorGradient},
     {RSNGEffectType::SOUND_WAVE, GetEnableEDREffectSoundWave},
 };
- 
+
+bool GetEnableEDRContourDiagnalFlight(std::shared_ptr<RSNGRenderShaderBase> renderShader)
+{
+    auto shader = std::static_pointer_cast<RSNGRenderContourDiagonalFlowLight>(renderShader);
+    if (!shader) {
+        return false;
+    }
+    const auto& colorA = filter->Getter<ContourDiagonalFlowLightLine1ColorRenderTag>()->Get();
+    const auto& colorB = filter->Getter<ContourDiagonalFlowLightLine2ColorRenderTag>()->Get();
+    return ROSEN_GNE(colorA.x_, 1.0f) || ROSEN_GNE(colorA.y_, 1.0f) || ROSEN_GNE(colorA.z_, 1.0f) ||
+           ROSEN_GNE(colorB.x_, 1.0f) || ROSEN_GNE(colorB.y_, 1.0f) || ROSEN_GNE(colorB.z_, 1.0f);
+}
+
+bool GetEnableEDRWavyRippleLight(std::shared_ptr<RSNGRenderShaderBase> renderShader)
+{
+    auto shader = std::static_pointer_cast<RSNGRenderWavyRippleLight>(renderShader);
+    return shader != nullptr;
+}
+
+bool GetEnableEDRAuroraNoise(std::shared_ptr<RSNGRenderShaderBase> renderShader)
+{
+    auto shader = std::static_pointer_cast<RSNGRenderAuroraNoise>(renderShader);
+    return shader != nullptr;
+}
+
 static std::unordered_map<RSNGEffectType, ShaderEDRChecker> edrShaderCheckerLUT = {
+    {RSNGEffectType::CONTOUR_DIAGONAL_FLOW_LIGHT, GetEnableEDRContourDiagnalFlight},
+    {RSNGEffectType::WAVY_RIPPLE_LIGHT, GetEnableEDRWavyRippleLight},
+    {RSNGEffectType::AURORA_NOISE, GetEnableEDRAuroraNoise}
 };
 
 std::mutex g_dataMutex;
