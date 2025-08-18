@@ -31,6 +31,7 @@
 #include "rs_trace.h"
 
 #include "animation/rs_particle_noise_field.h"
+#include "animation/rs_particle_ripple_field.h"
 #include "animation/rs_render_curve_animation.h"
 #include "animation/rs_render_interpolating_spring_animation.h"
 #include "animation/rs_render_keyframe_animation.h"
@@ -1279,6 +1280,96 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Particle
     return success;
 }
 
+bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<ParticleRippleField>& val)
+{
+    if (!val) {
+        ROSEN_LOGD("RSMarshallingHelper::Marshalling ParticleRippleField is nullptr");
+        bool flag = parcel.WriteInt32(-1);
+        if (!flag) {
+            ROSEN_LOGE("RSMarshallingHelper::Marshalling ParticleRippleField WriteInt32 failed");
+        }
+        return flag;
+    }
+    bool success = parcel.WriteInt32(1);
+    success &= Marshalling(parcel, val->center_);
+    success &= Marshalling(parcel, val->currentRadius_);
+    success &= Marshalling(parcel, val->waveSpeed_);
+    success &= Marshalling(parcel, val->waveWidth_);
+    success &= Marshalling(parcel, val->strength_);
+    success &= Marshalling(parcel, val->damping_);
+    success &= Marshalling(parcel, val->maxRadius_);
+    success &= Marshalling(parcel, val->lifeTime_);
+    success &= Marshalling(parcel, val->isActive_);
+    success &= Marshalling(parcel, val->fadeInTime_);
+    success &= Marshalling(parcel, val->fadeOutTime_);
+    success &= Marshalling(parcel, static_cast<uint32_t>(val->waveShape_));
+    success &= Marshalling(parcel, val->ellipseRatio_);
+    
+    if (!success) {
+        ROSEN_LOGE("RSMarshallingHelper::Marshalling ParticleRippleField failed");
+    }
+    return success;
+}
+
+bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<ParticleRippleField>& val)
+{
+    if (parcel.ReadInt32() == -1) {
+        val = nullptr;
+        return true;
+    }
+    
+    Vector2f center;
+    float currentRadius = 0.0f;
+    float waveSpeed = 0.0f;
+    float waveWidth = 0.0f;
+    float strength = 0.0f;
+    float damping = 0.0f;
+    float maxRadius = 0.0f;
+    float lifeTime = 0.0f;
+    bool isActive = false;
+    float fadeInTime = 0.0f;
+    float fadeOutTime = 0.0f;
+    uint32_t waveShape = 0;
+    Vector2f ellipseRatio;
+    
+    bool success = true;
+    success &= Unmarshalling(parcel, center);
+    success &= Unmarshalling(parcel, currentRadius);
+    success &= Unmarshalling(parcel, waveSpeed);
+    success &= Unmarshalling(parcel, waveWidth);
+    success &= Unmarshalling(parcel, strength);
+    success &= Unmarshalling(parcel, damping);
+    success &= Unmarshalling(parcel, maxRadius);
+    success &= Unmarshalling(parcel, lifeTime);
+    success &= Unmarshalling(parcel, isActive);
+    success &= Unmarshalling(parcel, fadeInTime);
+    success &= Unmarshalling(parcel, fadeOutTime);
+    success &= Unmarshalling(parcel, waveShape);
+    success &= Unmarshalling(parcel, ellipseRatio);
+    
+    if (success) {
+        val = std::make_shared<ParticleRippleField>();
+        if (!val) {
+            ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleRippleField failed to allocate memory");
+            return false;
+        }
+        val->center_ = center;
+        val->currentRadius_ = currentRadius;
+        val->waveSpeed_ = waveSpeed;
+        val->waveWidth_ = waveWidth;
+        val->strength_ = strength;
+        val->damping_ = damping;
+        val->maxRadius_ = maxRadius;
+        val->lifeTime_ = lifeTime;
+        val->isActive_ = isActive;
+        val->fadeInTime_ = fadeInTime;
+        val->fadeOutTime_ = fadeOutTime;
+        val->waveShape_ = static_cast<RippleWaveShape>(waveShape);
+        val->ellipseRatio_ = ellipseRatio;
+    }
+    return success;
+}
+
 bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<ParticleNoiseFields>& val)
 {
     if (!val) {
@@ -1289,9 +1380,14 @@ bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<Part
         }
         return flag;
     }
-    bool success = parcel.WriteInt32(1) && parcel.WriteUint32(static_cast<uint32_t>(val->fields_.size()));
+    bool success = parcel.WriteInt32(1) && 
+                   parcel.WriteUint32(static_cast<uint32_t>(val->fields_.size())) &&
+                   parcel.WriteUint32(static_cast<uint32_t>(val->rippleFields_.size()));
     for (size_t i = 0; i < val->fields_.size() && success; i++) {
         success &= Marshalling(parcel, val->fields_[i]);
+    }
+    for (size_t i = 0; i < val->rippleFields_.size() && success; i++) {
+        success &= Marshalling(parcel, val->rippleFields_[i]);
     }
     if (!success) {
         ROSEN_LOGE("RSMarshallingHelper::Marshalling ParticleNoiseFields failed");
@@ -1308,6 +1404,11 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Particle
     uint32_t size = parcel.ReadUint32();
     if (size > PARTICLE_EMMITER_UPPER_LIMIT) {
         ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleNoiseFields size exceeds limit: %{public}u", size);
+        return false;
+    }
+    uint32_t rippleSize = parcel.ReadUint32();
+    if (rippleSize > PARTICLE_EMMITER_UPPER_LIMIT) {
+        ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleRippleFields size exceeds limit: %{public}u", rippleSize);
         return false;
     }
     bool success = true;
@@ -1328,6 +1429,19 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Particle
             return false;
         }
         noiseFields->AddField(ParticleNoiseField);
+    }
+    for (size_t i = 0; i < rippleSize; i++) {
+        std::shared_ptr<ParticleRippleField> rippleField;
+        success &= Unmarshalling(parcel, rippleField);
+        if (!success) {
+            ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleRippleField failed at index %{public}zu", i);
+            return false;
+        }
+        if (!rippleField) {
+            ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleRippleField null at index %{public}zu", i);
+            return false;
+        }
+        noiseFields->AddRippleField(rippleField);
     }
     if (success) {
         val = noiseFields;
@@ -3042,6 +3156,7 @@ MARSHALLING_AND_UNMARSHALLING(RSRenderAnimatableProperty)
     EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSMagnifierParams>)           \
     EXPLICIT_INSTANTIATION(TEMPLATE, std::vector<std::shared_ptr<EmitterUpdater>>) \
     EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<ParticleNoiseFields>)         \
+    EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<ParticleRippleField>)         \
     EXPLICIT_INSTANTIATION(TEMPLATE, RSRenderParticleVector)                       \
     EXPLICIT_INSTANTIATION(TEMPLATE, Vector2f)                                     \
     EXPLICIT_INSTANTIATION(TEMPLATE, Vector3f)                                     \

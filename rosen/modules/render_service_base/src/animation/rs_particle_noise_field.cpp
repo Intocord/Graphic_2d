@@ -168,6 +168,14 @@ void ParticleNoiseFields::Dump(std::string& out) const
             out += " noiseAmplitude:" + std::to_string(field->noiseAmplitude_) + "] ";
         }
     }
+    for (auto& ripple : rippleFields_) {
+        if (ripple != nullptr) {
+            found = true;
+            std::string rippleStr;
+            ripple->Dump(rippleStr);
+            out += rippleStr + " ";
+        }
+    }
     if (found) {
         out.pop_back();
     }
