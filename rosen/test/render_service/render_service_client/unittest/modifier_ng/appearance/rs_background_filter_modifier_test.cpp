@@ -22,7 +22,6 @@
 #include "gtest/hwext/gtest-tag.h"
 
 #include "modifier_ng/appearance/rs_background_filter_modifier.h"
-#include "ui/rs_canvas_node.h"
 
 using namespace testing::ext;
 using namespace OHOS::Rosen::ModifierNG;
