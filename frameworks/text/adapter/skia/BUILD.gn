@@ -191,6 +191,7 @@ ohos_static_library("font_asset") {
     external_deps = [
       "bounds_checking_function:libsec_shared",
       "cJSON:cjson",
+      "c_utils:utils",
       "hilog:libhilog",
       "skia:skia_canvaskit",
     ]

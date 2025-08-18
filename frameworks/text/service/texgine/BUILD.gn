@@ -89,6 +89,7 @@ ohos_source_set("libtexgine_source") {
     external_deps = [
       "bounds_checking_function:libsec_shared",
       "cJSON:cjson",
+      "c_utils:utils",
       "skia:skia_canvaskit",
     ]
   }
@@ -100,7 +101,6 @@ ohos_source_set("libtexgine_source") {
     ]
 
     external_deps += [
-      "c_utils:utils",
       "hilog:libhilog",
       "hitrace:hitrace_meter",
       "icu:shared_icuuc",
