@@ -68,7 +68,6 @@ namespace OHOS {
         // get data
         RSContext context;
         NodeId nodeId = GetData<NodeId>();
-        PropertyId propertyId = GetData<PropertyId>();
         auto time = GetData<uint64_t>();
 
         auto property = std::make_shared<RSRenderProperty<Drawing::Matrix>>();
@@ -97,9 +96,6 @@ namespace OHOS {
 
         std::shared_ptr<RSBaseRenderNode> node = std::make_shared<RSBaseRenderNode>(nodeId);
         context.GetMutableNodeMap().RegisterRenderNode(node);
-        task->Process(context);
-        auto modifier = std::make_shared<RSGeometryTransRenderModifier>(property);
-        node->modifiers_[propertyId] = modifier;
         task->Process(context);
 
         delete copy;
@@ -145,9 +141,6 @@ namespace OHOS {
 
         std::shared_ptr<RSBaseRenderNode> node = std::make_shared<RSBaseRenderNode>(nodeId);
         context.GetMutableNodeMap().RegisterRenderNode(node);
-        task->Process(context);
-        auto modifier = std::make_shared<RSGeometryTransRenderModifier>(property);
-        node->modifiers_[propertyId] = modifier;
         task->Process(context);
 
         delete copy;
@@ -208,8 +201,10 @@ namespace OHOS {
         data_ = data;
         size_ = size;
         pos = 0;
+#ifndef MODIFIER_NG
         RSNodeGetShowingPropertyAndCancelAnimationFuzzerTest();
         RSNodeGetShowingPropertiesAndCancelAnimationFuzzerTest();
+#endif
         RSNodeGetAnimationsValueFractionFuzzerTest();
         return true;
     }
