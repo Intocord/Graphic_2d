@@ -17,6 +17,7 @@
 
 #include <memory>
 
+#include "animation/rs_particle_ripple_field.h"
 #include "animation/rs_value_estimator.h"
 #include "command/rs_animation_command.h"
 #include "common/rs_optional_trace.h"

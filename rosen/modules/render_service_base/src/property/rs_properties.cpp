@@ -24,6 +24,7 @@
 #include "src/core/SkOpts.h"
 
 #include "animation/rs_render_particle_animation.h"
+#include "animation/rs_particle_ripple_field.h"
 #include "common/rs_common_def.h"
 #include "common/rs_obj_abs_geometry.h"
 #include "common/rs_vector4.h"

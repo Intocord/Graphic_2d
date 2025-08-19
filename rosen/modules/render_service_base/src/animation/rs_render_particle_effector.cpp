@@ -18,6 +18,7 @@
 #include <cmath>
 #include <iostream>
 #include <random>
+#include "animation/rs_particle_ripple_field.h"
 #ifdef ENABLE_RUST
 #include "cxx.h"
 #include "lib.rs.h"
