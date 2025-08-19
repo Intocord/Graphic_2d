@@ -16,14 +16,16 @@
 #ifndef UI_FILTER_TEST_FACTORY_H
 #define UI_FILTER_TEST_FACTORY_H
 
+#include <array>
 #include <memory>
 #include <variant>
 #include <vector>
-#include <array>
 
 #include "effect/shader_effect.h"
 #include "render/rs_gradient_blur_para.h"
 #include "ui_effect/filter/include/filter.h"
+#include "ui_effect/effect/include/background_color_effect_para.h"
+#include "ui_effect/effect/include/brightness_blender.h"
 #include "ui_effect/filter/include/filter_bezier_warp_para.h"
 #include "ui_effect/filter/include/filter_blur_para.h"
 #include "ui_effect/filter/include/filter_color_gradient_para.h"
