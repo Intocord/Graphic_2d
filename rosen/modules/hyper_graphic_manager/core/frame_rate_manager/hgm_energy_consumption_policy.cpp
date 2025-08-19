@@ -214,7 +214,7 @@ bool HgmEnergyConsumptionPolicy::GetUiIdleFps(FrameRateRange& rsRange, pid_t pid
         return false;
     }
     auto type = rsRange.type_ & ~ANIMATION_STATE_FIRST_FRAME;
-    if (type == SCROLLABLE_MULTI_TASK_FRAME_RATE_TYPE && !dragSceneEnable_.load() &&
+    if (type & SCROLLABLE_MULTI_TASK_FRAME_RATE_TYPE && !dragSceneEnable_.load() &&
         pid == dragSceneDisablePid_.load()) {
         return false;
     }
