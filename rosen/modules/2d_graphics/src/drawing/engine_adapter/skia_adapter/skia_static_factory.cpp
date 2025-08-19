@@ -94,7 +94,7 @@ std::shared_ptr<Surface> SkiaStaticFactory::MakeFromBackendRenderTarget(GPUConte
     void (*deleteImage)(void *), void* cleanHelper)
 {
     return SkiaSurface::MakeFromBackendRenderTarget(gpuContext, info, origin,
-        colorType, colorSpace, deleteVkImage, cleanHelper);
+        colorType, colorSpace, deleteImage, cleanHelper);
 }
 #endif
 #ifdef RS_ENABLE_VK

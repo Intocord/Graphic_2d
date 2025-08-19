@@ -19,15 +19,15 @@
 #include <chrono>
 #include <cstdint>
 #include <functional>
-#ifdef OHOS_PLATFORM
+// #ifdef OHOS_PLATFORM
 #include <hilog/log.h>
-#endif
+// #endif
 
 namespace OHOS {
 namespace Rosen {
 
 #ifndef LOGD
-#ifdef OHOS_PLATFORM
+// #ifdef OHOS_PLATFORM
 
 #undef LOG_DOMAIN
 #define LOG_DOMAIN 0xD001402
@@ -43,12 +43,12 @@ namespace Rosen {
     HILOG_WARN(LOG_CORE, "%{public}s: " fmt, __func__, ##__VA_ARGS__)
 #define LOGE(fmt, ...)               \
     HILOG_ERROR(LOG_CORE, "%{public}s: " fmt, __func__, ##__VA_ARGS__)
-#else
-#define LOGD(fmt, ...)
-#define LOGI(fmt, ...)
-#define LOGW(fmt, ...)
-#define LOGE(fmt, ...)
-#endif
+// #else
+// #define LOGD(fmt, ...)
+// #define LOGI(fmt, ...)
+// #define LOGW(fmt, ...)
+// #define LOGE(fmt, ...)
+// #endif
 #endif
 } // namespace Rosen
 } // namespace OHOS

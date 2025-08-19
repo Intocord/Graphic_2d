@@ -22,6 +22,11 @@
 #ifdef RS_ENABLE_VK
 #include "vulkan/vulkan.h"
 #endif
+#ifdef RS_ENABLE_METAL
+
+#include "include/gpu/ganesh/mtl/GrMtlTypes.h"
+
+#endif
 
 #include "yuv_info.h"
 

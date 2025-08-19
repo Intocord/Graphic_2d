@@ -32,6 +32,7 @@
 #include "skia_data.h"
 #include "utils/data.h"
 #include "utils/log.h"
+#include "platform/common/rs_log.h"
 #include "skia_trace_memory_dump.h"
 #include "utils/system_properties.h"
 #include "skia_task_executor.h"
@@ -179,6 +180,8 @@ bool SkiaGPUContext::BuildFromVK(const GrVkBackendContext& context, const GPUCon
 #ifdef RS_ENABLE_METAL
 bool SkiaGPUContext::BuildFromMetal(const GrMtlBackendContext& context)
 {
+    LOGE("SkiaGPUContext::BuildFromMetal, 1111");
+    ROSEN_LOGE("SkiaGPUContext::BuildFromMetal, 1111");
     GrContextOptions grOptions;
     grOptions.fExecutor = &g_defaultExecutor;
 #ifdef USE_M133_SKIA
@@ -186,6 +189,8 @@ bool SkiaGPUContext::BuildFromMetal(const GrMtlBackendContext& context)
 #else
     grContext_ = GrDirectContext::MakeMetal(context, grOptions);
 #endif
+ LOGE("SkiaGPUContext::BuildFromMetal, 2222");
+  ROSEN_LOGE("SkiaGPUContext::BuildFromMetal, 2222");
     return grContext_ != nullptr;
 }
 bool SkiaGPUContext::BuildFromMetal(const GrMtlBackendContext& context, const GPUContextOptions& options)

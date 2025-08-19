@@ -31,6 +31,9 @@
 #include "include/gpu/ganesh/vk/GrVkBackendSurface.h"
 #include "include/gpu/ganesh/vk/GrVkBackendSemaphore.h"
 #endif
+#ifdef RS_ENABLE_METAL
+#include "include/gpu/ganesh/mtl/GrMtlBackendSurface.h"
+#endif
 #else
 #include "include/gpu/GrBackendSemaphore.h"
 #endif
@@ -229,19 +232,19 @@ std::shared_ptr<Surface> SkiaSurface::MakeFromBackendRenderTarget(GPUContext* gp
                 grContext = skiaGpuContext->GetGrContext();
             }
         }
-        GrMtlTextureInfo image_info = info.GetMetalTextureInfo();
+        auto image_info = info.GetMetalTextureInfo();
 #ifdef USE_M133_SKIA
     GrBackendRenderTarget backendRenderTarget = GrBackendRenderTargets::MakeMtl(
-        info.GetWidth(), info.GetHeight(), image_info);
+        info.GetWidth(), info.GetHeight(), *image_info.get());
 #else
 //   GrBackendRenderTarget metal_render_target(bounds.width * scale,   // width
 //                                             bounds.height * scale,  // height
 //                                             1,                      // sample count
 //                                             image_info      // metal texture info
-  );
+//   );
     // SkiaTextureInfo::ConvertToGrBackendTexture(info).getVkImageInfo(&image_info);
     // GrMtlBackendContext backendRenderTarget(nullptr, nullptr) 
-    GrBackendRenderTarget backendRenderTarget(info.GetWidth(), info.GetHeight(), 0, image_info);
+    GrBackendRenderTarget backendRenderTarget(info.GetWidth(), info.GetHeight(), 1, image_info);
 #endif
     SkSurfaceProps surfaceProps(0, SkPixelGeometry::kUnknown_SkPixelGeometry);
 

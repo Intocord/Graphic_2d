@@ -22,6 +22,9 @@
 #include <unordered_map>
 #include "base_impl.h"
 #include "image/trace_memory_dump.h"
+#ifdef RS_ENABLE_METAL
+#include "include/gpu/ganesh/mtl/GrMtlBackendContext.h"
+#endif
 #ifdef RS_ENABLE_VK
 #ifdef USE_M133_SKIA
 #include "include/gpu/vk/VulkanBackendContext.h"

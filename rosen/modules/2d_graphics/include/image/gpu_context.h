@@ -144,8 +144,8 @@ public:
 #endif
 
 #ifdef RS_ENABLE_METAL
-    bool BuildFromMetal(const GrMtlBackendContext& context) = 0;
-    bool BuildFromMetal(const GrMtlBackendContext& context, const GPUContextOptions& options) = 0;
+    bool BuildFromMetal(const GrMtlBackendContext& context);
+    bool BuildFromMetal(const GrMtlBackendContext& context, const GPUContextOptions& options);
 #endif
 
     /**

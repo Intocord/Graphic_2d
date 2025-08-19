@@ -42,7 +42,7 @@ public:
     RenderContext();
     virtual ~RenderContext();
     void CreateCanvas(int width, int height);
-    std::shared_ptr<Drawing::Surface> AcquireSurface(int width, int height);
+    std::shared_ptr<Drawing::Surface> AcquireSurface(int width, int height,void* drawable = nullptr);
 
     void InitializeEglContext();
     Drawing::GPUContext* GetDrGPUContext() const
@@ -61,7 +61,7 @@ public:
     }
     virtual bool SetUpGpuContext(std::shared_ptr<Drawing::GPUContext> drawingContext = nullptr);
 #ifdef RS_ENABLE_METAL
-    bool RenderContext::SetUpGpuContext(const GrMtlBackendContext& context);
+    virtual bool SetUpGrContext(const GrMtlBackendContext& context);
 #endif    
 #ifdef RS_ENABLE_VK
     void AbandonContext();
@@ -145,7 +145,7 @@ public:
     std::shared_ptr<Drawing::ColorSpace> ColorSpace() const { return color_space_; }
     bool UpdateStorageSizeIfNecessary();
     bool ResourceMakeCurrent();
-    static const EGLContext GetResourceContext();
+    static EGLContext GetResourceContext();
 #endif
 #ifdef ROSEN_ENABLE_METAL
 #endif    

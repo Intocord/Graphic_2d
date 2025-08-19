@@ -53,9 +53,9 @@ public:
 #endif
 
 #ifdef RS_ENABLE_METAL
-    static GrBackendTexture ConvertToGrBackendMetalTexture(const TextureInfo& info);
+    // static GrBackendTexture ConvertToGrBackendMetalTexture(const TextureInfo& info);
     
-    static void ConvertToMetalTexture(const GrBackendTexture& backendTexture, TextureInfo& info);
+    // static void ConvertToMetalTexture(const GrBackendTexture& backendTexture, TextureInfo& info);
 #endif
 #ifdef RS_ENABLE_GPU
     static TextureInfo ConvertToTextureInfo(const GrBackendTexture& grBackendTexture);
