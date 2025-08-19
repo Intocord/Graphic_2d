@@ -14,6 +14,7 @@
  */
 
 #include "feature/opinc/rs_opinc_manager.h"
+#include "params/rs_render_params.h"
 
 #include "string_utils.h"
 
@@ -64,6 +65,59 @@ bool RSOpincManager::IsOpincSubTreeDirty(RSRenderNode& node, bool opincEnable)
         node.SetParentSubTreeDirty();
     }
     return subTreeDirty;
+}
+
+void RSOpincManager::QuickMarkStableNode(RSRenderNode& node, bool& unchangeMarkInApp, bool& unchangeMarkEnable,
+    bool isAccessibilityConfigChanged)
+{
+    if (!unchangeMarkInApp) {
+        return;
+    }
+    auto& opincCache = node.GetOpincCache();
+    if (opincCache.IsSuggestOpincNode() && !unchangeMarkEnable) {
+        opincCache.isUnchangeMarkEnable_ = true;
+        unchangeMarkEnable = true;
+    }
+    if (!unchangeMarkEnable) {
+        return;
+    }
+    // The opinc state needs to be reset in the following cases:
+    // 1. subtree is dirty
+    // 2. content is dirty
+    // 3. the node is marked as a node group
+    // 4. the node is marked as a root node of opinc and the high-contrast state change
+    auto isSelfDirty = node.IsSubTreeDirty() || node.IsContentDirty() ||
+        node.GetNodeGroupType() > RSRenderNode::NodeGroupType::NONE ||
+        (opincCache.OpincGetRootFlag() && isAccessibilityConfigChanged);
+    auto& stagingRenderParams = node.GetStagingRenderParams();
+    if (stagingRenderParams) {
+        stagingRenderParams->OpincUpdateSupportFlag(opincCache.GetCurNodeTreeSupportFlag());
+    }
+    if (isSelfDirty) {
+        node.ResetOpincCacheState();
+    } else if (opincCache.nodeCacheState_ != NodeCacheState::STATE_UNCHANGE) {
+        opincCache.CheckUnchangeCount();
+        if (stagingRenderParams) {
+            stagingRenderParams->OpincSetCacheChangeFlag(false, node.GetLastFrameSync());
+        }
+    } else {
+        opincCache.DecreaseWaitCount();
+    }
+}
+
+void RSOpincManager::UpdateRootFlag(RSRenderNode& node, bool& unchangeMarkEnable)
+{
+    auto& opincCache = node.GetOpincCache();
+    if (unchangeMarkEnable && opincCache.IsOpincUnchangeState() && OpincGetNodeSupportFlag(node)) {
+        opincCache.OpincSetRootFlag(true);
+        if (auto& stagingRenderParams = node.GetStagingRenderParams()) {
+            stagingRenderParams->OpincUpdateRootFlag(true);
+        }
+    }
+    if (opincCache.isUnchangeMarkEnable_) {
+        opincCache.isUnchangeMarkEnable_ = false;
+        unchangeMarkEnable = false;
+    }
 }
 
 OpincUnsupportType RSOpincManager::GetUnsupportReason(RSRenderNode& node)

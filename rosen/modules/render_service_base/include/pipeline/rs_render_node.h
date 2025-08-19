@@ -784,8 +784,7 @@ public:
 
     // arkui mark
     void MarkSuggestOpincNode(bool isOpincNode, bool isNeedCalculate);
-
-    void UpdateOpincParam();
+    void ResetOpincCacheState();
 
     /////////////////////////////////////////////
 
@@ -1085,6 +1084,8 @@ public:
 
     void SetNeedUseCmdlistDrawRegion(bool needUseCmdlistDrawRegion);
     bool GetNeedUseCmdlistDrawRegion();
+
+    bool GetLastFrameSync() { return lastFrameSynced_; }
 
 protected:
     void ResetDirtyStatus();

@@ -34,21 +34,19 @@ public:
     // mark stable node
     void OpincSetInAppStateStart(bool& unchangeMarkInApp);
     void OpincSetInAppStateEnd(bool& unchangeMarkInApp);
-    void OpincQuickMarkStableNode(bool& unchangeMarkInApp, bool& unchangeMarkEnable, bool isSelfDirty);
     bool IsOpincUnchangeState();
 
     bool IsMarkedRenderGroup(bool groupTypeNotNone);
     bool OpincForcePrepareSubTree(bool autoCacheEnable, bool isDirty, bool supportFlag);
 
     // sync to drawable
-    void OpincUpdateRootFlag(bool& unchangeMarkEnable, bool isOpincNodeSupportFlag);
     bool OpincGetRootFlag() const;
+    void OpincSetRootFlag(bool rootFlag);
 
     // arkui mark
     void MarkSuggestOpincNode(bool isOpincNode, bool isNeedCalculate);
     bool IsSuggestOpincNode() const;
 
-    bool GetCacheChangeFlag() const;
     NodeCacheState GetNodeCacheState() const
     {
         return nodeCacheState_;
@@ -65,6 +63,9 @@ public:
     bool GetCurNodeTreeSupportFlag() const { return curNodeTreeSupportFlag_; }
     void SetCurNodeTreeSupportFlag(bool curNodeTreeSupportFlag) { curNodeTreeSupportFlag_ = curNodeTreeSupportFlag; }
 
+    void DecreaseWaitCount();
+    void NodeCacheStateReset(NodeCacheState nodeCacheState);
+
 private:
     // opinc state
     NodeCacheState nodeCacheState_ = NodeCacheState::STATE_INIT;
@@ -79,12 +80,12 @@ private:
     int tryCacheTimes_ = 0;
     int unchangeCount_ = 0;
     int unchangeCountUpper_ = 3; // 3 time is the default to cache
-    bool cacheChangeFlag_ = false;
     int waitCount_ = 0;
     // opinc state func
-    void NodeCacheStateChange(NodeChangeType type);
+    void CheckUnchangeCount();
     void SetCacheStateByRetrytime();
-    void NodeCacheStateReset(NodeCacheState nodeCacheState);
+
+    friend class RSOpincManager;
 };
 } // namespace Rosen
 } // namespace OHOS

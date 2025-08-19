@@ -3835,16 +3835,19 @@ void RSRenderNode::MarkSuggestOpincNode(bool isOpincNode, bool isNeedCalculate)
 {
     RS_TRACE_NAME_FMT("mark opinc %llx, isopinc:%d. isCal:%d", GetId(), isOpincNode, isNeedCalculate);
     opincCache_.MarkSuggestOpincNode(isOpincNode, isNeedCalculate);
+    ResetOpincCacheState();
+    if (stagingRenderParams_) {
+        stagingRenderParams_->OpincSetIsSuggest(isOpincNode);
+    }
     SetDirty();
 }
 
-void RSRenderNode::UpdateOpincParam()
+void RSRenderNode::ResetOpincCacheState()
 {
+    opincCache_.NodeCacheStateReset(NodeCacheState::STATE_CHANGE);
     if (stagingRenderParams_) {
-        stagingRenderParams_->OpincSetCacheChangeFlag(opincCache_.GetCacheChangeFlag(), lastFrameSynced_);
-        stagingRenderParams_->OpincUpdateRootFlag(opincCache_.OpincGetRootFlag());
-        stagingRenderParams_->OpincSetIsSuggest(opincCache_.IsSuggestOpincNode());
-        stagingRenderParams_->OpincUpdateSupportFlag(opincCache_.GetCurNodeTreeSupportFlag());
+        stagingRenderParams_->OpincSetCacheChangeFlag(true, lastFrameSynced_);
+        stagingRenderParams_->OpincUpdateRootFlag(false);
     }
 }
 

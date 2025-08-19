@@ -18,6 +18,7 @@
 #include "pipeline/rs_canvas_render_node.h"
 #include "pipeline/rs_canvas_drawing_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
+#include "params/rs_render_params.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -222,5 +223,156 @@ HWTEST_F(RSOpincManagerTest, QuickGetNodeDebugInfo, Function | SmallTest | Level
     auto rsCanvasRenderNode = std::make_shared<RSCanvasRenderNode>(id);
     ASSERT_NE(rsCanvasRenderNode, nullptr);
     ASSERT_NE(opincManager_.QuickGetNodeDebugInfo(*rsCanvasRenderNode), "");
+}
+
+/**
+ * @tc.name: UpdateRootFlag001
+ * @tc.desc: test results of UpdateRootFlag
+ * @tc.type: FUNC
+ * @tc.require: issueICTPO0
+ */
+HWTEST_F(RSOpincManagerTest, UpdateRootFlag001, TestSize.Level1)
+{
+    NodeId id = 0;
+    RSRenderNode renderNode(id);
+    auto& opincCache = renderNode.GetOpincCache();
+    bool unchangeMarkEnable = true;
+    opincManager_.UpdateRootFlag(renderNode, unchangeMarkEnable);
+    EXPECT_TRUE(opincCache.isOpincRootFlag_ == false);
+
+    opincCache.nodeCacheState_ = NodeCacheState::STATE_UNCHANGE;
+    opincCache.isSuggestOpincNode_ = true;
+    renderNode.stagingRenderParams_ = std::make_unique<RSRenderParams>(id);
+    opincManager_.UpdateRootFlag(renderNode, unchangeMarkEnable);
+    EXPECT_TRUE(opincCache.IsOpincUnchangeState());
+
+    opincCache.isUnchangeMarkEnable_ = true;
+    opincManager_.UpdateRootFlag(renderNode, unchangeMarkEnable);
+    EXPECT_TRUE(opincCache.isUnchangeMarkEnable_ == false);
+}
+
+/**
+ * @tc.name: UpdateRootFlag002
+ * @tc.desc: test results of UpdateRootFlag
+ * @tc.type: FUNC
+ * @tc.require: issueICTPO0
+ */
+HWTEST_F(RSOpincManagerTest, UpdateRootFlag002, TestSize.Level1)
+{
+    NodeId id = 0;
+    auto rsCanvasRenderNode = std::make_shared<RSCanvasRenderNode>(id);
+    ASSERT_NE(rsCanvasRenderNode, nullptr);
+    auto& opincCache = rsCanvasRenderNode->GetOpincCache();
+    bool unchangeMarkEnable = true;
+    opincManager_.UpdateRootFlag(*rsCanvasRenderNode, unchangeMarkEnable);
+    EXPECT_TRUE(opincCache.isOpincRootFlag_ == false);
+
+    opincCache.nodeCacheState_ = NodeCacheState::STATE_UNCHANGE;
+    opincCache.isSuggestOpincNode_ = true;
+    opincManager_.UpdateRootFlag(*rsCanvasRenderNode, unchangeMarkEnable);
+    EXPECT_TRUE(opincCache.IsOpincUnchangeState());
+
+    rsCanvasRenderNode->stagingRenderParams_ = std::make_unique<RSRenderParams>(id);
+    opincManager_.UpdateRootFlag(*rsCanvasRenderNode, unchangeMarkEnable);
+    EXPECT_TRUE(rsCanvasRenderNode->stagingRenderParams_->OpincGetRootFlag());
+
+    opincCache.isUnchangeMarkEnable_ = true;
+    opincManager_.UpdateRootFlag(*rsCanvasRenderNode, unchangeMarkEnable);
+    EXPECT_TRUE(opincCache.isUnchangeMarkEnable_ == false);
+}
+
+/**
+ * @tc.name: QuickMarkStableNode001
+ * @tc.desc: test results of QuickMarkStableNode
+ * @tc.type: FUNC
+ * @tc.require: issueICTPO0
+ */
+HWTEST_F(RSOpincManagerTest, QuickMarkStableNode001, TestSize.Level1)
+{
+    NodeId id = 0;
+    RSRenderNode renderNode(id);
+    auto& opincCache = renderNode.GetOpincCache();
+    bool unchangeMarkInApp = false;
+    bool unchangeMarkEnable = true;
+    opincManager_.QuickMarkStableNode(renderNode, unchangeMarkInApp, unchangeMarkEnable, false);
+    EXPECT_TRUE(opincCache.isUnchangeMarkInApp_ == false);
+
+    unchangeMarkInApp = true;
+    opincManager_.QuickMarkStableNode(renderNode, unchangeMarkInApp, unchangeMarkEnable, false);
+    EXPECT_TRUE(opincCache.isUnchangeMarkInApp_ == false);
+
+    unchangeMarkEnable = false;
+    opincManager_.QuickMarkStableNode(renderNode, unchangeMarkInApp, unchangeMarkEnable, false);
+    EXPECT_FALSE(unchangeMarkEnable);
+
+    opincCache.isSuggestOpincNode_ = true;
+    opincManager_.QuickMarkStableNode(renderNode, unchangeMarkInApp, unchangeMarkEnable, false);
+    EXPECT_TRUE(opincCache.isSuggestOpincNode_);
+
+    unchangeMarkEnable = false;
+    opincManager_.QuickMarkStableNode(renderNode, unchangeMarkInApp, unchangeMarkEnable, false);
+    EXPECT_TRUE(unchangeMarkEnable);
+
+    renderNode.isSubTreeDirty_ = true;
+    opincManager_.QuickMarkStableNode(renderNode, unchangeMarkInApp, unchangeMarkEnable, false);
+    EXPECT_TRUE(renderNode.isSubTreeDirty_);
+    renderNode.isSubTreeDirty_ = false;
+
+    unchangeMarkEnable = false;
+    renderNode.stagingRenderParams_ = std::make_unique<RSRenderParams>(id);
+    opincCache.nodeCacheState_ = NodeCacheState::STATE_CHANGE;
+    opincManager_.QuickMarkStableNode(renderNode, unchangeMarkInApp, unchangeMarkEnable, false);
+    EXPECT_TRUE(opincCache.isUnchangeMarkEnable_);
+
+    renderNode.isSubTreeDirty_ = true;
+    opincManager_.QuickMarkStableNode(renderNode, unchangeMarkInApp, unchangeMarkEnable, false);
+    EXPECT_FALSE(renderNode.stagingRenderParams_->OpincGetRootFlag());
+}
+
+/**
+ * @tc.name: QuickMarkStableNode002
+ * @tc.desc: test results of QuickMarkStableNode
+ * @tc.type: FUNC
+ * @tc.require: issueICTPO0
+ */
+HWTEST_F(RSOpincManagerTest, QuickMarkStableNode002, TestSize.Level1)
+{
+    NodeId id = 0;
+    RSRenderNode renderNode(id);
+    auto& opincCache = renderNode.GetOpincCache();
+    bool unchangeMarkInApp = false;
+    bool unchangeMarkEnable = true;
+    opincManager_.QuickMarkStableNode(renderNode, unchangeMarkInApp, unchangeMarkEnable, false);
+    EXPECT_TRUE(opincCache.isUnchangeMarkInApp_ == false);
+
+    unchangeMarkInApp = true;
+    opincManager_.QuickMarkStableNode(renderNode, unchangeMarkInApp, unchangeMarkEnable, false);
+    EXPECT_TRUE(opincCache.isUnchangeMarkInApp_ == false);
+
+    opincCache.isSuggestOpincNode_ = true;
+    opincManager_.QuickMarkStableNode(renderNode, unchangeMarkInApp, unchangeMarkEnable, false);
+    EXPECT_TRUE(opincCache.isSuggestOpincNode_);
+
+    unchangeMarkEnable = false;
+    opincManager_.QuickMarkStableNode(renderNode, unchangeMarkInApp, unchangeMarkEnable, false);
+    EXPECT_TRUE(opincCache.isUnchangeMarkEnable_);
+
+    unchangeMarkEnable = true;
+    renderNode.stagingRenderParams_ = std::make_unique<RSRenderParams>(id);
+    opincCache.nodeCacheState_ = NodeCacheState::STATE_CHANGE;
+    opincManager_.QuickMarkStableNode(renderNode, unchangeMarkInApp, unchangeMarkEnable, false);
+    EXPECT_TRUE(opincCache.isUnchangeMarkEnable_);
+
+    opincCache.waitCount_ = 60;
+    opincManager_.QuickMarkStableNode(renderNode, unchangeMarkInApp, unchangeMarkEnable, false);
+    EXPECT_TRUE(opincCache.waitCount_ == 59);
+    opincCache.waitCount_ = 0;
+
+    renderNode.isSubTreeDirty_ = true;
+    opincManager_.QuickMarkStableNode(renderNode, unchangeMarkInApp, unchangeMarkEnable, false);
+    EXPECT_TRUE(renderNode.isSubTreeDirty_);
+
+    opincManager_.QuickMarkStableNode(renderNode, unchangeMarkInApp, unchangeMarkEnable, true);
+    EXPECT_TRUE(opincCache.subTreeSupportFlag_);
 }
 }

@@ -1381,5 +1381,9 @@ HWTEST_F(RSBaseRenderNodeTest, MarkSuggestOpincNode, TestSize.Level1)
     ASSERT_TRUE(node->GetOpincCache().IsSuggestOpincNode());
     ASSERT_TRUE(node->GetOpincCache().isNeedCalculate_);
     ASSERT_TRUE(node->IsDirty());
+
+    node->stagingRenderParams_ = std::make_unique<RSRenderParams>(id);
+    node->MarkSuggestOpincNode(isOpincNode, isNeedCalculate);
+    ASSERT_TRUE(node->stagingRenderParams_->isOpincSuggestFlag_);
 }
 } // namespace OHOS::Rosen

@@ -47,48 +47,9 @@ void RSOpincCache::OpincSetInAppStateEnd(bool& unchangeMarkInApp)
     }
 }
 
-void RSOpincCache::OpincQuickMarkStableNode(bool& unchangeMarkInApp, bool& unchangeMarkEnable,
-    bool isSelfDirty)
-{
-    if (!unchangeMarkInApp) {
-        return;
-    }
-    if (IsSuggestOpincNode() && !unchangeMarkEnable) {
-        isUnchangeMarkEnable_ = true;
-        unchangeMarkEnable = true;
-    }
-    if (!unchangeMarkEnable) {
-        return;
-    }
-    if (isSelfDirty) {
-        NodeCacheStateChange(NodeChangeType::SELF_DIRTY);
-    } else if (nodeCacheState_ != NodeCacheState::STATE_UNCHANGE) {
-        NodeCacheStateChange(NodeChangeType::KEEP_UNCHANGE);
-    } else {
-        if (waitCount_ > 0) {
-            waitCount_--;
-        } else {
-            unchangeCountUpper_ = MIN_UNCHANGE_COUNT;
-        }
-    }
-}
-
 void RSOpincCache::UpdateSubTreeSupportFlag(bool childSupportFlag, bool childRootFlag, bool groupTypeIsNone)
 {
     subTreeSupportFlag_ = subTreeSupportFlag_ && childSupportFlag && !childRootFlag && groupTypeIsNone;
-}
-
-void RSOpincCache::OpincUpdateRootFlag(bool& unchangeMarkEnable, bool isOpincNodeSupportFlag)
-{
-    if (unchangeMarkEnable) {
-        if (IsOpincUnchangeState() && isOpincNodeSupportFlag) {
-            isOpincRootFlag_ = true;
-        }
-    }
-    if (isUnchangeMarkEnable_) {
-        isUnchangeMarkEnable_ = false;
-        unchangeMarkEnable = false;
-    }
 }
 
 bool RSOpincCache::IsOpincUnchangeState()
@@ -116,9 +77,9 @@ bool RSOpincCache::OpincGetRootFlag() const
     return isOpincRootFlag_;
 }
 
-bool RSOpincCache::GetCacheChangeFlag() const
+void RSOpincCache::OpincSetRootFlag(bool rootFlag)
 {
-    return cacheChangeFlag_;
+    isOpincRootFlag_ = rootFlag;
 }
 
 // arkui mark
@@ -126,7 +87,6 @@ void RSOpincCache::MarkSuggestOpincNode(bool isOpincNode, bool isNeedCalculate)
 {
     isSuggestOpincNode_ = isOpincNode;
     isNeedCalculate_ = isNeedCalculate;
-    NodeCacheStateReset(NodeCacheState::STATE_CHANGE);
 }
 
 bool RSOpincCache::IsSuggestOpincNode() const
@@ -134,23 +94,14 @@ bool RSOpincCache::IsSuggestOpincNode() const
     return isSuggestOpincNode_;
 }
 
-void RSOpincCache::NodeCacheStateChange(NodeChangeType type)
+void RSOpincCache::CheckUnchangeCount()
 {
 #ifdef DDGR_ENABLE_FEATURE_OPINC_DFX
-    RS_TRACE_NAME_FMT("NodeCacheStateChange type:%d r%d unc:%d uncU:%d",
-        type, nodeCacheState_, unchangeCount_, unchangeCountUpper_);
+    RS_TRACE_NAME_FMT("CheckUnchangeCount r%d unc:%d uncU:%d", nodeCacheState_, unchangeCount_, unchangeCountUpper_);
 #endif
-    switch (type) {
-        case NodeChangeType::KEEP_UNCHANGE:
-            unchangeCount_++;
-            if (unchangeCount_ > unchangeCountUpper_) {
-                nodeCacheState_ = NodeCacheState::STATE_UNCHANGE;
-            }
-            cacheChangeFlag_ = false;
-            break;
-        case NodeChangeType::SELF_DIRTY:
-            NodeCacheStateReset(NodeCacheState::STATE_CHANGE);
-            break;
+    unchangeCount_++;
+    if (unchangeCount_ > unchangeCountUpper_) {
+        nodeCacheState_ = NodeCacheState::STATE_UNCHANGE;
     }
 }
 
@@ -179,8 +130,16 @@ void RSOpincCache::NodeCacheStateReset(NodeCacheState nodeCacheState)
     if (OpincGetRootFlag()) {
         SetCacheStateByRetrytime();
     }
-    cacheChangeFlag_ = true;
     isOpincRootFlag_ = false;
+}
+
+void RSOpincCache::DecreaseWaitCount()
+{
+    if (waitCount_ > 0) {
+        waitCount_--;
+    } else {
+        unchangeCountUpper_ = MIN_UNCHANGE_COUNT;
+    }
 }
 } // namespace Rosen
 } // namespace OHOS

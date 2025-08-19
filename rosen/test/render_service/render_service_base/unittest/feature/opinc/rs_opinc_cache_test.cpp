@@ -75,115 +75,6 @@ HWTEST_F(RSOpincCacheTest, OpincSetInAppStateEnd001, TestSize.Level1)
 }
 
 /**
- * @tc.name: OpincQuickMarkStableNode001
- * @tc.desc: test results of OpincQuickMarkStableNode
- * @tc.type: FUNC
- * @tc.require: issueI9UX8W
- */
-HWTEST_F(RSOpincCacheTest, OpincQuickMarkStableNode001, TestSize.Level1)
-{
-    RSRenderNode renderNode(0);
-    auto& opincCache = renderNode.GetOpincCache();
-    bool unchangeMarkInApp = false;
-    bool unchangeMarkEnable = true;
-    opincCache.OpincQuickMarkStableNode(unchangeMarkInApp, unchangeMarkEnable, false);
-    EXPECT_TRUE(opincCache.isUnchangeMarkInApp_ == false);
-
-    unchangeMarkInApp = true;
-    opincCache.OpincQuickMarkStableNode(unchangeMarkInApp, unchangeMarkEnable, false);
-    EXPECT_TRUE(opincCache.isUnchangeMarkInApp_ == false);
-
-    opincCache.isSuggestOpincNode_ = true;
-    opincCache.OpincQuickMarkStableNode(unchangeMarkInApp, unchangeMarkEnable, false);
-    EXPECT_TRUE(opincCache.isSuggestOpincNode_);
-
-    unchangeMarkEnable = false;
-    opincCache.OpincQuickMarkStableNode(unchangeMarkInApp, unchangeMarkEnable, false);
-    EXPECT_TRUE(opincCache.isUnchangeMarkEnable_);
-
-    unchangeMarkEnable = true;
-    renderNode.stagingRenderParams_ = std::make_unique<RSRenderParams>(0);
-    opincCache.nodeCacheState_ = NodeCacheState::STATE_CHANGE;
-    opincCache.OpincQuickMarkStableNode(unchangeMarkInApp, unchangeMarkEnable, false);
-    EXPECT_TRUE(opincCache.isUnchangeMarkEnable_);
-
-    renderNode.isSubTreeDirty_ = true;
-    opincCache.OpincQuickMarkStableNode(unchangeMarkInApp, unchangeMarkEnable, false);
-    EXPECT_TRUE(renderNode.isSubTreeDirty_);
-}
-
-/**
- * @tc.name: OpincQuickMarkStableNode002
- * @tc.desc: test results of OpincQuickMarkStableNode
- * @tc.type: FUNC
- * @tc.require: issueIB9E9A
- */
-HWTEST_F(RSOpincCacheTest, OpincQuickMarkStableNode002, TestSize.Level1)
-{
-    RSRenderNode renderNode(0);
-    auto& opincCache = renderNode.GetOpincCache();
-    bool unchangeMarkInApp = false;
-    bool unchangeMarkEnable = true;
-    opincCache.OpincQuickMarkStableNode(unchangeMarkInApp, unchangeMarkEnable, false);
-    EXPECT_TRUE(opincCache.isUnchangeMarkInApp_ == false);
-
-    unchangeMarkInApp = true;
-    opincCache.OpincQuickMarkStableNode(unchangeMarkInApp, unchangeMarkEnable, false);
-    EXPECT_TRUE(opincCache.isUnchangeMarkInApp_ == false);
-
-    opincCache.isSuggestOpincNode_ = true;
-    opincCache.OpincQuickMarkStableNode(unchangeMarkInApp, unchangeMarkEnable, false);
-    EXPECT_TRUE(opincCache.isSuggestOpincNode_);
-
-    unchangeMarkEnable = false;
-    opincCache.OpincQuickMarkStableNode(unchangeMarkInApp, unchangeMarkEnable, false);
-    EXPECT_TRUE(opincCache.isUnchangeMarkEnable_);
-
-    unchangeMarkEnable = true;
-    renderNode.stagingRenderParams_ = std::make_unique<RSRenderParams>(0);
-    opincCache.nodeCacheState_ = NodeCacheState::STATE_CHANGE;
-    opincCache.OpincQuickMarkStableNode(unchangeMarkInApp, unchangeMarkEnable, false);
-    EXPECT_TRUE(opincCache.isUnchangeMarkEnable_);
-
-    opincCache.waitCount_ = 60;
-    opincCache.OpincQuickMarkStableNode(unchangeMarkInApp, unchangeMarkEnable, false);
-    EXPECT_TRUE(opincCache.waitCount_ == 59);
-    opincCache.waitCount_ = 0;
-
-    renderNode.isSubTreeDirty_ = true;
-    opincCache.OpincQuickMarkStableNode(unchangeMarkInApp, unchangeMarkEnable, false);
-    EXPECT_TRUE(renderNode.isSubTreeDirty_);
-
-    opincCache.OpincQuickMarkStableNode(unchangeMarkInApp, unchangeMarkEnable, true);
-    EXPECT_TRUE(opincCache.subTreeSupportFlag_);
-}
-
-/**
- * @tc.name: OpincUpdateRootFlag001
- * @tc.desc: test results of OpincUpdateRootFlag
- * @tc.type: FUNC
- * @tc.require: issueI9UX8W
- */
-HWTEST_F(RSOpincCacheTest, OpincUpdateRootFlag001, TestSize.Level1)
-{
-    RSRenderNode renderNode(0);
-    auto& opincCache = renderNode.GetOpincCache();
-    bool unchangeMarkEnable = true;
-    opincCache.OpincUpdateRootFlag(unchangeMarkEnable, true);
-    EXPECT_TRUE(opincCache.isOpincRootFlag_ == false);
-
-    opincCache.nodeCacheState_ = NodeCacheState::STATE_UNCHANGE;
-    opincCache.isSuggestOpincNode_ = true;
-    renderNode.stagingRenderParams_ = std::make_unique<RSRenderParams>(0);
-    opincCache.OpincUpdateRootFlag(unchangeMarkEnable, true);
-    EXPECT_TRUE(opincCache.IsOpincUnchangeState());
-
-    opincCache.isUnchangeMarkEnable_ = true;
-    opincCache.OpincUpdateRootFlag(unchangeMarkEnable, true);
-    EXPECT_TRUE(opincCache.isUnchangeMarkEnable_ == false);
-}
-
-/**
  * @tc.name: IsOpincUnchangeState001
  * @tc.desc: test results of IsOpincUnchangeState
  * @tc.type: FUNC
@@ -295,27 +186,6 @@ HWTEST_F(RSOpincCacheTest, IsSuggestOpincNode001, TestSize.Level1)
 }
 
 /**
- * @tc.name: NodeCacheStateChange001
- * @tc.desc: test results of NodeCacheStateChange
- * @tc.type: FUNC
- * @tc.require: issueI9UX8W
- */
-HWTEST_F(RSOpincCacheTest, NodeCacheStateChange001, TestSize.Level1)
-{
-    RSRenderNode renderNode(0);
-    auto& opincCache = renderNode.GetOpincCache();
-    renderNode.stagingRenderParams_ = std::make_unique<RSRenderParams>(0);
-    opincCache.NodeCacheStateChange(NodeChangeType::KEEP_UNCHANGE);
-    opincCache.NodeCacheStateChange(NodeChangeType::KEEP_UNCHANGE);
-    opincCache.NodeCacheStateChange(NodeChangeType::KEEP_UNCHANGE);
-    opincCache.NodeCacheStateChange(NodeChangeType::KEEP_UNCHANGE);
-    EXPECT_TRUE(opincCache.nodeCacheState_ == NodeCacheState::STATE_UNCHANGE);
-
-    opincCache.NodeCacheStateChange(NodeChangeType::SELF_DIRTY);
-    EXPECT_TRUE(opincCache.nodeCacheState_ != NodeCacheState::STATE_UNCHANGE);
-}
-
-/**
  * @tc.name: SetCacheStateByRetrytime001
  * @tc.desc: test results of SetCacheStateByRetrytime
  * @tc.type: FUNC
@@ -415,6 +285,42 @@ HWTEST_F(RSOpincCacheTest, SetCurNodeTreeSupportFlag, TestSize.Level1)
     auto& opincCache = renderNode.GetOpincCache();
     opincCache.SetCurNodeTreeSupportFlag(true);
     ASSERT_TRUE(opincCache.GetCurNodeTreeSupportFlag());
+}
+
+/**
+ * @tc.name: OpincSetRootFlag
+ * @tc.desc: test results of OpincSetRootFlag
+ * @tc.type: FUNC
+ * @tc.require: issueICTPO0
+ */
+HWTEST_F(RSOpincCacheTest, OpincSetRootFlag, TestSize.Level1)
+{
+    RSRenderNode renderNode(0);
+    auto& opincCache = renderNode.GetOpincCache();
+    opincCache.OpincSetRootFlag(true);
+    ASSERT_TRUE(opincCache.OpincGetRootFlag());
+
+    opincCache.OpincSetRootFlag(false);
+    ASSERT_FALSE(opincCache.OpincGetRootFlag());
+}
+
+/**
+ * @tc.name: DecreaseWaitCount
+ * @tc.desc: test results of DecreaseWaitCount
+ * @tc.type: FUNC
+ * @tc.require: issueICTPO0
+ */
+HWTEST_F(RSOpincCacheTest, DecreaseWaitCount, TestSize.Level1)
+{
+    RSRenderNode renderNode(0);
+    auto& opincCache = renderNode.GetOpincCache();
+    opincCache.waitCount_ = 10;
+    opincCache.DecreaseWaitCount();
+    ASSERT_EQ(opincCache.waitCount_, 9);
+
+    opincCache.waitCount_ = 0;
+    opincCache.DecreaseWaitCount();
+    ASSERT_EQ(opincCache.unchangeCountUpper_, 3);
 }
 } // namespace Rosen
 } // namespace OHOS
