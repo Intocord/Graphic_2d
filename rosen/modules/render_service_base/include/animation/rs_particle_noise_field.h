@@ -20,7 +20,6 @@
 #include <random>
 
 #include "rs_render_particle.h"
-#include "rs_particle_ripple_field.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -86,7 +85,6 @@ public:
 class ParticleNoiseFields {
 public:
     std::vector<std::shared_ptr<ParticleNoiseField>> fields_;
-    std::vector<std::shared_ptr<ParticleRippleField>> rippleFields_;
 
     ParticleNoiseFields() = default;
 
@@ -114,33 +112,6 @@ public:
     {
         return fields_.size();
     }
-    
-    void AddRippleField(const std::shared_ptr<ParticleRippleField>& field)
-    {
-        if (field) {
-            rippleFields_.push_back(field);
-        }
-    }
-    
-    void RemoveRippleField(size_t index)
-    {
-        if (index < rippleFields_.size()) {
-            rippleFields_.erase(rippleFields_.begin() + index);
-        }
-    }
-    
-    std::shared_ptr<ParticleRippleField> GetRippleField(size_t index)
-    {
-        if (index < rippleFields_.size()) {
-            return rippleFields_[index];
-        }
-        return nullptr;
-    }
-    
-    size_t GetRippleFieldCount() const
-    {
-        return rippleFields_.size();
-    }
 
     Vector2f ApplyAllFields(const Vector2f& position, float deltaTime)
     {
@@ -148,38 +119,17 @@ public:
         for (auto& field : fields_) {
             totalEffect += (field->ApplyField(position, deltaTime) + field->ApplyCurlNoise(position));
         }
-        for (auto& ripple : rippleFields_) {
-            if (ripple && ripple->isActive_) {
-                totalEffect += ripple->ApplyRippleField(position, deltaTime);
-            }
-        }
         return totalEffect;
     }
 
     void ClearFields()
     {
         fields_.clear();
-        rippleFields_.clear();
     }
 
     bool operator==(const ParticleNoiseFields& rhs) const
     {
-        if (fields_ != rhs.fields_) {
-            return false;
-        }
-        if (rippleFields_.size() != rhs.rippleFields_.size()) {
-            return false;
-        }
-        for (size_t i = 0; i < rippleFields_.size(); ++i) {
-            if (!rippleFields_[i] || !rhs.rippleFields_[i]) {
-                if (rippleFields_[i] != rhs.rippleFields_[i]) {
-                    return false;
-                }
-            } else if (*rippleFields_[i] != *rhs.rippleFields_[i]) {
-                return false;
-            }
-        }
-        return true;
+        return fields_ == rhs.fields_;
     }
     
     void Dump(std::string& out) const;

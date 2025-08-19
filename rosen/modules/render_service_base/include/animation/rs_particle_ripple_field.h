@@ -169,7 +169,7 @@ public:
                 if (rippleFields_[i] != rhs.rippleFields_[i]) {
                     return false;
                 }
-            } else if (*rippleFields_[i] != *rhs.rippleFields_[i]) {
+            } else if (!(*rippleFields_[i] == *rhs.rippleFields_[i])) {
                 return false;
             }
         }

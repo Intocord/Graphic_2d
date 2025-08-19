@@ -102,8 +102,9 @@ void ExampleMultipleRipples()
 
 void ExampleIntegrationWithParticleSystem() 
 {
-    // Create a noise fields container that includes both noise and ripple fields
-    auto particleFields = std::make_shared<ParticleNoiseFields>();
+    // Create separate containers for noise and ripple fields (completely independent)
+    auto noiseFields = std::make_shared<ParticleNoiseFields>();
+    auto rippleFields = std::make_shared<ParticleRippleFields>();
     
     // Add a noise field
     auto noiseField = std::make_shared<ParticleNoiseField>(
@@ -116,7 +117,7 @@ void ExampleIntegrationWithParticleSystem()
         0.5f,                            // noise frequency
         10.0f                            // noise amplitude
     );
-    particleFields->AddField(noiseField);
+    noiseFields->AddField(noiseField);
     
     // Add a ripple field
     auto rippleField = std::make_shared<ParticleRippleField>();
@@ -128,15 +129,19 @@ void ExampleIntegrationWithParticleSystem()
     rippleField->maxRadius_ = 500.0f;
     rippleField->Reset();
     
-    particleFields->AddRippleField(rippleField);
+    rippleFields->AddRippleField(rippleField);
     
     // Simulate particle system update
     float deltaTime = 0.016f;  // 60 FPS
     Vector2f particlePos{450.0f, 620.0f};
     
-    // Apply all fields to particle
-    Vector2f totalForce = particleFields->ApplyAllFields(particlePos, deltaTime);
+    // Apply fields separately and combine
+    Vector2f noiseForce = noiseFields->ApplyAllFields(particlePos, deltaTime);
+    Vector2f rippleForce = rippleFields->ApplyAllRippleFields(particlePos, deltaTime);
+    Vector2f totalForce = noiseForce + rippleForce;
     
+    std::cout << "Noise force: (" << noiseForce.x_ << ", " << noiseForce.y_ << ")" << std::endl;
+    std::cout << "Ripple force: (" << rippleForce.x_ << ", " << rippleForce.y_ << ")" << std::endl;
     std::cout << "Total force on particle at (" << particlePos.x_ << ", " 
               << particlePos.y_ << "): (" << totalForce.x_ << ", " 
               << totalForce.y_ << ")" << std::endl;

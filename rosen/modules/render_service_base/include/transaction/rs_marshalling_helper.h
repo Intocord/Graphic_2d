@@ -66,6 +66,7 @@ class EmitterUpdater;
 class ParticleNoiseField;
 class ParticleNoiseFields;
 class ParticleRippleField;
+class ParticleRippleFields;
 template<typename T>
 class RenderParticleParaType;
 class AnnulusRegion;
@@ -247,6 +248,7 @@ public:
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<ParticleNoiseField>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<ParticleNoiseFields>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<ParticleRippleField>)
+    DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<ParticleRippleFields>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<RSNGRenderFilterBase>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<RSNGRenderMaskBase>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<RSNGRenderShaderBase>)

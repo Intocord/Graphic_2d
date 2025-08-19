@@ -1380,14 +1380,9 @@ bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<Part
         }
         return flag;
     }
-    bool success = parcel.WriteInt32(1) && 
-                   parcel.WriteUint32(static_cast<uint32_t>(val->fields_.size())) &&
-                   parcel.WriteUint32(static_cast<uint32_t>(val->rippleFields_.size()));
+    bool success = parcel.WriteInt32(1) && parcel.WriteUint32(static_cast<uint32_t>(val->fields_.size()));
     for (size_t i = 0; i < val->fields_.size() && success; i++) {
         success &= Marshalling(parcel, val->fields_[i]);
-    }
-    for (size_t i = 0; i < val->rippleFields_.size() && success; i++) {
-        success &= Marshalling(parcel, val->rippleFields_[i]);
     }
     if (!success) {
         ROSEN_LOGE("RSMarshallingHelper::Marshalling ParticleNoiseFields failed");
@@ -1404,11 +1399,6 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Particle
     uint32_t size = parcel.ReadUint32();
     if (size > PARTICLE_EMMITER_UPPER_LIMIT) {
         ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleNoiseFields size exceeds limit: %{public}u", size);
-        return false;
-    }
-    uint32_t rippleSize = parcel.ReadUint32();
-    if (rippleSize > PARTICLE_EMMITER_UPPER_LIMIT) {
-        ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleRippleFields size exceeds limit: %{public}u", rippleSize);
         return false;
     }
     bool success = true;
@@ -1430,7 +1420,50 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Particle
         }
         noiseFields->AddField(ParticleNoiseField);
     }
-    for (size_t i = 0; i < rippleSize; i++) {
+    if (success) {
+        val = noiseFields;
+    }
+    return success;
+}
+
+bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<ParticleRippleFields>& val)
+{
+    if (!val) {
+        ROSEN_LOGD("RSMarshallingHelper::Marshalling ParticleRippleFields is nullptr");
+        bool flag = parcel.WriteInt32(-1);
+        if (!flag) {
+            ROSEN_LOGE("RSMarshallingHelper::Marshalling ParticleRippleFields WriteInt32 failed");
+        }
+        return flag;
+    }
+    bool success = parcel.WriteInt32(1) && parcel.WriteUint32(static_cast<uint32_t>(val->rippleFields_.size()));
+    for (size_t i = 0; i < val->rippleFields_.size() && success; i++) {
+        success &= Marshalling(parcel, val->rippleFields_[i]);
+    }
+    if (!success) {
+        ROSEN_LOGE("RSMarshallingHelper::Marshalling ParticleRippleFields failed");
+    }
+    return success;
+}
+
+bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<ParticleRippleFields>& val)
+{
+    if (parcel.ReadInt32() == -1) {
+        val = nullptr;
+        return true;
+    }
+    uint32_t size = parcel.ReadUint32();
+    if (size > PARTICLE_EMMITER_UPPER_LIMIT) {
+        ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleRippleFields size exceeds limit: %{public}u", size);
+        return false;
+    }
+    bool success = true;
+    std::shared_ptr<ParticleRippleFields> rippleFields = std::make_shared<ParticleRippleFields>();
+    if (!rippleFields) {
+        ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleRippleFields failed to allocate memory");
+        return false;
+    }
+    for (size_t i = 0; i < size; i++) {
         std::shared_ptr<ParticleRippleField> rippleField;
         success &= Unmarshalling(parcel, rippleField);
         if (!success) {
@@ -1441,10 +1474,10 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Particle
             ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleRippleField null at index %{public}zu", i);
             return false;
         }
-        noiseFields->AddRippleField(rippleField);
+        rippleFields->AddRippleField(rippleField);
     }
     if (success) {
-        val = noiseFields;
+        val = rippleFields;
     }
     return success;
 }
@@ -3157,6 +3190,7 @@ MARSHALLING_AND_UNMARSHALLING(RSRenderAnimatableProperty)
     EXPLICIT_INSTANTIATION(TEMPLATE, std::vector<std::shared_ptr<EmitterUpdater>>) \
     EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<ParticleNoiseFields>)         \
     EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<ParticleRippleField>)         \
+    EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<ParticleRippleFields>)        \
     EXPLICIT_INSTANTIATION(TEMPLATE, RSRenderParticleVector)                       \
     EXPLICIT_INSTANTIATION(TEMPLATE, Vector2f)                                     \
     EXPLICIT_INSTANTIATION(TEMPLATE, Vector3f)                                     \
