@@ -1410,6 +1410,29 @@ void RSProperties::SetParticleNoiseFields(const std::shared_ptr<ParticleNoiseFie
     contentDirty_ = true;
 }
 
+void RSProperties::SetParticleRippleFields(const std::shared_ptr<ParticleRippleFields>& para)
+{
+    particleRippleFields_ = para;
+    if (particleRippleFields_) {
+        isDrawn_ = true;
+        auto renderNode = backref_.lock();
+        if (renderNode == nullptr) {
+            return;
+        }
+        auto animation = renderNode->GetAnimationManager().GetParticleAnimation();
+        if (animation == nullptr) {
+            return;
+        }
+        auto particleAnimation = std::static_pointer_cast<RSRenderParticleAnimation>(animation);
+        if (particleAnimation) {
+            particleAnimation->UpdateRippleField(particleRippleFields_);
+        }
+    }
+    filterNeedUpdate_ = true;
+    SetDirty();
+    contentDirty_ = true;
+}
+
 void RSProperties::SetDynamicLightUpRate(const std::optional<float>& rate)
 {
     dynamicLightUpRate_ = rate;
@@ -1884,6 +1907,11 @@ const std::vector<std::shared_ptr<EmitterUpdater>>& RSProperties::GetEmitterUpda
 const std::shared_ptr<ParticleNoiseFields>& RSProperties::GetParticleNoiseFields() const
 {
     return particleNoiseFields_;
+}
+
+const std::shared_ptr<ParticleRippleFields>& RSProperties::GetParticleRippleFields() const
+{
+    return particleRippleFields_;
 }
 
 void RSProperties::IfLinearGradientBlurInvalid()
