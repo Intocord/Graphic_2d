@@ -38,6 +38,7 @@ constexpr int MIN_OVERLAP = 2;
 
 bool GetSolidLayerEnabled()
 {
+    RS_LOGD("chenke __________________________________ debug ");
     return (HWCParam::IsSolidLayerEnable() || RsCommonHook::Instance().GetIsWhiteListForSolidColorLayerFlag()) &&
         RSSystemParameters::GetSolidLayerHwcEnabled();
 }
