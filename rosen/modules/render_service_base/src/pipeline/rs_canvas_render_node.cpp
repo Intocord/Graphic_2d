@@ -103,6 +103,7 @@ void RSCanvasRenderNode::Prepare(const std::shared_ptr<RSNodeVisitor>& visitor)
 
 void RSCanvasRenderNode::OnTreeStateChanged()
 {
+    NodeId screenNodeId = GetScreenNodeId();
     if (!IsOnTheTree()) {
         // clear node groups cache when node is removed from tree
         if (GetCacheType() == CacheType::CONTENT) {
@@ -111,8 +112,18 @@ void RSCanvasRenderNode::OnTreeStateChanged()
             SetDrawingCacheType(RSDrawingCacheType::DISABLED_CACHE);
         }
         needClearSurface_ = true;
+        screenNodeId = preScreenNodeId_;
         AddToPendingSyncList();
     }
+    // Need to count upper or lower trees of HDR nodes
+    if (GetHDRPresent()) {
+        SetHdrNum(IsOnTheTree(), GetInstanceRootNodeId(), HDRComponentType::IMAGE);
+        UpdateScreenHDRNodeList(IsOnTheTree(), screenNodeId);
+    }
+    if (GetRenderProperties().IsHDRUIBrightnessValid()) {
+        SetHdrNum(IsOnTheTree(), GetInstanceRootNodeId(), HDRComponentType::UICOMPONENT);
+    }
+    preScreenNodeId_ = GetScreenNodeId();
     RSRenderNode::OnTreeStateChanged();
 
     // When the canvasNode is up or down the tree, it transmits color gamut information to appWindow node.
