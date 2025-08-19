@@ -85,6 +85,39 @@ int RSRenderServiceStub::OnRemoteRequest(
             }
             break;
         }
+        case static_cast<uint32_t>(RSIRenderServiceInterfaceCode::REGISTER_RENDER_PROCESS_CONNECTION): {
+            auto interfaceToken = data.ReadInterfaceToken();
+            if (interfaceToken != RSIRenderService::GetDescriptor()) {
+                RS_LOGE("dmulti_process RSRenderServiceStub::CREATE_CONNECTION Read interfaceToken failed!");
+                ret = ERR_INVALID_STATE;
+                break;
+            }
+
+            auto remoteObj = data.ReadRemoteObject();
+            if (remoteObj == nullptr) {
+                RS_LOGE("dmulti_process RSRenderServiceStub::CREATE_CONNECTION Read remoteObj failed!");
+                ret = ERR_NULL_OBJECT;
+                break;
+            }
+            if (!remoteObj->IsProxyObject()) {
+                ret = ERR_UNKNOWN_OBJECT;
+                break;
+            }
+
+            auto conn = iface_cast<RSIRenderProcessConnection>(remoteObj);
+            if (conn == nullptr) {
+                RS_LOGE("dmulti_process RSRenderServiceStub conn is nullptr");
+            }
+
+            sptr<RSIRenderComposeConnection> newConn = ReigsterRenderProcessConnection(conn);
+            if (newConn != nullptr) {
+                reply.WriteRemoteObject(newConn->AsObject())
+                RS_LOGI("dmulti_process RSRenderServiceStub newConn reply successfully");
+            } else {
+                RS_LOGE("dmulti_process RSRenderServiceStub newConn reply failed");
+            }
+            break;
+        }
         default: {
             return IPCObjectStub::OnRemoteRequest(code, data, reply, option);
         }
