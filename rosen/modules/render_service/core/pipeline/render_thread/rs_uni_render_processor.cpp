@@ -85,6 +85,7 @@ bool RSUniRenderProcessor::UpdateMirrorInfo(DrawableV2::RSLogicalDisplayRenderNo
     if (!RSProcessor::UpdateMirrorInfo(displayDrawable)) {
         return false;
     }
+    // for test
     return uniComposerAdapter_->UpdateMirrorInfo(mirrorAdaptiveCoefficient_);
 }
 
