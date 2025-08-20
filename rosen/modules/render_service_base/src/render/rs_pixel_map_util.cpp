@@ -30,7 +30,9 @@ namespace OHOS {
 namespace Rosen {
 using namespace Media;
 namespace {
-    constexpr float HALF_F = 2;
+constexpr float HALF_F = 2;
+std::mutex cacheMapMutex_;
+std::unordered_map<uint32_t, std::weak_ptr<Drawing::Image>> cacheMap_;
 }
 
 static const std::map<PixelFormat, GraphicPixelFormat> PIXELMAP_SURFACEBUFFER_FORMAT_MAP = {
@@ -132,6 +134,10 @@ struct PixelMapReleaseContext {
 #ifdef ROSEN_OHOS
         if (pixelMap_) {
             pixelMap_->DecreaseUseCount();
+            if (pixelMap_->GetUseCount() == 0) {
+                std::lock_guard<std::mutex> lock(cacheMapMutex_);
+                cacheMap_.erase(pixelMap_->GetUniqueId());
+            }
         }
 #endif
         pixelMap_ = nullptr;
@@ -165,11 +171,22 @@ std::shared_ptr<Drawing::Image> RSPixelMapUtil::ExtractDrawingImage(
     if (!pixelMap) {
         return nullptr;
     }
+    auto uniqueId = pixelMap->GetUniqueId();
+    {
+        std::lock_guard<std::mutex> lock(cacheMapMutex_);
+
+        if (const auto cacheIt = cacheMap_.find(uniqueId); cacheIt != cacheMap_.end()) {
+            if (const auto ptr = cacheIt->second.lock()) {
+                return ptr;
+            }
+            cacheMap_.erase(cacheIt);
+        }
+    }
+
     ImageInfo imageInfo;
     pixelMap->GetImageInfo(imageInfo);
     Drawing::ImageInfo drawingImageInfo { imageInfo.size.width, imageInfo.size.height,
-        PixelFormatToDrawingColorType(imageInfo.pixelFormat),
-        AlphaTypeToDrawingAlphaType(imageInfo.alphaType),
+        PixelFormatToDrawingColorType(imageInfo.pixelFormat), AlphaTypeToDrawingAlphaType(imageInfo.alphaType),
         ColorSpaceToDrawingColorSpace(pixelMap->InnerGetGrColorSpace().GetColorSpaceName()) };
     Drawing::Pixmap imagePixmap(drawingImageInfo,
         reinterpret_cast<const void*>(pixelMap->GetPixels()), pixelMap->GetRowStride());
@@ -179,6 +196,10 @@ std::shared_ptr<Drawing::Image> RSPixelMapUtil::ExtractDrawingImage(
         RS_LOGE("RSPixelMapUtil::ExtractDrawingImage fail");
         delete releaseContext;
         releaseContext = nullptr;
+    }
+    {
+        std::lock_guard<std::mutex> lock(cacheMapMutex_);
+        cacheMap_[uniqueId] = image;
     }
     return image;
 }
