@@ -18,6 +18,7 @@
 
 #include "common/rs_common_def.h"
 #include "common/rs_obj_abs_geometry.h"
+#include "dirty_region/rs_optimize_canvas_dirty_collector.h"
 #include "drawable/rs_property_drawable.h"
 #include "drawable/rs_property_drawable_background.h"
 #include "drawable/rs_property_drawable_foreground.h"
@@ -52,6 +53,8 @@ const std::string OUT_STR2 =
     "Frame[-inf -inf -inf -inf], RSUIContextToken: NO_RSUIContext, IsPureContainer: true\n";
 const int DEFAULT_BOUNDS_SIZE = 10;
 const int DEFAULT_NODE_ID = 1;
+const NodeId TARGET_NODE_ID = 9999999999;
+const NodeId INVALID_NODE_ID = 99999999999;
 class RSRenderNodeDrawableAdapterBoy : public DrawableV2::RSRenderNodeDrawableAdapter {
 public:
     explicit RSRenderNodeDrawableAdapterBoy(std::shared_ptr<const RSRenderNode> node)
@@ -166,7 +169,7 @@ HWTEST_F(RSRenderNodeTest, ProcessTransitionBeforeChildrenTest, TestSize.Level1)
  */
 HWTEST_F(RSRenderNodeTest, AddModifierTest, TestSize.Level1)
 {
-    std::shared_ptr<RSRenderModifier> modifier = nullptr;
+    std::shared_ptr<ModifierNG::RSRenderModifier> modifier = nullptr;
     RSRenderNode node(id, context);
     node.AddModifier(modifier);
     ASSERT_FALSE(node.IsDirty());
@@ -1881,7 +1884,6 @@ HWTEST_F(RSRenderNodeTest, RSRenderNodeDumpTest002, TestSize.Level1)
     nodeTest->isSubTreeDirty_ = true;
     nodeTest->renderProperties_.isDrawn_ = false;
     nodeTest->renderProperties_.alphaNeedApply_ = false;
-    nodeTest->drawCmdModifiers_.clear();
     nodeTest->isFullChildrenListValid_ = false;
     nodeTest->disappearingChildren_.emplace_back(std::make_shared<RSRenderNode>(0), 0);
     nodeTest->DumpTree(0, outTest2);
@@ -1990,6 +1992,7 @@ HWTEST_F(RSRenderNodeTest, RSUIContextDumpTest, TestSize.Level1)
     ASSERT_TRUE(outTest.find("RSUIContextToken") != string::npos);
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: IsContentNodeTest003
  * @tc.desc: IsContentNode test
@@ -2009,6 +2012,7 @@ HWTEST_F(RSRenderNodeTest, IsContentNodeTest003, TestSize.Level1)
         std::make_shared<RSDrawCmdListRenderModifier>(property));
     EXPECT_TRUE(nodeTest->IsContentNode());
 }
+#endif
 
 /**
  * @tc.name: AddChildTest004
@@ -2054,6 +2058,10 @@ HWTEST_F(RSRenderNodeTest, AddChildTest004, TestSize.Level1)
  */
 HWTEST_F(RSRenderNodeTest, AddChildTest005, TestSize.Level1)
 {
+    std::vector<pid_t> pidList;
+    pidList.emplace_back(ExtractPid(1));
+    RSOptimizeCanvasDirtyCollector::GetInstance().SetOptimizeCanvasDirtyPidList(pidList);
+    ASSERT_EQ(RSOptimizeCanvasDirtyCollector::GetInstance().IsOptimizeCanvasDirtyEnabled(1), true);
     auto optimizeCanvasDrawRegionEnabled = RSSystemProperties::GetOptimizeCanvasDrawRegionEnabled();
     if (!optimizeCanvasDrawRegionEnabled) {
         system::SetParameter("rosen.graphic.optimizeCanvasDrawRegion.enabled", "1");
@@ -2074,6 +2082,9 @@ HWTEST_F(RSRenderNodeTest, AddChildTest005, TestSize.Level1)
     nodeTest->AddChild(childTest, 0);
     system::SetParameter("rosen.graphic.optimizeCanvasDrawRegion.enabled",
         std::to_string(optimizeCanvasDrawRegionEnabled));
+    pidList.assign(1, ExtractPid(INVALID_NODE_ID));
+    RSOptimizeCanvasDirtyCollector::GetInstance().SetOptimizeCanvasDirtyPidList(pidList);
+    ASSERT_EQ(RSOptimizeCanvasDirtyCollector::GetInstance().IsOptimizeCanvasDirtyEnabled(TARGET_NODE_ID), false);
 }
 
 /**
@@ -2146,6 +2157,10 @@ HWTEST_F(RSRenderNodeTest, SetContainBootAnimationTest001, TestSize.Level1)
  */
 HWTEST_F(RSRenderNodeTest, ParentChildRelationshipTest006, TestSize.Level1)
 {
+    std::vector<pid_t> pidList;
+    pidList.emplace_back(ExtractPid(1));
+    RSOptimizeCanvasDirtyCollector::GetInstance().SetOptimizeCanvasDirtyPidList(pidList);
+    ASSERT_EQ(RSOptimizeCanvasDirtyCollector::GetInstance().IsOptimizeCanvasDirtyEnabled(1), true);
     auto optimizeCanvasDrawRegionEnabled = RSSystemProperties::GetOptimizeCanvasDrawRegionEnabled();
     if (!optimizeCanvasDrawRegionEnabled) {
         system::SetParameter("rosen.graphic.optimizeCanvasDrawRegion.enabled", "1");
@@ -2183,6 +2198,9 @@ HWTEST_F(RSRenderNodeTest, ParentChildRelationshipTest006, TestSize.Level1)
     nodeTest->isFullChildrenListValid_ = true;
     nodeTest->RemoveChild(child2, true);
     EXPECT_FALSE(nodeTest->isFullChildrenListValid_);
+    pidList.assign(1, ExtractPid(INVALID_NODE_ID));
+    RSOptimizeCanvasDirtyCollector::GetInstance().SetOptimizeCanvasDirtyPidList(pidList);
+    ASSERT_EQ(RSOptimizeCanvasDirtyCollector::GetInstance().IsOptimizeCanvasDirtyEnabled(TARGET_NODE_ID), false);
 }
 
 /**
@@ -2410,6 +2428,83 @@ HWTEST_F(RSRenderNodeTest, ClearChildrenTest011, TestSize.Level1)
 }
 
 /**
+ * @tc.name: UpdateDrawingCacheInfoAfterChildrenTest012
+ * @tc.desc: UpdateDrawingCacheInfoAfterChildrenTest_001
+ * @tc.type: FUNC
+ * @tc.require: issueI9US6V
+ */
+HWTEST_F(RSRenderNodeTest, UpdateDrawingCacheInfoAfterChildrenTest001, TestSize.Level1)
+{
+    std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
+    EXPECT_NE(nodeTest, nullptr);
+    nodeTest->InitRenderParams();
+ 
+    std::shared_ptr<RSRenderNode> childNode = std::make_shared<RSSurfaceRenderNode>(1);
+    EXPECT_NE(childNode, nullptr);
+    childNode->InitRenderParams();
+    nodeTest->AddChild(childNode, 1);
+    nodeTest->GenerateFullChildrenList();
+ 
+    nodeTest->nodeGroupType_ = RSRenderNode::GROUPED_BY_USER;
+    nodeTest->CheckDrawingCacheType();
+    EXPECT_EQ(nodeTest->GetDrawingCacheType(), RSDrawingCacheType::FORCED_CACHE);
+ 
+    childNode->SetLastFrameUifirstFlag(MultiThreadCacheType::ARKTS_CARD);
+    // ArkTsCard disable render group
+    nodeTest->UpdateDrawingCacheInfoAfterChildren();
+    EXPECT_EQ(nodeTest->GetDrawingCacheType(), RSDrawingCacheType::DISABLED_CACHE);
+
+    childNode->SetLastFrameUifirstFlag(MultiThreadCacheType::NONE);
+    nodeTest->SetDrawingCacheType(RSDrawingCacheType::TARGETED_CACHE);
+    nodeTest->UpdateDrawingCacheInfoAfterChildren();
+    EXPECT_EQ(nodeTest->GetDrawingCacheType(), RSDrawingCacheType::TARGETED_CACHE);
+}
+
+/**
+ * @tc.name: UpdateDrawingCacheInfoAfterChildrenTest012
+ * @tc.desc: UpdateDrawingCacheInfoAfterChildrenTest_002
+ * @tc.type: FUNC
+ * @tc.require: issueI9US6V
+ */
+HWTEST_F(RSRenderNodeTest, UpdateDrawingCacheInfoAfterChildrenTest002, TestSize.Level1)
+{
+    std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
+    EXPECT_NE(nodeTest, nullptr);
+    nodeTest->InitRenderParams();
+    nodeTest->nodeGroupType_ = RSRenderNode::GROUPED_BY_USER;
+    nodeTest->CheckDrawingCacheType();
+    EXPECT_EQ(nodeTest->GetDrawingCacheType(), RSDrawingCacheType::FORCED_CACHE);
+
+    nodeTest->hasChildrenOutOfRect_ = true;
+    nodeTest->UpdateDrawingCacheInfoAfterChildren();
+    EXPECT_EQ(nodeTest->GetDrawingCacheType(), RSDrawingCacheType::FORCED_CACHE);
+
+    nodeTest->SetDrawingCacheType(RSDrawingCacheType::TARGETED_CACHE);
+    nodeTest->UpdateDrawingCacheInfoAfterChildren();
+    EXPECT_EQ(nodeTest->GetDrawingCacheType(), RSDrawingCacheType::DISABLED_CACHE);
+}
+
+/**
+ * @tc.name: UpdateDrawingCacheInfoAfterChildrenTest012
+ * @tc.desc: UpdateDrawingCacheInfoAfterChildrenTest_003
+ * @tc.type: FUNC
+ * @tc.require: issueI9US6V
+ */
+HWTEST_F(RSRenderNodeTest, UpdateDrawingCacheInfoAfterChildrenTest003, TestSize.Level1)
+{
+    std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
+    EXPECT_NE(nodeTest, nullptr);
+    nodeTest->InitRenderParams();
+    nodeTest->nodeGroupType_ = RSRenderNode::GROUPED_BY_USER;
+    nodeTest->CheckDrawingCacheType();
+    EXPECT_EQ(nodeTest->GetDrawingCacheType(), RSDrawingCacheType::FORCED_CACHE);
+    nodeTest->UpdateDrawingCacheInfoAfterChildren(true);
+    auto& stagingRenderParams = nodeTest->GetStagingRenderParams();
+    EXPECT_NE(stagingRenderParams, nullptr);
+    EXPECT_EQ(stagingRenderParams->NodeGroupHasChildInBlacklist(), true);
+}
+
+/**
  * @tc.name: UpdateDrawingCacheInfoBeforeChildrenTest013
  * @tc.desc: CheckDrawingCacheType and UpdateDrawingCacheInfoBeforeChildren test
  * @tc.type: FUNC
@@ -2458,6 +2553,7 @@ HWTEST_F(RSRenderNodeTest, UpdateDrawingCacheInfoBeforeChildrenTest013, TestSize
     EXPECT_FALSE(nodeTest->stagingRenderParams_->needSync_);
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: RemoveModifierTest014
  * @tc.desc: RemoveModifier test
@@ -2610,6 +2706,7 @@ HWTEST_F(RSRenderNodeTest, ApplyModifiersTest017, TestSize.Level1)
     nodeTest->childrenHasSharedTransition_ = false;
     nodeTest->GenerateFullChildrenList();
 }
+#endif
 
 /**
  * @tc.name: InvalidateHierarchyTest018
@@ -2645,13 +2742,8 @@ HWTEST_F(RSRenderNodeTest, UpdateDrawableVecV2Test019, TestSize.Level1)
 
     nodeTest->UpdateDrawableVecV2();
 
-#if defined(MODIFIER_NG)
     nodeTest->dirtyTypesNG_.set(static_cast<size_t>(ModifierNG::RSModifierType::BOUNDS), true);
     nodeTest->dirtyTypesNG_.set(static_cast<size_t>(ModifierNG::RSModifierType::TRANSFORM), true);
-#else
-    nodeTest->dirtyTypes_.set(static_cast<size_t>(RSModifierType::BOUNDS), true);
-    nodeTest->dirtyTypes_.set(static_cast<size_t>(RSModifierType::ROTATION_X), true);
-#endif
     std::shared_ptr<DrawableTest> drawableTest1 = std::make_shared<DrawableTest>();
     nodeTest->drawableVec_.at(1) = drawableTest1;
     EXPECT_TRUE(nodeTest->dirtySlots_.empty());
@@ -2661,11 +2753,7 @@ HWTEST_F(RSRenderNodeTest, UpdateDrawableVecV2Test019, TestSize.Level1)
     auto sum = nodeTest->dirtySlots_.size();
     EXPECT_NE(nodeTest->dirtySlots_.size(), 0);
 
-#if defined(MODIFIER_NG)
     nodeTest->dirtyTypesNG_.set(static_cast<size_t>(ModifierNG::RSModifierType::TRANSFORM), true);
-#else
-    nodeTest->dirtyTypes_.set(static_cast<size_t>(RSModifierType::PIVOT), true);
-#endif
     std::shared_ptr<DrawableTest> drawableTest2 = std::make_shared<DrawableTest>();
     nodeTest->drawableVec_.at(4) = drawableTest2;
     RSShadow rsShadow;
@@ -2729,6 +2817,7 @@ HWTEST_F(RSRenderNodeTest, UpdateRenderingTest021, TestSize.Level1)
     nodeTest->renderProperties_.useEffect_ = true;
     nodeTest->UpdateEffectRegion(region, true);
 
+#ifndef MODIFIER_NG
     // GetModifier test
     std::shared_ptr<RSDrawCmdListRenderModifier> modifier = nullptr;
     nodeTest->modifiers_.emplace(0, modifier);
@@ -2743,6 +2832,7 @@ HWTEST_F(RSRenderNodeTest, UpdateRenderingTest021, TestSize.Level1)
     drawCmdModifiersTest->property_->id_ = 1;
     nodeTest->drawCmdModifiers_[RSModifierType::BOUNDS].emplace_back(drawCmdModifiersTest);
     EXPECT_NE(nodeTest->GetModifier(1), nullptr);
+#endif
 
     // FilterModifiersByPid test
     nodeTest->FilterModifiersByPid(1);
@@ -2769,6 +2859,7 @@ HWTEST_F(RSRenderNodeTest, UpdateRenderingTest021, TestSize.Level1)
     EXPECT_NE(nodeTest->sharedTransitionParam_, nullptr);
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: ManageRenderingResourcesTest022
  * @tc.desc: SetGlobalAlpha NeedInitCacheSurface GetOptionalBufferSize test
@@ -2820,6 +2911,7 @@ HWTEST_F(RSRenderNodeTest, ManageRenderingResourcesTest022, TestSize.Level1)
     nodeTest->NeedInitCacheSurface();
     EXPECT_NE(nodeTest, nullptr);
 }
+#endif
 
 /**
  * @tc.name: NeedInitCacheCompletedSurfaceTest023
@@ -2833,8 +2925,8 @@ HWTEST_F(RSRenderNodeTest, NeedInitCacheCompletedSurfaceTest023, TestSize.Level1
     EXPECT_NE(nodeTest, nullptr);
 
     // NeedInitCacheCompletedSurface test
-    nodeTest->boundsModifier_ = nullptr;
-    nodeTest->frameModifier_ = nullptr;
+    nodeTest->boundsModifierNG_ = nullptr;
+    nodeTest->frameModifierNG_ = nullptr;
     nodeTest->cacheCompletedSurface_ = nullptr;
     EXPECT_TRUE(nodeTest->NeedInitCacheCompletedSurface());
     nodeTest->cacheCompletedSurface_ = std::make_shared<Drawing::Surface>();
@@ -2856,8 +2948,8 @@ HWTEST_F(RSRenderNodeTest, InitCacheSurfaceTest024, TestSize.Level1)
 {
     std::shared_ptr<RSRenderNode> nodeTest = std::make_shared<RSRenderNode>(0);
     EXPECT_NE(nodeTest, nullptr);
-    nodeTest->boundsModifier_ = nullptr;
-    nodeTest->frameModifier_ = nullptr;
+    nodeTest->boundsModifierNG_ = nullptr;
+    nodeTest->frameModifierNG_ = nullptr;
 
     RSRenderNode::ClearCacheSurfaceFunc funcTest1 = nullptr;
     Drawing::GPUContext gpuContextTest1;
@@ -2996,6 +3088,7 @@ HWTEST_F(RSRenderNodeTest, ManageCachingTest027, TestSize.Level1)
     EXPECT_TRUE(nodeTest->nodeGroupIncludeProperty_);
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: CheckGroupableAnimationTest028
  * @tc.desc: CheckGroupableAnimation test
@@ -3018,6 +3111,7 @@ HWTEST_F(RSRenderNodeTest, CheckGroupableAnimationTest028, TestSize.Level1)
     // RSSystemProperties::GetAnimationCacheEnabled() is false
     canvasRenderNodeTest->CheckGroupableAnimation(1, true);
 }
+#endif
 
 /**
  * @tc.name: ClearCacheSurfaceInThreadTest029
@@ -3180,6 +3274,10 @@ HWTEST_F(RSRenderNodeTest, UpdateDrawRectAndDirtyRegion001, TestSize.Level1)
  */
 HWTEST_F(RSRenderNodeTest, UpdateDrawRectAndDirtyRegion002, TestSize.Level1)
 {
+    std::vector<pid_t> pidList;
+    pidList.emplace_back(ExtractPid(1));
+    RSOptimizeCanvasDirtyCollector::GetInstance().SetOptimizeCanvasDirtyPidList(pidList);
+    ASSERT_EQ(RSOptimizeCanvasDirtyCollector::GetInstance().IsOptimizeCanvasDirtyEnabled(1), true);
     auto optimizeCanvasDrawRegionEnabled = RSSystemProperties::GetOptimizeCanvasDrawRegionEnabled();
     if (!optimizeCanvasDrawRegionEnabled) {
         system::SetParameter("rosen.graphic.optimizeCanvasDrawRegion.enabled", "1");
@@ -3200,6 +3298,9 @@ HWTEST_F(RSRenderNodeTest, UpdateDrawRectAndDirtyRegion002, TestSize.Level1)
     ASSERT_TRUE(node.absCmdlistDrawRect_.IsEmpty());
     system::SetParameter("rosen.graphic.optimizeCanvasDrawRegion.enabled",
         std::to_string(optimizeCanvasDrawRegionEnabled));
+    pidList.assign(1, ExtractPid(INVALID_NODE_ID));
+    RSOptimizeCanvasDirtyCollector::GetInstance().SetOptimizeCanvasDirtyPidList(pidList);
+    ASSERT_EQ(RSOptimizeCanvasDirtyCollector::GetInstance().IsOptimizeCanvasDirtyEnabled(TARGET_NODE_ID), false);
 }
 
 /**
@@ -3496,7 +3597,7 @@ HWTEST_F(RSRenderNodeTest, UpdateFilterCacheForceClearWithBackgroundAndAlphaDirt
 {
     auto renderNode = std::make_shared<RSRenderNode>(1);
     ASSERT_NE(renderNode, nullptr);
-    renderNode->dirtyTypes_.set(static_cast<size_t>(RSModifierType::ALPHA), true);
+    renderNode->dirtyTypesNG_.set(static_cast<size_t>(ModifierNG::RSModifierType::ALPHA), true);
 
     auto backgroundColorDrawable = std::make_shared<DrawableV2::RSBackgroundColorDrawable>();
     EXPECT_NE(backgroundColorDrawable, nullptr);
@@ -3522,7 +3623,7 @@ HWTEST_F(RSRenderNodeTest, NotForceClearFilterCacheWithoutBackgroundDirtyTest, T
 {
     auto renderNode = std::make_shared<RSRenderNode>(1);
     ASSERT_NE(renderNode, nullptr);
-    renderNode->dirtyTypes_.set(static_cast<size_t>(RSModifierType::ALPHA), true);
+    renderNode->dirtyTypesNG_.set(static_cast<size_t>(ModifierNG::RSModifierType::ALPHA), true);
 
     renderNode->dirtySlots_.emplace(RSDrawableSlot::BACKGROUND_FILTER);
     auto backgroundFilterDrawable = std::make_shared<DrawableV2::RSBackgroundFilterDrawable>();
@@ -3645,80 +3746,18 @@ HWTEST_F(RSRenderNodeTest, UpdateVirtualScreenWhiteListInfo, TestSize.Level1)
 }
 
 /*
- * @tc.name: CalcCmdlistDrawRegionFromOpItem001
- * @tc.desc: Test function CalcCmdlistDrawRegionFromOpItem
+ * @tc.name: GetNeedUseCmdlistDrawRegion001
+ * @tc.desc: Test function GetNeedUseCmdlistDrawRegion when application to which the node belongs is not targetScene
  * @tc.type: FUNC
  * @tc.require: issueICI6YB
  */
-HWTEST_F(RSRenderNodeTest, CalcCmdlistDrawRegionFromOpItem001, TestSize.Level1)
+HWTEST_F(RSRenderNodeTest, GetNeedUseCmdlistDrawRegion001, TestSize.Level1)
 {
-    auto optimizeCanvasDrawRegionEnabled = RSSystemProperties::GetOptimizeCanvasDrawRegionEnabled();
-    if (!optimizeCanvasDrawRegionEnabled) {
-        system::SetParameter("rosen.graphic.optimizeCanvasDrawRegion.enabled", "1");
-    }
+    std::vector<pid_t> pidList;
+    pidList.emplace_back(ExtractPid(TARGET_NODE_ID));
+    RSOptimizeCanvasDirtyCollector::GetInstance().SetOptimizeCanvasDirtyPidList(pidList);
+    ASSERT_EQ(RSOptimizeCanvasDirtyCollector::GetInstance().IsOptimizeCanvasDirtyEnabled(1), false);
 
-    std::shared_ptr<Drawing::DrawCmdList> drawCmdList = nullptr;
-    auto property = std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>();
-    property->GetRef() = drawCmdList;
-    ModifierId id = 1;
-    auto modifier = ModifierNG::RSRenderModifier::MakeRenderModifier(
-        ModifierNG::RSModifierType::CONTENT_STYLE, property, id, ModifierNG::RSPropertyType::CONTENT_STYLE);
-    ASSERT_NE(modifier, nullptr);
-    auto node = std::make_shared<RSRenderNode>(1);
-    ASSERT_NE(node, nullptr);
-    node->needUseCmdlistDrawRegion_ = false;
-    node->CalcCmdlistDrawRegionFromOpItem(modifier);
-    ASSERT_EQ(node->cmdlistDrawRegion_.IsEmpty(), true);
- 
-    node->needUseCmdlistDrawRegion_ = true;
-    node->CalcCmdlistDrawRegionFromOpItem(modifier);
-    ASSERT_EQ(node->cmdlistDrawRegion_.IsEmpty(), true);
-    system::SetParameter("rosen.graphic.optimizeCanvasDrawRegion.enabled",
-        std::to_string(optimizeCanvasDrawRegionEnabled));
-}
- 
-/*
- * @tc.name: CalcCmdlistDrawRegionFromOpItem002
- * @tc.desc: Test function CalcCmdlistDrawRegionFromOpItem
- * @tc.type: FUNC
- * @tc.require: issueICI6YB
- */
-HWTEST_F(RSRenderNodeTest, CalcCmdlistDrawRegionFromOpItem002, TestSize.Level1)
-{
-    auto optimizeCanvasDrawRegionEnabled = RSSystemProperties::GetOptimizeCanvasDrawRegionEnabled();
-    if (!optimizeCanvasDrawRegionEnabled) {
-        system::SetParameter("rosen.graphic.optimizeCanvasDrawRegion.enabled", "1");
-    }
-
-    std::shared_ptr<Drawing::DrawCmdList> drawCmdList = std::make_shared<Drawing::DrawCmdList>();
-    ASSERT_NE(drawCmdList, nullptr);
-    ASSERT_EQ(drawCmdList->GetCmdlistDrawRegion().IsEmpty(), true);
-    drawCmdList->SetWidth(1024);
-    drawCmdList->SetHeight(1090);
-    auto property = std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>();
-    property->GetRef() = drawCmdList;
-    ModifierId id = 1;
-    auto modifier = ModifierNG::RSRenderModifier::MakeRenderModifier(
-        ModifierNG::RSModifierType::CONTENT_STYLE, property, id, ModifierNG::RSPropertyType::CONTENT_STYLE);
-    ASSERT_NE(modifier, nullptr);
-    auto node = std::make_shared<RSRenderNode>(1);
-    ASSERT_NE(node, nullptr);
-
-    node->needUseCmdlistDrawRegion_ = true;
-    node->CalcCmdlistDrawRegionFromOpItem(modifier);
-    ASSERT_EQ(node->cmdlistDrawRegion_.IsEmpty(), true);
-    system::SetParameter("rosen.graphic.optimizeCanvasDrawRegion.enabled",
-        std::to_string(optimizeCanvasDrawRegionEnabled));
-}
-
-/*
- * @tc.name: GetNeedUseCmdlistDrawRegion
- * @tc.desc: Test function GetNeedUseCmdlistDrawRegion
- * @tc.type: FUNC
- * @tc.require: issueICI6YB
- */
-HWTEST_F(RSRenderNodeTest, GetNeedUseCmdlistDrawRegion, TestSize.Level1)
-{
     auto optimizeCanvasDrawRegionEnabled = RSSystemProperties::GetOptimizeCanvasDrawRegionEnabled();
     if (!optimizeCanvasDrawRegionEnabled) {
         system::SetParameter("rosen.graphic.optimizeCanvasDrawRegion.enabled", "1");
@@ -3730,9 +3769,44 @@ HWTEST_F(RSRenderNodeTest, GetNeedUseCmdlistDrawRegion, TestSize.Level1)
     node->SetNeedUseCmdlistDrawRegion(false);
     ASSERT_EQ(node->GetNeedUseCmdlistDrawRegion(), false);
     node->SetNeedUseCmdlistDrawRegion(true);
+    ASSERT_EQ(node->GetNeedUseCmdlistDrawRegion(), false);
+    system::SetParameter("rosen.graphic.optimizeCanvasDrawRegion.enabled",
+        std::to_string(optimizeCanvasDrawRegionEnabled));
+    pidList.assign(1, ExtractPid(INVALID_NODE_ID));
+    RSOptimizeCanvasDirtyCollector::GetInstance().SetOptimizeCanvasDirtyPidList(pidList);
+    ASSERT_EQ(RSOptimizeCanvasDirtyCollector::GetInstance().IsOptimizeCanvasDirtyEnabled(TARGET_NODE_ID), false);
+}
+
+/*
+ * @tc.name: GetNeedUseCmdlistDrawRegion002
+ * @tc.desc: Test function GetNeedUseCmdlistDrawRegion when application to which the node belongs is not targetScene
+ * @tc.type: FUNC
+ * @tc.require: issueICI6YB
+ */
+HWTEST_F(RSRenderNodeTest, GetNeedUseCmdlistDrawRegion002, TestSize.Level1)
+{
+    std::vector<pid_t> pidList;
+    pidList.emplace_back(ExtractPid(TARGET_NODE_ID));
+    RSOptimizeCanvasDirtyCollector::GetInstance().SetOptimizeCanvasDirtyPidList(pidList);
+    ASSERT_EQ(RSOptimizeCanvasDirtyCollector::GetInstance().IsOptimizeCanvasDirtyEnabled(TARGET_NODE_ID), true);
+
+    auto optimizeCanvasDrawRegionEnabled = RSSystemProperties::GetOptimizeCanvasDrawRegionEnabled();
+    if (!optimizeCanvasDrawRegionEnabled) {
+        system::SetParameter("rosen.graphic.optimizeCanvasDrawRegion.enabled", "1");
+    }
+    auto node = std::make_shared<RSRenderNode>(TARGET_NODE_ID);
+    ASSERT_NE(node, nullptr);
+    RectF rect { 1.0f, 1.0f, 1.0f, 1.0f };
+    node->cmdlistDrawRegion_ = rect;
+    node->SetNeedUseCmdlistDrawRegion(false);
+    ASSERT_EQ(node->GetNeedUseCmdlistDrawRegion(), false);
+    node->SetNeedUseCmdlistDrawRegion(true);
     ASSERT_EQ(node->GetNeedUseCmdlistDrawRegion(), true);
     system::SetParameter("rosen.graphic.optimizeCanvasDrawRegion.enabled",
         std::to_string(optimizeCanvasDrawRegionEnabled));
+    pidList.assign(1, ExtractPid(INVALID_NODE_ID));
+    RSOptimizeCanvasDirtyCollector::GetInstance().SetOptimizeCanvasDirtyPidList(pidList);
+    ASSERT_EQ(RSOptimizeCanvasDirtyCollector::GetInstance().IsOptimizeCanvasDirtyEnabled(TARGET_NODE_ID), false);
 }
 
 /*
@@ -3762,6 +3836,10 @@ HWTEST_F(RSRenderNodeTest, ResetDirtyStatusTest001, TestSize.Level1)
  */
 HWTEST_F(RSRenderNodeTest, ResetParent, TestSize.Level1)
 {
+    std::vector<pid_t> pidList;
+    pidList.emplace_back(ExtractPid(1));
+    RSOptimizeCanvasDirtyCollector::GetInstance().SetOptimizeCanvasDirtyPidList(pidList);
+    ASSERT_EQ(RSOptimizeCanvasDirtyCollector::GetInstance().IsOptimizeCanvasDirtyEnabled(1), true);
     auto optimizeCanvasDrawRegionEnabled = RSSystemProperties::GetOptimizeCanvasDrawRegionEnabled();
     if (!optimizeCanvasDrawRegionEnabled) {
         system::SetParameter("rosen.graphic.optimizeCanvasDrawRegion.enabled", "1");
@@ -3777,6 +3855,9 @@ HWTEST_F(RSRenderNodeTest, ResetParent, TestSize.Level1)
     ASSERT_EQ(node2->parent_.lock(), nullptr);
     system::SetParameter("rosen.graphic.optimizeCanvasDrawRegion.enabled",
         std::to_string(optimizeCanvasDrawRegionEnabled));
+    pidList.assign(1, ExtractPid(INVALID_NODE_ID));
+    RSOptimizeCanvasDirtyCollector::GetInstance().SetOptimizeCanvasDirtyPidList(pidList);
+    ASSERT_EQ(RSOptimizeCanvasDirtyCollector::GetInstance().IsOptimizeCanvasDirtyEnabled(TARGET_NODE_ID), false);
 }
  
 class RSC_EXPORT MockRSRenderNode : public RSRenderNode {
@@ -3795,6 +3876,10 @@ public:
  */
 HWTEST_F(RSRenderNodeTest, ResetAndApplyModifiers, TestSize.Level1)
 {
+    std::vector<pid_t> pidList;
+    pidList.emplace_back(ExtractPid(TARGET_NODE_ID));
+    RSOptimizeCanvasDirtyCollector::GetInstance().SetOptimizeCanvasDirtyPidList(pidList);
+    ASSERT_EQ(RSOptimizeCanvasDirtyCollector::GetInstance().IsOptimizeCanvasDirtyEnabled(TARGET_NODE_ID), true);
     auto optimizeCanvasDrawRegionEnabled = RSSystemProperties::GetOptimizeCanvasDrawRegionEnabled();
     if (!optimizeCanvasDrawRegionEnabled) {
         system::SetParameter("rosen.graphic.optimizeCanvasDrawRegion.enabled", "1");
@@ -3813,6 +3898,9 @@ HWTEST_F(RSRenderNodeTest, ResetAndApplyModifiers, TestSize.Level1)
     node->ResetAndApplyModifiers();
     system::SetParameter("rosen.graphic.optimizeCanvasDrawRegion.enabled",
         std::to_string(optimizeCanvasDrawRegionEnabled));
+    pidList.assign(1, ExtractPid(INVALID_NODE_ID));
+    RSOptimizeCanvasDirtyCollector::GetInstance().SetOptimizeCanvasDirtyPidList(pidList);
+    ASSERT_EQ(RSOptimizeCanvasDirtyCollector::GetInstance().IsOptimizeCanvasDirtyEnabled(TARGET_NODE_ID), false);
 }
 
 /*

@@ -219,6 +219,14 @@ bool RSSystemProperties::GetDrawOpTraceEnabled()
     return code;
 }
 
+bool RSSystemProperties::GetDrawOpLimitEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.drawoplimit.enabled", "1");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(enable, 1) != 0;
+}
+
 bool RSSystemProperties::GetRenderNodeTraceEnabled()
 {
     static bool isNeedTrace = system::GetParameter("persist.rosen.rendernodetrace.enabled", "0") != "0";
@@ -300,11 +308,11 @@ PartialRenderType RSSystemProperties::GetUniPartialRenderEnabled()
 
 StencilPixelOcclusionCullingType RSSystemProperties::GetStencilPixelOcclusionCullingEnabled()
 {
-    static CachedHandle g_Handle = CachedParameterCreate("rosen.stencilpixelocclusionculling.enabled", "0");
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.stencilpixelocclusionculling.enabled", "-1");
     int changed = 0;
     const char *enable = CachedParameterGetChanged(g_Handle, &changed);
     return static_cast<StencilPixelOcclusionCullingType>(ConvertToInt(enable,
-        static_cast<int>(StencilPixelOcclusionCullingType::DISABLED)));
+        static_cast<int>(StencilPixelOcclusionCullingType::DEFAULT)));
 }
 
 AdvancedDirtyRegionType RSSystemProperties::GetAdvancedDirtyRegionEnabled()
@@ -381,7 +389,7 @@ bool RSSystemProperties::GetReleaseResourceEnabled()
 
 bool RSSystemProperties::GetReclaimMemoryEnabled()
 {
-    static CachedHandle g_Handle = CachedParameterCreate("persist.reclaim.memory.enabled", "1");
+    static CachedHandle g_Handle = CachedParameterCreate("persist.relcaim.memory.enabled", "1");
     int changed = 0;
     const char *enable = CachedParameterGetChanged(g_Handle, &changed);
     return ConvertToInt(enable, 1) != 0;
@@ -1300,18 +1308,6 @@ SubTreePrepareCheckType RSSystemProperties::GetSubTreePrepareCheckType()
     return static_cast<SubTreePrepareCheckType>(ConvertToInt(type, 2)); // Default value 2
 }
 
-bool RSSystemProperties::GetHdrImageEnabled()
-{
-    static bool isHdrImageEnabled = system::GetBoolParameter("persist.sys.graphic.hdrimage.enabled", true);
-    return isHdrImageEnabled;
-}
-
-bool RSSystemProperties::GetHdrVideoEnabled()
-{
-    static bool isHdrVideoEnabled = system::GetBoolParameter("persist.sys.graphic.hdrvideo.enabled", true);
-    return isHdrVideoEnabled;
-}
-
 bool RSSystemProperties::IsForceClient()
 {
     static CachedHandle g_Handle = CachedParameterCreate("rosen.client_composition.enabled", "0");
@@ -1325,6 +1321,18 @@ bool RSSystemProperties::GetTextBlobAsPixelMap()
     static bool pixelMapEnabled =
         std::atoi((system::GetParameter("persist.rosen.textBlobAsPixelMapEnable.enable", "0")).c_str()) != 0;
     return pixelMapEnabled;
+}
+
+bool RSSystemProperties::GetHdrImageEnabled()
+{
+    static bool isHdrImageEnabled = system::GetBoolParameter("persist.sys.graphic.hdrimage.enabled", true);
+    return isHdrImageEnabled;
+}
+
+bool RSSystemProperties::GetHdrVideoEnabled()
+{
+    static bool isHdrVideoEnabled = system::GetBoolParameter("persist.sys.graphic.hdrvideo.enabled", true);
+    return isHdrVideoEnabled;
 }
 
 bool RSSystemProperties::GetJankLoadOptimizeEnabled()
@@ -1423,10 +1431,10 @@ bool RSSystemProperties::GetOptimizeHwcComposeAreaEnabled()
 
 bool RSSystemProperties::GetOptimizeCanvasDrawRegionEnabled()
 {
-    static CachedHandle g_Handle = CachedParameterCreate("rosen.graphic.optimizeCanvasDrawRegion.enabled", "0");
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.graphic.optimizeCanvasDrawRegion.enabled", "1");
     int changed = 0;
     const char *enable = CachedParameterGetChanged(g_Handle, &changed);
-    return ConvertToInt(enable, 0) != 0;
+    return ConvertToInt(enable, 1) != 0;
 }
 
 bool RSSystemProperties::GetHpaeBlurUsingAAE()

@@ -18,6 +18,7 @@
 
 #include "common/rs_common_tools.h"
 #include "common/rs_rect.h"
+#include "feature/image_detail_enhancer/rs_image_detail_enhancer_thread.h"
 #include "pipeline/rs_recording_canvas.h"
 #include "pipeline/sk_resource_manager.h"
 #include "platform/common/rs_log.h"
@@ -143,9 +144,11 @@ bool RSImage::HDRConvert(const Drawing::SamplingOptions& sampling, Drawing::Canv
 void RSImage::CanvasDrawImage(Drawing::Canvas& canvas, const Drawing::Rect& rect,
     const Drawing::SamplingOptions& samplingOptions, bool isBackground)
 {
+#ifdef ROSEN_OHOS
     if (canvas.GetRecordingState() && RSSystemProperties::GetDumpUICaptureEnabled() && pixelMap_) {
         CommonTools::SavePixelmapToFile(pixelMap_, "/data/rsImage_");
     }
+#endif
     isFitMatrixValid_ = !isBackground && imageFit_ == ImageFit::MATRIX &&
                                 fitMatrix_.has_value() && !fitMatrix_.value().IsIdentity();
     isOrientationValid_ = orientationFit_ != OrientationFit::NONE;
@@ -153,9 +156,6 @@ void RSImage::CanvasDrawImage(Drawing::Canvas& canvas, const Drawing::Rect& rect
     auto pixelMapUseCountGuard = PixelMapUseCountGuard(pixelMap_, IsPurgeable());
     DePurge();
 #endif
-    if (pixelMap_ && image_) {
-        image_->SetSupportOpaqueOpt(pixelMap_->GetSupportOpaqueOpt());
-    }
     if (!isDrawn_ || rect != lastRect_) {
         UpdateNodeIdToPicture(nodeId_);
         bool needCanvasRestore = HasRadius() || isFitMatrixValid_ || (rotateDegree_ != 0);
@@ -219,6 +219,30 @@ void RSImage::ApplyImageOrientation(Drawing::Canvas& canvas)
     }
 }
 
+bool RSImage::EnhanceImageAsync(Drawing::Canvas& canvas, const Drawing::SamplingOptions& samplingOptions,
+    bool needDetachPen) const
+{
+#if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
+    bool isEnable = RSImageDetailEnhancerThread::Instance().GetEnableStatus();
+    if (!isEnable || pixelMap_ == nullptr) {
+        return false;
+    }
+    RSImageDetailEnhancerThread::Instance().ScaleImageAsync(pixelMap_, dst_, nodeId_, uniqueId_, image_);
+    std::shared_ptr<Drawing::Image> dstImage = RSImageDetailEnhancerThread::Instance().GetOutImage(uniqueId_);
+    if (dstImage == nullptr) {
+        return false;
+    }
+    Drawing::Rect newSrcRect(0, 0, dstImage->GetWidth(), dstImage->GetHeight());
+    canvas.DrawImageRect(*dstImage, newSrcRect, dst_, samplingOptions,
+        Drawing::SrcRectConstraint::FAST_SRC_RECT_CONSTRAINT);
+    if (needDetachPen) {
+        canvas.DetachPen();
+    }
+    return true;
+#endif
+    return false;
+}
+
 void RSImage::DrawImageRect(
     Drawing::Canvas& canvas, const Drawing::Rect& rect, const Drawing::SamplingOptions& samplingOptions)
 {
@@ -244,6 +268,9 @@ void RSImage::DrawImageRect(
         fitMatrix_->Get(Drawing::Matrix::Index::SKEW_Y) != 0 ||
         fitMatrix_->HasPerspective())) {
         DrawImageWithFirMatrixRotateOnCanvas(samplingOptions, canvas);
+        return;
+    }
+    if (EnhanceImageAsync(canvas, samplingOptions, false)) {
         return;
     }
     canvas.DrawImageRect(*image_, src_, dst_, samplingOptions, Drawing::SrcRectConstraint::FAST_SRC_RECT_CONSTRAINT);
@@ -632,7 +659,10 @@ void RSImage::DrawImageOnCanvas(
             DrawImageWithFirMatrixRotateOnCanvas(samplingOptions, canvas);
             return;
         }
-        
+        if (EnhanceImageAsync(canvas, samplingOptions, false)) {
+            return;
+        }
+
         canvas.DrawImageRect(
             *image_, src_, dst_, samplingOptions, Drawing::SrcRectConstraint::FAST_SRC_RECT_CONSTRAINT);
     }
@@ -647,6 +677,9 @@ void RSImage::DrawImageWithFirMatrixRotateOnCanvas(
     filter.SetMaskFilter(Drawing::MaskFilter::CreateBlurMaskFilter(Drawing::BlurType::NORMAL, sigma, false));
     pen.SetFilter(filter);
     canvas.AttachPen(pen);
+    if (EnhanceImageAsync(canvas, samplingOptions, true)) {
+        return;
+    }
     canvas.DrawImageRect(
         *image_, src_, dst_, samplingOptions, Drawing::SrcRectConstraint::FAST_SRC_RECT_CONSTRAINT);
     canvas.DetachPen();
@@ -656,14 +689,13 @@ void RSImage::SetCompressData(
     const std::shared_ptr<Drawing::Data> data, const uint32_t id, const int width, const int height)
 {
 #ifdef RS_ENABLE_GL
-    if (RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
-        return;
-    }
-    compressData_ = data;
-    if (compressData_) {
-        srcRect_.SetAll(0.0, 0.0, width, height);
-        GenUniqueId(image_ ? image_->GetUniqueID() : id);
-        image_ = nullptr;
+    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
+        compressData_ = data;
+        if (compressData_) {
+            srcRect_.SetAll(0.0, 0.0, width, height);
+            GenUniqueId(image_ ? image_->GetUniqueID() : id);
+            image_ = nullptr;
+        }
     }
 #endif
 }

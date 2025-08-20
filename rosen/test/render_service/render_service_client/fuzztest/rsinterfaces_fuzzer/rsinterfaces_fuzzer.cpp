@@ -208,7 +208,11 @@ bool RSPhysicalScreenFuzzTest(const uint8_t* data, size_t size)
         errorReason = reason;
         callbacked = true;
     };
+    ScreenSwitchingNotifyCallback switchingCallback = [&status] (bool switchingStatus) {
+        status = switchingStatus;
+    };
     rsInterfaces.SetScreenChangeCallback(changeCallback);
+    rsInterfaces.SetScreenSwitchingNotifyCallback(switchingCallback);
     uint32_t screenRotation = GetData<uint32_t>();
     rsInterfaces.SetScreenCorrection(static_cast<ScreenId>(id), static_cast<ScreenRotation>(screenRotation));
     uint32_t systemAnimatedScenes = GetData<uint32_t>();
@@ -293,14 +297,6 @@ bool DoSetOverlayDisplayModeFuzzTest(const uint8_t* data, size_t size)
     return true;
 }
 #endif
-
-bool DoGetHighContrastTextState(const uint8_t* data, size_t size)
-{
-    // test
-    auto& rsInterfaces = RSInterfaces::GetInstance();
-    rsInterfaces.GetHighContrastTextState();
-    return true;
-}
 
 bool DoCreateVirtualScreen(const uint8_t* data, size_t size)
 {
@@ -430,7 +426,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
     OHOS::Rosen::DoSetOverlayDisplayModeFuzzTest(data, size);
 #endif
-    OHOS::Rosen::DoGetHighContrastTextState(data, size);
     OHOS::Rosen::DoSetBehindWindowFilterEnabled(data, size);
     OHOS::Rosen::DoGetBehindWindowFilterEnabled(data, size);
     OHOS::Rosen::DoCreateVirtualScreen(data, size);

@@ -292,11 +292,11 @@ void SkiaGPUContext::DumpGpuStats(std::string& out)
 
 void SkiaGPUContext::DumpAllResource(std::stringstream& dump)
 {
+#if defined (SK_VULKAN) && defined (SKIA_DFX_FOR_RECORD_VKIMAGE)
     if (!grContext_) {
         LOGD("SkiaGPUContext::DumpAllResource, grContext_ is nullptr");
         return;
     }
-#ifndef TODO_M133_SKIA
     grContext_->dumpAllResource(dump);
 #endif
 }
@@ -352,6 +352,19 @@ void SkiaGPUContext::RegisterVulkanErrorCallback(const std::function<void()>& vu
         return;
     }
     grContext_->registerVulkanErrorCallback(vulkanErrorCallback);
+}
+
+void SkiaGPUContext::RegisterDrawOpOverCallback(const std::function<void(int32_t drawOpCount)>& drawOpOverCallback)
+{
+#ifdef TODO_M133_SKIA
+    (void)drawOpOverCallback;
+#else
+    if (!grContext_) {
+        LOGD("SkiaGPUContext::RegisterDrawOpOverCallback, grContext_ is nullptr");
+        return;
+    }
+    grContext_->registerDrawOpOverCallback(drawOpOverCallback);
+#endif
 }
 
 void SkiaGPUContext::PurgeUnlockAndSafeCacheGpuResources()
@@ -574,9 +587,10 @@ void SkiaGPUContext::GetHpsEffectSupport(std::vector<const char*>& instanceExten
     return;
 }
 
-void SkiaGPUContext::SetEarlyZFlag(bool flag)
+void SkiaGPUContext::SetEarlyZEnabled(bool flag)
 {
     // Skia Not Implement SetEarlyZflag
+    LOGD("SkiaGPUContext::SetEarlyZEnabled, not implement");
     return;
 }
 
