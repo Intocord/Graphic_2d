@@ -57,10 +57,12 @@ void VSyncController::ResetOffset()
         offset = normalPhaseOffset_;
     }
     if (generator_ == nullptr) {
+        VLOGE("VsyncController::ResetOffset: ptr is null.");
         return;
     }
     const sptr<VSyncGenerator> generator = generator_.promote();
     if (generator == nullptr) {
+        VLOGE("VsyncController::ResetOffset: ptr pormote fail.");
         return;
     }
     generator->ChangePhaseOffset(this, offset);
@@ -155,7 +157,7 @@ void VSyncController::OnVSyncEvent(int64_t now, int64_t period,
         cb = callback_;
     }
     if (cb != nullptr) {
-        lastVsyncTime_ = now;
+        lastVsyncTime_.store(now);
         cb->OnVSyncEvent(now, period, refreshRate, vsyncMode, vsyncMaxRefreshRate);
     }
 }
