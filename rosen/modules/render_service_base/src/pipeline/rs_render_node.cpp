@@ -2625,9 +2625,98 @@ void RSRenderNode::UnregisterProperty(PropertyId id)
     properties_.erase(id);
 }
 
-void RSRenderNode::DumpNodeInfo(DfxString& log)
+void RSRenderNode::AddModifier(const std::shared_ptr<RSRenderModifier>& modifier, bool isSingleFrameComposer)
 {
-    // Drawing is not supported
+    if (!modifier) {
+        ROSEN_LOGW("RSRenderNode: null modifier add failed.");
+        return;
+    }
+    SetDirty();
+    if (RSSystemProperties::GetSingleFrameComposerEnabled() &&
+        GetNodeIsSingleFrameComposer() && isSingleFrameComposer) {
+        if (singleFrameComposer_ == nullptr) {
+            singleFrameComposer_ = std::make_shared<RSSingleFrameComposer>();
+        }
+        singleFrameComposer_->SingleFrameAddModifier(modifier);
+        ROSEN_LOGI_IF(DEBUG_MODIFIER, "RSRenderNode:add modifier for single frame, node id: %{public}" PRIu64 ","
+            "type: %{public}s, cmdList: %{public}s",
+            GetId(), modifier->GetModifierTypeString().c_str(), std::to_string(modifier->GetDrawCmdListId()).c_str());
+        return;
+    }
+    auto modifierType = modifier->GetType();
+    if (modifierType == RSModifierType::BOUNDS || modifierType == RSModifierType::FRAME) {
+        AddGeometryModifier(modifier);
+    } else if (modifierType < RSModifierType::CUSTOM) {
+        modifiers_.emplace(modifier->GetPropertyId(), modifier);
+        if (modifierType == RSModifierType::COMPLEX_SHADER_PARAM) {
+            auto property = modifier->GetProperty();
+            properties_.emplace(modifier->GetPropertyId(), property);
+        }
+    } else {
+        modifier->SetSingleFrameModifier(false);
+        drawCmdModifiers_[modifier->GetType()].emplace_back(modifier);
+    }
+    modifier->GetProperty()->Attach(*this);
+    ROSEN_LOGI_IF(DEBUG_MODIFIER, "RSRenderNode:add modifier, node id: %{public}" PRIu64 ", type: %{public}s",
+        GetId(), modifier->GetModifierTypeString().c_str());
+}
+
+void RSRenderNode::AddGeometryModifier(const std::shared_ptr<RSRenderModifier>& modifier)
+{
+    // bounds and frame modifiers must be unique
+    if (modifier->GetType() == RSModifierType::BOUNDS) {
+        if (boundsModifier_ == nullptr) {
+            boundsModifier_ = modifier;
+        } else {
+            boundsModifier_->Update(modifier->GetProperty(), false);
+        }
+        modifiers_.emplace(modifier->GetPropertyId(), boundsModifier_);
+    }
+
+    if (modifier->GetType() == RSModifierType::FRAME) {
+        if (frameModifier_ == nullptr) {
+            frameModifier_ = modifier;
+        } else {
+            frameModifier_->Update(modifier->GetProperty(), false);
+        }
+        modifiers_.emplace(modifier->GetPropertyId(), frameModifier_);
+    }
+}
+
+void RSRenderNode::RemoveModifier(const PropertyId& id)
+{
+    SetDirty();
+    auto it = modifiers_.find(id);
+    if (it != modifiers_.end()) {
+        if (it->second) {
+            AddDirtyType(it->second->GetType());
+        }
+        ROSEN_LOGI_IF(DEBUG_MODIFIER, "RSRenderNode::remove modifier, node id: %{public}" PRIu64 ", type: %{public}s",
+            GetId(), (it->second) ? it->second->GetModifierTypeString().c_str() : "UNKNOWN");
+        if (auto property = it->second->GetProperty()) {
+            property->Detach();
+        }
+        modifiers_.erase(it);
+        auto propertyIt = properties_.find(id);
+        if (propertyIt != properties_.end()) {
+            properties_.erase(propertyIt);
+        }
+        return;
+    }
+    for (auto& [type, modifiers] : drawCmdModifiers_) {
+        bool found = EraseIf(modifiers,
+            [id](const auto& modifier) -> bool { return modifier == nullptr || modifier->GetPropertyId() == id; });
+        if (found) {
+            AddDirtyType(type);
+        }
+    }
+}
+
+void RSRenderNode::RemoveAllModifiers()
+{
+    modifiers_.clear();
+    properties_.clear();
+    drawCmdModifiers_.clear();
 }
 
 void RSRenderNode::AccumulateDirtyInOcclusion(bool isOccluded)
