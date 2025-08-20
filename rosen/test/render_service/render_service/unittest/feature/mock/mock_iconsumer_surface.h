@@ -16,6 +16,7 @@
 #ifndef GRAPHIC_I_CONSUMER_SURFACE_MOCK_H
 #define GRAPHIC_I_CONSUMER_SURFACE_MOCK_H
 
+#include "consumer_surface.h"
 #include "iconsumer_surface.h"
 #include <gmock/gmock.h>
 
@@ -23,9 +24,9 @@ namespace OHOS {
 namespace Rosen {
 namespace Mock {
 
-class MockIConsumerSurface : public IConsumerSurface {
+class MockIConsumerSurface : public ConsumerSurface {
 public:
-    MockIConsumerSurface() = default;
+    MockIConsumerSurface() : ConsumerSurface("test") {}
     virtual ~ MockIConsumerSurface() = default;
 
     MOCK_METHOD1(Create, sptr<IConsumerSurface>(std::string));
