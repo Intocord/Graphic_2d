@@ -742,7 +742,7 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByHwcNodeBelowSelfInApp(const std::shar
 {
     if (hwcNode->IsHardwareForcedDisabled()) {
         return;
-    } 
+    }
     auto dst = hwcNode->GetDstRect();
     if (hwcNode->GetAncoForceDoDirect()) {
         hwcRects.emplace_back(dst);

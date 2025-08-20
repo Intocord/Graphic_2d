@@ -36,7 +36,7 @@ const xmlChar TV_PLAYER_BUNDLE_NAME_VALUE[] = "com.example.tvplayer";
 
 const xmlChar OVERLAPPED_SURFACE_BUNDLE_KEY[] = "OverlappedHwcNodeInAppEnabledConfig";
 const xmlChar OVERLAPPED_SURFACE_BUNDLE_APP_KEY[] = "com.example.app";
-const xmlChar OVERLAPPED_SURFACE_BUNDLE_APP_VALUE[] = "1"; 
+const xmlChar OVERLAPPED_SURFACE_BUNDLE_APP_VALUE[] = "1";
 
 const xmlChar ATTRIBUTE_OTHERS[] = "Others";
 
