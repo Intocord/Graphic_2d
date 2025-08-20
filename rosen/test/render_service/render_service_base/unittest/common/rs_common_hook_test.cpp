@@ -134,10 +134,10 @@ HWTEST_F(RsCommonHookTest, SetAndGetOverlappedHwcNodeInAppEnabledConfig, TestSiz
 {
     const std::string testBundleName1 = "com.example.app1";
     const std::string testBundleName2 = "com.example.app2";
-    RsCommonHook::Instance().SetOverlappedHwcNodeEnabledInAppConfig(testBundleName1, "1");
-    auto result1 = RsCommonHook::Instance().GetOverlappedHwcNodeEnabledInAppConfig(testBundleName1);
+    RsCommonHook::Instance().SetOverlappedHwcNodeInAppEnabledConfig(testBundleName1, "1");
+    auto result1 = RsCommonHook::Instance().GetOverlappedHwcNodeInAppEnabledConfig(testBundleName1);
     EXPECT_EQ(result1, "1");
-    auto result2 = RsCommonHook::Instance().GetOverlappedHwcNodeEnabledInAppConfig(testBundleName2);
+    auto result2 = RsCommonHook::Instance().GetOverlappedHwcNodeInAppEnabledConfig(testBundleName2);
     EXPECT_EQ(result2, "");
 }
 } // namespace OHOS::Rosen

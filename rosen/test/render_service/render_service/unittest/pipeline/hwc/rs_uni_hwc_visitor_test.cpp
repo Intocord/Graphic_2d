@@ -904,18 +904,22 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByHwcNodeBelowSelfInApp006, Tes
     RsCommonHook::Instance().SetOverlapHwcNodeEnabledInAppConfig(testBundleName1, "1");
     surfaceNode->name_ = testSurfaceName1;
     surfaceNode->bundleName_ = testBundleName1;
+    surfaceNode->SetHardwareForcedDisabledState(false);
     rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByHwcNodeBelowSelfInApp(surfaceNode, hwcRects);
     ASSERT_TRUE(surfaceNode->IsHardwareForcedDisabled());
 
     surfaceNode->name_ = testSurfaceName2;
+    surfaceNode->SetHardwareForcedDisabledState(false);
     rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByHwcNodeBelowSelfInApp(surfaceNode, hwcRects);
     ASSERT_FALSE(surfaceNode->IsHardwareForcedDisabled());
 
     surfaceNode->bundleName_ = testBundleName2;
+    surfaceNode->SetHardwareForcedDisabledState(false);
     rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByHwcNodeBelowSelfInApp(surfaceNode, hwcRects);
     ASSERT_TRUE(surfaceNode->IsHardwareForcedDisabled());
 
     surfaceNode->name_ = testSurfaceName1;
+    surfaceNode->SetHardwareForcedDisabledState(false);
     rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByHwcNodeBelowSelfInApp(surfaceNode, hwcRects);
     ASSERT_TRUE(surfaceNode->IsHardwareForcedDisabled());
 }
