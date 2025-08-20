@@ -53,8 +53,8 @@ public:
     bool GetIsWhiteListForSolidColorLayerFlag() const;
     void SetIsWhiteListForSolidColorLayerFlag(bool isWhiteListForSolidColorLayerFlag);
 
-    void SetOverlappedHwcNodeEnabledInAppConfig(const std::string& appName, const std::string& val);
-    void GetOverlappedHwcNodeEnabledInAppConfig(const std::string& appName);
+    void SetOverlappedHwcNodeInAppEnabledConfig(const std::string& appName, const std::string& val);
+    void SetOverlappedHwcNodeInAppEnabledConfig(const std::string& appName);
 
     // DISPLAY ENGINE
     void SetCurrentPkgName(const std::string& pkgName);

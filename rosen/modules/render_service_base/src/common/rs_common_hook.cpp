@@ -137,7 +137,7 @@ void RsCommonHook::SetOverlappedHwcNodeInAppEnabledConfig(const std::string& app
     overlappedHwcNodeInAppEnabledConfig_.insert_or_assign(std::move(appName, std::move(val)));
 }
 
-void RsCommonHook::GetOverlappedHwcNodeInAppEnabledConfig(const std::string& appName)
+void RsCommonHook::SetOverlappedHwcNodeInAppEnabledConfig(const std::string& appName)
 {
     auto it = overlappedHwcNodeInAppEnabledConfig_.find(appName);
     if (it != overlappedHwcNodeInAppEnabledConfig_.end()) {
