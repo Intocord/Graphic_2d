@@ -342,6 +342,55 @@ HWTEST_F(DrawCmdListTest, ProfilerMarshallingDrawOps, TestSize.Level1)
 }
 
 /**
+ * @tc.name: ProfilerMarshallingDrawOpsDoesNotCopyImmediateCmdList
+ * @tc.desc: ProfilerMarshallingDrawOps does not copy drawOpItems_ when mode_ = IMMEDIATE
+ * @tc.type: FUNC
+ */
+HWTEST_F(DrawCmdListTest, ProfilerMarshallingDrawOpsDoesNotCopyImmediateCmdList, TestSize.Level1)
+{
+    DrawCmdList src(DrawCmdList::UnmarshalMode::IMMEDIATE);
+    src.drawOpItems_.emplace_back(std::make_shared<DrawWithPaintOpItem>(Drawing::Paint(), 0));
+    DrawCmdList dst;
+    src.ProfilerMarshallingDrawOps(&dst, true);
+    src.ProfilerMarshallingDrawOps(&dst, false);
+    EXPECT_TRUE(dst.drawOpItems_.empty());
+}
+
+/**
+ * @tc.name: ProfilerMarshallingDrawOpsCopiesImageOpsWhenIncludeImageOpsIsTrue
+ * @tc.desc: ProfilerMarshallingDrawOps copies image draw ops when includeImageOps = true
+ * @tc.type: FUNC
+ */
+HWTEST_F(DrawCmdListTest, ProfilerMarshallingDrawOpsCopiesImageOpsWhenIncludeImageOpsIsTrue, TestSize.Level1)
+{
+    constexpr auto includeImageOps = true;
+    const auto drawOp =
+        std::make_shared<DrawImageOpItem>(Drawing::Image(), 0, 0, Drawing::SamplingOptions(), Drawing::Paint());
+    DrawCmdList src(DrawCmdList::UnmarshalMode::DEFERRED);
+    src.drawOpItems_.push_back(drawOp);
+    DrawCmdList dst;
+    src.ProfilerMarshallingDrawOps(&dst, includeImageOps);
+    EXPECT_FALSE(dst.drawOpItems_.empty());
+}
+
+/**
+ * @tc.name: ProfilerMarshallingDrawOpsDoesNotCopyImageOpsWhenIncludeImageOpsIsFalse
+ * @tc.desc: ProfilerMarshallingDrawOps does not copy image draw ops when includeImageOps = false
+ * @tc.type: FUNC
+ */
+HWTEST_F(DrawCmdListTest, ProfilerMarshallingDrawOpsDoesNotCopyImageOpsWhenIncludeImageOpsIsFalse, TestSize.Level1)
+{
+    constexpr auto includeImageOps = false;
+    const auto drawOp =
+        std::make_shared<DrawImageOpItem>(Drawing::Image(), 0, 0, Drawing::SamplingOptions(), Drawing::Paint());
+    DrawCmdList src(DrawCmdList::UnmarshalMode::DEFERRED);
+    src.drawOpItems_.push_back(drawOp);
+    DrawCmdList dst;
+    src.ProfilerMarshallingDrawOps(&dst, includeImageOps);
+    EXPECT_TRUE(dst.drawOpItems_.empty());
+}
+
+/**
  * @tc.name: SetIsReplayMode
  * @tc.desc: Test SetIsReplayMode
  * @tc.require:
