@@ -742,9 +742,14 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByHwcNodeBelowSelfInApp(const std::shar
 {
     if (hwcNode->IsHardwareForcedDisabled()) {
         return;
-    }
+    } 
     auto dst = hwcNode->GetDstRect();
     if (hwcNode->GetAncoForceDoDirect()) {
+        hwcRects.emplace_back(dst);
+        return;
+    }
+    if (RsCommonHook::Instance().GetOverlappedHwcNodeInAppEnabledByConfig(hwcNode->GetBundleName()) == "1" &&
+        hwcNode->GetNamefind("overlapped_surface") != std::string::npos) {
         hwcRects.emplace_back(dst);
         return;
     }
