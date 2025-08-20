@@ -2807,11 +2807,6 @@ void RSRenderNode::RemoveAllModifiers()
     drawCmdModifiers_.clear();
 }
 
-void RSRenderNode::DumpNodeInfo(DfxString& log)
-{
-    // Drawing is not supported
-}
-
 void RSRenderNode::AccumulateDirtyInOcclusion(bool isOccluded)
 {
     if (isOccluded) {
