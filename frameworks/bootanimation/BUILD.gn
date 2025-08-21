@@ -80,16 +80,16 @@ ohos_executable("bootanimation") {
   public_external_deps = [ "cJSON:cjson" ]
 
   external_deps = [
-    "cJSON:cjson_static",
-    "c_utils:utils",
-    "config_policy:configpolicy_util",
-    "eventhandler:libeventhandler",
-    "hilog:libhilog",
     "hitrace:hitrace_meter",
     "ipc:ipc_core",
     "samgr:samgr_proxy",
     "skia:skia_canvaskit",
     "zlib:libz",
+    "cJSON:cjson_static",
+    "c_utils:utils",
+    "config_policy:configpolicy_util",
+    "eventhandler:libeventhandler",
+    "hilog:libhilog",
   ]
 
   if (player_framework_enable) {
