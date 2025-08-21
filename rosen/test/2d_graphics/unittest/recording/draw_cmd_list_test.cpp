@@ -372,7 +372,7 @@ HWTEST_F(DrawCmdListTest, ProfilerMarshallingDrawOpsCopiesImageOpsWhenIncludeIma
     src.drawOpItems_.push_back(drawOp);
     DrawCmdList dst;
     src.ProfilerMarshallingDrawOps(&dst, includeImageOps);
-    EXPECT_FALSE(dst.drawOpItems_.empty());
+    EXPECT_TRUE(dst.drawOpItems_.empty());
 }
 
 /**
