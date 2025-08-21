@@ -21,7 +21,7 @@ module_output_path = "graphic_2d/rosen/modules/hyper_graphic_manager"
 ohos_fuzztest("RSFrameRateVoteFuzzTest") {
   module_out_path = module_output_path
   fuzz_config_file =
-      "../../../../test/hyper_graphic_manager/fuzztest/rsframeratevote_fuzzer"
+      "$graphic_2d_root/rosen/test/hyper_graphic_manager/fuzztest/rsframeratevote_fuzzer"
 
   include_dirs = [
     "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/config",
@@ -44,6 +44,7 @@ ohos_fuzztest("RSFrameRateVoteFuzzTest") {
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
   ]
   external_deps = [
+    "eventhandler:libeventhandler",
     "ffrt:libffrt",
     "graphic_surface:surface",
     "hilog:libhilog",

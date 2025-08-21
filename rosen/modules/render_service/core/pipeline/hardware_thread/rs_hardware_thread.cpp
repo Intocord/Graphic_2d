@@ -396,7 +396,7 @@ void RSHardwareThread::EndCheck(RSTimer timer)
         exceptionCheck_.exceptionMoment_ = timer.GetSeconds();
         exceptionCheck_.UploadRenderExceptionData();
         RS_LOGE("RSHardwareThread::EndCheck PID:%{public}d, UID:%{public}u, PROCESS_NAME:%{public}s, \
-            EXCEPTION_CNT:%{public}d, EXCEPTION_TIME:%{public}lld, EXCEPTION_POINT:%{public}s",
+            EXCEPTION_CNT:%{public}d, EXCEPTION_TIME:%{public}" PRId64", EXCEPTION_POINT:%{public}s",
             getpid(), getuid(), PROCESS_NAME_FOR_HISYSEVENT.c_str(), hardwareCount_,
             exceptionCheck_.exceptionMoment_, HARDWARE_PIPELINE_TIMEOUT.c_str());
     }
@@ -899,9 +899,7 @@ void RSHardwareThread::Redraw(const sptr<Surface>& surface, const std::vector<La
                     break;
                 }
             }
-            if (RSSystemProperties::IsUseVulkan()) {
-                RsVulkanContext::GetSingleton().SetIsProtected(isProtected);
-            }
+            RsVulkanContext::GetSingleton().SetIsProtected(isProtected);
         } else {
             RsVulkanContext::GetSingleton().SetIsProtected(false);
         }
@@ -1000,7 +998,6 @@ void RSHardwareThread::AddRefreshRateCount(const OutputPtr& output)
     RSRealtimeRefreshRateManager::Instance().CountRealtimeFrame(output->GetScreenId());
     auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
     if (frameRateMgr == nullptr) {
-        RS_LOGE("AddRefreshData fail, frameBufferSurfaceOhos_ is nullptr");
         return;
     }
     frameRateMgr->HandleRsFrame();

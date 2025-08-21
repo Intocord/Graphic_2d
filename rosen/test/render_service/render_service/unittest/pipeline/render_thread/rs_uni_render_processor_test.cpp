@@ -37,6 +37,7 @@ using namespace testing::ext;
 
 namespace OHOS::Rosen {
 namespace {
+const Rect DEFAULT_RECT = {0, 0, 200, 200};
 const uint64_t BUFFER_USAGE_GPU_RENDER_DIRTY = BUFFER_USAGE_HW_RENDER | BUFFER_USAGE_AUXILLARY_BUFFER0;
 }
 class RSUniRenderProcessorTest : public testing::Test {
@@ -619,9 +620,9 @@ HWTEST(RSUniRenderProcessorTest, GetLayerInfo001, TestSize.Level1)
 
 /**
  * @tc.name: GetLayerInfo002
- * @tc.desc: Test RSUniRenderProcessorTest.GetLayerInfo when layer have selfDrawingDirtyRegion
+ * @tc.desc: Test RSUniRenderProcessorTest.GetLayerInfo
  * @tc.type:FUNC
- * @tc.require: issuesICA3L1
+ * @tc.require:
  */
 HWTEST(RSUniRenderProcessorTest, GetLayerInfo002, TestSize.Level1)
 {
@@ -629,22 +630,13 @@ HWTEST(RSUniRenderProcessorTest, GetLayerInfo002, TestSize.Level1)
     ASSERT_NE(renderProcessor, nullptr);
     RSSurfaceRenderParams params(0);
     params.SetTunnelLayerId(1);
+    params.SetHwcGlobalPositionEnabled(true);
+    sptr<SurfaceBuffer> buffer = nullptr;
     sptr<SurfaceBuffer> preBuffer = nullptr;
     sptr<IConsumerSurface> consumer = nullptr;
     sptr<SyncFence> acquireFence = nullptr;
-    auto buffer = SurfaceBuffer::Create();
-    auto ret = buffer->Alloc(RSUniRenderProcessorTest::requestConfig);
-    ASSERT_EQ(ret, GSERROR_OK);
- 
-    auto src = RSGpuDirtyCollector::GetBufferSelfDrawingData(buffer);
-    ASSERT_NE(src, nullptr);
-    (*src) = RSUniRenderProcessorTest::defaultSelfDrawingRect;
- 
-    EXPECT_EQ(params.GetTunnelLayerId(), 1);
-    auto param = system::GetParameter("rosen.graphic.selfdrawingdirtyregion.enabled", "");
     LayerInfoPtr result = renderProcessor->GetLayerInfo(params, buffer, preBuffer, consumer, acquireFence);
     EXPECT_EQ(result->GetType(), GraphicLayerType::GRAPHIC_LAYER_TYPE_TUNNEL);
-    system::SetParameter("rosen.graphic.selfdrawingdirtyregion.enabled", param);
 }
 
 /**
@@ -655,8 +647,11 @@ HWTEST(RSUniRenderProcessorTest, GetLayerInfo002, TestSize.Level1)
  */
 HWTEST(RSUniRenderProcessorTest, GetLayerInfo003, TestSize.Level1)
 {
+    ScreenInfo screenInfo;
+    screenInfo.isSamplingOn = false;
     auto renderProcessor = std::make_shared<RSUniRenderProcessor>();
     ASSERT_NE(renderProcessor, nullptr);
+    renderProcessor->screenInfo_ = screenInfo;
     RSSurfaceRenderParams params(0);
     params.SetTunnelLayerId(1);
     params.SetHwcGlobalPositionEnabled(true);
@@ -677,10 +672,10 @@ HWTEST(RSUniRenderProcessorTest, GetLayerInfo003, TestSize.Level1)
 HWTEST(RSUniRenderProcessorTest, GetLayerInfo004, TestSize.Level1)
 {
     ScreenInfo screenInfo;
-    screenInfo.isSamplingOn = false;
+    screenInfo.isSamplingOn = true;
     auto renderProcessor = std::make_shared<RSUniRenderProcessor>();
     ASSERT_NE(renderProcessor, nullptr);
-    renderProcessor->uniComposerAdapter_->screenInfo_ = screenInfo;
+    renderProcessor->screenInfo_ = screenInfo;
     RSSurfaceRenderParams params(0);
     params.SetTunnelLayerId(1);
     params.SetHwcGlobalPositionEnabled(true);
@@ -701,30 +696,6 @@ HWTEST(RSUniRenderProcessorTest, GetLayerInfo004, TestSize.Level1)
 HWTEST(RSUniRenderProcessorTest, GetLayerInfo005, TestSize.Level1)
 {
     ScreenInfo screenInfo;
-    screenInfo.isSamplingOn = true;
-    auto renderProcessor = std::make_shared<RSUniRenderProcessor>();
-    ASSERT_NE(renderProcessor, nullptr);
-    renderProcessor->uniComposerAdapter_->screenInfo_ = screenInfo;
-    RSSurfaceRenderParams params(0);
-    params.SetTunnelLayerId(1);
-    params.SetHwcGlobalPositionEnabled(true);
-    sptr<SurfaceBuffer> buffer = nullptr;
-    sptr<SurfaceBuffer> preBuffer = nullptr;
-    sptr<IConsumerSurface> consumer = nullptr;
-    sptr<SyncFence> acquireFence = nullptr;
-    LayerInfoPtr result = renderProcessor->GetLayerInfo(params, buffer, preBuffer, consumer, acquireFence);
-    EXPECT_EQ(result->GetType(), GraphicLayerType::GRAPHIC_LAYER_TYPE_TUNNEL);
-}
-
-/**
- * @tc.name: GetLayerInfo006
- * @tc.desc: Test RSUniRenderProcessorTest.GetLayerInfo
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST(RSUniRenderProcessorTest, GetLayerInfo006, TestSize.Level1)
-{
-    ScreenInfo screenInfo;
     screenInfo.isSamplingOn = false;
     auto renderProcessor = std::make_shared<RSUniRenderProcessor>();
     ASSERT_NE(renderProcessor, nullptr);
@@ -738,6 +709,40 @@ HWTEST(RSUniRenderProcessorTest, GetLayerInfo006, TestSize.Level1)
     sptr<IConsumerSurface> consumer = nullptr;
     sptr<SyncFence> acquireFence = nullptr;
     LayerInfoPtr result = renderProcessor->GetLayerInfo(params, buffer, preBuffer, consumer, acquireFence);
+    EXPECT_EQ(result->GetType(), GraphicLayerType::GRAPHIC_LAYER_TYPE_TUNNEL);
+}
+
+/**
+ * @tc.name: GetLayerInfo006
+ * @tc.desc: Test RSUniRenderProcessorTest.GetLayerInfo when layer have selfDrawingDirtyRegion
+ * @tc.type:FUNC
+ * @tc.require: issuesICA3L1
+ */
+HWTEST(RSUniRenderProcessorTest, GetLayerInfo006, TestSize.Level1)
+{
+    auto renderProcessor = std::make_shared<RSUniRenderProcessor>();
+    ASSERT_NE(renderProcessor, nullptr);
+    RSSurfaceRenderParams params(0);
+    params.SetTunnelLayerId(1);
+    sptr<SurfaceBuffer> preBuffer = nullptr;
+    sptr<IConsumerSurface> consumer = nullptr;
+    sptr<SyncFence> acquireFence = nullptr;
+    auto buffer = SurfaceBuffer::Create();
+    auto ret = buffer->Alloc(RSUniRenderProcessorTest::requestConfig);
+    ASSERT_EQ(ret, GSERROR_OK);
+ 
+    auto src = RSGpuDirtyCollector::GetBufferSelfDrawingData(buffer);
+    ASSERT_NE(src, nullptr);
+    (*src) = RSUniRenderProcessorTest::defaultSelfDrawingRect;
+
+    EXPECT_EQ(params.GetTunnelLayerId(), 1);
+    params.SetBuffer(buffer, DEFAULT_RECT);
+    auto param = system::GetParameter("rosen.graphic.selfdrawingdirtyregion.enabled", "");
+    system::SetParameter("rosen.graphic.selfdrawingdirtyregion.enabled", "1");
+    LayerInfoPtr result = renderProcessor->GetLayerInfo(params, buffer, preBuffer, consumer, acquireFence);
+    EXPECT_EQ(result->GetType(), GraphicLayerType::GRAPHIC_LAYER_TYPE_TUNNEL);
+    system::SetParameter("rosen.graphic.selfdrawingdirtyregion.enabled", param);
+    result = renderProcessor->GetLayerInfo(params, buffer, preBuffer, consumer, acquireFence);
     EXPECT_EQ(result->GetType(), GraphicLayerType::GRAPHIC_LAYER_TYPE_TUNNEL);
 }
 

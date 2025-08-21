@@ -81,6 +81,8 @@ public:
             case RSNGEffectType::VARIABLE_RADIUS_BLUR: return "VariableRadiusBlur";
             case RSNGEffectType::COLOR_GRADIENT_EFFECT: return "ColorGradientEffect";
             case RSNGEffectType::LIGHT_CAVE: return "LightCave";
+            case RSNGEffectType::CONTENT_LIGHT: return "ContentLight";
+            case RSNGEffectType::BORDER_LIGHT: return "BorderLight";
             default:
                 return "UNKNOWN";
         }
@@ -136,7 +138,7 @@ private:
 
     static void CalculatePropTagHashImpl(uint32_t& hash, const std::vector<float>& value);
 
-    #ifdef USE_M133_SKIA
+#ifdef USE_M133_SKIA
     static constexpr auto hashFunc_ = SkChecksum::Hash32;
 #else
     static constexpr auto hashFunc_ = SkOpts::hash;
@@ -153,11 +155,22 @@ public:
     virtual bool Marshalling(Parcel& parcel) const = 0;
     virtual void Attach(RSRenderNode& node, const std::weak_ptr<ModifierNG::RSRenderModifier>& modifier) = 0;
     virtual void Detach() = 0;
-    virtual void SetModifierType(RSModifierType inType) = 0;
     virtual void Dump(std::string& out) const = 0;
     virtual std::string Dump() const = 0;
     virtual uint32_t CalculateHash() = 0;
     virtual void CalculateHashInner(uint32_t& hash) = 0;
+    bool ContainsType(RSNGEffectType type)
+    {
+        auto current = this;
+        while (current) {
+            if (current->GetType() == type) {
+                return true;
+            }
+            current = current->nextEffect_.get();
+        }
+        return false;
+    }
+
 protected:
     [[nodiscard]] virtual bool OnUnmarshalling(Parcel& parcel) = 0;
 
@@ -296,15 +309,6 @@ public:
         std::apply([](const auto&... props) { (props.value_->Detach(), ...); }, properties_);
         if (Base::nextEffect_) {
             Base::nextEffect_->Detach();
-        }
-    }
-
-    void SetModifierType(RSModifierType inType) override
-    {
-        std::apply(
-            [&inType](const auto&... props) { (props.value_->SetModifierType(inType), ...); }, properties_);
-        if (Base::nextEffect_) {
-            Base::nextEffect_->SetModifierType(inType);
         }
     }
 

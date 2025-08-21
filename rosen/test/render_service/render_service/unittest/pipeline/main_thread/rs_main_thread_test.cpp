@@ -24,7 +24,9 @@
 #include "consumer_surface.h"
 
 #include "command/rs_base_node_command.h"
+#include "dirty_region/rs_gpu_dirty_collector.h"
 #include "drawable/rs_screen_render_node_drawable.h"
+#include "feature/image_detail_enhancer/rs_image_detail_enhancer_thread.h"
 #include "feature/uifirst/rs_uifirst_manager.h"
 #include "memory/rs_memory_track.h"
 #include "pipeline/render_thread/rs_render_engine.h"
@@ -1119,6 +1121,76 @@ HWTEST_F(RSMainThreadTest, ProcessCommandForUniRender, TestSize.Level1)
     drawableNode->SetNeedDraw(true);
     mainThread->context_->nodeMap.RegisterRenderNode(rsCanvasDrawingRenderNode);
     mainThread->ProcessCommandForUniRender();
+}
+
+/**
+ * @tc.name: ProcessCommandForUniRenderTest002
+ * @tc.desc: ProcessCommandForUniRender
+ * @tc.type: FUNC
+ * @tc.require: issueICSOBY
+ */
+HWTEST_F(RSMainThreadTest, ProcessCommandForUniRenderTest002, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    mainThread->effectiveTransactionDataIndexMap_.clear();
+    ASSERT_EQ(mainThread->effectiveTransactionDataIndexMap_.empty(), true);
+
+    uint32_t pid = 12345;
+    uint64_t curTime = 0;
+    mainThread->transactionDataLastWaitTime_[pid] = 0;
+    mainThread->effectiveTransactionDataIndexMap_[pid].first = 0;
+    if (mainThread->rsVSyncDistributor_ == nullptr) {
+        auto vsyncGenerator = CreateVSyncGenerator();
+        auto vsyncController = new VSyncController(vsyncGenerator, 0);
+        mainThread->rsVSyncDistributor_ = new VSyncDistributor(vsyncController, "rs");
+        vsyncGenerator->SetRSDistributor(mainThread->rsVSyncDistributor_);
+    }
+
+    NodeId nodeId = 1;
+    std::weak_ptr<RSContext> context = {};
+    auto rsCanvasDrawingRenderNode = std::make_shared<RSCanvasDrawingRenderNode>(nodeId, context);
+    auto drawableNode = DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(rsCanvasDrawingRenderNode);
+    drawableNode->SetNeedDraw(true);
+    mainThread->context_->nodeMap.RegisterRenderNode(rsCanvasDrawingRenderNode);
+
+    // default data with index 0
+    auto data = std::make_unique<RSTransactionData>();
+    ASSERT_NE(data, nullptr);
+    data->SetIndex(1);
+    mainThread->effectiveTransactionDataIndexMap_[pid].second.emplace_back(std::move(data));
+    mainThread->timestamp_ = curTime;
+    mainThread->ProcessCommandForUniRender();
+
+    // When the index values are not continuous, wait for the RSTransactionData with continuous index values.
+    data = std::make_unique<RSTransactionData>();
+    ASSERT_NE(data, nullptr);
+    data->SetIndex(3);
+    mainThread->effectiveTransactionDataIndexMap_[pid].second.emplace_back(std::move(data));
+    curTime += REFRESH_PERIOD;
+    mainThread->timestamp_ = curTime;
+    mainThread->ProcessCommandForUniRender();
+    ASSERT_EQ(mainThread->transactionDataLastWaitTime_[pid], curTime);
+    ASSERT_EQ(mainThread->effectiveTransactionDataIndexMap_[pid].second.empty(), false);
+
+    data = std::make_unique<RSTransactionData>();
+    ASSERT_NE(data, nullptr);
+    data->SetIndex(2);
+    mainThread->effectiveTransactionDataIndexMap_[pid].second.emplace_back(std::move(data));
+    curTime += REFRESH_PERIOD;
+    mainThread->timestamp_ = curTime;
+    mainThread->ProcessCommandForUniRender();
+    ASSERT_EQ(mainThread->transactionDataLastWaitTime_[pid], 0);
+    ASSERT_EQ(mainThread->effectiveTransactionDataIndexMap_[pid].second.empty(), true);
+
+    data = std::make_unique<RSTransactionData>();
+    ASSERT_NE(data, nullptr);
+    data->SetIndex(5);
+    mainThread->effectiveTransactionDataIndexMap_[pid].second.emplace_back(std::move(data));
+    curTime += REFRESH_PERIOD * SKIP_COMMAND_FREQ_LIMIT + 1;
+    mainThread->timestamp_ = curTime;
+    mainThread->ProcessCommandForUniRender();
+    ASSERT_EQ(mainThread->transactionDataLastWaitTime_[pid], curTime);
+    ASSERT_EQ(mainThread->effectiveTransactionDataIndexMap_[pid].second.empty(), false);
 }
 
 /**
@@ -6423,57 +6495,6 @@ HWTEST_F(RSMainThreadTest, SetForceRsDVsync001, TestSize.Level1)
 }
 
 /**
- * @tc.name: SetSelfDrawingGpuDirtyPidList
- * @tc.desc: Test SetSelfDrawingGpuDirtyPidList
- * @tc.type: FUNC
- * @tc.require: issueICR2M7
- */
-HWTEST_F(RSMainThreadTest, SetSelfDrawingGpuDirtyPidList, TestSize.Level1)
-{
-    auto mainThread = RSMainThread::Instance();
-    ASSERT_NE(mainThread, nullptr);
- 
-    NodeId id = 0;
-    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id, mainThread->context_);
-    mainThread->SetSelfDrawingGpuDirtyPidList({ExtractPid(surfaceNode->GetId())});
-    ASSERT_EQ(mainThread->selfDrawingGpuDirtyPidList_.size(), 1);
-}
-
-/**
- * @tc.name: IsGpuDirtyEnable001
- * @tc.desc: Test IsGpuDirtyEnable while pid satisfy
- * @tc.type: FUNC
- * @tc.require: issueICR2M7
- */
-HWTEST_F(RSMainThreadTest, IsGpuDirtyEnable001, TestSize.Level1)
-{
-    auto mainThread = RSMainThread::Instance();
-    ASSERT_NE(mainThread, nullptr);
- 
-    NodeId id = 0;
-    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id, mainThread->context_);
-    mainThread->SetSelfDrawingGpuDirtyPidList({ExtractPid(surfaceNode->GetId())});
-    ASSERT_TRUE(mainThread->IsGpuDirtyEnable(surfaceNode->GetId()));
-}
- 
-/**
- * @tc.name: IsGpuDirtyEnablePid002
- * @tc.desc: Test IsGpuDirtyEnable while pid not satisfy
- * @tc.type: FUNC
- * @tc.require: issueICR2M7
- */
-HWTEST_F(RSMainThreadTest, IsGpuDirtyEnable002, TestSize.Level1)
-{
-    auto mainThread = RSMainThread::Instance();
-    ASSERT_NE(mainThread, nullptr);
- 
-    NodeId id = 0;
-    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id, mainThread->context_);
-    mainThread->SetSelfDrawingGpuDirtyPidList({});
-    ASSERT_FALSE(mainThread->IsGpuDirtyEnable(surfaceNode->GetId()));
-}
-
-/**
  * @tc.name: surfaceNodeWatermarksLimit001
  * @tc.desc: Test surfaceNodeWatermarksLimit001
  * @tc.type: FUNC
@@ -6501,5 +6522,47 @@ HWTEST_F(RSMainThreadTest, surfaceNodeWatermarksLimit001, TestSize.Level1)
     // Try again
     mainThread->ClearWatermark(pid);
     EXPECT_EQ(mainThread->registerSurfaceWaterMaskCount_[pid], 0);
+}
+
+/**
+ * @tc.name: CreateNodeAndSurfaceTest001
+ * @tc.desc: Test CreateNodeAndSurfaceTest when surfacenode is self drawing node
+ * @tc.type: FUNC
+ * @tc.require: issueICSVLG
+ */
+HWTEST_F(RSMainThreadTest, CreateNodeAndSurfaceTest001, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    sptr<RSRenderServiceConnection> connection = new RSRenderServiceConnection(
+        0, nullptr, mainThread, nullptr, nullptr, nullptr);
+    RSSurfaceRenderNodeConfig config;
+    config.id = 1;
+    config.nodeType = RSSurfaceNodeType::SELF_DRAWING_NODE;
+    std::vector<int32_t> pidList;
+    pidList.emplace_back(ExtractPid(config.id));
+    RSGpuDirtyCollector::GetInstance().SetSelfDrawingGpuDirtyPidList(pidList);
+    sptr<Surface> surface = nullptr;
+    auto ret = connection->CreateNodeAndSurface(config, surface, false);
+    ASSERT_EQ(ret, ERR_OK);
+
+    auto param = system::GetParameter("rosen.graphic.selfdrawingdirtyregion.enabled", "");
+    system::SetParameter("rosen.graphic.selfdrawingdirtyregion.enabled", "1");
+    ret = connection->CreateNodeAndSurface(config, surface, false);
+    ASSERT_EQ(ret, ERR_OK);
+    system::SetParameter("rosen.graphic.selfdrawingdirtyregion.enabled", param);
+}
+
+/**
+ * @tc.name: MarkNodeImageDirty001
+ * @tc.desc: Test MarkNodeImageDirty001
+ * @tc.type: FUNC
+ * @tc.require:IBZ6NM
+ */
+HWTEST_F(RSMainThreadTest, MarkNodeImageDirty001, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    uint64_t nodeId = 12345;
+    mainThread->MarkNodeImageDirty(nodeId);
 }
 } // namespace OHOS::Rosen

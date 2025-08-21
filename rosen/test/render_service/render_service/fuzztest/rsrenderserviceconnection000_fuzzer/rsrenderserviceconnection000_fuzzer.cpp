@@ -27,6 +27,8 @@
 
 #include "pipeline/main_thread/rs_main_thread.h"
 #include "pipeline/main_thread/rs_render_service_connection.h"
+#include "pipeline/rs_render_node_gc.h"
+#include "pipeline/rs_surface_buffer_callback_manager.h"
 #include "platform/ohos/rs_irender_service.h"
 #include "transaction/rs_render_service_connection_stub.h"
 #include "transaction/rs_transaction_proxy.h"
@@ -41,6 +43,8 @@ DECLARE_INTERFACE_DESCRIPTOR(u"ohos.rosen.RenderServiceConnection");
 
 int32_t g_pid;
 sptr<OHOS::Rosen::RSScreenManager> screenManagerPtr_ = nullptr;
+[[maybe_unused]] auto& rsRenderNodeGC = RSRenderNodeGC::Instance();
+[[maybe_unused]] auto& rsSurfaceBufferCallbackManager = RSSurfaceBufferCallbackManager::Instance();
 RSMainThread* mainThread_ = RSMainThread::Instance();
 sptr<RSRenderServiceConnectionStub> connectionStub_ = nullptr;
 
@@ -1041,7 +1045,33 @@ void DoRegisterSelfDrawingNodeRectChangeCallback()
     MessageOption option;
     MessageParcel dataParcel;
     MessageParcel replyParcel;
+
+    uint8_t size = GetData<uint8_t>();
+    std::vector<int32_t> pids(size);
+    for (int i = 0; i < size; i++) {
+        pids[i] = GetData<int32_t>();
+    }
+
+    int32_t lowLimitWidth = GetData<int32_t>();
+    int32_t lowLimitHeight = GetData<int32_t>();
+    int32_t highLimitWidth = GetData<int32_t>();
+    int32_t highLimitHeight = GetData<int32_t>();
+    auto samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
+    auto remoteObject = samgr->GetSystemAbility(RENDER_SERVICE);
+    sptr<RSISelfDrawingNodeRectChangeCallback> callback =
+        iface_cast<RSISelfDrawingNodeRectChangeCallback>(remoteObject);
+ 
     dataParcel.WriteInterfaceToken(GetDescriptor());
+    dataParcel.WriteUint32(size);
+    for (const auto item : pids) {
+        dataParcel.WriteInt32(item);
+    }
+    dataParcel.WriteInt32(lowLimitWidth);
+    dataParcel.WriteInt32(lowLimitHeight);
+    dataParcel.WriteInt32(highLimitWidth);
+    dataParcel.WriteInt32(highLimitHeight);
+    dataParcel.WriteRemoteObject(callback->AsObject());
+
     connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
@@ -1168,15 +1198,15 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
     OHOS::Rosen::mainThread_->handler_ =
         std::make_shared<OHOS::AppExecFwk::EventHandler>(OHOS::Rosen::mainThread_->runner_);
     OHOS::sptr<OHOS::Rosen::RSIConnectionToken> token_ = new OHOS::IRemoteStub<OHOS::Rosen::RSIConnectionToken>();
+    OHOS::Rosen::mainThread_->mainLoop_ = []() {};
 
     OHOS::Rosen::DVSyncFeatureParam dvsyncParam;
     auto generator = OHOS::Rosen::CreateVSyncGenerator();
     auto appVSyncController = new OHOS::Rosen::VSyncController(generator, 0);
     OHOS::sptr<OHOS::Rosen::VSyncDistributor> appVSyncDistributor_ =
         new OHOS::Rosen::VSyncDistributor(appVSyncController, "app", dvsyncParam);
-    OHOS::sptr<OHOS::Rosen::RSRenderServiceConnectionStub> connectionStub_ =
-        new OHOS::Rosen::RSRenderServiceConnection(OHOS::Rosen::g_pid, nullptr, OHOS::Rosen::mainThread_,
-            OHOS::Rosen::screenManagerPtr_, token_->AsObject(), appVSyncDistributor_);
+    OHOS::Rosen::connectionStub_ = new OHOS::Rosen::RSRenderServiceConnection(OHOS::Rosen::g_pid, nullptr,
+        OHOS::Rosen::mainThread_, OHOS::Rosen::screenManagerPtr_, token_->AsObject(), appVSyncDistributor_);
     return 0;
 }
 

@@ -1977,7 +1977,6 @@ void RSNode::SetUIBackgroundFilter(const OHOS::Rosen::Filter* backgroundFilter)
                 SetWaterRippleParams(params, progress);
                 break;
             }
-            
             default:
                 break;
         }
@@ -2084,7 +2083,7 @@ void RSNode::SetVisualEffect(const VisualEffect* visualEffect)
             continue;
         }
         if (visualEffectPara->GetParaType() == VisualEffectPara::BORDER_LIGHT_EFFECT) {
-            SetBorderLightShader(visualEffectPara);
+            SetBackgroundNGShader(RSNGShaderBase::Create(visualEffectPara));
         }
         if (visualEffectPara->GetParaType() == VisualEffectPara::COLOR_GRADIENT_EFFECT) {
             std::shared_ptr<RSNGShaderBase> headVisualEffect = RSNGShaderBase::Create(visualEffectPara);
@@ -2873,26 +2872,8 @@ void RSNode::ClearAllModifiers()
         }
     }
     modifiersNG_.clear();
-    propertyModifiers_.clear();
     modifiersTypeMap_.clear();
     properties_.clear();
-}
-
-// Check if the modifierType is a special type.
-void RSNode::CheckModifierType(RSModifierType modifierType)
-{
-    if (modifierType != RSModifierType::BOUNDS && modifierType != RSModifierType::FRAME &&
-        modifierType != RSModifierType::BACKGROUND_COLOR && modifierType != RSModifierType::ALPHA) {
-        SetDrawNode();
-        SetDrawNodeType(DrawNodeType::DrawPropertyType);
-    }
-    if (modifierType == RSModifierType::TRANSLATE || modifierType == RSModifierType::SKEW ||
-        modifierType == RSModifierType::PERSP || modifierType == RSModifierType::SCALE ||
-        modifierType == RSModifierType::PIVOT || modifierType == RSModifierType::ROTATION ||
-        modifierType == RSModifierType::ROTATION_X || modifierType == RSModifierType::ROTATION_Y ||
-        modifierType == RSModifierType::QUATERNION) {
-        SetDrawNodeType(DrawNodeType::GeometryPropertyType);
-    }
 }
 
 void RSNode::DoFlushModifier()
@@ -3742,10 +3723,6 @@ void RSNode::AddCrossScreenChild(SharedPtr child, int index, bool autoClearClone
         ROSEN_LOGE("RSNode::AddCrossScreenChild, child is nullptr");
         return;
     }
-    if (!this->IsInstanceOf<RSDisplayNode>()) {
-        ROSEN_LOGE("RSNode::AddCrossScreenChild, only displayNode support AddCrossScreenChild");
-        return;
-    }
 
     if (!child->IsInstanceOf<RSSurfaceNode>()) {
         ROSEN_LOGE("RSNode::AddCrossScreenChild, child shoult be RSSurfaceNode");
@@ -3763,10 +3740,6 @@ void RSNode::RemoveCrossScreenChild(SharedPtr child)
 {
     if (child == nullptr) {
         ROSEN_LOGE("RSNode::RemoveCrossScreenChild, child is nullptr");
-        return;
-    }
-    if (!this->IsInstanceOf<RSDisplayNode>()) {
-        ROSEN_LOGE("RSNode::RemoveCrossScreenChild, only displayNode support RemoveCrossScreenChild");
         return;
     }
 

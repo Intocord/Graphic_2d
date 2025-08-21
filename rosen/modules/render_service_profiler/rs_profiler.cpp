@@ -1032,7 +1032,7 @@ std::shared_ptr<RSRenderNode> RSProfiler::GetLogicalDisplay()
             continue;
         }
         const auto& screenNodeChildren = screenNode->GetChildren();
-        if (screenNodeChildren->empty()) {
+        if (!screenNodeChildren || screenNodeChildren->empty()) {
             continue;
         }
         return screenNodeChildren->front(); // return display node
@@ -1682,7 +1682,7 @@ void RSProfiler::ClearTestTree(const ArgList& args)
 {
     for (auto iter = RSProfiler::testTree_.rbegin(); iter != RSProfiler::testTree_.rend(); ++iter) {
         (*iter)->RemoveFromTree();
-        (*iter)->RemoveAllModifiers();
+        (*iter)->RemoveAllModifiersNG();
     }
     RSProfiler::testTree_.clear();
     SendMessage("Test tree cleared");
