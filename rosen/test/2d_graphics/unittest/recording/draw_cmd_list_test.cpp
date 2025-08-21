@@ -391,7 +391,6 @@ HWTEST_F(DrawCmdListTest, ProfilerMarshallingDrawOpsDoesNotCopyImageOpsWhenInclu
     src.ProfilerMarshallingDrawOps(&dst, includeImageOps);
     EXPECT_TRUE(dst.drawOpItems_.empty());
 }
-}
 
 /**
  * @tc.name: SetIsReplayMode
