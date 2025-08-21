@@ -401,8 +401,9 @@ HWTEST_F(DrawCmdListTest, ProfilerMarshallingDrawOpsDoesNotCopyImageOpsWhenInclu
     const auto drawHybridRenderPixelMapSizeOp = std::make_shared<HybridRenderPixelMapSizeOpItem>(100, 200);
     const auto drawImageWithParmOp = std::make_shared<DrawImageWithParmOpItem>(std::make_shared<Drawing::Image>(),
         std::make_shared<Drawing::Data>(), Drawing::AdaptiveImageInfo(), Drawing::SamplingOptions(), Drawing::Paint());
-    const auto drawPixelmapWithParmOp = std::make_shared<DrawPixelMapWithParmOpItem>(std::make_shared<Media::PixelMap>(),
-        Drawing::AdaptiveImageInfo(), Drawing::SamplingOptions(), Drawing::Paint());
+    const auto drawPixelmapWithParmOp = std::make_shared<DrawPixelMapWithParmOpItem>(
+        std::make_shared<Media::PixelMap>(), Drawing::AdaptiveImageInfo(),
+        Drawing::SamplingOptions(), Drawing::Paint());
     const auto drawPixelmapRectOp = std::make_shared<DrawPixelMapRectOpItem>(std::make_shared<Media::PixelMap>(),
         Drawing::Rect(0, 10, 10, 0), Drawing::Rect(0, 10, 10, 0), Drawing::SamplingOptions(),
         Drawing::SrcRectConstraint::FAST_SRC_RECT_CONSTRAINT, Drawing::Paint());
