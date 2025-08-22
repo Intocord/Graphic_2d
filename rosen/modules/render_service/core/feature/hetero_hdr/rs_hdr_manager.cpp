@@ -265,10 +265,8 @@ bool RSHdrManager::ValidateSurface(RSSurfaceRenderParams* surfaceParams)
         RS_LOGE("surfaceParams is nullptr");
         return false;
     }
-
     sptr<SurfaceBuffer> srcBuffer = surfaceParams->GetBuffer();
-
-    const auto& dstRect = surfaceParams->GetLayerInfo().dstRect;
+    const ßauto& dstRect = surfaceParams->GetLayerInfo().dstRect;
     const auto& srcRect = surfaceParams->GetLayerInfo().srcRect;
     if (srcBuffer==nullptr ||
         dstRect.w <= MIN_VIDEO_RECT_PIXEL || dstRect.w > MAX_VIDEO_RECT_PIXEL ||
