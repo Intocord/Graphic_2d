@@ -1724,6 +1724,12 @@ void RSNode::SetParticleNoiseFields(const std::shared_ptr<ParticleNoiseFields>& 
         para);
 }
 
+void RSNode::SetParticleRippleFields(const std::shared_ptr<ParticleRippleFields>& para)
+{
+    SetPropertyNG<ModifierNG::RSParticleEffectModifier, &ModifierNG::RSParticleEffectModifier::SetParticleRippleFields>(
+        para);
+}
+
 // foreground
 void RSNode::SetForegroundColor(uint32_t colorValue)
 {

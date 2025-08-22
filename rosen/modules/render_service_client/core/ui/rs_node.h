@@ -49,6 +49,7 @@
 #include "animation/rs_animation_timing_protocol.h"
 #include "animation/rs_motion_path_option.h"
 #include "animation/rs_particle_params.h"
+#include "animation/rs_particle_ripple_field.h"
 #include "animation/rs_symbol_node_config.h"
 #include "animation/rs_transition_effect.h"
 #include "command/rs_animation_command.h"
@@ -858,6 +859,7 @@ public:
         std::vector<ParticleParams>& particleParams, const std::function<void()>& finishCallback = nullptr);
     void SetEmitterUpdater(const std::vector<std::shared_ptr<EmitterUpdater>>& para);
     void SetParticleNoiseFields(const std::shared_ptr<ParticleNoiseFields>& para);
+    void SetParticleRippleFields(const std::shared_ptr<ParticleRippleFields>& para);
 
     /**
      * @brief Sets the foreground color of the node.

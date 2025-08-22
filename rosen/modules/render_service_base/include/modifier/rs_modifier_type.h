@@ -145,17 +145,18 @@ enum class RSModifierType : uint16_t {
     MOTION_BLUR_PARA = 108,
     PARTICLE_EMITTER_UPDATER = 109,
     PARTICLE_NOISE_FIELD = 110,
-    FLY_OUT_DEGREE = 111,
-    FLY_OUT_PARAMS = 112,
-    DISTORTION_K = 113,
-    DYNAMIC_DIM_DEGREE = 114,
-    MAGNIFIER_PARA = 115,
-    BACKGROUND_BLUR_RADIUS = 116,
-    BACKGROUND_BLUR_SATURATION = 117,
-    BACKGROUND_BLUR_BRIGHTNESS = 118,
-    BACKGROUND_BLUR_MASK_COLOR = 119,
-    BACKGROUND_BLUR_COLOR_MODE = 120,
-    BACKGROUND_BLUR_RADIUS_X = 121,
+    PARTICLE_RIPPLE_FIELD = 111,
+    FLY_OUT_DEGREE = 112,
+    FLY_OUT_PARAMS = 113,
+    DISTORTION_K = 114,
+    DYNAMIC_DIM_DEGREE = 115,
+    MAGNIFIER_PARA = 116,
+    BACKGROUND_BLUR_RADIUS = 117,
+    BACKGROUND_BLUR_SATURATION = 118,
+    BACKGROUND_BLUR_BRIGHTNESS = 119,
+    BACKGROUND_BLUR_MASK_COLOR = 120,
+    BACKGROUND_BLUR_COLOR_MODE = 121,
+    BACKGROUND_BLUR_RADIUS_X = 122,
     BACKGROUND_BLUR_RADIUS_Y = 122,
     BG_BLUR_DISABLE_SYSTEM_ADAPTATION = 123,
     FOREGROUND_BLUR_RADIUS = 124,
@@ -326,6 +327,7 @@ public:
             case RSModifierType::MOTION_BLUR_PARA: return "MotionBlurPara";
             case RSModifierType::PARTICLE_EMITTER_UPDATER: return "ParticleEmitterUpdater";
             case RSModifierType::PARTICLE_NOISE_FIELD: return "ParticleNoiseField";
+            case RSModifierType::PARTICLE_RIPPLE_FIELD: return "ParticleRippleField";
             case RSModifierType::DYNAMIC_DIM_DEGREE: return "DynamicDimDegree";
             case RSModifierType::MAGNIFIER_PARA: return "MagnifierPara";
             case RSModifierType::BACKGROUND_BLUR_RADIUS: return "BackgroundBlurRadius";
