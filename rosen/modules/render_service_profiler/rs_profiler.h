@@ -733,7 +733,7 @@ private:
     static void FileVersion(const ArgList& args);
 
     static void AbortOnSecureScreenSKP();
-    static void SaveSkp(const ArgList& args);
+    static bool SaveSkp(const ArgList& args);
     static void SaveOffscreenSkp(const ArgList& args);
     static void SaveComponentSkp(const ArgList& args);
     static void SaveSkpImgCache(const ArgList& args);
