@@ -31,7 +31,8 @@ namespace OHOS {
 namespace Rosen {
 namespace {
     constexpr uint16_t MAX_VIDEO_RECT_PIXEL = 4096;
-    constexpr uint16_t MIN_VIDEO_RECT_PIXEL = 360;
+    constexpr uint16_t MIN_VIDEO_RECT_PIXEL = 360;ß
+
 }
 RSHdrManager &RSHdrManager::Instance()
 {
