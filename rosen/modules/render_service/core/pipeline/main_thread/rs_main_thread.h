@@ -398,6 +398,11 @@ public:
         return curTime_;
     }
 
+    bool GetIfStatusBarDirtyOnly() const
+    {
+        return ifStatusBarDirtyOnly_;
+    }
+
     void StartGPUDraw();
 
     void EndGPUDraw();
@@ -591,6 +596,8 @@ private:
         void OnScreenDisconnect(ScreenId id) override;
     };
 
+    bool IfStatusBarDirtyOnly();
+    bool ifStatusBarDirtyOnly_;
     void UpdateDirectCompositionByAnimate(bool animateNeedRequestNextVsync);
     void HandleTunnelLayerId(const std::shared_ptr<RSSurfaceHandler>& surfaceHandler,
         const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode);
