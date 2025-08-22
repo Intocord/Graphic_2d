@@ -165,7 +165,7 @@ void Network::SendBetaRecordPath(const std::string& path)
 
 void Network::SendSkpAbort()
 {
-    std::vector<char> buffer { static_cast<char>(PackageID:RS_PROFILER_SKP_ABORT) };
+    std::vector<char> buffer { static_cast<char>(PackageID::RS_PROFILER_SKP_ABORT) };
     SendBinary(buffer);
 }
 
