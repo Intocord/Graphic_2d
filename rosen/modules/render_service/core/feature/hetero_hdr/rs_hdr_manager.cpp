@@ -267,6 +267,7 @@ bool RSHdrManager::ValidateSurface(RSSurfaceRenderParams* surfaceParams)
     sptr<SurfaceBuffer> srcBuffer = surfaceParams->GetBuffer();
     const ßauto& dstRect = surfaceParams->GetLayerInfo().dstRect;
     const auto& srcRect = surfaceParams->GetLayerInfo().srcRect;
+
     if (srcBuffer==nullptr ||
         dstRect.w <= MIN_VIDEO_RECT_PIXEL || dstRect.w > MAX_VIDEO_RECT_PIXEL ||
         dstRect.h <= MIN_VIDEO_RECT_PIXEL || dstRect.h > MAX_VIDEO_RECT_PIXEL ||
