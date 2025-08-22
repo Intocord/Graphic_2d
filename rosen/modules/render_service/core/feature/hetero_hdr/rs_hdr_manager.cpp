@@ -265,7 +265,7 @@ bool RSHdrManager::ValidateSurface(RSSurfaceRenderParams* surfaceParams)
         return false;
     }
     sptr<SurfaceBuffer> srcBuffer = surfaceParams->GetBuffer();
-    const ßauto& dstRect = surfaceParams->GetLayerInfo().dstRect;
+    const auto& dstRect = surfaceParams->GetLayerInfo().dstRect;
     const auto& srcRect = surfaceParams->GetLayerInfo().srcRect;
 
     if (srcBuffer==nullptr ||
