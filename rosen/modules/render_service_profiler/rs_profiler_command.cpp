@@ -127,11 +127,24 @@ void RSProfiler::RecordCompression(const ArgList& args)
     SendMessage("Texture Compression Level %d", type);
 }
 
+bool RSProfiler::AbortOnSecureScreenSKP()
+{
+    if (IsSecureScreen()) {
+        SendMessage("Secure Screen! Can't capture .skp for secure screen");
+        Network::SendSkpAbort();
+        return true;
+    }
+    return false;
+}
+
 void RSProfiler::SaveSkp(const ArgList& args)
 {
     const auto nodeId = args.Node();
     RSCaptureRecorder::GetInstance().SetDrawingCanvasNodeId(nodeId);
     if (nodeId == 0) {
+        if (AbortOnSecureScreenSKP()) {
+            return;
+        }
         RSSystemProperties::SetInstantRecording(true);
         SendMessage("Recording full frame .skp");
     } else {
@@ -149,6 +162,9 @@ static void SetSkpAndClear()
 void RSProfiler::SaveSkpImgCache(const ArgList& args)
 {
     const auto option = args.Uint32();
+    if (AbortOnSecureScreenSKP()) {
+        return;
+    }
     if (option == 0) {
         RSCaptureRecorder::GetInstance().SetCaptureType(SkpCaptureType::DEFAULT);
         SetSkpAndClear();
