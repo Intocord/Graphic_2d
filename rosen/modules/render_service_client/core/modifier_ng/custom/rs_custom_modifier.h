@@ -62,6 +62,11 @@ public:
         Setter<RSProperty, int16_t>(RSPropertyType::CUSTOM_INDEX, index);
     }
 
+    void Test()
+    {
+        test_ = 0;
+    }
+
 protected:
     std::shared_ptr<RSRenderModifier> CreateRenderModifier() override
     {
@@ -119,7 +124,7 @@ protected:
 private:
     bool lastDrawCmdListEmpty_ = false;
     bool noNeedUICaptured_ = false;
-
+    int test_ = 0;
     friend class OHOS::Rosen::RSNode;
 };
 } // namespace ModifierNG
