@@ -58,9 +58,12 @@ void RSRenderEngine::DrawSurfaceNodeWithParams(RSPaintFilterCanvas& canvas, RSSu
     };
 
     // draw shadow(should before canvas.clipRect in DrawWithParams()).
-    const auto& property = node.GetRenderProperties();
-    RSPropertiesPainter::DrawShadow(property, canvas, &params.clipRRect);
-    RSPropertiesPainter::DrawOutline(property, canvas);
+    {
+        RS_TRACE_NAME("DrawShadowAndOutline");
+        const auto& property = node.GetRenderProperties();
+        RSPropertiesPainter::DrawShadow(property, canvas, &params.clipRRect);
+        RSPropertiesPainter::DrawOutline(property, canvas);
+    }
 
     DrawWithParams(canvas, params, nodePreProcessFunc, nodePostProcessFunc);
 }
@@ -77,6 +80,7 @@ void RSRenderEngine::DrawLayers(RSPaintFilterCanvas& canvas, const std::vector<L
 #ifdef USE_VIDEO_PROCESSING_ENGINE
     (void) colorGamut;
 #endif
+    RS_TRACE_NAME("RSRenderEngine::DrawLayers");
     const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
     for (const auto& layer : layers) {
         if (layer == nullptr) {
