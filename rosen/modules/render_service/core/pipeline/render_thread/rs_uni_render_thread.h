@@ -85,8 +85,12 @@ public:
     void MemoryManagementBetweenFrames();
     void FlushGpuMemoryInWaitQueueBetweenFrames();
     void SuppressGpuCacheBelowCertainRatioBetweenFrames();
+<<<<<<< HEAD
     void ResetClearMemoryTask(bool isDoDirectComposition = false);
     void PurgeShaderCacheAfterAnimate();
+=======
+    void ResetClearMemoryTask(const std::unordered_map<NodeId, bool>&& ids, bool isDoDirectComposition = false);
+>>>>>>> parent of eed04b4057 (Purge Shader Cache After Animate)
     void SetReclaimMemoryFinished(bool isFinished);
     bool IsReclaimMemoryFinished();
     void SetTimeToReclaim(bool isTimeToReclaim);
@@ -242,7 +246,6 @@ private:
     bool clearMemDeeply_ = false;
     DeviceType deviceType_ = DeviceType::PHONE;
     bool isDefaultCleanTaskFinished_ = true;
-    bool hasPurgeShaderCacheTask_ = false;
     bool postImageReleaseTaskFlag_ = false;
     bool isReclaimMemoryFinished_ = true;
     std::atomic<bool> isTimeToReclaim_ {false};

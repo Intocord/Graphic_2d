@@ -155,6 +155,7 @@ public:
     void SetAppFirstFrame(pid_t appPid);
     void SetImplicitAnimationEnd(bool isImplicitAnimationEnd);
     void SetAccumulatedBufferCount(int accumulatedBufferCount);
+<<<<<<< HEAD
     bool IsAnimationEmpty();
     void AvcodecVideoDump(std::string& dumpString, std::string& type, const std::string& avcodecVideo);
     void AvcodecVideoStart(
@@ -165,6 +166,8 @@ public:
     void AvcodecVideoCollect(const uint64_t queueId, const uint32_t sequence);
     bool GetEarlyZEnableFlag();
     bool GetFlushEarlyZ();
+=======
+>>>>>>> parent of eed04b4057 (Purge Shader Cache After Animate)
 
 private:
     RSJankStats() = default;

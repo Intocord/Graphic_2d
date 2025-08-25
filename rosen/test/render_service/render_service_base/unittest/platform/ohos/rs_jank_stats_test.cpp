@@ -747,6 +747,7 @@ HWTEST_F(RSJankStatsTest, GetMaxJankInfoTest010, TestSize.Level1)
     jankFrames.isFrameRateRecorded_ = false;
     EXPECT_FALSE(jankFrames.isFrameRateRecorded_);
 }
+<<<<<<< HEAD
 
 /**
  * @tc.name: IsAnimationEmptyTest001
@@ -907,5 +908,7 @@ HWTEST_F(RSJankStatsTest, SetEarlyZFlagTest014, TestSize.Level1)
     RSSystemProperties::isEnableEarlyZ_ = true;
 }
 
+=======
+>>>>>>> parent of eed04b4057 (Purge Shader Cache After Animate)
 } // namespace Rosen
 } // namespace OHOS
