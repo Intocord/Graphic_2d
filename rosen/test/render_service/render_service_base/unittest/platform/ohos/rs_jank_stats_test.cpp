@@ -747,37 +747,6 @@ HWTEST_F(RSJankStatsTest, GetMaxJankInfoTest010, TestSize.Level1)
     jankFrames.isFrameRateRecorded_ = false;
     EXPECT_FALSE(jankFrames.isFrameRateRecorded_);
 }
-<<<<<<< HEAD
-
-/**
- * @tc.name: IsAnimationEmptyTest001
- * @tc.desc: test IsAnimationEmpty
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST_F(RSJankStatsTest, IsAnimationEmptyTest001, TestSize.Level1)
-{
-    std::shared_ptr<RSJankStats> rsJankStats = std::make_shared<RSJankStats>();
-    EXPECT_NE(rsJankStats, nullptr);
-    rsJankStats->SetStartTime();
-    rsJankStats->SetEndTime(false, true);
-    EXPECT_TRUE(rsJankStats->IsAnimationEmpty());
-}
-
-/**
- * @tc.name: IsAnimationEmptyTest002
- * @tc.desc: test IsAnimationEmpty
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST_F(RSJankStatsTest, IsAnimationEmptyTest002, TestSize.Level1)
-{
-    std::shared_ptr<RSJankStats> rsJankStats = std::make_shared<RSJankStats>();
-    EXPECT_NE(rsJankStats, nullptr);
-    rsJankStats->implicitAnimationTotal_ = 0;
-    rsJankStats->explicitAnimationTotal_ = 0;
-    EXPECT_EQ(rsJankStats->IsAnimationEmpty(), true);
-}
 
 /**
  * @tc.name: SetEarlyZFlagTest011
@@ -907,8 +876,5 @@ HWTEST_F(RSJankStatsTest, SetEarlyZFlagTest014, TestSize.Level1)
     EXPECT_FALSE(rsJankStats->ddgrEarlyZEnable_);
     RSSystemProperties::isEnableEarlyZ_ = true;
 }
-
-=======
->>>>>>> parent of eed04b4057 (Purge Shader Cache After Animate)
 } // namespace Rosen
 } // namespace OHOS
