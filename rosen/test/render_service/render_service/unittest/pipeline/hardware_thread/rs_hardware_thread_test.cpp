@@ -35,6 +35,7 @@ namespace {
     const int DEFAULT_WIDTH = 2160;
     const int DEFAULT_HEIGHT = 1080;
     constexpr int32_t MAX_SETRATE_RETRY_COUNT = 20;
+    const int INVALID_TID = 0;
 };
 
 namespace OHOS::Rosen {
@@ -263,6 +264,19 @@ HWTEST_F(RSHardwareThreadTest, Start005, TestSize.Level1)
     ASSERT_TRUE(count != hardwareThread.refreshRateCounts_);
 }
 
+/**
+ * @tc.name: GetHardwareTid001
+ * @tc.desc: Test GetHardwareTid as init
+ * @tc.type: FUNC
+ * @tc.require: issueICUI5L
+ */
+HWTEST_F(RSHardwareThreadTest, GetHardwareTid001, TestSize.Level1)
+{
+    OutputPtr output = HdiOutput::CreateHdiOutput(screenId_);
+    auto& hardwareThread = RSHardwareThread::Instance();
+    auto ret = hardwareThread.GetHardwareTid();
+    ASSERT_NE(ret, INVALID_TID);
+}
 
 /**
  * @tc.name: HardcursorLayerTest001
@@ -346,7 +360,6 @@ HWTEST_F(RSHardwareThreadTest, HardcursorLayerTest002, TestSize.Level1)
     ASSERT_NE(res.find("zorder: 8"), -1);
 }
 
-
 /**
  * @tc.name: ClearFrameBuffers002
  * @tc.desc: Test RSHardwareThreadTest.ClearFrameBuffers
@@ -362,6 +375,49 @@ HWTEST_F(RSHardwareThreadTest, ClearFrameBuffers002, TestSize.Level1)
     if (hdiOutput->GetFrameBufferSurface()) {
         GSError ret = hardwareThread.ClearFrameBuffers(hdiOutput);
         ASSERT_EQ(ret, GSERROR_OK);
+    }
+}
+
+/**
+ * @tc.name: AdaptiveModeStatus001
+ * @tc.desc: Test RSHardwareThreadTest.AdaptiveModeStatus if backend invalid
+ * @tc.type: FUNC
+ * @tc.require: issueICUI5L
+ */
+HWTEST_F(RSHardwareThreadTest, AdaptiveModeStatus001, TestSize.Level1)
+{
+    auto& hardwareThread = RSHardwareThread::Instance();
+    auto hdiBackend = hardwareThread.hdiBackend_;
+    hardwareThread.hdiBackend_ = nullptr;
+    OutputPtr output = HdiOutput::CreateHdiOutput(0);
+    auto ret = hardwareThread.AdaptiveModeStatus(output);
+    ASSERT_EQ(ret, SupportASStatus::NOT_SUPPORT);
+    hardwareThread.hdiBackend_ = hdiBackend;  // restrore backend
+}
+
+/**
+ * @tc.name: AdaptiveModeStatus002
+ * @tc.desc: Test RSHardwareThreadTest.AdaptiveModeStatus for specific status
+ * @tc.type: FUNC
+ * @tc.require: issueICUI5L
+ */
+HWTEST_F(RSHardwareThreadTest, AdaptiveModeStatus002, TestSize.Level1)
+{
+    auto& hardwareThread = RSHardwareThread::Instance();
+    auto& hgmCore = OHOS::Rosen::HgmCore::Instance();
+    auto frameRateMgr = hgmCore.GetFrameRateMgr();
+    if (frameRateMgr != nullptr) {
+        OutputPtr output = HdiOutput::CreateHdiOutput(0);
+        auto oriAdaptiveStatus = frameRateMgr->AdaptiveStatus();
+
+        frameRateMgr->isAdaptive_.store(SupportASStatus::SUPPORT_AS);
+        ret = hardwareThread.AdaptiveModeStatus(output);
+        ASSERT_EQ(ret, SupportASStatus::SUPPORT_AS);
+        frameRateMgr->isAdaptive_.store(SupportASStatus::GAME_SCENE_SKIP);
+        ret = hardwareThread.AdaptiveModeStatus(output);
+        ASSERT_EQ(ret, SupportASStatus::GAME_SCENE_SKIP);
+
+        frameRateMgr->isAdaptive_.store(SoriAdaptiveStatus);
     }
 }
 
@@ -1071,6 +1127,20 @@ HWTEST_F(RSHardwareThreadTest, ClearRedrawGPUCompositionCache001, TestSize.Level
 }
 
 /*
+ * @tc.name: DumpVkImageInfo001
+ * @tc.desc: Test RSHardwareThreadTest.DumpVkImageInfo 
+ * @tc.type: FUNC
+ * @tc.require: issueICUI5L
+ */
+HWTEST_F(RSHardwareThreadTest, DumpVkImageInfo001, TestSize.Level1)
+{
+    auto &hardwareThread = RSHardwareThread::Instance();
+    std::string dumpString = "";
+    hardwareThread.DumpVkImageInfo(dumpString);
+    ASSERT_NE(dumpString, "");
+}
+
+/*
  * @tc.name: RefreshRateCounts001
  * @tc.desc: Test RSHardwareThreadTest.RefreshRateCounts
  * @tc.type: FUNC
@@ -1087,6 +1157,21 @@ HWTEST_F(RSHardwareThreadTest, RefreshRateCounts001, TestSize.Level1)
     std::string dumpString = "";
     hardwareThread.RefreshRateCounts(dumpString);
     ASSERT_NE(dumpString, "");
+}
+
+/*
+ * @tc.name: RefreshRateCounts002
+ * @tc.desc: Test RSHardwareThreadTest.RefreshRateCounts
+ * @tc.type: FUNC
+ * @tc.require: issueICUI5L
+ */
+HWTEST_F(RSHardwareThreadTest, RefreshRateCounts002, TestSize.Level1)
+{
+    OutputPtr output = HdiOutput::CreateHdiOutput(screenId_);
+    auto &hardwareThread = RSHardwareThread::Instance();
+    hardwareThread.refreshRateCounts_.clear();
+    ASSERT_EQ(hardwareThread.refreshRateCounts_.size(), 0);
+    hardwareThread.AddRefreshRateCount(output);
 }
 
 /*
@@ -1183,7 +1268,7 @@ HWTEST_F(RSHardwareThreadTest, Redraw001, TestSize.Level1)
 
 /*
  * @tc.name: EndCheck001
- * @tc.desc: Test RSHardwareThreadTest.EndCheck
+ * @tc.desc: Test RSHardwareThreadTest.EndCheck when hardwareCount_ is valid
  * @tc.type: FUNC
  * @tc.require: issuesIC3DAI
  */
@@ -1191,12 +1276,32 @@ HWTEST_F(RSHardwareThreadTest, EndCheck001, TestSize.Level1)
 {
     auto &hardwareThread = RSHardwareThread::Instance();
     hardwareThread.hardwareCount_ = 0;
-    RSTimer timer("EndCheckTest", 800); // 800ms
+    RSTimer timer("EndCheckTest", HARDWARE_TIMEOUT); // 800ms
     hardwareThread.EndCheck(timer);
     ASSERT_EQ(hardwareThread.hardwareCount_, 0); // timeout count 0
-    usleep(800 * 1000); // 800ms
+    usleep(HARDWARE_TIMEOUT * 1000); // 800ms
     hardwareThread.EndCheck(timer);
     ASSERT_EQ(hardwareThread.hardwareCount_, 1); // timeout count 1
+}
+
+/*
+ * @tc.name: EndCheck002
+ * @tc.desc: Test RSHardwareThreadTest.EndCheck when hardwareCount_ is invalid
+ * @tc.type: FUNC
+ * @tc.require: issueICUI5L
+ */
+HWTEST_F(RSHardwareThreadTest, EndCheck002, TestSize.Level1)
+{
+    auto &hardwareThread = RSHardwareThread::Instance();
+    RSTimer timer("EndCheckTest", HARDWARE_TIMEOUT); // 800ms
+    hardwareThread.EndCheck(timer);
+    usleep(HARDWARE_TIMEOUT * 1000); // 800ms
+    hardwareThread.hardwareCount_ = HARDWARE_TIMEOUT_CNT - 1; // in order to shorten wait time
+    hardwareThread.EndCheck(timer);
+    ASSERT_EQ(hardwareThread.hardwareCount_, HARDWARE_TIMEOUT_CNT); // timeout count HARDWARE_TIMEOUT_CNT
+    hardwareThread.hardwareCount_ = HARDWARE_TIMEOUT_ABORT_CNT - 1; // in order to shorten wait time
+    hardwareThread.EndCheck(timer);
+    ASSERT_EQ(hardwareThread.hardwareCount_, HARDWARE_TIMEOUT_ABORT_CNT); // timeout count HARDWARE_TIMEOUT_ABORT_CNT
 }
 
 /*
