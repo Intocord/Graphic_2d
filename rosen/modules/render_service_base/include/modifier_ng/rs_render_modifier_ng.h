@@ -22,6 +22,10 @@
 #include "property/rs_properties.h"
 
 namespace OHOS::Rosen {
+namespace Drawing {
+class DrawCmdList;
+using DrawCmdListPtr = std::shared_ptr<DrawCmdList>;
+}
 class RSRenderNode;
 namespace ModifierNG {
 class RSModifierContext {

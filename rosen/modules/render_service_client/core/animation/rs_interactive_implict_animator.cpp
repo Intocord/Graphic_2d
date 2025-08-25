@@ -13,10 +13,12 @@
  * limitations under the License.
  */
 
+#include "modifier_ng/rs_modifier_ng.h"
 #include "animation/rs_interactive_implict_animator.h"
 
-#include "platform/common/rs_log.h"
 #include "sandbox_utils.h"
+#include "command/rs_animation_command.h"
+#include "platform/common/rs_log.h"
 
 namespace OHOS {
 namespace Rosen {
