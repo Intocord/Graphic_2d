@@ -876,5 +876,6 @@ HWTEST_F(RSJankStatsTest, SetEarlyZFlagTest014, TestSize.Level1)
     EXPECT_FALSE(rsJankStats->ddgrEarlyZEnable_);
     RSSystemProperties::isEnableEarlyZ_ = true;
 }
+
 } // namespace Rosen
 } // namespace OHOS
