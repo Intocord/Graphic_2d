@@ -1122,51 +1122,6 @@ void RSUniRenderThread::MemoryManagementBetweenFrames()
     }
 }
 
-<<<<<<< HEAD
-void RSUniRenderThread::PurgeShaderCacheAfterAnimate()
-{
-#ifdef RS_ENABLE_VK
-    if (hasPurgeShaderCacheTask_) {
-        RemoveTask(PURGE_SHADER_CACHE_AFTER_ANIMATE); // ensure only one task
-        hasPurgeShaderCacheTask_ = false;
-    }
-    if (!RSJankStats::GetInstance().IsAnimationEmpty()) {
-        return;
-    }
-    if (!uniRenderEngine_) {
-        return;
-    }
-    auto renderContext = uniRenderEngine_->GetRenderContext();
-    if (!renderContext) {
-        return;
-    }
-    if (renderContext->CheckShaderCacheOverSoftLimit()) {
-        RS_TRACE_NAME("ShaderCache OverSize, Posting Purge Task");
-        hasPurgeShaderCacheTask_ = true;
-        PostTask(
-            [this]() {
-                auto& shaderCache = ShaderCache::Instance();
-                if (!shaderCache.IfInitialized()) {
-                    RS_LOGD("PurgeShaderCacheAfterAnimate shaderCache not Initialized");
-                    return;
-                }
-                RS_TRACE_NAME("PurgeShaderCacheAfterAnimate");
-                shaderCache.PurgeShaderCacheAfterAnimate([this]() -> bool {
-                return this->handler_->HasPreferEvent(static_cast<int>(AppExecFwk::EventQueue::Priority::HIGH));
-                });
-                hasPurgeShaderCacheTask_ = false;
-            },
-            PURGE_SHADER_CACHE_AFTER_ANIMATE,
-            (MEMParam::IsDeeplyRelGpuResEnable() ? TIME_OF_THE_FRAMES : TIME_OF_SIX_FRAMES) / GetRefreshRate(),
-            AppExecFwk::EventQueue::Priority::LOW);
-    }
-#else
-    return;
-#endif
-}
-
-=======
->>>>>>> parent of eed04b4057 (Purge Shader Cache After Animate)
 void RSUniRenderThread::RenderServiceTreeDump(std::string& dumpString)
 {
     PostSyncTask([this, &dumpString]() {
