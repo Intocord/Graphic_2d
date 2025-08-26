@@ -1672,9 +1672,23 @@ HWTEST_F(RSRenderServiceConnectionStubTest, FreezeScreenTest001, TestSize.Level2
     res = connection->FreezeScreen(displayNodeId, false);
     usleep(TIME_OF_FREEZE_TASK);
     ASSERT_EQ(res, ERR_OK);
+    res = connection->FreezeScreen(displayNodeId, true);
+    usleep(TIME_OF_FREEZE_TASK);
+    ASSERT_EQ(res, ERR_OK);
 
     RSMainThread::Instance()->runner_ = runner;
     RSMainThread::Instance()->handler_ = handler;
+}
+
+/**
+ * @tc.name: TaskSurfaceCaptureWithAllWindowsTest004
+ * @tc.desc: Test TaskSurfaceCaptureWithAllWindows for drm/surfacelock
+ * @tc.type: FUNC
+ * @tc.require: issueICUQ08
+ */
+HWTEST_F(RSRenderServiceConnectionStubTest, TaskSurfaceCaptureWithAllWindowsTest004, TestSize.Level2)
+{
+
 }
 
 /**

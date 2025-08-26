@@ -106,6 +106,7 @@ constexpr uint32_t MAX_WHITE_LIST_NUM = 1024;
 constexpr uint32_t PIDLIST_SIZE_MAX = 128;
 constexpr uint64_t BUFFER_USAGE_GPU_RENDER_DIRTY = BUFFER_USAGE_HW_RENDER | BUFFER_USAGE_AUXILLARY_BUFFER0;
 constexpr uint64_t MAX_TIME_OUT_NS = 1e9;
+constexpr xx;
 }
 // we guarantee that when constructing this object,
 // all these pointers are valid, so will not check them.
@@ -1528,6 +1529,13 @@ ErrCode RSRenderServiceConnection::TaskSurfaceCaptureWithAllWindows(NodeId id,
             RS_LOGE("%{public}s failed, displayNode is nullptr", __func__);
             return;
         }
+        if (!displayNode) {
+            if (callback) {
+                callback->OnSurfaceCapture(id, captureConfig, nullptr);
+            }
+            RS_LOGE("%{public}s failed, displayNode is nullptr", __func__);
+            return;
+        }
         RSSurfaceCaptureParam captureParam;
         captureParam.id = id;
         captureParam.config = captureConfig;
@@ -1557,6 +1565,7 @@ ErrCode RSRenderServiceConnection::FreezeScreen(NodeId id, bool isFreeze)
             return;
         }
         screenNode->SetForceFreeze(isFreeze);
+        // unfreeze task
     };
     mainThread_->PostTask(setScreenFreezeTask);
     return ERR_OK;
