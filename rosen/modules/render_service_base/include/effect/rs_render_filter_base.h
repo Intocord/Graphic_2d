@@ -110,7 +110,7 @@ public:
 #define ADD_PROPERTY_TAG(Effect, Prop) Effect##Prop##RenderTag
 #define DECLARE_FILTER(FilterName, FilterType, ...)                                                           \
     using RSNGRender##FilterName##Filter = RSNGRenderFilterTemplate<RSNGEffectType::FilterType, __VA_ARGS__>; \
-    extern template class RSB_EXPORT RSNGRenderFilterTemplate<RSNGEffectType::FilterType, __VA_ARGS__>
+    extern template class RSB_EXPORT_TMP RSNGRenderFilterTemplate<RSNGEffectType::FilterType, __VA_ARGS__>
 
 #include "effect/rs_render_filter_def.in"
 
