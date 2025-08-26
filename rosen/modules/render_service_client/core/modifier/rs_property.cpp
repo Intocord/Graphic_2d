@@ -419,6 +419,11 @@ void RSProperty<int>::UpdateToRender(const int& value, PropertyUpdateType type) 
     UPDATE_TO_RENDER(RSUpdatePropertyInt, value, type);
 }
 template<>
+void RSProperty<short>::UpdateToRender(const short& value, PropertyUpdateType type) const
+{
+    UPDATE_TO_RENDER(RSUpdatePropertyShort, value, type);
+}
+template<>
 void RSProperty<Color>::UpdateToRender(const Color& value, PropertyUpdateType type) const
 {
     UPDATE_TO_RENDER(RSUpdatePropertyColor, value, type);
@@ -589,7 +594,7 @@ void RSProperty<std::shared_ptr<RSNGMaskBase>>::UpdateToRender(
 template<>
 bool RSProperty<float>::IsValid(const float& value)
 {
-    return !isinf(value);
+    return !std::isinf(value);
 }
 template<>
 bool RSProperty<Vector2f>::IsValid(const Vector2f& value)

@@ -63,6 +63,7 @@ enum RSNodeCommandType : uint16_t {
     UPDATE_MODIFIER_PIXEL_MAP = 0x0124,
     UPDATE_MODIFIER_SHADOW_BLENDER_PARA = 0x0125,
     UPDATE_MODIFIER_VECTOR_VECTOR2F = 0x0126,
+    UPDATE_MODIFIER_SHORT = 0x0127,
 
     SET_FREEZE = 0x0200,
     SET_DRAW_REGION = 0x0201,
@@ -274,9 +275,7 @@ ADD_COMMAND(RSUpdatePropertyDrawCmdList,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_DRAW_CMD_LIST,
         RSNodeCommandHelper::UpdateProperty<Drawing::DrawCmdListPtr>,
         NodeId, Drawing::DrawCmdListPtr, PropertyId, PropertyUpdateType))
-ADD_COMMAND(RSUpdatePropertyDrawingMatrix,
-    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_DRAWING_MATRIX,
-        RSNodeCommandHelper::UpdateProperty<Drawing::Matrix>, NodeId, Drawing::Matrix, PropertyId, PropertyUpdateType))
+
 // =============================================================================
 // Planning: Remove the following commands after deprecating complex shader
 ADD_COMMAND(RSUpdatePropertyVectorFloat,
@@ -296,6 +295,9 @@ ADD_COMMAND(RSUpdatePropertyShadowBlenderPara,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_SHADOW_BLENDER_PARA,
         RSNodeCommandHelper::UpdateProperty<RSShadowBlenderPara>, NodeId,
         RSShadowBlenderPara, PropertyId, PropertyUpdateType))
+ADD_COMMAND(RSUpdatePropertyShort,
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_SHORT, RSNodeCommandHelper::UpdateProperty<short>, NodeId, short,
+        PropertyId, PropertyUpdateType))
 
 ADD_COMMAND(RSSetFreeze,
     ARG(PERMISSION_APP, RS_NODE, SET_FREEZE,

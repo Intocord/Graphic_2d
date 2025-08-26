@@ -68,9 +68,15 @@ protected:
 
 
 #define ADD_PROPERTY_TAG(Effect, Prop) Effect##Prop##RenderTag
+#if defined(_WIN32) || !defined(MODULE_RSB)
 #define DECLARE_MASK(MaskName, MaskType, ...) \
     using RSNGRender##MaskName = RSNGRenderMaskTemplate<RSNGEffectType::MaskType, __VA_ARGS__>; \
-    extern template class RSB_EXPORT_TMP RSNGRenderMaskTemplate<RSNGEffectType::MaskType, __VA_ARGS__>
+    extern template class RSNGRenderMaskTemplate<RSNGEffectType::MaskType, __VA_ARGS__>
+#else
+#define DECLARE_MASK(MaskName, MaskType, ...) \
+    using RSNGRender##MaskName = RSNGRenderMaskTemplate<RSNGEffectType::MaskType, __VA_ARGS__>; \
+    extern template class RSB_EXPORT RSNGRenderMaskTemplate<RSNGEffectType::MaskType, __VA_ARGS__>
+#endif
 
 #include "effect/rs_render_mask_def.in"
 

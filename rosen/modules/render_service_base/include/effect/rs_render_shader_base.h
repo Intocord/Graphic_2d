@@ -80,7 +80,7 @@ protected:
     virtual void OnGenerateGEVisualEffect(std::shared_ptr<Drawing::GEVisualEffect>) {}
 };
 
-class RSB_EXPORT RSNGRenderShaderHelper {
+class RSNGRenderShaderHelper {
 public:
     static bool CheckEnableEDR(std::shared_ptr<RSNGRenderShaderBase> shader);
 
@@ -92,9 +92,15 @@ public:
 };
 
 #define ADD_PROPERTY_TAG(Effect, Prop) Effect##Prop##RenderTag
+#if defined(_WIN32) || !defined(MODULE_RSB)
 #define DECLARE_SHADER(ShaderName, ShaderType, ...) \
     using RSNGRender##ShaderName = RSNGRenderShaderTemplate<RSNGEffectType::ShaderType, __VA_ARGS__>; \
-    extern template class RSB_EXPORT_TMP RSNGRenderShaderTemplate<RSNGEffectType::ShaderType, __VA_ARGS__>
+    extern template class RSNGRenderShaderTemplate<RSNGEffectType::ShaderType, __VA_ARGS__>
+#else
+#define DECLARE_SHADER(ShaderName, ShaderType, ...) \
+    using RSNGRender##ShaderName = RSNGRenderShaderTemplate<RSNGEffectType::ShaderType, __VA_ARGS__>; \
+    extern template class RSB_EXPORT RSNGRenderShaderTemplate<RSNGEffectType::ShaderType, __VA_ARGS__>
+#endif
 
 #include "effect/rs_render_shader_def.in"
 

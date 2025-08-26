@@ -24,9 +24,6 @@
 #include "modifier_ng/rs_modifier_ng_type.h"
 #include "property/rs_properties_def.h"
 #include "transaction/rs_marshalling_helper.h"
-#ifdef USE_M133_SKIA
-#include "include/core/SkMatrix.h"
-#endif
 
 namespace OHOS {
 namespace Rosen {
@@ -89,12 +86,10 @@ enum class RSPropertyType : uint8_t {
     SK_MATRIX,
     RRECT,
     DRAW_CMD_LIST,
-    FOREGROUND_COLOR_STRATEGY,
     RS_SHADER,
     RS_IMAGE,
     RS_PATH,
     GRAVITY,
-    DRAWING_MATRIX,
     LINEAR_GRADIENT_BLUR_PARA,
     MAGNIFIER_PARAMS,
     MOTION_BLUR_PARAM,
@@ -275,7 +270,7 @@ private:
 };
 
 template<typename T>
-class RSB_EXPORT RSRenderProperty : public RSRenderPropertyBase {
+class RSRenderProperty : public RSRenderPropertyBase {
 public:
     RSRenderProperty() : RSRenderPropertyBase(0) {}
     RSRenderProperty(const T& value, const PropertyId& id) : RSRenderPropertyBase(id), stagingValue_(value) {}
@@ -511,6 +506,8 @@ void RSRenderProperty<bool>::Dump(std::string& out) const;
 template<>
 void RSRenderProperty<int>::Dump(std::string& out) const;
 template<>
+void RSRenderProperty<short>::Dump(std::string& out) const;
+template<>
 void RSRenderProperty<float>::Dump(std::string& out) const;
 template<>
 void RSRenderProperty<Vector4<uint32_t>>::Dump(std::string& out) const;
@@ -531,10 +528,6 @@ void RSRenderProperty<RRect>::Dump(std::string& out) const;
 template<>
 void RSRenderProperty<Drawing::DrawCmdListPtr>::Dump(std::string& out) const;
 template<>
-void RSRenderProperty<ForegroundColorStrategyType>::Dump(std::string& out) const;
-template<>
-void RSRenderProperty<SkMatrix>::Dump(std::string& out) const;
-template<>
 void RSRenderProperty<std::shared_ptr<RSShader>>::Dump(std::string& out) const;
 template<>
 void RSRenderProperty<std::shared_ptr<RSImage>>::Dump(std::string& out) const;
@@ -542,8 +535,6 @@ template<>
 void RSRenderProperty<std::shared_ptr<RSPath>>::Dump(std::string& out) const;
 template<>
 void RSRenderProperty<Gravity>::Dump(std::string& out) const;
-template<>
-void RSRenderProperty<Drawing::Matrix>::Dump(std::string& out) const;
 template<>
 void RSRenderProperty<std::shared_ptr<RSLinearGradientBlurPara>>::Dump(std::string& out) const;
 template<>
@@ -621,7 +612,7 @@ void RSRenderProperty<std::shared_ptr<RSNGRenderMaskBase>>::Set(
 
 #if defined(_WIN32) || !defined(MODULE_RSB)
 #define DECLARE_PROPERTY(T, TYPE_ENUM) extern template class RSRenderProperty<T>
-#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) extern template class RSRenderAnimatableProperty<T>;
+#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) extern template class RSRenderAnimatableProperty<T>
 #else
 #define DECLARE_PROPERTY(T, TYPE_ENUM)                                                                         \
     template<>                                                                                                 \
@@ -629,10 +620,10 @@ void RSRenderProperty<std::shared_ptr<RSNGRenderMaskBase>>::Set(
     template<>                                                                                                 \
     RSRenderPropertyBase::RSPropertyUnmarshallingFuncRegister RSRenderProperty<T>::unmarshallingFuncRegister_; \
     extern template class RSB_EXPORT RSRenderProperty<T>
-#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM)                                                                    \
-    template<>                                                                                                       \
-    RSRenderPropertyBase::RSPropertyUnmarshallingFuncRegister                                                        \
-        RSRenderAnimatableProperty<T>::unmarshallingFuncRegister_;                                                   \
+#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM)                  \
+    template<>                                                     \
+    RSRenderPropertyBase::RSPropertyUnmarshallingFuncRegister      \
+        RSRenderAnimatableProperty<T>::unmarshallingFuncRegister_; \
     extern template class RSB_EXPORT RSRenderAnimatableProperty<T>
 #endif
 
@@ -648,6 +639,9 @@ void RSRenderProperty<std::shared_ptr<RSNGRenderMaskBase>>::Set(
 
 #undef DECLARE_PROPERTY
 #undef DECLARE_ANIMATABLE_PROPERTY
+
+class RSRenderParticleVector;
+extern template class RSRenderProperty<RSRenderParticleVector>;
 
 } // namespace Rosen
 } // namespace OHOS

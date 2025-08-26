@@ -52,7 +52,7 @@ private:
 };
 
 template<RSNGEffectType Type, typename... PropertyTags>
-class RSB_EXPORT RSNGRenderFilterTemplate : public RSNGRenderEffectTemplate<RSNGRenderFilterBase, Type, PropertyTags...> {
+class RSNGRenderFilterTemplate : public RSNGRenderEffectTemplate<RSNGRenderFilterBase, Type, PropertyTags...> {
 public:
     using EffectTemplateBase = RSNGRenderEffectTemplate<RSNGRenderFilterBase, Type, PropertyTags...>;
 
@@ -84,7 +84,7 @@ protected:
     virtual void OnGenerateGEVisualEffect(std::shared_ptr<Drawing::GEVisualEffect>) {}
 };
 
-class RSB_EXPORT RSUIFilterHelper {
+class RSUIFilterHelper {
 public:
     template<RSNGEffectType Type, typename... PropertyTags>
     static std::shared_ptr<RSNGRenderFilterTemplate<Type, PropertyTags...>> CreateRenderFilterByTuple(
@@ -108,9 +108,15 @@ public:
 };
 
 #define ADD_PROPERTY_TAG(Effect, Prop) Effect##Prop##RenderTag
+#if defined(_WIN32) || !defined(MODULE_RSB)
 #define DECLARE_FILTER(FilterName, FilterType, ...)                                                           \
     using RSNGRender##FilterName##Filter = RSNGRenderFilterTemplate<RSNGEffectType::FilterType, __VA_ARGS__>; \
-    extern template class RSB_EXPORT_TMP RSNGRenderFilterTemplate<RSNGEffectType::FilterType, __VA_ARGS__>
+    extern template class RSNGRenderFilterTemplate<RSNGEffectType::FilterType, __VA_ARGS__>
+#else
+#define DECLARE_FILTER(FilterName, FilterType, ...)                                                           \
+    using RSNGRender##FilterName##Filter = RSNGRenderFilterTemplate<RSNGEffectType::FilterType, __VA_ARGS__>; \
+    extern template class RSB_EXPORT RSNGRenderFilterTemplate<RSNGEffectType::FilterType, __VA_ARGS__>
+#endif
 
 #include "effect/rs_render_filter_def.in"
 

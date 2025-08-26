@@ -275,6 +275,12 @@ void RSRenderProperty<int>::Dump(std::string& out) const
 }
 
 template<>
+void RSRenderProperty<short>::Dump(std::string& out) const
+{
+    out += "[" + std::to_string(Get()) + "]";
+}
+
+template<>
 void RSRenderProperty<float>::Dump(std::string& out) const
 {
     std::stringstream ss;
@@ -387,22 +393,6 @@ size_t RSRenderProperty<Drawing::DrawCmdListPtr>::GetSize() const
         size += propertyData->GetSize();
     }
     return size;
-}
-
-template<>
-void RSRenderProperty<ForegroundColorStrategyType>::Dump(std::string& out) const
-{
-    out += std::to_string(static_cast<int>(Get()));
-}
-
-template<>
-void RSRenderProperty<SkMatrix>::Dump(std::string& out) const
-{
-#ifdef TODO_M133_SKIA
-    (void)out; // todo : Intrusive modification of the waiting turn
-#else
-    Get().dump(out, 0);
-#endif
 }
 
 template<>
@@ -549,19 +539,6 @@ void RSRenderProperty<Gravity>::Dump(std::string& out) const
 {
     out += "[";
     out += std::to_string(static_cast<int>(Get()));
-    out += "]";
-}
-
-template<>
-void RSRenderProperty<Drawing::Matrix>::Dump(std::string& out) const
-{
-    out += "[";
-    Drawing::Matrix::Buffer buffer;
-    Get().GetAll(buffer);
-    for (const auto& v : buffer) {
-        out += std::to_string(v) + " ";
-    }
-    out.pop_back();
     out += "]";
 }
 
@@ -792,10 +769,14 @@ void RSRenderProperty<std::shared_ptr<RSNGRenderMaskBase>>::Set(
 }
 
 // explicit instantiation
+#if defined(_WIN32) || !defined(MODULE_RSB)
+#define DECLARE_PROPERTY(T, TYPE_ENUM) template class RSRenderProperty<T>;
+#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) template class RSRenderAnimatableProperty<T>;
+#else
 #define DECLARE_PROPERTY(T, TYPE_ENUM)                                                                                 \
     template<>                                                                                                         \
     RSRenderPropertyBase::RSPropertyUnmarshallingFuncRegister RSRenderProperty<T>::unmarshallingFuncRegister_ { false, \
-        type_, RSRenderProperty<T>::OnUnmarshalling };                                                                 \
+        RSPropertyType::TYPE_ENUM, RSRenderProperty<T>::OnUnmarshalling };                                             \
     template class RSRenderProperty<T>;
 
 #define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM)                                                    \
@@ -804,6 +785,7 @@ void RSRenderProperty<std::shared_ptr<RSNGRenderMaskBase>>::Set(
         RSRenderAnimatableProperty<T>::unmarshallingFuncRegister_ { true, RSPropertyType::TYPE_ENUM, \
             RSRenderAnimatableProperty<T>::OnUnmarshalling };                                        \
     template class RSRenderAnimatableProperty<T>;
+#endif
 
 #define FILTER_PTR std::shared_ptr<RSNGRenderFilterBase>
 #define SHADER_PTR std::shared_ptr<RSNGRenderShaderBase>
@@ -814,6 +796,8 @@ void RSRenderProperty<std::shared_ptr<RSNGRenderMaskBase>>::Set(
 #undef MASK_PTR
 #undef DECLARE_PROPERTY
 #undef DECLARE_ANIMATABLE_PROPERTY
+
+template class RSRenderProperty<RSRenderParticleVector>;
 
 } // namespace Rosen
 } // namespace OHOS
