@@ -1069,17 +1069,13 @@ void RSProfiler::HiddenSpaceTurnOff()
 }
 
 void RSProfiler::SaveRdc(const ArgList& args)
-{/*
-    g_rdcSent = false;
-    RSSystemProperties::SetSaveRDC(true);
-    RSSystemProperties::SetInstantRecording(true);
-*/
+{
     auto gpuContext = RSUniRenderThread::Instance().GetRenderEngine()->GetRenderContext()->GetSharedDrGPUContext();
     std::string sout = gpuContext->GetStateStr(0);
     if (sout.length()) {
         RSProfiler::SendMessageBase("ddgr_image_cache: ");
         std::string sprn;
-        for(int i = 0; i < sout.length(); i++) {
+        for (int i = 0; i < sout.length(); i++) {
             if (sout[i] == '~') {
                 RSProfiler::SendMessageBase(sprn);
                 sprn = "";
@@ -1089,9 +1085,6 @@ void RSProfiler::SaveRdc(const ArgList& args)
         }
         RSProfiler::SendMessageBase(sprn);
     }
-/*
-    AwakeRenderServiceThread();
-    Respond("Recording current frame cmds (for .rdc) into : /data/default.drawing");*/
 }
 
 void RSProfiler::ProcessSendingRdc()
@@ -1146,7 +1139,8 @@ void RSProfiler::WriteRSMetricsToRecordFile(double timeSinceRecordStart, double 
     customMetrics.MultiplyFloat(RSPROFILER_METRIC_BLUR_AREA_SHADER_CALLS, displayAreaToPercent);
     customMetrics.MultiplyFloat(RSPROFILER_METRIC_ANIMATION_NODE_SIZE, displayAreaToPercent);
     customMetrics.MultiplyFloat(RSPROFILER_METRIC_SURF_CAPTURE_SIZE, displayAreaToPercent);
-    GetCustomMetrics().SetInt64(RSPROFILER_METRIC_TOTAL_PIXELMAP_COUNT, MemoryTrack::Instance().GetTotalPixelmapCount());
+    GetCustomMetrics().SetInt64(
+        RSPROFILER_METRIC_TOTAL_PIXELMAP_COUNT, MemoryTrack::Instance().GetTotalPixelmapCount());
     GetCustomMetrics().SetInt64(RSPROFILER_METRIC_TOTAL_PIXELMAP_SIZE, MemoryTrack::Instance().GetTotalPixelmapSize());
     GetCustomMetrics().SetInt64(RSPROFILER_METRIC_DMA_PIXELMAP_COUNT, MemoryTrack::Instance().GetDmaPixelmapCount());
     GetCustomMetrics().SetInt64(RSPROFILER_METRIC_DMA_PIXELMAP_SIZE, MemoryTrack::Instance().GetDmaPixelmapSize());
@@ -1765,7 +1759,7 @@ void RSProfiler::RecordStart(const ArgList& args)
     SendMessage("Record: Started");
 
     auto gpuContext = RSUniRenderThread::Instance().GetRenderEngine()->GetRenderContext()->GetSharedDrGPUContext();
-    for(int i = 0; i < 16; i++) {
+    for (int i = 0; i < 16; i++) {
         gpuContext->GetMetric(i);
     }
 
