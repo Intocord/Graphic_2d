@@ -340,13 +340,13 @@ static bool CaretOffsetsCallBack(
         ani_ref fnReturnVal = nullptr;
         ani_status ret = env->FunctionalObject_Call(callback, vec.size(), vec.data(), &fnReturnVal);
         if (ret != ANI_OK) {
-            TEXT_LOGE("Failed to call callback function, ani_status: %{public}d", ret);
+            TEXT_LOGE("Failed to call callback function, ani_status %{public}d", ret);
             return false;
         }
         ani_boolean result = false;
         ret = env->Object_CallMethodByName_Boolean(static_cast<ani_object>(fnReturnVal), "unboxed", ":Z", &result);
         if (ret != ANI_OK) {
-            TEXT_LOGE("Failed to get result, ani_status: %{public}d", ret);
+            TEXT_LOGE("Failed to get result, ani_status %{public}d", ret);
             return false;
         }
         if (result) {
