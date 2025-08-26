@@ -108,10 +108,8 @@ void RSLogicalDisplayRenderNode::UpdateRenderParams()
     auto screenDrawable = screenNode ? screenNode->GetRenderDrawable() : nullptr;
     logicalDisplayRenderParam->SetAncestorScreenDrawable(screenDrawable);
     auto& boundGeo = GetRenderProperties().GetBoundsGeometry();
-    if (boundGeo) {
-        logicalDisplayRenderParam->offsetX_ = boundGeo->GetX();
-        logicalDisplayRenderParam->offsetY_ = boundGeo->GetY();
-    }
+    logicalDisplayRenderParam->offsetX_ = boundGeo->GetX();
+    logicalDisplayRenderParam->offsetY_ = boundGeo->GetY();
     RSRenderNode::UpdateRenderParams();
 }
 
@@ -209,9 +207,6 @@ void RSLogicalDisplayRenderNode::NotifyScreenNotSwitching()
 ScreenRotation RSLogicalDisplayRenderNode::GetRotation() const
 {
     auto& boundsGeoPtr = (GetRenderProperties().GetBoundsGeometry());
-    if (boundsGeoPtr == nullptr) {
-        return ScreenRotation::ROTATION_0;
-    }
     // -90.0f: convert rotation degree to 4 enum values
     return static_cast<ScreenRotation>(static_cast<int32_t>(std::roundf(boundsGeoPtr->GetRotation() / -90.0f)) % 4);
 }
@@ -219,9 +214,6 @@ ScreenRotation RSLogicalDisplayRenderNode::GetRotation() const
 bool RSLogicalDisplayRenderNode::IsRotationChanged() const
 {
     auto& boundsGeoPtr = (GetRenderProperties().GetBoundsGeometry());
-    if (boundsGeoPtr == nullptr) {
-        return false;
-    }
     // boundsGeoPtr->IsNeedClientCompose() return false if rotation degree is times of 90
     // which means rotation is end.
     bool isRotationEnd = !boundsGeoPtr->IsNeedClientCompose();
@@ -239,9 +231,6 @@ void RSLogicalDisplayRenderNode::UpdateRotation()
     AddToPendingSyncList();
 
     auto& boundsGeoPtr = (GetRenderProperties().GetBoundsGeometry());
-    if (boundsGeoPtr == nullptr) {
-        return;
-    }
     lastRotationChanged_ = IsRotationChanged();
     lastRotation_ = boundsGeoPtr->GetRotation();
     preRotationStatus_ = curRotationStatus_;

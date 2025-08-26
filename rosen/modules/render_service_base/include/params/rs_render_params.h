@@ -68,7 +68,15 @@ public:
 
     void SetDirtyType(RSRenderParamsDirtyType dirtyType);
 
-    void SetAlpha(float alpha);
+    void SetAlpha(float alpha)
+    {
+        if (alpha_ == alpha) {
+            return;
+        }
+        alpha_ = alpha;
+        needSync_ = true;
+    }
+
     float GetAlpha() const
     {
         return alpha_;

@@ -374,12 +374,6 @@ void RSUniUICapture::RSUniUICaptureVisitor::ProcessSurfaceRenderNodeWithUni(RSSu
         return;
     }
     auto& geoPtr = (node.GetRenderProperties().GetBoundsGeometry());
-    if (geoPtr == nullptr) {
-        RS_LOGI(
-            "RSUniUICaptureVisitor::ProcessSurfaceRenderNode node:%{public}" PRIu64 ", get geoPtr failed",
-                node.GetId());
-        return;
-    }
     Drawing::AutoCanvasRestore acr(*canvas_, true);
     canvas_->MultiplyAlpha(node.GetRenderProperties().GetAlpha());
     ProcessSurfaceViewWithUni(node);
@@ -393,11 +387,6 @@ void RSUniUICapture::RSUniUICaptureVisitor::ProcessSurfaceViewWithUni(RSSurfaceR
     }
     const auto& property = node.GetRenderProperties();
     auto& geoPtr = (property.GetBoundsGeometry());
-    if (!geoPtr) {
-        RS_LOGE("RSUniUICaptureVisitor::ProcessSurfaceViewWithUni node:%{public}" PRIu64 ", get geoPtr failed",
-            node.GetId());
-        return;
-    }
     canvas_->ConcatMatrix(geoPtr->GetMatrix());
 
     bool isSelfDrawingSurface = node.GetSurfaceNodeType() == RSSurfaceNodeType::SELF_DRAWING_NODE;

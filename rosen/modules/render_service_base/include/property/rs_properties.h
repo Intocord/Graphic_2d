@@ -49,6 +49,9 @@ namespace Rosen {
 class RSRenderNode;
 class RSObjAbsGeometry;
 class RSNGRenderFilterBase;
+namespace {
+    const Vector4f Vector4fZero { 0.f, 0.f, 0.f, 0.f };
+}
 namespace DrawableV2 {
 class RSBackgroundImageDrawable;
 class RSBackgroundFilterDrawable;
@@ -800,7 +803,10 @@ private:
     }
     void SetDirty();
     void ResetDirty();
-    bool IsDirty() const;
+    bool IsDirty() const
+    {
+        return isDirty_;
+    }
     void AccumulateDirtyStatus();
     void RecordCurDirtyStatus();
 
