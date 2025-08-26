@@ -130,10 +130,8 @@ void RSProcessor::SetMirrorScreenSwap(const RSScreenRenderNode& node)
 void RSProcessor::CalculateScreenTransformMatrix(const RSScreenRenderNode& node)
 {
     auto& boundsGeoPtr = (node.GetRenderProperties().GetBoundsGeometry());
-    if (boundsGeoPtr != nullptr) {
-        boundsGeoPtr->UpdateByMatrixFromSelf();
-        screenTransformMatrix_ = boundsGeoPtr->GetMatrix();
-    }
+    boundsGeoPtr->UpdateByMatrixFromSelf();
+    screenTransformMatrix_ = boundsGeoPtr->GetMatrix();
 }
 
 void RSProcessor::CalculateMirrorAdaptiveCoefficient(float curWidth, float curHeight,

@@ -3101,9 +3101,6 @@ void RSMainThread::SurfaceOcclusionCallback()
             if (isOnTheTree) {
                 const auto& property = savedAppWindowNode_[listener.first].second->GetRenderProperties();
                 auto& geoPtr = property.GetBoundsGeometry();
-                if (!geoPtr) {
-                    continue;
-                }
                 auto absRect = geoPtr->GetAbsRect();
                 if (absRect.IsEmpty()) {
                     continue;

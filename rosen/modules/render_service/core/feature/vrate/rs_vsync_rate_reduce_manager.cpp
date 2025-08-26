@@ -156,10 +156,6 @@ void RSVsyncRateReduceManager::CollectSurfaceVsyncInfo(const ScreenInfo& screenI
     }
     const auto& nodeName = surfaceNode.GetName();
     auto& geoPtr = surfaceNode.GetRenderProperties().GetBoundsGeometry();
-    if (geoPtr == nullptr) {
-        RS_LOGE("CollectSurfaceVsyncInfo geoPtr is null %{public}s", nodeName.c_str());
-        return;
-    }
     auto& appAbsRect = geoPtr->GetAbsRect();
     int width = static_cast<int>(std::round(appAbsRect.width_ * screenInfo.GetRogWidthRatio()));
     int height = static_cast<int>(std::round(appAbsRect.height_ * screenInfo.GetRogHeightRatio()));

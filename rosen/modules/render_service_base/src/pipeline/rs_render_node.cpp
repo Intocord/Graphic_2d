@@ -880,10 +880,8 @@ void RSRenderNode::ResetParent()
     if (auto parentNode = parent_.lock()) {
         parentNode->hasRemovedChild_ = true;
         auto geoPtr = GetRenderProperties().GetBoundsGeometry();
-        if (geoPtr != nullptr) {
-            parentNode->removedChildrenRect_ = parentNode->removedChildrenRect_.JoinRect(
-                geoPtr->MapRect(selfDrawRect_.JoinRect(childrenRect_.ConvertTo<float>()), geoPtr->GetMatrix()));
-        }
+        parentNode->removedChildrenRect_ = parentNode->removedChildrenRect_.JoinRect(
+            geoPtr->MapRect(selfDrawRect_.JoinRect(childrenRect_.ConvertTo<float>()), geoPtr->GetMatrix()));
         ((RSSystemProperties::GetOptimizeParentNodeRegionEnabled() && GetType() == RSRenderNodeType::SURFACE_NODE) ||
             GetNeedUseCmdlistDrawRegion())
             ? SetParentSubTreeDirty()
@@ -2180,9 +2178,6 @@ bool RSRenderNode::GetAbsMatrixReverse(const RSRenderNode& rootNode, Drawing::Ma
     auto& rootProperties = rootNode.GetRenderProperties();
     auto rootGeo = rootProperties.GetBoundsGeometry();
     auto selfGeo = GetRenderProperties().GetBoundsGeometry();
-    if (!rootGeo || !selfGeo) {
-        return false;
-    }
     Drawing::Matrix selfMatrix = selfGeo->GetMatrix();
     auto directParent = GetParent().lock();
     while (directParent && directParent->GetId() != rootNode.GetId()) {
@@ -3635,9 +3630,6 @@ RectI RSRenderNode::GetFilterRect() const
 {
     auto& properties = GetRenderProperties();
     auto& geoPtr = (properties.GetBoundsGeometry());
-    if (!geoPtr) {
-        return {};
-    }
     if (properties.GetClipBounds() != nullptr) {
         auto filterRect = properties.GetClipBounds()->GetDrawingPath().GetBounds();
         Drawing::Rect absRect;
@@ -4346,9 +4338,6 @@ void RSRenderNode::UpdateRenderParams()
 {
 #ifdef RS_ENABLE_GPU
     auto& boundGeo = GetRenderProperties().GetBoundsGeometry();
-    if (!boundGeo) {
-        return;
-    }
     bool hasSandbox = sharedTransitionParam_ && GetRenderProperties().GetSandBox();
     stagingRenderParams_->SetHasSandBox(hasSandbox);
     stagingRenderParams_->SetMatrix(boundGeo->GetMatrix());
@@ -5064,9 +5053,6 @@ void RSRenderNode::SubTreeSkipPrepare(
     // [planning] Prev and current dirty rect need to be joined only when accumGeoDirty is true.
     if ((isDirty || accumGeoDirty) && (HasChildrenOutOfRect() || lastFrameHasChildrenOutOfRect_)) {
         auto& geoPtr = GetRenderProperties().GetBoundsGeometry();
-        if (geoPtr == nullptr) {
-            return;
-        }
         auto oldDirtyRect = geoPtr->MapRect(oldChildrenRect_.ConvertTo<float>(), oldAbsMatrix_);
         auto oldDirtyRectClip = oldDirtyRect.IntersectRect(oldClipRect_);
         auto dirtyRect = geoPtr->MapAbsRect(childrenRect_.ConvertTo<float>());
@@ -5090,7 +5076,7 @@ void RSRenderNode::SubTreeSkipPrepare(
 void RSRenderNode::MapAndUpdateChildrenRect()
 {
     auto geoPtr = GetRenderProperties().GetBoundsGeometry();
-    if (!shouldPaint_ || geoPtr == nullptr) {
+    if (!shouldPaint_) {
         return;
     }
     auto childRect = selfDrawRect_;
