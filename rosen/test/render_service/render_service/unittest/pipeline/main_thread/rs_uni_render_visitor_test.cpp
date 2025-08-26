@@ -5633,4 +5633,14 @@ HWTEST_F(RSUniRenderVisitorTest, QuickPrepareSufaceRenderNode005, TestSize.Level
     rsUniRenderVisitor->QuickPrepareSurfaceRenderNode(*surfaceNode);
     ASSERT_NE(rsUniRenderVisitor->curScreenNode_, nullptr);
 }
+
+/*
+ * @tc.name: CollectSurfaceLockLayer001
+ * @tc.desc: Test function CollectSurfaceLockLayer
+ * @tc.type: FUNC
+ * @tc.require: issueICUQ08
+ */
+HWTEST_F(RSUniRenderVisitorTest, CollectSurfaceLockLayer001, TestSize.Level2)
+{
+}
 } // OHOS::Rosen
