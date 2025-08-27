@@ -351,6 +351,7 @@ template<>
 std::shared_ptr<RSRenderPropertyBase> RSProperty<Drawing::DrawCmdListPtr>::GetRenderProperty()
 {
     auto renderProperty = std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>(stagingValue_, id_);
+    // Client does not cache drawCmdList for performance optimization
     stagingValue_ = nullptr;
     return renderProperty;
 }
