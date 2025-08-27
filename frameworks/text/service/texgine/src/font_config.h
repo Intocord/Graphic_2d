@@ -39,7 +39,6 @@ protected:
     int ParseConfig(const char* fname);
     int ParseFont(const cJSON* root);
     static cJSON* CheckConfigFile(const char* fname);
-    static char* GetFileData(const char* fname, int& size);
 
 private:
     std::vector<std::string> fontSet_;

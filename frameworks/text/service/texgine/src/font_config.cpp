@@ -15,13 +15,15 @@
 
 #include "font_config.h"
 
-#include "cJSON.h"
 #include <dirent.h>
+#include <file_ex.h>
 #include <fstream>
 #include <libgen.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
+
+#include "cJSON.h"
 
 #include "utils/text_log.h"
 #ifdef BUILD_NON_SDK_VER
@@ -47,64 +49,15 @@ FontConfig::FontConfig(const char* fname)
     }
 }
 
-char* FontConfig::GetFileData(const char* fname, int& size)
-{
-    char realPath[PATH_MAX] = {0};
-#ifdef _WIN32
-    if (fname == nullptr || _fullpath(realPath, fname, PATH_MAX) == nullptr) {
-        TEXT_LOGE_LIMIT3_MIN("Path or realPath is nullptr");
-        return nullptr;
-    }
-#else
-    if (fname == nullptr || realpath(fname, realPath) == nullptr) {
-        TEXT_LOGE_LIMIT3_MIN("Path or realPath is nullptr");
-        return nullptr;
-    }
-#endif
-    std::ifstream file(realPath);
-    if (file.good()) {
-        FILE* fp = fopen(realPath, "r");
-        if (fp == nullptr) {
-            return nullptr;
-        }
-        fseek(fp, 0L, SEEK_END);
-        size = ftell(fp) + 1;
-        rewind(fp);
-        char* data = static_cast<char*>(malloc(size));
-        if (data == nullptr) {
-            fclose(fp);
-            return nullptr;
-        }
-#ifdef BUILD_NON_SDK_VER
-        if (memset_s(data, size, 0, size) != EOK) {
-            TEXT_LOGE_LIMIT3_MIN("Failed to memset");
-            free(data);
-            data = nullptr;
-            fclose(fp);
-            return nullptr;
-        }
-#else
-            memset(data, 0, size);
-#endif
-        (void)fread(data, size, 1, fp);
-        fclose(fp);
-        return data;
-    }
-
-    return nullptr;
-}
-
 cJSON* FontConfig::CheckConfigFile(const char* fname)
 {
-    int size = 0;
-    char* data = GetFileData(fname, size);
-    if (data == nullptr) {
+    std::string content;
+    if (!LoadStringFromFile(fname, content)) {
         TEXT_LOGE_LIMIT3_MIN("Null data");
         return nullptr;
     }
-    cJSON_Minify(data);
-    cJSON* res = cJSON_Parse(data);
-    free(data);
+    cJSON_Minify(content.data());
+    cJSON* res = cJSON_Parse(content.data());
     return res;
 }
 

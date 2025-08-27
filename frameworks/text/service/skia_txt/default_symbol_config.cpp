@@ -22,6 +22,7 @@
 #include <cstddef>
 #endif
 #include <fstream>
+#include <file_ex.h>
 
 #include "src/ports/skia_ohos/HmSymbolConfig_ohos.h"
 #include "symbol_resource/symbol_config_parser.h"
@@ -58,56 +59,6 @@ const uint32_t ONE_BYTE_BITS_LEN = 8;
 const int NO_ERROR = 0;                          // no error
 const int ERROR_CONFIG_NOT_FOUND = 1;            // the configuration document is not found
 const int ERROR_CONFIG_FORMAT_NOT_SUPPORTED = 2; // the formation of configuration is not supported
-
-/* To get the data of font configuration file
- * \param fname the full name of the font configuration file
- * \param[out] size the size of data returned to the caller
- * \return The pointer of content of the file
- * \note The returned pointer should be freed by the caller
- */
-std::unique_ptr<char[]> GetDataFromFile(const char* fname, std::streamsize& size)
-{
-    char tmpPath[PATH_MAX] = {0};
-    if (strlen(fname) >= PATH_MAX) {
-        TEXT_LOGE("File path is too long, file: %{public}s", fname);
-        return nullptr;
-    }
-#ifdef _WIN32
-    auto canonicalFilePath = _fullpath(tmpPath, fname, sizeof(tmpPath));
-#else
-    auto canonicalFilePath = realpath(fname, tmpPath);
-#endif
-    if (canonicalFilePath == nullptr) {
-        TEXT_LOGE("Invalid file path, file: %{public}s", fname);
-        return nullptr;
-    }
-
-    std::ifstream file(tmpPath, std::ios::binary);
-    if (!file || !file.good()) {
-        TEXT_LOGE("Invalid file, unable to open file, file: %{public}s", fname);
-        size = 0;
-        return nullptr;
-    }
-
-    file.seekg(0, std::ios::end);
-    size = file.tellg();
-    if (size <= 0) {
-        TEXT_LOGE("Empty File, file: %{public}s", fname);
-        size = 0;
-        return nullptr;
-    }
-
-    file.seekg(0, std::ios::beg);
-    auto data = std::make_unique<char[]>(size);
-    file.read(data.get(), size);
-
-    if (file.gcount() != size) {
-        TEXT_LOGE("Inconsistent file size verification, file: %{public}s", fname);
-        size = 0;
-        return nullptr;
-    }
-    return data;
-}
 } // namespace
 
 DefaultSymbolConfig* DefaultSymbolConfig::GetInstance()
@@ -124,16 +75,15 @@ DefaultSymbolConfig* DefaultSymbolConfig::GetInstance()
  */
 int DefaultSymbolConfig::CheckConfigFile(const char* fname, Json::Value& root)
 {
-    std::streamsize size = 0;
-    auto data = GetDataFromFile(fname, size);
-    if (data == nullptr) {
+    std::vector<char> buffer;
+    if (!LoadBufferFromFile(fname, buffer)) {
         TEXT_LOGE("Config file is not found : %{public}s", fname);
         return ERROR_CONFIG_NOT_FOUND;
     }
     JSONCPP_STRING errs;
     Json::CharReaderBuilder charReaderBuilder;
     std::unique_ptr<Json::CharReader> jsonReader(charReaderBuilder.newCharReader());
-    bool isJson = jsonReader->parse(data.get(), data.get() + size, &root, &errs);
+    bool isJson = jsonReader->parse(buffer.data(), buffer.data() + buffer.size(), &root, &errs);
     if (!isJson) {
         if (!errs.empty()) {
             TEXT_LOGE("Error in config file:%{public}s", errs.c_str());
