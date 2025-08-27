@@ -13,6 +13,8 @@
  * limitations under the License.
  */
 
+#include <parameters.h>
+
 #include "feature/image_detail_enhancer/rs_image_detail_enhancer_thread.h"
 #include "gtest/gtest.h"
 #include "platform/common/rs_system_properties.h"
@@ -647,29 +649,29 @@ HWTEST_F(RSImageDetailEnhancerThreadTest, RegisterCallbackTest, TestSize.Level1)
 {
     std::function<void(uint64_t)> callback = [](uint64_t) -> void {};
     RSImageDetailEnhancerThread& rsImageDetailEnhancerThread = RSImageDetailEnhancerThread::Instance();
-    rsImageDetailEnhancerThread.isEnable_ = true;
+    system::SetParameter("rosen.isEnabledScaleImageAsync.enabled", "1");
     bool result = rsImageDetailEnhancerThread.RegisterCallback(callback);
     EXPECT_TRUE(result);
-    rsImageDetailEnhancerThread.isEnable_ = false;
+    system::SetParameter("rosen.isEnabledScaleImageAsync.enabled", "0");
     result = rsImageDetailEnhancerThread.RegisterCallback(callback);
     EXPECT_FALSE(result);
-    rsImageDetailEnhancerThread.isEnable_ = true;
+    system::SetParameter("rosen.isEnabledScaleImageAsync.enabled", "1");
     result = rsImageDetailEnhancerThread.RegisterCallback(nullptr);
     EXPECT_FALSE(result);
 }
 
 /**
- * @tc.name: GetEnableStatusTest
- * @tc.desc: GetEnableStatusTest
+ * @tc.name: GetEnabledTest
+ * @tc.desc: GetEnabledTest
  * @tc.type: FUNC
  * @tc.require: issueIBZ6NM
  */
-HWTEST_F(RSImageDetailEnhancerThreadTest, GetEnableStatusTest, TestSize.Level1)
+HWTEST_F(RSImageDetailEnhancerThreadTest, GetEnabledTest, TestSize.Level1)
 {
     RSImageDetailEnhancerThread& rsImageDetailEnhancerThread = RSImageDetailEnhancerThread::Instance();
-    bool result = rsImageDetailEnhancerThread.GetEnableStatus();
-    rsImageDetailEnhancerThread.isEnable_ = true;
-    result = rsImageDetailEnhancerThread.GetEnableStatus();
+    bool result = rsImageDetailEnhancerThread.GetEnabled();
+    system::SetParameter("rosen.isEnabledScaleImageAsync.enabled", "1");
+    result = rsImageDetailEnhancerThread.GetEnabled();
     EXPECT_TRUE(result);
 }
 

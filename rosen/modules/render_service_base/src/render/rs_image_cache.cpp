@@ -212,7 +212,7 @@ void RSImageCache::ReleaseDrawingImageCacheByPixelMapId(uint64_t uniqueId)
     auto it = pixelMapIdRelatedDrawingImageCache_.find(uniqueId);
     if (it != pixelMapIdRelatedDrawingImageCache_.end()) {
         pixelMapIdRelatedDrawingImageCache_.erase(it);
-        bool isEnable = RSImageDetailEnhancerThread::Instance().GetEnableStatus();
+        bool isEnable = RSImageDetailEnhancerThread::Instance().GetEnabled();
         if (isEnable && RSImageDetailEnhancerThread::Instance().GetOutImage(uniqueId)) {
             RSImageDetailEnhancerThread::Instance().ReleaseOutImage(uniqueId);
             RSImageDetailEnhancerThread::Instance().SetProcessStatus(uniqueId, false);

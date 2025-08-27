@@ -16,6 +16,7 @@
 #if !defined(_WIN32) && !defined(_APPLE) && defined(A_PLATFORM) && !defined(MAC_PLATFORM) && \
     !defined(IOS_PLATFORM) && !defined(ANDROID_PLATFORM)
 #include <linux/dma-buf.h>
+#include <parameters.h>
 #include <sys/ioctl.h>
 #endif
 
@@ -79,10 +80,6 @@ void RSImageDetailEnhancerThread::PostTask(const std::function<void()>& task)
 
 bool RSImageDetailEnhancerThread::RegisterCallback(const std::function<void(uint64_t)>& callback)
 {
-    if (!isEnable_) {
-        RS_LOGE("RSImageDetailEnhancerThread RegisterCallback failed, enhanceImageAsync is not enable!");
-        return false;
-    }
     if (callback == nullptr) {
         RS_LOGE("RSImageDetailEnhancerThread RegisterCallback failed, callBack is invalid!");
         return false;
@@ -149,7 +146,6 @@ bool RSImageDetailEnhancerThread::IsTypeSupport(const std::shared_ptr<Media::Pix
 std::shared_ptr<Drawing::Image> RSImageDetailEnhancerThread::ScaleByAAE(sptr<SurfaceBuffer>& dstSurfaceBuffer,
     const std::shared_ptr<Drawing::Image>& srcImage, std::shared_ptr<Drawing::Canvas>& newCanvas)
 {
-#ifdef ENABLE_AAE
     if (newCanvas == nullptr || dstSurfaceBuffer == nullptr) {
         RS_LOGE("RSImageDetailEnhancerThread ScaleByAAE failed, input is invalid!");
         return nullptr;
@@ -171,7 +167,6 @@ std::shared_ptr<Drawing::Image> RSImageDetailEnhancerThread::ScaleByAAE(sptr<Sur
             return nullptr;
         }
     }
-#endif
     return nullptr;
 }
 
@@ -194,11 +189,7 @@ std::shared_ptr<Drawing::Image> RSImageDetailEnhancerThread::ScaleByHDSampler(in
         info.alpha = INFO_ALPHA;
         info.isUniformScale = false;
     } else if (srcWidth < dstWidth && srcHeight < dstHeight) {
-#ifdef ENABLE_ESR
         info.type = Drawing::HDSampleType::ESR;
-#else
-        return nullptr;
-#endif
     } else {
         RS_LOGE("RSImageDetailEnhancerThread ScaleByHDSampler failed, size is invalid!");
         return nullptr;
@@ -324,9 +315,12 @@ bool RSImageDetailEnhancerThread::GetProcessReady(uint64_t imageId) const
     return it != processReadyMap_.end() ? it->second : false;
 }
 
-bool RSImageDetailEnhancerThread::GetEnableStatus() const
+bool RSImageDetailEnhancerThread::GetEnabled() const
 {
-    return isEnable_;
+#if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
+    return std::atoi((system::GetParameter("rosen.isEnabledScaleImageAsync.enabled", "0")).c_str()) != 0;
+#endif
+    return false;
 }
 
 bool RSImageDetailEnhancerThread::IsEnableImageDetailEnhance(uint64_t nodeId) const
