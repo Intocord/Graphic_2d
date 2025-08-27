@@ -282,13 +282,19 @@ void RSUniHwcPrevalidateUtil::CollectSurfaceNodeLayerInfo(
         if (!surfaceNode) {
             continue;
         }
+        if (RSUniHwcPrevalidateUtil::IsPointerWindow(surfaceNode)) {
+            pointerWindow = surfaceNode;
+        }
+        if (RSUniHwcPrevalidateUtil::CheckHwcNode(surfaceNode)) {
+            RSUniHwcPrevalidateUtil::EmplaceSurfaceNodeLayer(prevalidLayers, surfaceNode, curFps, zOrder, screenInfo);
+        }
         const auto& hwcNodes = surfaceNode->GetChildHardwareEnabledNodes();
         if (hwcNodes.empty()) {
             continue;
         }
         for (auto& hwcNode : hwcNodes) {
             auto hwcNodePtr = hwcNode.lock();
-            if (!RSUniHwcPrevalidateUtil::CheckHwcNodeAndGetPointerWindow(hwcNodePtr, pointerWindow)) {
+            if (!RSUniHwcPrevalidateUtil::CheckHwcNode(hwcNodePtr)) {
                 continue;
             }
             RSUniHwcPrevalidateUtil::EmplaceSurfaceNodeLayer(prevalidLayers, hwcNodePtr, curFps, zOrder, screenInfo);
@@ -311,20 +317,23 @@ void RSUniHwcPrevalidateUtil::EmplaceSurfaceNodeLayer(
     }
 }
 
-bool RSUniHwcPrevalidateUtil::CheckHwcNodeAndGetPointerWindow(
-    const RSSurfaceRenderNode::SharedPtr& node, RSSurfaceRenderNode::SharedPtr& pointerWindow)
+bool RSUniHwcPrevalidateUtil::CheckHwcNode(const RSSurfaceRenderNode::SharedPtr& node)
 {
     if (!node || !node->IsOnTheTree()) {
-        return false;
-    }
-    if (node->IsHardwareEnabledTopSurface()) {
-        pointerWindow = node;
         return false;
     }
     if (node->IsHardwareForcedDisabled() || node->GetAncoForceDoDirect()) {
         return false;
     }
     return true;
+}
+
+bool RSUniHwcPrevalidateUtil::IsPointerWindow(const RSSurfaceRenderNode::SharedPtr& node)
+{
+    if (!node || !node->IsOnTheTree()) {
+        return false;
+    }
+    return node->IsHardwareEnabledTopSurface();
 }
 
 void RSUniHwcPrevalidateUtil::LayerRotate(
