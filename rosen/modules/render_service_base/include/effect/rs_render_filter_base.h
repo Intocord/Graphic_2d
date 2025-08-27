@@ -38,14 +38,14 @@ public:
 
     [[nodiscard]] static bool Unmarshalling(Parcel& parcel, std::shared_ptr<RSNGRenderFilterBase>& val);
 
-    virtual void GenerateGEVisualEffect() {};
+    virtual void GenerateGEVisualEffect() {}
 
     virtual void OnSync() {}
 
 protected:
     std::shared_ptr<Drawing::GEVisualEffect> geFilter_;
-    static void UpdateCacheData(std::shared_ptr<Drawing::GEVisualEffect> src,
-                                std::shared_ptr<Drawing::GEVisualEffect> dest);
+    static void UpdateCacheData(std::shared_ptr<Drawing::GEVisualEffect>& src,
+                                std::shared_ptr<Drawing::GEVisualEffect>& dest);
  
 
 private:
@@ -100,12 +100,12 @@ public:
     static void UpdateToGEContainer(std::shared_ptr<RSNGRenderFilterBase>& filter,
         std::shared_ptr<Drawing::GEVisualEffectContainer>& container);
 
-    static bool CheckEnableEDR(std::shared_ptr<RSNGRenderFilterBase> filter);
+    static bool CheckEnableEDR(std::shared_ptr<RSNGRenderFilterBase>& filter);
     
-    static void UpdateCacheData(std::shared_ptr<Drawing::GEVisualEffect> src,
-                                std::shared_ptr<Drawing::GEVisualEffect> target);
+    static void UpdateCacheData(std::shared_ptr<Drawing::GEVisualEffect>& src,
+                                std::shared_ptr<Drawing::GEVisualEffect>& target);
     
-    static void SetRotationAngle(std::shared_ptr<RSNGRenderFilterBase> filter,
+    static void SetRotationAngle(std::shared_ptr<RSNGRenderFilterBase>& filter,
         const Vector3f& rotationAngle);
 };
 
