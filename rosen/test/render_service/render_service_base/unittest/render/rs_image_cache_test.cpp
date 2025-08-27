@@ -686,6 +686,7 @@ HWTEST_F(RSImageCacheTest, ReleaseDrawingImageCacheByPixelMapIdTest002, TestSize
     auto img = std::make_shared<Drawing::Image>();
     imageCache.CacheRenderDrawingImageByPixelMapId(123, img, 0);
     RSImageDetailEnhancerThread& rsImageDetailEnhancerThread = RSImageDetailEnhancerThread::Instance();
+    auto type = system::GetParameter("rosen.isEnabledScaleImageAsync.enabled", "0");
     system::SetParameter("rosen.isEnabledScaleImageAsync.enabled", "1");
     rsImageDetailEnhancerThread.SetOutImage(123, img);
     imageCache.ReleaseDrawingImageCacheByPixelMapId(123);
@@ -696,5 +697,6 @@ HWTEST_F(RSImageCacheTest, ReleaseDrawingImageCacheByPixelMapIdTest002, TestSize
     imageCache.ReleaseDrawingImageCacheByPixelMapId(345);
     EXPECT_TRUE(imageCache.pixelMapIdRelatedDrawingImageCache_.empty());
     imageCache.pixelMapIdRelatedDrawingImageCache_.clear();
+    system::SetParameter("rosen.isEnabledScaleImageAsync.enabled", type);
 }
 } // namespace OHOS::Rosen

@@ -1269,6 +1269,7 @@ HWTEST_F(RSImageTest, EnhanceImageAsyncTest001, TestSize.Level1)
     bool result = image->EnhanceImageAsync(canvas, samplingOptions, needDetachPen);
     EXPECT_FALSE(result);
     RSImageDetailEnhancerThread& rsImageDetailEnhancerThread = RSImageDetailEnhancerThread::Instance();
+    auto type = system::GetParameter("rosen.isEnabledScaleImageAsync.enabled", "0");
     system::SetParameter("rosen.isEnabledScaleImageAsync.enabled", "1");
     auto pixelMap = std::make_shared<Media::PixelMap>();
     image->pixelMap_ = pixelMap;
@@ -1285,5 +1286,6 @@ HWTEST_F(RSImageTest, EnhanceImageAsyncTest001, TestSize.Level1)
     image->pixelMap_ = nullptr;
     result = image->EnhanceImageAsync(canvas, samplingOptions, needDetachPen);
     EXPECT_FALSE(result);
+    system::SetParameter("rosen.isEnabledScaleImageAsync.enabled", type);
 }
 } // namespace OHOS::Rosen

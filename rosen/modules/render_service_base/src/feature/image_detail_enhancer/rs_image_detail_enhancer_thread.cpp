@@ -13,8 +13,7 @@
  * limitations under the License.
  */
 
-#if !defined(_WIN32) && !defined(_APPLE) && defined(A_PLATFORM) && !defined(MAC_PLATFORM) && \
-    !defined(IOS_PLATFORM) && !defined(ANDROID_PLATFORM)
+#ifdef ROSEN_OHOS
 #include <linux/dma-buf.h>
 #include <parameters.h>
 #include <sys/ioctl.h>
@@ -437,8 +436,6 @@ Drawing::ColorType DetailEnhancerUtils::GetColorTypeWithVKFormat(VkFormat vkForm
 
 bool DetailEnhancerUtils::SetMemoryName(sptr<SurfaceBuffer>& buffer)
 {
-#if !defined(_WIN32) && !defined(_APPLE) && defined(A_PLATFORM) && !defined(MAC_PLATFORM) && \
-    !defined(IOS_PLATFORM) && !defined(ANDROID_PLATFORM)
     static std::string MemoryName = "hpae_memory_asyncscaling";
     if (buffer == nullptr) {
         RS_LOGE("DetailEnhancerUtils SetMemoryName failed, buffer is invalid!");
@@ -448,14 +445,11 @@ bool DetailEnhancerUtils::SetMemoryName(sptr<SurfaceBuffer>& buffer)
     if (fd < 0) {
         return false;
     }
+    int ret = -1;
+#ifdef ROSEN_OHOS
     int ret = TEMP_FAILURE_RETRY(ioctl(fd, DMA_BUF_SET_NAME_A, MemoryName.c_str()));
-    if (ret != 0) {
-        RS_LOGE("DetailEnhancerUtils SetMemoryName, set dma name failed!");
-        return false;
-    }
-    return true;
 #endif
-    return false;
+    return ret == 0;
 }
 
 sptr<SurfaceBuffer> DetailEnhancerUtils::CreateSurfaceBuffer(int width, int height)
