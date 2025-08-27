@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+
 #include "drawable/rs_canvas_drawing_render_node_drawable.h"
 
 #include "common/rs_background_thread.h"
