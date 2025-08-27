@@ -447,7 +447,7 @@ bool DetailEnhancerUtils::SetMemoryName(sptr<SurfaceBuffer>& buffer)
     }
     int ret = -1;
 #ifdef ROSEN_OHOS
-    int ret = TEMP_FAILURE_RETRY(ioctl(fd, DMA_BUF_SET_NAME_A, MemoryName.c_str()));
+    ret = TEMP_FAILURE_RETRY(ioctl(fd, DMA_BUF_SET_NAME_A, MemoryName.c_str()));
 #endif
     return ret == 0;
 }
