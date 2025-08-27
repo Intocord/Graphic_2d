@@ -101,6 +101,8 @@ static std::string g_testDataFrame;
 static std::vector<RSRenderNode::SharedPtr> g_childOfDisplayNodes;
 static uint32_t g_recordParcelNumber = 0;
 static bool g_playbackImmediate = false;
+static std::mutex g_renderFrameMutex;
+static bool g_renderFrameMutexLocked = false;
 static std::unordered_map<std::string, std::string> g_recordRsMetric;
 } // namespace
 
@@ -551,10 +553,15 @@ void RSProfiler::OnParallelRenderBegin()
     }
 
     g_frameRenderBeginTimestamp = RawNowNano();
+
+    g_renderFrameMutex.lock();
+    g_renderFrameMutexLocked = true;
 }
 
 void RSProfiler::OnParallelRenderEnd(uint32_t frameNumber)
 {
+    g_renderFrameMutex.unlock();
+    g_renderFrameMutexLocked = false;
     g_renderServiceRenderCpuId = Utils::GetCpuId();
     const uint64_t frameLengthNanosecs = RawNowNano() - g_frameRenderBeginTimestamp;
     CalcNodeWeigthOnFrameEnd(frameLengthNanosecs);
@@ -2100,6 +2107,21 @@ void RSProfiler::ProcessCommands()
 uint32_t RSProfiler::GetFrameNumber()
 {
     return g_frameNumber;
+}
+
+bool RSProfiler::IsRenderFrameMutexLocked()
+{
+    return g_renderFrameMutexLocked;
+}
+
+void RSProfiler::RenderFrameMutexLock()
+{
+    g_renderFrameMutex.lock();
+}
+
+void RSProfiler::RenderFrameMutexUnlock()
+{
+    g_renderFrameMutex.unlock();
 }
 
 void RSProfiler::BlinkNodeUpdate()
