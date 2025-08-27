@@ -19,6 +19,8 @@
 #include "string_utils.h"
 
 #include "platform/common/rs_log.h"
+#include <thread>
+#include <chrono>
 
 namespace OHOS {
 namespace Rosen {
@@ -106,6 +108,7 @@ void RSPhysicalScreenProcessor::Redraw(const sptr<Surface>& surface, const std::
     renderEngine_->DrawLayers(*canvas, layers, forceCPU);
     renderFrame->Flush();
     RS_LOGD("RsDebug RSPhysicalScreenProcessor::Redraw flush frame buffer end");
+    std::this_thread::sleep_for(std::chrono::milliseconds(3));
 }
 } // namespace Rosen
 } // namespace OHOS
