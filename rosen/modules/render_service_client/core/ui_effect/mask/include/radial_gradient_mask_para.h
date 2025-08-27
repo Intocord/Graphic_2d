@@ -62,9 +62,9 @@ public:
         return radiusY_;
     }
 
-    void SetColors(const std::vector<float>& colors)
+    void SetColors(std::vector<float>& colors)
     {
-        colors_ = colors;
+        colors_ = std::move(colors);
     }
 
     const std::vector<float>& GetColors() const
@@ -72,9 +72,9 @@ public:
         return colors_;
     }
 
-    void SetPositions(const std::vector<float>& positions)
+    void SetPositions(std::vector<float>& positions)
     {
-        positions_ = positions;
+        positions_ = std::move(positions);
     }
 
     const std::vector<float>& GetPositions() const
