@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+#include <algorithm>
 #include "pipeline/main_thread/rs_uni_render_visitor.h"
 #include <memory>
 #include "rs_trace.h"
@@ -2093,22 +2094,28 @@ void RSUniRenderVisitor::ProcessAncoNode(std::shared_ptr<RSSurfaceRenderNode>& h
         RS_OPTIONAL_TRACE_NAME_FMT("ProcessAncoNode: name:%s id:%" PRIu64 " hardware forced disabled",
             hwcNodePtr->GetName().c_str(), hwcNodePtr->GetId());
     }
-    ancoHasGpu = (ancoHasGpu || hwcNodePtr->IsHardwareForcedDisabled());
+    bool isSys = hwcNodePtr->GetName().find("ShellAssistantAnco_Sys_") != std::string::npos;
+    ancoHasGpu = hwcNodePtr->IsHardwareForcedDisabled() || isSys;
+    if (ancoHasGpu) {
+        RS_OPTIONAL_TRACE_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by lowest cpu anco index",
+            hwcNodePtr->GetName().c_str(), hwcNodePtr->GetId());
+        hwcNodePtr->SetHardwareForcedDisabledState(true);
+    }
 }
 
 void RSUniRenderVisitor::UpdateAncoNodeHWCDisabledState(
     std::unordered_set<std::shared_ptr<RSSurfaceRenderNode>>& ancoNodes)
 {
     bool ancoHasGpu = false;
-    for (auto hwcNodePtr : ancoNodes) {
-        ProcessAncoNode(hwcNodePtr, ancoHasGpu);
+    std::vector<std::shared_ptr<RSSurfaceRenderNode>> ancoNodesArr;
+ 
+    for (const auto& hwcNodePtr : ancoNodes) {
+        ancoNodesArr.push_back(hwcNodePtr);
     }
-    if (ancoHasGpu) {
-        for (const auto& hwcNodePtr : ancoNodes) {
-            RS_OPTIONAL_TRACE_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by anco has gpu",
-                hwcNodePtr->GetName().c_str(), hwcNodePtr->GetId());
-            hwcNodePtr->SetHardwareForcedDisabledState(true);
-        }
+    std::sort(ancoNodesArr.begin(), ancoNodesArr.end(),
+        [](auto ancoNodeA, auto ancoNodeB) { return ancoNodeA->GetTopLayerZOrder() < ancoNodeB->GetTopLayerZOrder(); });
+    for (const auto& hwcNodePtr : ancoNodesArr) {
+        ProcessAncoNode(hwcNodePtr, ancoHasGpu);
     }
 }
 
