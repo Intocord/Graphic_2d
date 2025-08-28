@@ -111,8 +111,6 @@ HWTEST_F(RSInterfacesSystemTest, ScreenManager03, Function | MediumTest | Level2
     ASSERT_EQ(ret, StatusCode::SUCCESS);
     std::cout << "VirtualScreen is created now" << std::endl;
     sleep(30 * TEST_SLEEP_S);
-
-    auto res = ScreenManager::GetInstance().DestroyVirtualScreen(virtualScreenId);
 }
 
 /**

@@ -124,8 +124,6 @@ HWTEST_F(RSInterfacesVirtualScreenTest, VirtualScreenTest, Function | MediumTest
         EXPECT_EQ(ret, StatusCode::SUCCESS);
         std::cout << "recover Screen:" << screenId << ", SkipFrameInterval:" << 1 << std::endl;
     }
-
-    auto res = ScreenManager::GetInstance().DestroyVirtualScreen(virtualScreenId);
 }
 }
 } // namespace Rosen
