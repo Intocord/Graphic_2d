@@ -19,6 +19,9 @@
 #include "string_utils.h"
 
 #include "platform/common/rs_log.h"
+#include <thread>
+#include <chrono>
+#include "param/sys_param.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -106,6 +109,15 @@ void RSPhysicalScreenProcessor::Redraw(const sptr<Surface>& surface, const std::
     renderEngine_->DrawLayers(*canvas, layers, forceCPU);
     renderFrame->Flush();
     RS_LOGD("RsDebug RSPhysicalScreenProcessor::Redraw flush frame buffer end");
+
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.redraw.delay", "3");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    int delayTime=enable==nullptr ? 3: std::atoi(enable);
+    RS_TRACE_NAME_FMT("delayTime: %d", delayTime);
+    RS_LOGD("RsDebug RSPhysicalScreenProcessor::Redraw flush frame buffer end delayTime: %{public}d", delayTime);
+    std::this_thread::sleep_for(std::chrono::milliseconds(delayTime));
+
 }
 } // namespace Rosen
 } // namespace OHOS
