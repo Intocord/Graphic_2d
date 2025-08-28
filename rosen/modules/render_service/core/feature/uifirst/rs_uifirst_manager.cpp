@@ -457,12 +457,12 @@ bool RSUifirstManager::GetDrawableDirtyRect(const std::shared_ptr<RSSurfaceRende
 {
     auto surfaceDrawable = std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(node->GetRenderDrawable());
     if (!surfaceDrawable) {
-        RS_TRACE_NAME_FMT("node id:%" PRIu64" surfaceDrawable is nullptr", node->GetId());
+        RS_LOGE("node id:%{public}" PRIu64" surfaceDrawable is nullptr", node->GetId());
         return false;
     }
     auto surfaceDirtyManager = surfaceDrawable->GetSyncDirtyManager();
     if (!surfaceDirtyManager) {
-        RS_TRACE_NAME_FMT("node id:%" PRIu64" surfaceDirtyManager is nullptr", node->GetId());
+        RS_LOGE("node id:%{public}" PRIu64" surfaceDirtyManager is nullptr", node->GetId());
         return false;
     }
     rect = surfaceDirtyManager->GetUifirstFrameDirtyRegion();
@@ -654,7 +654,7 @@ void RSUifirstManager::OnPurgePendingPostNodesInner(std::shared_ptr<RSSurfaceRen
         }
     }
 
-    subThreadCache.SetUififrstSurfaceCacheContentStatic(staticContent);
+    subThreadCache.SetUifirstSurfaceCacheContentStatic(staticContent);
 }
 
 bool RSUifirstManager::NeedPurgePendingPostNodesInner(
@@ -687,9 +687,9 @@ void RSUifirstManager::DoPurgePendingPostNodes(PendingPostNodeMap& pendingNode)
         node->SetForceDrawWithSkipped(false);
 
         auto& subThreadCache = drawable->GetRsSubThreadCache();
-        bool cachedStaticContent =  subThreadCache.GetUififrstSurfaceCacheContentStatic();
+        bool cachedStaticContent = subThreadCache.GetUifirstSurfaceCacheContentStatic();
         // Reset contentStatic if not purged
-        subThreadCache.SetUififrstSurfaceCacheContentStatic(true);
+        subThreadCache.SetUifirstSurfaceCacheContentStatic(true);
 
         SyncHDRDisplayParam(drawable, node->GetFirstLevelNodeColorGamut());
         auto surfaceParams = static_cast<RSSurfaceRenderParams*>(drawable->GetRenderParams().get());
