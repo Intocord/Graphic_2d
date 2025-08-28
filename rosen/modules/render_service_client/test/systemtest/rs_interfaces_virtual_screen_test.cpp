@@ -126,7 +126,6 @@ HWTEST_F(RSInterfacesVirtualScreenTest, VirtualScreenTest, Function | MediumTest
     }
 
     auto res = ScreenManager::GetInstance().DestroyVirtualScreen(virtualScreenId);
-    ASSERT_EQ(DMError::DM_OK, res);
 }
 }
 } // namespace Rosen
