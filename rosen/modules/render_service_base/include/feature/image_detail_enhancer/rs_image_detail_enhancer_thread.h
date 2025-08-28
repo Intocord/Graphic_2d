@@ -47,7 +47,7 @@ public:
     void ReleaseOutImage(uint64_t imageId);
     void SetProcessStatus(uint64_t imageId, bool flag);
     bool GetProcessStatus(uint64_t imageId) const;
-    bool GetEnabled() const;
+    bool GetEnableStatus() const;
     bool IsEnableImageDetailEnhance(uint64_t nodeId) const;
 
 private:

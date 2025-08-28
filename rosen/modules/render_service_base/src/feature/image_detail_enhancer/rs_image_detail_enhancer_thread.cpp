@@ -314,7 +314,7 @@ bool RSImageDetailEnhancerThread::GetProcessReady(uint64_t imageId) const
     return it != processReadyMap_.end() ? it->second : false;
 }
 
-bool RSImageDetailEnhancerThread::GetEnabled() const
+bool RSImageDetailEnhancerThread::GetEnableStatus() const
 {
 #if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
     return std::atoi((system::GetParameter("rosen.isEnabledScaleImageAsync.enabled", "0")).c_str()) != 0;

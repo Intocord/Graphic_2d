@@ -663,18 +663,18 @@ HWTEST_F(RSImageDetailEnhancerThreadTest, RegisterCallbackTest, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetEnabledTest
- * @tc.desc: GetEnabledTest
+ * @tc.name: GetEnableStatusTest
+ * @tc.desc: GetEnableStatusTest
  * @tc.type: FUNC
  * @tc.require: issueIBZ6NM
  */
-HWTEST_F(RSImageDetailEnhancerThreadTest, GetEnabledTest, TestSize.Level1)
+HWTEST_F(RSImageDetailEnhancerThreadTest, GetEnableStatusTest, TestSize.Level1)
 {
     RSImageDetailEnhancerThread& rsImageDetailEnhancerThread = RSImageDetailEnhancerThread::Instance();
     auto type = system::GetParameter("rosen.isEnabledScaleImageAsync.enabled", "0");
-    bool result = rsImageDetailEnhancerThread.GetEnabled();
+    bool result = rsImageDetailEnhancerThread.GetEnableStatus();
     system::SetParameter("rosen.isEnabledScaleImageAsync.enabled", "1");
-    result = rsImageDetailEnhancerThread.GetEnabled();
+    result = rsImageDetailEnhancerThread.GetEnableStatus();
     EXPECT_TRUE(result);
     system::SetParameter("rosen.isEnabledScaleImageAsync.enabled", type);
 }
