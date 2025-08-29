@@ -18,10 +18,10 @@
 
 #include "color_space.h"
 #include "effect/color_space.h"
+#include "surface_type.h"
 #ifndef ROSEN_CROSS_PLATFORM
 #include <v1_0/cm_color_space.h>
 #endif
-#include "surface_type.h"
 
 #define HDIV HDI::Display::Graphic::Common::V1_0
 
