@@ -27,6 +27,8 @@
 
 namespace OHOS {
 namespace Rosen {
+constexpr float MIN_SPEED = 1e-3f;
+
 RSImplicitAnimationParam::RSImplicitAnimationParam(
     const RSAnimationTimingProtocol& timingProtocol, ImplicitAnimationParamType type)
     : animationType_(type), timingProtocol_(timingProtocol)
@@ -37,11 +39,21 @@ ImplicitAnimationParamType RSImplicitAnimationParam::GetType() const
     return animationType_;
 }
 
+void RSImplicitAnimationParam::SetSpeedMultiplier(float multiplier)
+{
+    if (multiplier < MIN_SPEED) {
+        RS_LOGW("RSImplicitAnimationParam::SetSpeedMultiplier, unvaild multiplier %{public}f", multiplier);
+        speedMultiplier_ = 1.f;
+        return;
+    }
+    speedMultiplier_ = multiplier;
+}
+
 void RSImplicitAnimationParam::ApplyTimingProtocol(const std::shared_ptr<RSAnimation>& animation) const
 {
     animation->SetDuration(timingProtocol_.GetDuration());
     animation->SetStartDelay(timingProtocol_.GetStartDelay());
-    animation->SetSpeed(timingProtocol_.GetSpeed());
+    animation->SetSpeed(timingProtocol_.GetSpeed() * speedMultiplier_);
     animation->SetDirection(timingProtocol_.GetDirection());
     animation->SetAutoReverse(timingProtocol_.GetAutoReverse());
     animation->SetRepeatCount(timingProtocol_.GetRepeatCount());
