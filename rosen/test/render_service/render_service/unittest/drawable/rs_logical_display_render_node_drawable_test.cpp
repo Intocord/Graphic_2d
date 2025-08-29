@@ -881,10 +881,17 @@ HWTEST_F(RSLogicalDisplayRenderNodeDrawableTest, CalculateVirtualDirtyTest006, T
     auto uniParams = std::make_unique<RSRenderThreadParams>();
     RSUniRenderThread::Instance().Sync(std::move(uniParams));
     mirroredScreenDrawable_->syncDirtyManager_ = std::make_shared<RSDirtyRegionManager>();
-    mirroredScreenDrawable_->syncDirtyManager_->hwcDirtyRegion_ = {1, 1, 1, 1};
+    RectI rect(1, 1, 1, 1);
+    mirroredScreenDrawable_->syncDirtyManager_->hwcDirtyRegion_ = rect;
+    mirroredScreenDrawable_->syncDirtyManager_->typeHwcDirtyRegion_ = {{RSSurfaceNodeType::CURSOR_NODE, rect}};
     auto virtualProcesser = std::make_shared<RSUniRenderVirtualProcessor>();
     Drawing::Matrix matrix;
     displayDrawable_->CalculateVirtualDirty(virtualProcesser, *screenDrawable_, *renderParams, matrix);
+    NodeType cursorType = 12;
+    std::vector<NodeType> typeBlackList = {cursorType};
+    displayDrawable_->currentTypeBlackList_ = typeBlackList;
+    auto damageRects = displayDrawable_->CalculateVirtualDirty(virtualProcesser, *screenDrawable_, *renderParams, matrix);
+    EXPECT_NE(damageRects.size(), 0);
 }
 
 /**
@@ -2885,6 +2892,64 @@ HWTEST_F(RSLogicalDisplayRenderNodeDrawableTest, DrawMirrorTest006, TestSize.Lev
 
     displayDrawable_->DrawMirror(
         *renderParams, virtualProcesser, &RSLogicalDisplayRenderNodeDrawable::OnCapture, uniParam);
+}
+
+/**
+ * @tc.name: DrawMirror007
+ * @tc.desc: Test DrawMirror with skipdisplay
+ * @tc.type: FUNC
+ * @tc.require: issueICCRA8
+ */
+HWTEST_F(RSLogicalDisplayRenderNodeDrawableTest, DrawMirror007, TestSize.Level1)
+{
+#ifdef RS_PROFILER_ENABLED
+    RSCaptureRecorder::testingTriggering_ = true;
+    RSCaptureRecorder::GetInstance().SetCaptureType(SkpCaptureType::ON_CAPTURE);
+#endif
+    ASSERT_NE(displayDrawable_, nullptr);
+    ASSERT_NE(displayDrawable_->renderParams_, nullptr);
+    ASSERT_NE(mirroredDisplayDrawable_, nullptr);
+    ASSERT_NE(mirroredDisplayDrawable_->renderParams_, nullptr);
+
+    displayDrawable_->PrepareOffscreenRender(*displayDrawable_, false);
+    auto params = static_cast<RSLogicalDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto processor = RSProcessorFactory::CreateProcessor(params->GetCompositeType());
+    auto virtualProcesser = std::make_shared<RSUniRenderVirtualProcessor>();
+
+    Drawing::Canvas drawingCanvas;
+    virtualProcesser->canvas_ = std::make_unique<RSPaintFilterCanvas>(&drawingCanvas);
+    ASSERT_NE(virtualProcesser->GetCanvas(), nullptr);
+
+    auto screenManager = CreateOrGetScreenManager();
+    ASSERT_NE(nullptr, screenManager);
+    auto csurface = IConsumerSurface::Create();
+    ASSERT_NE(csurface, nullptr);
+    auto producer = csurface->GetProducer();
+    auto psurface = Surface::CreateSurfaceAsProducer(producer);
+    ASSERT_NE(psurface, nullptr);
+    auto id = screenManager->CreateVirtualScreen("virtualScreen01", 480, 320, psurface);
+    params->screenId_ = id;
+    ASSERT_EQ(params->GetScreenId(), id);
+    int32_t virtualSecLayerOption = screenManager->GetVirtualScreenSecLayerOption(params->GetScreenId());
+    ASSERT_EQ(virtualSecLayerOption, 0);
+
+    auto drawable = DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(mirroredNode_);
+    ASSERT_NE(drawable, nullptr);
+    params->mirrorSourceDrawable_ = drawable;
+    auto mirroredParams = static_cast<RSLogicalDisplayRenderParams*>(drawable->GetRenderParams().get());
+    ASSERT_NE(mirroredParams, nullptr);
+
+    auto uniParams = std::make_unique<RSRenderThreadParams>();
+    uniParam->isVirtualDirtyEnabled_ = true;
+    displayDrawable_->enableVisibleRect_ = true;
+    RSUniRenderThread::Instance().Sync(std::move(renderParams));
+    displayDrawable_->DrawMirror(*params, virtualProcesser, &RSLogicalDisplayRenderNodeDrawable::OnCapture, uniParam);
+
+    displayDrawable_->isSkipDisplayInVirtual_ = true;
+    displayDrawable_->DrawMirror(*params, virtualProcesser, &RSLogicalDisplayRenderNodeDrawable::OnCapture, uniParam);
+#ifdef RS_PROFILER_ENABLED
+    RSCaptureRecorder::testingTriggering_ = false;
+#endif
 }
 
 /**
