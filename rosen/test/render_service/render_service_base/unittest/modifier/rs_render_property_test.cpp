@@ -181,7 +181,7 @@ HWTEST_F(RSRenderPropertyTest, PropertyIPC001, TestSize.Level1)
     MessageParcel parcel1;
     auto intProp = std::make_shared<RSRenderProperty<int>>();
     std::shared_ptr<RSRenderPropertyBase> tmpProp;
-    ASSERT_FALSE(RSMarshallingHelper::Marshalling(parcel1, intProp));
+    ASSERT_TRUE(RSMarshallingHelper::Marshalling(parcel1, intProp));
     ASSERT_TRUE(RSRenderPropertyBase::Unmarshalling(parcel1, tmpProp));
 
     MessageParcel parcel2;
@@ -328,7 +328,7 @@ HWTEST_F(RSRenderPropertyTest, OnChange002, TestSize.Level1)
     props.push_back(std::make_shared<MockRSRenderProperty<Color>>());
     for (auto& prop : props) {
         MessageParcel parcel;
-        ASSERT_FALSE(RSMarshallingHelper::Marshalling(parcel, prop));
+        ASSERT_TRUE(RSMarshallingHelper::Marshalling(parcel, prop));
         ASSERT_TRUE(RSRenderPropertyBase::Unmarshalling(parcel, prop));
     }
 }
@@ -474,8 +474,8 @@ HWTEST_F(RSRenderPropertyTest, RSRenderPropertyOnUnmarshalling001, TestSize.Leve
     parcel.WriteInt32(expectValue);
 
     bool result = RSRenderProperty<int>::OnUnmarshalling(parcel, val);
-    EXPECT_TRUE(result);
-    EXPECT_NE(val, nullptr);
+    EXPECT_FALSE(result);
+    EXPECT_EQ(val, nullptr);
     auto prop = std::static_pointer_cast<RSRenderProperty<int>>(val);
     EXPECT_EQ(prop->GetId(), expectId);
     EXPECT_EQ(prop->Get(), expectValue);

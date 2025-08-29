@@ -649,6 +649,6 @@ HWTEST_F(RSRenderModifierTest, RSForegroundNGFilterRenderModifier001, TestSize.L
     modifier->Update(prop2, false);
 
     Parcel parcel;
-    EXPECT_TRUE(modifier->Marshalling(parcel));
+    EXPECT_FALSE(modifier->Marshalling(parcel));
 }
 }

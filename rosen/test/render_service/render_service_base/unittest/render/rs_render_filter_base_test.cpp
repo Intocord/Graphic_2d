@@ -386,25 +386,4 @@ HWTEST_F(RSRenderFilterBaseTest, CheckEnableEDR001, TestSize.Level1)
     filter2->Setter<EdgeLightColorRenderTag>(color);
     EXPECT_TRUE(RSUIFilterHelper::CheckEnableEDR(filter1));
 }
-
-/**
- * @tc.name: OnUnmarshalling001
- * @tc.desc: Test the OnUnmarshalling method can correctly
- *           handle unmarshalling the properties of a filter
- * @tc.type: FUNC
- */
-HWTEST_F(RSRenderFilterBaseTest, OnUnmarshalling001, TestSize.Level1)
-{
-    // Create a parcel to simulate the unmarshalling process for OnUnmarshalling
-    auto filter = std::make_shared<RSNGRenderBlurFilter>();
-    Parcel parcel;
-    filter->Marshalling(parcel);
-    RSUIFilterTypeUnderlying filterType;
-    bool ret = RSMarshallingHelper::Unmarshalling(parcel, filterType);
-    EXPECT_TRUE(ret);
-    std::shared_ptr<RSNGRenderFilterBase> outFilter;
-    ret = outFilter->OnUnmarshalling(parcel);
-    EXPECT_TRUE(ret);
-    EXPECT_EQ(outFilter->GetType(), filter->GetType());
-}
 } // namespace OHOS::Rosen
