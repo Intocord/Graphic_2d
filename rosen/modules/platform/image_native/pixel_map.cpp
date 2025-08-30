@@ -52,6 +52,10 @@ void PixelMap::GetImageInfo(ImageInfo &imageInfo)
 {
 }
 
+void PixelMap::SetPixelsAddr(void *addr, void *context, uint32_t size, AllocatorType type, CustomFreePixelMap func)
+{
+}
+
 const uint8_t *PixelMap::GetPixels()
 {
     return nullptr;
