@@ -383,6 +383,8 @@ public:
         }
     }
 
+    void UpdateDrawCmdList(Drawing::DrawCmdListPtr drawCmdList) {}
+
     /**
      * @brief Gets the value of the staging.
      *
@@ -456,6 +458,7 @@ protected:
     friend class RSImplicitAnimator;
     friend class RSExtendedModifier;
     friend class RSModifier;
+    friend class ModifierNG::RSCustomModifier;
     friend class RSNGEffectUtils;
 };
 
@@ -921,7 +924,7 @@ RSC_EXPORT std::shared_ptr<RSRenderPropertyBase> RSProperty<std::shared_ptr<RSNG
 template<>
 RSC_EXPORT std::shared_ptr<RSRenderPropertyBase> RSProperty<Drawing::DrawCmdListPtr>::GetRenderProperty();
 template<>
-RSC_EXPORT void RSProperty<Drawing::DrawCmdListPtr>::Set(const Drawing::DrawCmdListPtr& value);
+RSC_EXPORT void RSProperty<Drawing::DrawCmdListPtr>::UpdateDrawCmdList(Drawing::DrawCmdListPtr drawCmdList);
 
 template<>
 RSC_EXPORT void RSProperty<bool>::UpdateToRender(const bool& value, PropertyUpdateType type) const;

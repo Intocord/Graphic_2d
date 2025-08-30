@@ -357,17 +357,18 @@ std::shared_ptr<RSRenderPropertyBase> RSProperty<Drawing::DrawCmdListPtr>::GetRe
 }
 
 template<>
-void RSProperty<Drawing::DrawCmdListPtr>::Set(const Drawing::DrawCmdListPtr& value)
+void RSProperty<Drawing::DrawCmdListPtr>::UpdateDrawCmdList(Drawing::DrawCmdListPtr drawCmdList)
 {
-    stagingValue_ = value;
+    stagingValue_ = drawCmdList;
     auto node = target_.lock();
     if (node == nullptr) {
         return;
     }
 
     MarkNodeDirty();
-    UpdateExtendModifierForGeometry(node);
-    MarkCustomModifierDirty();
+    if (isCustom_) {
+        MarkCustomModifierDirty();
+    }
 }
 
 #define UPDATE_TO_RENDER(Command, value, type)                                                                       \
