@@ -1117,15 +1117,24 @@ void RSUniRenderThread::PurgeShaderCacheAfterAnimate()
 #endif
 }
 
-void RSUniRenderThread::RenderServiceTreeDump(std::string& dumpString)
+void RSUniRenderThread::RenderServiceTreeDump(std::string& dumpString, bool checkIsInCurrentThread)
 {
-    PostSyncTask([this, &dumpString]() {
+    auto task = [this, &dumpString]() {
         if (!rootNodeDrawable_) {
             dumpString.append("rootNode is null\n");
             return;
         }
         rootNodeDrawable_->DumpDrawableTree(0, dumpString, RSMainThread::Instance()->GetContext());
-    });
+    };
+    if (checkIsInCurrentThread) {
+        if (gettid() == tid_) {
+            task();
+        } else {
+            dumpString.append("not in RSUniRenderThread, skip tree dump\n");
+        }
+    } else {
+        PostSyncTask(task);
+    }
 }
 
 void RSUniRenderThread::UpdateScreenNodeScreenId()

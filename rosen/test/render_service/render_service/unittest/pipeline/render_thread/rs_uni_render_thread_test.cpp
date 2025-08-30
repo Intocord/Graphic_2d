@@ -391,6 +391,26 @@ HWTEST_F(RSUniRenderThreadTest, RenderServiceTreeDump001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: RenderServiceTreeDump002
+ * @tc.desc: Test RenderServiceTreeDump
+ * @tc.type: FUNC
+ * @tc.require: issueICVKSS
+ */
+HWTEST_F(RSUniRenderThreadTest, RenderServiceTreeDump002, TestSize.Level1)
+{
+    RSUniRenderThread& instance = RSUniRenderThread::Instance();
+    std::string dumpString = "test";
+    bool checkIsInCurrentThread = true;
+    instance.RenderServiceTreeDump(dumpString, checkIsInCurrentThread);
+    EXPECT_TRUE(checkIsInCurrentThread);
+
+    instance.PostSyncTask([&instance, &dumpString, checkIsInCurrentThread]() {
+        instance.RenderServiceTreeDump(dumpString, checkIsInCurrentThread);
+    });
+    EXPECT_TRUE(checkIsInCurrentThread);
+}
+
+/**
  * @tc.name: UpdateScreenNodeScreenId001
  * @tc.desc: Test UpdateScreenNodeScreenId
  * @tc.type: FUNC
