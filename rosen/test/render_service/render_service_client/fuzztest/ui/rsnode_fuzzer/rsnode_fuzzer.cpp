@@ -101,7 +101,7 @@ bool Init(const uint8_t* data, size_t size)
 bool RSSurfaceNodeFuzzTest(const uint8_t* data, size_t size)
 {
     RSSurfaceNodeConfig surfaceNodeConfig = GetRSSurfaceNodeConfigFromData();
-    std::shared_ptr<RSBaseNode> child = RSCanvasNode::Create();
+    std::shared_ptr<RSNode> child = RSCanvasNode::Create();
     int index = GetData<int>();
     GraphicColorGamut colorSpace = GetData<GraphicColorGamut>();
     bool isSecurityLayer = GetData<bool>();
