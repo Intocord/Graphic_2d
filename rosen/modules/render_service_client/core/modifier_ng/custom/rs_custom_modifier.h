@@ -16,6 +16,9 @@
 #ifndef RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_CUSTOM_RS_CUSTOM_MODIFIER_H
 #define RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_CUSTOM_RS_CUSTOM_MODIFIER_H
 
+#include "animation/rs_animation_common.h"
+#include "animation/rs_animation_timing_curve.h"
+#include "animation/rs_animation_timing_protocol.h"
 #include "command/rs_node_command.h"
 #include "modifier_ng/rs_modifier_ng.h"
 #include "pipeline/rs_draw_cmd_list.h"
@@ -60,6 +63,15 @@ public:
     void SetIndex(int16_t index)
     {
         Setter<RSProperty, int16_t>(RSPropertyType::CUSTOM_INDEX, index);
+    }
+
+    void SetContentTransitionParam(const ContentTransitionType type,
+        const RSAnimationTimingProtocol& timingProtocol = RSAnimationTimingProtocol(CONTENT_TRANSITION_DURATION_MS),
+        const RSAnimationTimingCurve& timingCurve = RSAnimationTimingCurve::SHARP)
+    {
+        contentTransitionType_ = type;
+        timingProtocol_ = timingProtocol;
+        timingCurve_ = timingCurve;
     }
 
 protected:
@@ -119,6 +131,10 @@ protected:
 private:
     bool lastDrawCmdListEmpty_ = false;
     bool noNeedUICaptured_ = false;
+
+    ContentTransitionType contentTransitionType_ = ContentTransitionType::IDENTITY;
+    RSAnimationTimingProtocol timingProtocol_;
+    RSAnimationTimingCurve timingCurve_;
 
     friend class OHOS::Rosen::RSNode;
 };

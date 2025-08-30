@@ -72,6 +72,8 @@ bool RSOverlayStyleModifierFuzzTest(const uint8_t* data, size_t size)
     modifier->Draw(context);
     modifier->GetInnerPropertyType();
 
+    auto type  = GetData<ContentTransitionType>();
+    modifier->SetContentTransitionParam(type);
     return true;
 }
 } // namespace Rosen
