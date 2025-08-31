@@ -56,9 +56,9 @@ void PixelMap::SetPixelsAddr(void *addr, void *context, uint32_t size, Allocator
 {
 }
 
-PixelFormat GetPixelFormat()
+PixelFormat PixelMap::GetPixelFormat()
 {
-    return PixelFormat::UNKNOWN;
+    return pixelFormat_;
 }
 
 const uint8_t *PixelMap::GetPixels()
