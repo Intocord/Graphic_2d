@@ -38,11 +38,22 @@ static ani_object CreateAniFontMetrics(ani_env* env, const FontMetrics& fontMetr
         return {};
     }
 
+    env->Object_SetPropertyByName_Int(aniFontMetrics, "flags", fontMetrics.fFlags);
     env->Object_SetPropertyByName_Double(aniFontMetrics, "top", fontMetrics.fTop);
     env->Object_SetPropertyByName_Double(aniFontMetrics, "ascent", fontMetrics.fAscent);
     env->Object_SetPropertyByName_Double(aniFontMetrics, "descent", fontMetrics.fDescent);
     env->Object_SetPropertyByName_Double(aniFontMetrics, "bottom", fontMetrics.fBottom);
     env->Object_SetPropertyByName_Double(aniFontMetrics, "leading", fontMetrics.fLeading);
+    env->Object_SetPropertyByName_Double(aniFontMetrics, "avgCharWidth", fontMetrics.fAvgCharWidth);
+    env->Object_SetPropertyByName_Double(aniFontMetrics, "maxCharWidth", fontMetrics.fMaxCharWidth);
+    env->Object_SetPropertyByName_Double(aniFontMetrics, "xMin", fontMetrics.fXMin);
+    env->Object_SetPropertyByName_Double(aniFontMetrics, "xMax", fontMetrics.fXMax);
+    env->Object_SetPropertyByName_Double(aniFontMetrics, "xHeight", fontMetrics.fXHeight);
+    env->Object_SetPropertyByName_Double(aniFontMetrics, "capHeight", fontMetrics.fCapHeight);
+    env->Object_SetPropertyByName_Double(aniFontMetrics, "underlineThickness", fontMetrics.fUnderlineThickness);
+    env->Object_SetPropertyByName_Double(aniFontMetrics, "underlinePosition", fontMetrics.fUnderlinePosition);
+    env->Object_SetPropertyByName_Double(aniFontMetrics, "strikethroughThickness", fontMetrics.fStrikeoutThickness);
+    env->Object_SetPropertyByName_Double(aniFontMetrics, "strikethroughPosition", fontMetrics.fStrikeoutPosition);
     return aniFontMetrics;
 }
 
