@@ -3944,7 +3944,8 @@ size_t RSMainThread::RenderNodeModifierDump(pid_t pid)
     return allModifySize / BYTE_CONVERT;
 }
 
-void RSMainThread::GetNodeInfo(std::unordered_map<int, std::pair<int, int>>& node_info)
+void RSMainThread::GetNodeInfo(std::unordered_map<int, std::pair<int, int>>& node_info,
+    std::unordered_map<int, int>& nullnode_info)
 {
     for (auto& [nodeId, info] : MemoryTrack::Instance().GetMemNodeMap()) {
         auto node = context_->GetMutableNodeMap().GetRenderNode(nodeId);
@@ -3972,7 +3973,7 @@ void RSMainThread::RenderServiceAllNodeDump(DfxString& log)
     std::unordered_map<int, std::pair<int, int>> node_info; // [pid, [count, ontreecount]]
     std::unordered_map<int, int> nullnode_info; // [pid, count]
 
-    GetNodeInfo(node_info);
+    GetNodeInfo(node_info, nullnode_info);
     std::string log_str = Data2String("Pid", NODE_DUMP_STRING_LEN) + "\t" +
         Data2String("Count", NODE_DUMP_STRING_LEN) + "\t" +
         Data2String("OnTree", NODE_DUMP_STRING_LEN) + "\t" +
