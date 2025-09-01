@@ -24,16 +24,47 @@
 
 namespace OHOS::Rosen {
 namespace Drawing {
-const char* ANI_CLASS_FONT_NAME = "L@ohos/graphics/drawing/drawing/Font;";
+const char* ANI_CLASS_FONT_NAME = "@ohos.graphics.drawing.drawing.Font";
+const char* ANI_ENUM_FONT_METRICS_FLAG = "@ohos.graphics.drawing.drawing.FontMetricsFlags";
 
 ani_object CreateAniFontMetrics(ani_env* env, const FontMetrics& fontMetrics)
 {
-    ani_object aniFontMetrics = CreateAniObject(env, "L@ohos/graphics/drawing/drawing/FontMetricsInner;", "DDDDD:V",
+    ani_enum enumType;
+    ani_status ret = env->FindEnum(ANI_ENUM_FONT_METRICS_FLAG, &enumType);
+    if (ret != ANI_OK) {
+        ROSEN_LOGE("CreateAniEnum find enum failed. ret: %{public}d. %{public}u", ret);
+        AniThrowError(env, "Invalid params."); // message length must be a multiple of 4, for example 16, 20, etc
+        return nullptr;
+    }
+    ani_enum_item enumItem;
+    env->Enum_GetEnumItemByIndex(enumType, fontMetrics.flags, &enumItem);
+
+    ani_object aniFontMetrics = CreateAniObject(env, "@ohos.graphics.drawing.drawing.FontMetricsInner",
+        "E{@ohos.graphics.drawing.drawing.FontMetricsFlags}ddddddddddddddd:",
+        enumItem,
         ani_double(fontMetrics.fTop),
         ani_double(fontMetrics.fAscent),
         ani_double(fontMetrics.fDescent),
         ani_double(fontMetrics.fBottom),
-        ani_double(fontMetrics.fLeading));
+        ani_double(fontMetrics.fLeading),
+        ani_double(fontMetrics.fAvgCharWidth),
+        ani_double(fontMetrics.fMaxCharWidth),
+        ani_double(fontMetrics.fXMin),
+        ani_double(fontMetrics.fXMax),
+        ani_double(fontMetrics.fXHeight),
+        ani_double(fontMetrics.fCapHeight),
+        ani_double(fontMetrics.fUnderlineThickness),
+        ani_double(fontMetrics.fUnderlinePosition),
+        ani_double(fontMetrics.fStrikeoutThickness),
+        ani_double(fontMetrics.fStrikeoutPosition)
+    );
+    
+    ani_boolean isUndefined = false;
+    env->Reference_IsUndefined(aniFontMetrics, &isUndefined);
+    if (isUndefined) {
+        ROSEN_LOGE("[ANI] create aniFontMetrics failed.");
+        return aniFontMetrics;
+    }
     return aniFontMetrics;
 }
 

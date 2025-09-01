@@ -188,7 +188,46 @@ namespace common2D {
      */
     z: double;
   }
-  
+
+  // /**
+  //  * Provide a color with an ARGB structure described by floating point numbers.
+  //  * @typedef Color4f
+  //  * @syscap SystemCapability.Graphics.Drawing
+  //  * @since 20
+  //  */
+  // interface Color4f {
+  //   /**
+  //    * Alpha component of color, represented as a floating point number between 0 and 1.
+  //    * @type { double }
+  //    * @syscap SystemCapability.Graphics.Drawing
+  //    * @since 20
+  //    */
+  //   alpha: double;
+
+  //   /**
+  //    * Red component of color, represented as a floating point number between 0 and 1.
+  //    * @type { double }
+  //    * @syscap SystemCapability.Graphics.Drawing
+  //    * @since 20
+  //    */
+  //   red: double;
+
+  //   /**
+  //    * Green component of color, represented as a floating point number between 0 and 1.
+  //    * @type { double }
+  //    * @syscap SystemCapability.Graphics.Drawing
+  //    * @since 20
+  //    */
+  //   green: double;
+
+  //   /**
+  //    * Blue component of color, represented as a floating point number between 0 and 1.
+  //    * @type { double }
+  //    * @syscap SystemCapability.Graphics.Drawing
+  //    * @since 20
+  //    */
+  //   blue: double;
+  // }
 }
 
 export default common2D;
