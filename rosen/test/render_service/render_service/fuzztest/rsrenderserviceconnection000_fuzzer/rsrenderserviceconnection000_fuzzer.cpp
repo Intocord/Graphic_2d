@@ -100,7 +100,8 @@ const uint8_t DO_SET_COLOR_FOLLOW = 48;
 const uint8_t DO_SET_FORCE_REFRESH = 49;
 const uint8_t DO_CLEAR_UIFIRST_CACHE = 50;
 const uint8_t DO_CREATE_VSYNC_CONNECTION_BY_REMOTE_ID = 51;
-const uint8_t TARGET_SIZE = 52;
+const uint8_t DO_CREATE_NODE_02 = 52;
+const uint8_t TARGET_SIZE = 53;
 const uint32_t FUZZ_MAX_DROP_FRAME_LIST = 10000;
 
 sptr<RSIRenderServiceConnection> CONN = nullptr;
@@ -1374,6 +1375,9 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
             break;
         case OHOS::Rosen::DO_CLEAR_UIFIRST_CACHE:
             OHOS::Rosen::DoClearUifirstCache();
+            break;
+        case OHOS::Rosen::DO_CREATE_NODE_02:
+            OHOS::Rosen::DoCreateNode02();
             break;
         default:
             return -1;
