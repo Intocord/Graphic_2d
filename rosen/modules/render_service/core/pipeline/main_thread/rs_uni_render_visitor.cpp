@@ -2408,10 +2408,15 @@ void RSUniRenderVisitor::UpdateSurfaceDirtyAndGlobalDirty()
 }
 
 void RSUniRenderVisitor::CheckMergeFilterDirtyWithPreDirty(const std::shared_ptr<RSDirtyRegionManager>& dirtyManager,
-    const Occlusion::Region& accumulatedDirtyRegion, FilterDirtyType filterDirtyType)
+    Occlusion::Region accumulatedDirtyRegion, FilterDirtyType filterDirtyType)
 {
     if (UNLIKELY(dirtyManager == nullptr)) {
         return;
+    }
+    // for transparent surface filter or container filter, accumulated surface dirty should be considered.
+    // for filter in surface, accumulated dirty within surface should be considered.
+    if (filterDirtyType == FilterDirtyType::OPAQUE_SURFACE_FILTER) {
+        accumulatedDirtyRegion.Reset();
     }
     const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
     auto update = [&] (const FilterDirtyRegionInfo& filterInfo) {
@@ -2419,30 +2424,29 @@ void RSUniRenderVisitor::CheckMergeFilterDirtyWithPreDirty(const std::shared_ptr
         if (!filterNode) {
             return;
         }
-        Occlusion::Region belowDirtyToConsider;
-        // for transparent surface filter or container filter, accumulated surface dirty should be considered.
-        belowDirtyToConsider.OrSelf(filterDirtyType != FilterDirtyType::OPAQUE_SURFACE_FILTER ?
-            accumulatedDirtyRegion : Occlusion::Region());
-        // for filter in surface, accumulated dirty within surface should be considered.
-        belowDirtyToConsider.OrSelf(filterDirtyType != FilterDirtyType::CONTAINER_FILTER ?
-            filterInfo.belowDirty_ : Occlusion::Region());
+        Occlusion::Region belowDirtyToConsider = filterDirtyType == FilterDirtyType::CONTAINER_FILTER ?
+            accumulatedDirtyRegion : accumulatedDirtyRegion.Or(filterInfo.belowDirty_);
+        bool effectNodeIntersectBgDirty = false;
         if (filterNode->GetRenderProperties().GetBackgroundFilter() ||
             filterNode->GetRenderProperties().GetNeedDrawBehindWindow()) {
             // backgroundfilter affected by below dirty
-            filterNode->UpdateFilterCacheWithBelowDirty(
-                filterInfo.isBackgroundFilterClean_ ? accumulatedDirtyRegion : belowDirtyToConsider, false);
+            effectNodeIntersectBgDirty = filterNode->UpdateFilterCacheWithBelowDirty(
+                filterInfo.isBackgroundFilterClean_ ? accumulatedDirtyRegion : belowDirtyToConsider, false) &&
+                filterNode->IsInstanceOf<RSEffectRenderNode>();
         }
         if (filterNode->GetRenderProperties().GetFilter()) {
             // foregroundfilter affected by below dirty
             filterNode->UpdateFilterCacheWithBelowDirty(belowDirtyToConsider, true);
         }
-        bool isIntersect = belowDirtyToConsider.IsIntersectWith(Occlusion::Rect(filterNode->GetFilterRect()));
+        RectI filterRect = filterNode->GetFilterRect();
+        bool isIntersect = belowDirtyToConsider.IsIntersectWith(Occlusion::Rect(filterRect));
         filterNode->PostPrepareForBlurFilterNode(*dirtyManager, needRequestNextVsync_);
         RsFrameBlurPredict::GetInstance().PredictDrawLargeAreaBlur(*filterNode);
         if (isIntersect) {
+            RectI filterDirty = effectNodeIntersectBgDirty ? filterRect : filterInfo.filterDirty_.GetBound().ToRectI();
             RS_OPTIONAL_TRACE_NAME_FMT("CheckMergeFilterDirtyWithPreDirty [%" PRIu64 "] type %d intersects below dirty"
-                " Add %s to dirty.", filterInfo.id_, filterDirtyType, filterInfo.filterDirty_.GetRegionInfo().c_str());
-            dirtyManager->MergeDirtyRect(filterInfo.filterDirty_.GetBound().ToRectI());
+                " Add %s to dirty.", filterInfo.id_, filterDirtyType, filterDirty.ToString().c_str());
+            dirtyManager->MergeDirtyRect(filterDirty);
         } else {
             dirtyManager->GetFilterCollector().CollectFilterDirtyRegionInfo(filterInfo, true);
         }

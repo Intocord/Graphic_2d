@@ -3189,6 +3189,27 @@ HWTEST_F(RSRenderNodeTest, MarkFilterCacheFlags002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: MarkFilterCacheFlags003
+ * @tc.desc: test for force clear cache filter
+ * @tc.type: FUNC
+ * @tc.require: issueICVQH7
+ */
+HWTEST_F(RSRenderNodeTest, MarkFilterCacheFlags003, TestSize.Level1)
+{
+    RSRenderNode node(id, context);
+    std::shared_ptr<RSDirtyRegionManager> rsDirtyManager = std::make_shared<RSDirtyRegionManager>();
+    std::shared_ptr<DrawableV2::RSFilterDrawable> filterDrawable = std::make_shared<DrawableV2::RSFilterDrawable>();
+    filterDrawable->MarkFilterForceUseCache(false);
+    filterDrawable->MarkFilterForceClearCache();
+    node.filterRegion_ = RectI(0, 0, DEFAULT_BOUNDS_SIZE, DEFAULT_BOUNDS_SIZE);
+    auto& properties = node.GetMutableRenderProperties();
+    properties.backgroundFilter_ = std::make_shared<RSFilter>();
+    properties.filter_ = std::make_shared<RSFilter>();
+    node.MarkFilterCacheFlags(filterDrawable, *rsDirtyManager, false);
+    EXPECT_EQ(rsDirtyManager->GetCurrentFrameDirtyRegion(), RectI(0, 0, DEFAULT_BOUNDS_SIZE, DEFAULT_BOUNDS_SIZE));
+}
+
+/**
  * @tc.name: CheckFilterCacheAndUpdateDirtySlots
  * @tc.desc: test
  * @tc.type: FUNC

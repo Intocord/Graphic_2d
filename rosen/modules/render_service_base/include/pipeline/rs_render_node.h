@@ -1425,6 +1425,8 @@ private:
 
     void ResetAndApplyModifiers();
 
+    bool IsForceClearFilterCache(std::shared_ptr<DrawableV2::RSFilterDrawable>& filterDrawable) const;
+
     friend class DrawFuncOpItem;
     friend class RSContext;
     friend class RSMainThread;
