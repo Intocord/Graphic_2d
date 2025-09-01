@@ -279,6 +279,7 @@ bool RSSurfaceCaptureTaskParallel::Run(
         canvas.SetScreenshotType(type);
         canvas.SetHdrOn(isHDRCapture);
         canvas.SetScreenId(screenId_);
+        canvas.SetSurfaceCapture(true);
         canvas.SetIsWindowFreezeCapture(captureParam.isFreeze);
         canvas.Clear(captureParam.config.backGroundColor);
         surfaceNodeDrawable_->OnCapture(canvas);

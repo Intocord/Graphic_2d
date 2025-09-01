@@ -820,8 +820,9 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             SetCacheImageByCapture(nullptr);
         }
         RS_LOGI_LIMIT(
-            "RSSurfaceRenderNodeDrawable::OnDraw name:%{public}s, the number of total processedNodes: %{public}d",
-            name_.c_str(), RSRenderNodeDrawable::GetTotalProcessedNodeCount());
+            "RSSurfaceRenderNodeDrawable::OnDraw name:%{public}s, the number of total processedNodes: %{public}d"
+            "ExistCapturePixelMapOP: %{public}s", name_.c_str(), RSRenderNodeDrawable::GetTotalProcessedNodeCount(),
+            canvas.GetExistCapturePixelMapFlag() ? "true" : "false");
     }
 
     if (needOffscreen && canvasBackup_) {
