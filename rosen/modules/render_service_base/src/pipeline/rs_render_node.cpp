@@ -2307,6 +2307,11 @@ bool RSRenderNode::IsForceClearOrUseFilterCache(std::shared_ptr<DrawableV2::RSFi
 {
     return filterDrawable->IsForceUseFilterCache() || filterDrawable->IsForceClearFilterCache();
 }
+
+bool RSRenderNode::IsForceClearFilterCache(std::shared_ptr<DrawableV2::RSFilterDrawable>& filterDrawable) const
+{
+    return filterDrawable && !filterDrawable->IsForceUseFilterCache() && filterDrawable->IsForceClearFilterCache();
+}
 #endif
 void RSRenderNode::MarkFilterStatusChanged(bool isForeground, bool isFilterRegionChanged)
 {
@@ -2454,6 +2459,11 @@ void RSRenderNode::MarkFilterCacheFlags(std::shared_ptr<DrawableV2::RSFilterDraw
     RSDirtyRegionManager& dirtyManager, bool needRequestNextVsync)
 {
     if (IsForceClearOrUseFilterCache(filterDrawable)) {
+        // expand dirty region with filterRegion when node needs to force clear filter cache
+        if (IsForceClearFilterCache(filterDrawable)) {
+            dirtyManager.MergeDirtyRect(filterRegion_);
+            isDirtyRegionUpdated_ = true;
+        }
         return;
     }
 
