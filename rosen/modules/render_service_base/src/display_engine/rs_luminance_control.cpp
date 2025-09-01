@@ -187,10 +187,10 @@ void RSLuminanceControl::ForceCloseHdr(uint32_t closeHdrSceneId, bool forceClose
     }
 }
 
-bool RSLuminanceControl::IsCloseHardwareHdr()
+ol RSLuminanceControl::IsHardwareHdrDisable(bool checkBrightnessRatio, ScreenId screenId)
 {
     return (rSLuminanceControlInterface_ != nullptr) ?
-        rSLuminanceControlInterface_->IsCloseHardwareHdr() : false;
+        rSLuminanceControlInterface_->IsHardwareHdrDisable(checkBrightnessRatio, screenId) : false;
 }
 
 bool RSLuminanceControl::IsScreenNoHeadroom(ScreenId screenId) const
