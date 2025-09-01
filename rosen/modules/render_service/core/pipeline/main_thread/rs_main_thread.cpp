@@ -2402,9 +2402,6 @@ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
 
     isCachedSurfaceUpdated_ = false;
     if (needTraverseNodeTree) {
-        RSUniRenderThread::Instance().PostTask([] {
-            RSUniRenderThread::Instance().ResetClearMemoryTask();
-        });
         RSUifirstManager::Instance().ProcessForceUpdateNode();
         RSPointerWindowManager::Instance().UpdatePointerInfo();
         doDirectComposition_ = false;
@@ -2416,6 +2413,12 @@ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
         uniVisitor->SetFocusedNodeId(focusNodeId_, focusLeashWindowId_);
         rsVsyncRateReduceManager_.SetFocusedNodeId(focusNodeId_);
         rootNode->QuickPrepare(uniVisitor);
+        if (RSUniRenderThread::Instance().IsPostedReclaimMemoryTask()) {
+            ifStatusBarDirtyOnly_ = IfStatusBarDirtyOnly();
+        }
+        RSUniRenderThread::Instance().PostTask([] {
+            RSUniRenderThread::Instance().ResetClearMemoryTask();
+        });
         uniVisitor->ResetCrossNodesVisitedStatus();
 
 #ifdef RES_SCHED_ENABLE
@@ -2474,6 +2477,30 @@ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
         context_->SetUnirenderVisibleLeashWindowCount(context_->GetNodeMap().GetVisibleLeashWindowCount());
     }
 #endif
+}
+
+bool RSMainThread::IfStatusBarDirtyOnly()
+{
+    RS_TRACE_NAME_FMT("checkIfStatusBarDirtyOnly");
+    auto& pendingSyncNodes = RSMainThread::Instance()->GetContext().pendingSyncNodes_;
+    for (const auto& pair : pendingSyncNodes) {
+        const std::weak_ptr<RSRenderNode>& weakNode = pair.second;
+        auto renderNode = weakNode.lock();
+        if (renderNode == nullptr) {
+            continue;
+        }
+        auto rootNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(renderNode->GetInstanceRootNode());
+        if (rootNode == nullptr && renderNode->GetChildrenList().empty()) {
+            return false;
+        }
+        if (rootNode == nullptr) {
+            continue;
+        }
+        if (rootNode->GetName().find("SCBStatusBar") == std::string::npos) {
+            return false;
+        }
+    }
+    return true;
 }
 
 bool RSMainThread::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNode, bool waitForRT)
