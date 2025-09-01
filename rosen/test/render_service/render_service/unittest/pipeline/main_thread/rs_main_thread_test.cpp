@@ -4450,6 +4450,87 @@ HWTEST_F(RSMainThreadTest, CheckSystemSceneStatus002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: IfStatusBarDirtyOnly001
+ * @tc.desc: Test IfStatusBarDirtyOnly when activeNodesInRoot_ is empty
+ * @tc.type: FUNC
+ * @tc.require: 
+ */
+HWTEST_F(RSMainThreadTest, IfStatusBarDirtyOnly001, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    auto& context = mainThread->GetContext();
+
+    context.activeNodesInRoot_.clear();
+
+    EXPECT_TRUE(mainThread->IfStatusBarDirtyOnly());
+}
+
+/**
+ * @tc.name: IfStatusBarDirtyOnly002
+ * @tc.desc: Test IfStatusBarDirtyOnly when not all nodes have SCBStatusBar instance root
+ * @tc.type: FUNC
+ * @tc.require: 
+ */
+HWTEST_F(RSMainThreadTest, IfStatusBarDirtyOnly002, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    auto& context = mainThread->GetContext();
+
+    context.activeNodesInRoot_.clear();
+    auto& nodeMap = context.GetMutableNodeMap();
+    std::unordered_map<NodeId, std::weak_ptr<RSRenderNode>> subMap1;
+    std::unordered_map<NodeId, std::weak_ptr<RSRenderNode>> subMap2;
+
+    RSSurfaceRenderNodeConfig scbConfig;
+    scbConfig.id = 1;
+    scbConfig.name = "SCBStatusBar_Index";
+    auto scbStatusBarRootNode = std::make_shared<RSSurfaceRenderNode>(scbConfig);
+    ASSERT_NE(scbStatusBarRootNode, nullptr);
+    nodeMap.RegisterRenderNode(scbStatusBarRootNode);
+    contex.activeNodesInRoot_.emplace(scbStatusBarRootNode-GetId(), subMap1);
+
+    RSSurfaceRenderNodeConfig testConfig;
+    testConfig.id = 2;
+    testConfig.name = "SCBDesktop_Index";
+    auto scbDesktopRootNode = std::make_shared<RSSurfaceRenderNode>(testConfig);
+    ASSERT_NE(scbDesktopRootNode, nullptr);
+    nodeMap.RegisterRenderNode(scbDesktopRootNode);
+    contex.activeNodesInRoot_.emplace(scbDesktopRootNode-GetId(), subMap2);
+
+    EXPECT_FALSE(mainThread->IfStatusBarDirtyOnly());
+}
+
+/**
+ * @tc.name: IfStatusBarDirtyOnly003
+ * @tc.desc: Test IfStatusBarDirtyOnly when all nodes have SCBStatusBar instance root
+ * @tc.type: FUNC
+ * @tc.require: 
+ */
+HWTEST_F(RSMainThreadTest, IfStatusBarDirtyOnly003, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    auto& context = mainThread->GetContext();
+
+    context.activeNodesInRoot_.clear();
+    auto& nodeMap = context.GetMutableNodeMap();
+    std::unordered_map<NodeId, std::weak_ptr<RSRenderNode>> subMap1;
+    std::unordered_map<NodeId, std::weak_ptr<RSRenderNode>> subMap2;
+
+    RSSurfaceRenderNodeConfig scbConfig;
+    scbConfig.id = 1;
+    scbConfig.name = "SCBStatusBar_Index";
+    auto scbStatusBarRootNode = std::make_shared<RSSurfaceRenderNode>(scbConfig);
+    ASSERT_NE(scbStatusBarRootNode, nullptr);
+    nodeMap.RegisterRenderNode(scbStatusBarRootNode);
+    contex.activeNodesInRoot_.emplace(scbStatusBarRootNode-GetId(), subMap1);
+
+    EXPECT_TRUE(mainThread->IfStatusBarDirtyOnly());
+}
+
+/**
  * @tc.name: DoDirectComposition
  * @tc.desc: Test DoDirectComposition
  * @tc.type: FUNC

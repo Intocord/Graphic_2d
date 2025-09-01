@@ -950,6 +950,7 @@ void RSUniRenderThread::PostReclaimMemoryTask(ClearMemoryMoment moment, bool isR
     };
 
     PostTask(task, RECLAIM_MEMORY, TIME_OF_RECLAIM_MEMORY);
+    SetIsPostedReclaimMemoryTask(true);
 }
 
 void RSUniRenderThread::ResetClearMemoryTask(bool isDoDirectComposition)
@@ -966,8 +967,10 @@ void RSUniRenderThread::ResetClearMemoryTask(bool isDoDirectComposition)
             DefaultClearMemoryCache();
         }
     }
-    if (isTimeToReclaim_.load()) {
+    bool ifStatusBarDirtyOnly = RSMainThread::Instance()->GetIfStatusBarDirtyOnly();
+    if (isTimeToReclaim_.load() && !ifStatusBarDirtyOnly) {
         RemoveTask(RECLAIM_MEMORY);
+        SetIsPostedReclaimMemoryTask(false);
         if (RSReclaimMemoryManager::Instance().IsReclaimInterrupt()) {
             isTimeToReclaim_.store(false);
             RSReclaimMemoryManager::Instance().SetReclaimInterrupt(false);
