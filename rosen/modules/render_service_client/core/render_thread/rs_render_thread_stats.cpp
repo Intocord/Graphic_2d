@@ -118,7 +118,7 @@ void RSRenderThreadStats::ReportRenderFitInfo()
     std::string renderFitInfo =
         ConvertInfoToString(rsRenderFitRenderThreadInfo_, recentUpdatedRenderFitRenderThreadInfo_);
     if (renderFitInfo.empty()) {
-        RS_LOGD("ReportRenderFitInfo: renderFitInfo is empty");
+        RS_LOGD("ReportRenderFitInfo: here renderFitInfo is empty");
         return;
     }
 #ifdef ROSEN_OHOS
