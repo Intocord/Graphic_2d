@@ -38,6 +38,8 @@ public:
     void SetOnRemoteDiedCallback(const OnRemoteDiedCallback& callback) override {};
     void RunOnRemoteDiedCallback() override {};
 
+    void RemoveToken() override {};
+
 private:
     static const RSInterfaceCodeSecurityManager securityManager_;
 
