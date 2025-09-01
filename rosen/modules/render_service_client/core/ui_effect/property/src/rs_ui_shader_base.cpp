@@ -14,13 +14,11 @@
  */
 #include "platform/common/rs_log.h"
 
-#include "ui_effect/effect/include/border_light_effect_para.h"
-
+#include "ui_effect/property/include/rs_ui_mask_base.h"
 #include "ui_effect/property/include/rs_ui_shader_base.h"
 
+#include "ui_effect/effect/include/border_light_effect_para.h"
 #include "ui_effect/effect/include/color_gradient_effect_para.h"
-
-#include "ui_effect/property/include/rs_ui_mask_base.h"
 
 namespace OHOS {
 namespace Rosen {

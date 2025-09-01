@@ -14,6 +14,11 @@
  */
 
 #include <gtest/gtest.h>
+#include <parameter.h>
+#include <parameters.h>
+#include <unistd.h>
+
+#include "param/sys_param.h"
 
 #include "iconsumer_surface.h"
 
@@ -173,6 +178,7 @@ HWTEST_F(RSSurfaceOhosVulkanTest, RequestNativeWindowBuffer001, TestSize.Level1)
     auto res = rsSurface.RequestNativeWindowBuffer(&nativeWindowBuffer, width, height, fenceFd, useAFBC);
     EXPECT_TRUE(res != GSERROR_OK);
 }
+
 /*
  * Function: PreAllocateProtectedBuffer
  * Type: Function
@@ -357,12 +363,12 @@ HWTEST_F(RSSurfaceOhosVulkanTest, SubmitGpuAndHpaeTaskTest, TestSize.Level1)
 }
 
 /**
- * @tc.name: SubmitGpuSemaphoreTest
+ * @tc.name: SetGpuSemaphoreTest
  * @tc.desc: test
  * @tc.type:FUNC
  * @tc.require: wz
  */
-HWTEST_F(RSSurfaceOhosVulkanTest, SubmitGpuAndHpaeTaskTest, TestSize.Level1)
+HWTEST_F(RSSurfaceOhosVulkanTest, SetGpuSemaphoreTest, TestSize.Level1)
 {
     sptr<IConsumerSurface> cSurface = IConsumerSurface::Create("DisplayNode");
     ASSERT_TRUE(cSurface != nullptr);
@@ -375,13 +381,12 @@ HWTEST_F(RSSurfaceOhosVulkanTest, SubmitGpuAndHpaeTaskTest, TestSize.Level1)
     uint64_t curFrameId = 1;
     std::vector<GrBackendSemaphore> vec;
     NativeBufferUtils::NativeSurfaceInfo sur;
-    rsSurface.SubmitGpuSemaphore(submitWithFFTS, preFrameId, curFrameId, vec, sur);
+    rsSurface.SetGpuSemaphore(submitWithFFTS, preFrameId, curFrameId, vec, sur);
 
-    uint64_t preFrameId = 0;
-    uint64_t curFrameId = 0;
-    rsSurface.SubmitGpuSemaphore(submitWithFFTS, preFrameId, curFrameId, vec, sur);
+    preFrameId = 0;
+    curFrameId = 0;
+    rsSurface.SetGpuSemaphore(submitWithFFTS, preFrameId, curFrameId, vec, sur);
 }
-#endif
 
 } // namespace Rosen
 } // namespace OHOS
