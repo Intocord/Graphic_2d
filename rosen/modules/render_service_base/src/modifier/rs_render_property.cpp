@@ -772,6 +772,25 @@ void RSRenderProperty<std::shared_ptr<RSNGRenderMaskBase>>::Set(
     OnChange();
 }
 
+namespace Drawing {
+RSB_EXPORT DrawCmdListPtr operator+(const DrawCmdListPtr& lhs, const DrawCmdListPtr& rhs)
+{
+    return lhs;
+}
+RSB_EXPORT DrawCmdListPtr operator-(const DrawCmdListPtr& lhs, const DrawCmdListPtr& rhs)
+{
+    return lhs;
+}
+RSB_EXPORT DrawCmdListPtr operator*(const DrawCmdListPtr& lhs, float rhs)
+{
+    return lhs;
+}
+RSB_EXPORT bool operator==(const DrawCmdListPtr& lhs, const DrawCmdListPtr& rhs)
+{
+    return false;
+}
+} // namespace Drawing
+
 #define DECLARE_PROPERTY(T, TYPE_ENUM) template class RSRenderProperty<T>
 #define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) \
     template class RSRenderAnimatableProperty<T>; \
