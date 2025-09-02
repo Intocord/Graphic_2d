@@ -39,6 +39,7 @@ constexpr float EPSILON_SCALE = 0.00001f;
 
 bool GetSolidLayerEnabled()
 {
+    RS_LOGD("chenke __________________________________ debug ");
     return (HWCParam::IsSolidLayerEnable() || RsCommonHook::Instance().GetIsWhiteListForSolidColorLayerFlag()) &&
         RSSystemParameters::GetSolidLayerHwcEnabled();
 }
