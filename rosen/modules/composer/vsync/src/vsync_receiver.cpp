@@ -138,12 +138,14 @@ VSyncReceiver::~VSyncReceiver()
 
 void VSyncReceiver::RemoveAndCloseFdLocked()
 {
-    if (looper_ != nullptr) {
+    std::lock_guard<std::mutex> locker(listener_->fdMutex_);
+    if (looper_ != nullptr && fd_ >= 0) {
         looper_->RemoveFileDescriptorListener(fd_);
+        listener_->SetFdClosedFlagLocked(true);
         VLOGI("%{public}s looper remove fd listener, fd=%{public}d", __func__, fd_);
+        fd_ = INVALID_FD;
     }
 
-    std::lock_guard<std::mutex> locker(listener_->fdMutex_);
     if (fd_ >= 0) {
         close(fd_);
         listener_->SetFdClosedFlagLocked(true);
