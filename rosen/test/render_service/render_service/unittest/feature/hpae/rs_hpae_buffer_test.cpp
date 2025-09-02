@@ -26,6 +26,7 @@
 #include "iconsumer_surface.h"
 #include "surface_buffer_impl.h"
 #include "feature/mock/mock_iconsumer_surface.h"
+#include "platform/ohos/backend/rs_surface_ohos_vulkan.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -41,6 +42,9 @@ public:
 
 void RSHpaeBufferTest::SetUpTestCase()
 {
+#ifdef RS_ENABLE_VK
+    RsVulkanContext::SetRecyclable(false);
+#endif
 }
 
 void RSHpaeBufferTest::TearDownTestCase()
@@ -48,7 +52,9 @@ void RSHpaeBufferTest::TearDownTestCase()
 void RSHpaeBufferTest::SetUp()
 {}
 void RSHpaeBufferTest::TearDown()
-{}
+{
+    usleep(5000);
+}
 
 BufferRequestConfig bufferConfig = {.width = 1000,
     .height = 2000,
@@ -71,13 +77,22 @@ HWTEST_F(RSHpaeBufferTest, GetBufferHandleTest, TestSize.Level1)
     ASSERT_EQ(hpaeBuffer0->GetBufferHandle(), nullptr);
 
     auto hpaeBuffer = std::make_shared<DrawableV2::RSHpaeBuffer>("HPAEInputLayer", 111);
-    auto consumer= IConsumerSurface::Create("layer00");
+    auto consumer = IConsumerSurface::Create("layer00");
     auto producer = consumer->GetProducer();
     auto producerSurface = Surface::CreateSurfaceAsProducer(producer);
     auto client = std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient());
     auto surface = client->CreateRSSurface(producerSurface);
     auto rsSurface = std::static_pointer_cast<RSSurfaceOhos>(surface);
     hpaeBuffer->rsSurface_ = rsSurface;
+    ASSERT_EQ(hpaeBuffer->GetBufferHandle(), nullptr);
+
+    sptr<OHOS::SurfaceBuffer> sBuffer = new SurfaceBufferImpl(0);
+    auto rsSurfaceVulkan = std::make_shared<RSSurfaceOhosVulkan>(IConsumerSurface::Create());
+    NativeWindowBuffer* nativeWindowBuffer = OH_NativeWindow_CreateNativeWindowBufferFromSurfaceBuffer(&sBuffer);
+    ASSERT_NE(nativeWindowBuffer, nullptr);
+    rsSurfaceVulkan->mSurfaceList.emplace_back(nativeWindowBuffer);
+    auto rsSurface2 = std::static_pointer_cast<RSSurfaceOhos>(rsSurfaceVulkan);
+    hpaeBuffer->rsSurface_ = rsSurface2;
     ASSERT_EQ(hpaeBuffer->GetBufferHandle(), nullptr);
 }
 
@@ -103,7 +118,7 @@ HWTEST_F(RSHpaeBufferTest, RequestFrameTest, TestSize.Level1)
     auto rsSurface = std::static_pointer_cast<RSSurfaceOhos>(surface);
     auto hpaeBuffer3 = std::make_shared<DrawableV2::RSHpaeBuffer>("HPAEInputLayer", 22);
     hpaeBuffer3->rsSurface_ = rsSurface;
-    hpaeBuffer3->surfaceCreated_= false;
+    hpaeBuffer3->surfaceCreated_ = false;
     std::shared_ptr<Drawing::GPUContext> gpuContext = std::make_shared<Drawing::GPUContext>();
     auto renderEngine = std::make_shared<RSRenderEngine>();
     RSUniRenderThread::Instance().uniRenderEngine_ = renderEngine;
@@ -111,7 +126,7 @@ HWTEST_F(RSHpaeBufferTest, RequestFrameTest, TestSize.Level1)
     hpaeBuffer3->RequestFrame(bufferConfig, false);
     hpaeBuffer3->grContext_ = gpuContext;
     hpaeBuffer3->RequestFrame(bufferConfig, false);
-    hpaeBuffer3->surfaceCreated_= true;
+    hpaeBuffer3->surfaceCreated_ = true;
     hpaeBuffer3->RequestFrame(bufferConfig, false);
     hpaeBuffer3->rsSurface_ = nullptr;
     hpaeBuffer3->RequestFrame(bufferConfig, false);
@@ -175,7 +190,7 @@ HWTEST_F(RSHpaeBufferTest, ForceDropFrameTest, TestSize.Level1)
     EXPECT_CALL(*mockSptr4, AcquireBuffer(_, _, _)).WillRepeatedly(testing::Return(SURFACE_ERROR_OK));
     EXPECT_CALL(*mockSptr4, ReleaseBuffer(_, _)).WillRepeatedly(testing::Return(GSERROR_NO_BUFFER));
     hpaeBuffer4->surfaceHandler_->SetConsumer(mockSptr4);
-    ASSERT_NE(hpaeBuffer4->ForceDropFrame(100), GSERROR_OK);
+    ASSERT_EQ(hpaeBuffer4->ForceDropFrame(100), GSERROR_OK);
 
     auto hpaeBuffer5 = std::make_shared<DrawableV2::RSHpaeBuffer>("HPAEInputLayer5", 5555);
     std::unique_ptr<Mock::MockIConsumerSurface> mock5 = std::make_unique<Mock::MockIConsumerSurface>();

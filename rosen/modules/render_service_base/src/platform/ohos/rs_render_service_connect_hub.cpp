@@ -68,7 +68,14 @@ RSRenderServiceConnectHub::RSRenderServiceConnectHub()
 
 RSRenderServiceConnectHub::~RSRenderServiceConnectHub() noexcept
 {
-    if (renderService_ && renderService_->AsObject() && deathRecipient_) {
+    if (UNLIKELY(!renderService_)) {
+        ROSEN_LOGE(
+            "~RSRenderServiceConnectHub Remove connection token and deathRecipient_ failed, renderService_ is null");
+        return;
+    }
+
+    renderService_->RemoveConnection(token_);
+    if (renderService_->AsObject() && deathRecipient_) {
         renderService_->AsObject()->RemoveDeathRecipient(deathRecipient_);
     }
 }
