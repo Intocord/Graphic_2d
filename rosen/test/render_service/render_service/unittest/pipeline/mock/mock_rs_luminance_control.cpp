@@ -109,6 +109,11 @@ bool RSLuminanceControlInterfaceMock::IsScreenNoHeadroom([[maybe_unused]] Screen
 {
     return true;
 }
+
+bool RSLuminanceControlInterfaceMock::IsEnableImageDetailEnhance()
+{
+    return false;
+}
 } // Mock
 } // Rosen
 } // OHOS

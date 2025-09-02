@@ -47,6 +47,7 @@ public:
     void ForceCloseHdr(uint32_t closeHdrSceneId, bool forceCloseHdr) override;
     bool IsHardwareHdrDisable(bool checkBrightnessRatio, ScreenId screenId) override;
     bool IsScreenNoHeadroom(ScreenId screenId) const override;
+    bool IsEnableImageDetailEnhance() override;
 
     bool isHardwareHdrDisabled_{false};
     bool isHdrOn_{false};
