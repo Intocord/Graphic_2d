@@ -5677,12 +5677,12 @@ HWTEST_F(RSUniRenderVisitorTest, CollectSurfaceLockLayer001, TestSize.Level2)
  * @tc.name: DisableHardwareHdrTest001
  * @tc.desc: Test IsHdrUseUnirender with disable hardware hdr.
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require:
  */
 HWTEST_F(RSUniRenderVisitorTest, DisableHardwareHdrTest001, TestSize.Level1)
 {
     NodeId childId = 1;
-    auto chidNode1 = std::make_shared<RSSurfaceRenderNode>(childId);
+    auto childNode1 = std::make_shared<RSSurfaceRenderNode>(childId);
     childNode1->SetIsOnTheTree(true);
     childNode1->InitRenderParams();
     NodeId displayId = 1;
@@ -5692,6 +5692,7 @@ HWTEST_F(RSUniRenderVisitorTest, DisableHardwareHdrTest001, TestSize.Level1)
     auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
     ASSERT_NE(rsUniRenderVisitor, nullptr);
     rsUniRenderVisitor->curScreenNode_ = displayNode;
+
     childNode1->GetMultableSpecialLayerMgr().Set(SpecialLayerType::PROTECTED, true);
     ASSERT_FALSE(rsUniRenderVisitor->IsHdrUseUnirender(true, childNode1));
     childNode1->GetMultableSpecialLayerMgr().Set(SpecialLayerType::PROTECTED, false);
@@ -5704,7 +5705,7 @@ HWTEST_F(RSUniRenderVisitorTest, DisableHardwareHdrTest001, TestSize.Level1)
  * @tc.name: DisableHardwareHdrTest002
  * @tc.desc: Test HandlePixelFormat with disable hardware hdr.
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require:
  */
 HWTEST_F(RSUniRenderVisitorTest, DisableHardwareHdrTest002, TestSize.Level1)
 {
@@ -5717,33 +5718,37 @@ HWTEST_F(RSUniRenderVisitorTest, DisableHardwareHdrTest002, TestSize.Level1)
     ASSERT_NE(rsScreenRenderNode, nullptr);
     rsScreenRenderNode->dirtyManager_ = std::make_shared<RSDirtyRegionManager>();
     ASSERT_NE(rsScreenRenderNode->dirtyManager_, nullptr);
-    auto ScreenManager = CreateOrGetScreenManager();
+    auto screenManager = CreateOrGetScreenManager();
     auto screenId = CreateVirtualScreen(screenManager);
     ASSERT_NE(screenId, INVALID_SCREEN_ID);
     rsScreenRenderNode->stagingRenderParams_ = std::make_unique<RSScreenRenderParams>(screenId);
     rsScreenRenderNode->CollectHdrStatus(HdrStatus::HDR_PHOTO);
     mockInterface.isHardwareHdrDisabled_ = true;
-    rsScreenRenderNode->GetMultableRenderPropertied().SetHDRBrightnessFactor(0.0f);
+    rsScreenRenderNode->GetMutableRenderPropertied().SetHDRBrightnessFactor(0.0f);
     auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
     ASSERT_NE(rsUniRenderVisitor, nullptr);
     rsUniRenderVisitor->curScreenNode_ = rsScreenRenderNode;
 
     std::shared_ptr<RSSurfaceRenderNode> drmNode = RSTestUtil::CreateSurfaceNode();
     ASSERT_NE(drmNode, nullptr);
-    drmNode->GetRenderProperties().GetBoundsGeometry()->absRect_(0, 0, 1, 1);
+    drmNode->GetRenderProperties().GetBoundsGeometry()->absRect_ = RectT(0, 0, 1, 1);
     rsUniRenderVisitor->drmNodes_.emplace_back(drmNode);
-    rsUniRenderVisitor->QuickPrepareSurfaceRenderNode(*rsScreenRenderNode);
+    rsUniRenderVisitor->QuickPrepareScreenRenderNode(*rsScreenRenderNode);
     ASSERT_EQ(mockInterface.hdrStatus_, HdrStatus::NO_HDR);
     rsScreenRenderNode->CollectHdrStatus(HdrStatus::HDR_PHOTO);
-    rsScreenRenderNode->GetMultableRenderPropertied().SetHDRBrightnessFactor(0.5f);
-    rsUniRenderVisitor->QuickPrepareSurfaceRenderNode(*rsScreenRenderNode);
+    rsScreenRenderNode->GetMutableRenderPropertied().SetHDRBrightnessFactor(0.5f);
+    rsUniRenderVisitor->QuickPrepareScreenRenderNode(*rsScreenRenderNode);
     ASSERT_EQ(mockInterface.hdrStatus_, HdrStatus::NO_HDR);
     if (!rsUniRenderVisitor->drmNodes_.empty()) {
         rsUniRenderVisitor->drmNodes_.pop_back();
     }
-    rsUniRenderVisitor->QuickPrepareSurfaceRenderNode(*rsScreenRenderNode);
+    rsScreenRenderNode->CollectHdrStatus(HdrStatus::HDR_PHOTO);
+    rsUniRenderVisitor->HandlePixelFormat(*rsScreenRenderNode);
+    ASSERT_EQ(mockInterface.hdrStatus_, HdrStatus::HDR_PHOTO);
     mockInterface.isHardwareHdrDisabled_ = false;
-    rsUniRenderVisitor->QuickPrepareSurfaceRenderNode(*rsScreenRenderNode);
+    rsScreenRenderNode->CollectHdrStatus(HdrStatus::HDR_PHOTO);
+    rsUniRenderVisitor->HandlePixelFormat(*rsScreenRenderNode);
+    ASSERT_EQ(mockInterface.hdrStatus_, HdrStatus::HDR_PHOTO);
     RSLuminanceControl::Get().rSLuminanceControlInterface_ = originalInterface;
 }
 
@@ -5751,7 +5756,7 @@ HWTEST_F(RSUniRenderVisitorTest, DisableHardwareHdrTest002, TestSize.Level1)
  * @tc.name: DisableHardwareHdrTest003
  * @tc.desc: Test HandlePixelFormat with disable hardware hdr.
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require:
  */
 HWTEST_F(RSUniRenderVisitorTest, DisableHardwareHdrTest003, TestSize.Level1)
 {
@@ -5764,12 +5769,12 @@ HWTEST_F(RSUniRenderVisitorTest, DisableHardwareHdrTest003, TestSize.Level1)
     ASSERT_NE(rsScreenRenderNode, nullptr);
     rsScreenRenderNode->dirtyManager_ = std::make_shared<RSDirtyRegionManager>();
     ASSERT_NE(rsScreenRenderNode->dirtyManager_, nullptr);
-    auto ScreenManager = CreateOrGetScreenManager();
+    auto screenManager = CreateOrGetScreenManager();
     auto screenId = CreateVirtualScreen(screenManager);
     ASSERT_NE(screenId, INVALID_SCREEN_ID);
     rsScreenRenderNode->stagingRenderParams_ = std::make_unique<RSScreenRenderParams>(screenId);
     auto param = static_cast<RSScreenRenderParams*>(rsScreenRenderNode->stagingRenderParams_.get());
-    rsScreenRenderNode->GetMultableRenderPropertied().SetHDRBrightnessFactor(0.0f);
+    rsScreenRenderNode->GetMutableRenderPropertied().SetHDRBrightnessFactor(0.0f);
     rsScreenRenderNode->SetHasUniRenderHdrSurface(false);
     auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
     ASSERT_NE(rsUniRenderVisitor, nullptr);
@@ -5778,22 +5783,22 @@ HWTEST_F(RSUniRenderVisitorTest, DisableHardwareHdrTest003, TestSize.Level1)
     mockInterface.isHdrOn_ = true;
     mockInterface.isHardwareHdrDisabled_ = false;
     rsScreenRenderNode->SetHDRPresent(true);
-    rsUniRenderVisitor->QuickPrepareSurfaceRenderNode(*rsScreenRenderNode);
+    rsUniRenderVisitor->QuickPrepareScreenRenderNode(*rsScreenRenderNode);
     ASSERT_FALSE(param->GetHDRPresent());
-    ockInterface.isHardwareHdrDisabled_ = true;
+    mockInterface.isHardwareHdrDisabled_ = true;
     rsScreenRenderNode->SetHDRPresent(true);
     rsScreenRenderNode->SetHasUniRenderHdrSurface(false);
-    rsUniRenderVisitor->QuickPrepareSurfaceRenderNode(*rsScreenRenderNode);
+    rsUniRenderVisitor->QuickPrepareScreenRenderNode(*rsScreenRenderNode);
     ASSERT_TRUE(param->GetHDRPresent());
     rsScreenRenderNode->SetHDRPresent(true);
     rsScreenRenderNode->SetHasUniRenderHdrSurface(true);
     // avoid reset SetHasUniRenderHdrSurface
-    rsScreenRenderNode->HandlePixelFormat(*rsScreenRenderNode);
+    rsUniRenderVisitor->HandlePixelFormat(*rsScreenRenderNode);
     ASSERT_TRUE(param->GetHDRPresent());
     mockInterface.isHardwareHdrDisabled_ = false;
     rsScreenRenderNode->SetHDRPresent(true);
     rsScreenRenderNode->SetHasUniRenderHdrSurface(true);
-    rsScreenRenderNode->HandlePixelFormat(*rsScreenRenderNode);
+    rsUniRenderVisitor->HandlePixelFormat(*rsScreenRenderNode);
     ASSERT_TRUE(param->GetHDRPresent());
 
     RSLuminanceControl::Get().rSLuminanceControlInterface_ = originalInterface;
@@ -5803,7 +5808,7 @@ HWTEST_F(RSUniRenderVisitorTest, DisableHardwareHdrTest003, TestSize.Level1)
  * @tc.name: DisableHardwareHdrTest004
  * @tc.desc: Test IsHdrUseUnirender with disable hardware hdr.
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require:
  */
 HWTEST_F(RSUniRenderVisitorTest, DisableHardwareHdrTest004, TestSize.Level1)
 {
@@ -5837,7 +5842,7 @@ HWTEST_F(RSUniRenderVisitorTest, DisableHardwareHdrTest004, TestSize.Level1)
     ASSERT_TRUE(childNode1->isHardwareForcedDisabled_);
     std::shared_ptr<RSSurfaceRenderNode> drmNode = RSTestUtil::CreateSurfaceNode();
     ASSERT_NE(drmNode, nullptr);
-    drmNode->GetRenderProperties().GetBoundsGeometry()->absRect_(0, 0, 1, 1);
+    drmNode->GetRenderProperties().GetBoundsGeometry()->absRect_ = RectT(0, 0, 1, 1);
     rsUniRenderVisitor->drmNodes_.emplace_back(drmNode);
     rsUniRenderVisitor->UpdateHwcNodeDirtyRegionAndCreateLayer(node);
     ASSERT_TRUE(childNode1->isHardwareForcedDisabled_);

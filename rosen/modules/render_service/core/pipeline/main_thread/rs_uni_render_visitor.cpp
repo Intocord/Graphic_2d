@@ -2226,7 +2226,7 @@ void RSUniRenderVisitor::UpdateHwcNodeDirtyRegionAndCreateLayer(std::shared_ptr<
             }
             continue;
         }
-        if (IsHdrUseUnirender(curScreenNode_->GetHasUniRenderHdrSurface(), hwcNodePtr)) {
+        if (IsHdrUseUniRender(curScreenNode_->GetHasUniRenderHdrSurface(), hwcNodePtr)) {
             RS_OPTIONAL_TRACE_FMT("hwc debug: name:%s id:%" PRIu64
                 " disabled by Having UniRenderHdrSurface/DRM node",
                 node->GetName().c_str(), node->GetId());
@@ -2255,7 +2255,7 @@ void RSUniRenderVisitor::UpdateHwcNodeDirtyRegionAndCreateLayer(std::shared_ptr<
     }
 }
 
-bool RSUniRenderVisitor::IsHdrUseUnirender(bool hasUnirenderHdrSurface,
+bool RSUniRenderVisitor::IsHdrUseUniRender(bool hasUniRenderHdrSurface,
         const std::shared_ptr<RSSurfaceRenderNode>& hwcNodePtr) const
 {
     if (hwcNodePtr == nullptr || hwcNodePtr->GetSpecialLayerMgr().Find(SpecialLayerType::PROTECTED)) {
@@ -2264,7 +2264,7 @@ bool RSUniRenderVisitor::IsHdrUseUnirender(bool hasUnirenderHdrSurface,
     bool isHdrHardwareDisabled = (RSHdrUtil::CheckIsHdrSurface(*hwcNodePtr) != HdrStatus::NO_HDR ||
         RSLuminanceControl::Get().IsHdrOn(curScreenNode_->GetScreenId())) &&
         RSLuminanceControl::Get().IsHardwareHdrDisable();
-    return (hasUnirenderHdrSurface && !RSHdrUtil::GetRGBA1010108Enabled()) || !drmNodes_.empty() ||
+    return (hasUniRenderHdrSurface && !RSHdrUtil::GetRGBA1010108Enabled()) || !drmNodes_.empty() ||
         hasFingerprint_ || isHdrHardwareDisabled;
 }
 

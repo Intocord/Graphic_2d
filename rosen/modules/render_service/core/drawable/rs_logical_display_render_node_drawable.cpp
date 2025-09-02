@@ -1439,10 +1439,10 @@ void RSLogicalDisplayRenderNodeDrawable::PrepareOffscreenRender(
                 offscreenWidth = curCanvas_->GetWidth();
                 offscreenHeight = curCanvas_->GetHeight();
             }
-            auto colorType = Drawing::COLORTYPE_RGBA_F16;
+            auto colorType = Drawing::ColorType::COLORTYPE_RGBA_F16;
             // If hardware HDR is disabled, disable fp16 when HDR is not present
-            if (RSLuminanceControl::Get().IsHardwareHdrDisable(true, params->GetScreenID())) {
-                colorType = Drawing::COLORTYPE_RGBA_8888;
+            if (RSLuminanceControl::Get().IsHardwareHdrDisable(true, params->GetScreenId())) {
+                colorType = Drawing::ColorType::COLORTYPE_RGBA_8888;
             }
             Drawing::ImageInfo info = { offscreenWidth, offscreenHeight, colorType,
                 Drawing::ALPHATYPE_PREMUL, Drawing::ColorSpace::CreateSRGB() };

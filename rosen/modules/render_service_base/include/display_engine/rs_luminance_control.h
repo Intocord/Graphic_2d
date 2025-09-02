@@ -103,7 +103,7 @@ public:
     RSB_EXPORT bool IsHdrPictureOn();
     RSB_EXPORT bool IsForceCloseHdr();
     RSB_EXPORT void ForceCloseHdr(uint32_t closeHdrSceneId, bool forceCloseHdr);
-    RSB_EXPORT bool IsHardwareHdrDisable(bool checkBrightnessRatio = false, ScreenId screenId = 0);
+    RSB_EXPORT bool IsHardwareHdrDisable(bool checkBrightnessRatio = false, ScreenId screenId = 0) const;
     RSB_EXPORT bool IsScreenNoHeadroom(ScreenId screenId) const;
     RSB_EXPORT bool IsEnableImageDetailEnhance();
 

@@ -6555,7 +6555,7 @@ HWTEST_F(RSMainThreadTest, DisableHdrDirectCompositionTest001, TestSize.Level1)
 {
     auto mainThread = RSMainThread::Instance();
     ASSERT_NE(mainThread, nullptr);
-    bool isUnirender = mainThread->isUniRender_;
+    bool isUniRender = mainThread->isUniRender_;
     bool doDirectComposition = mainThread->doDirectComposition_;
     mainThread->isUniRender_ = true;
     mainThread->context_->GetMutableNodeMap().renderNodeMap_.clear();
@@ -6568,21 +6568,22 @@ HWTEST_F(RSMainThreadTest, DisableHdrDirectCompositionTest001, TestSize.Level1)
     auto& originalInterface = RSLuminanceControl::Get().rSLuminanceControlInterface_;
     Mock::RSLuminanceControlInterfaceMock mockInterface;
     RSLuminanceControl::Get().rSLuminanceControlInterface_ = &mockInterface;
+
     mockInterface.isHardwareHdrDisabled_ = true;
-    node1->SetVideoHdrStatus(HdrStatus:HDR_VIDEO);
+    node1->SetVideoHdrStatus(HdrStatus::HDR_VIDEO);
     mainThread->CollectInfoForHardwareComposer();
     ASSERT_FALSE(mainThread->doDirectComposition_);
     node1->GetMultableSpecialLayerMgr().Set(SpecialLayerType::PROTECTED, true);
     mainThread->CollectInfoForHardwareComposer();
     ASSERT_FALSE(mainThread->doDirectComposition_);
-    node1->SetVideoHdrStatus(HdrStatus:NO_HDR);
+    node1->SetVideoHdrStatus(HdrStatus::NO_HDR);
     mainThread->CollectInfoForHardwareComposer();
     ASSERT_FALSE(mainThread->doDirectComposition_);
     mockInterface.isHardwareHdrDisabled_ = false;
     mainThread->CollectInfoForHardwareComposer();
     ASSERT_FALSE(mainThread->doDirectComposition_);
 
-    mainThread->isUniRender_ = isUnirender;
+    mainThread->isUniRender_ = isUniRender;
     mainThread->doDirectComposition_ = doDirectComposition;
     RSLuminanceControl::Get().rSLuminanceControlInterface_ = originalInterface;
 }

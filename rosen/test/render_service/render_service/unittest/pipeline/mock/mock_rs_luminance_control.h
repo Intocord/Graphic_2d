@@ -17,7 +17,8 @@
 #define GRAPHIC_RS_LUMINANCE_CONTROL_MOCK_H
 
 #include "display_engine/rs_luminance_control.h"
-#include "<gmock/gmock.h>"
+
+#include <gmock/gmock.h>
 
 namespace OHOS {
 namespace Rosen {
@@ -38,9 +39,9 @@ public:
     bool IsNeedUpdateLuminance(ScreenId screenId) override;
     float GetSdrDisplayNits(ScreenId screenId) override;
     float GetDisplayNits(ScreenId screenId) override;
-    double GetNonLinearRatio(ScreenId screenId, uint32_t mode) override;
-    float CalScaler(const float& maxContentLightLevel, const std::vector<uint8_t>& dynamicMetadata,
-        const float& ratio) override;
+    double GetNonlinearRatio(ScreenId screenId, uint32_t mode) override;
+    float CalScaler(const float& maxContentLightLevel,
+        const std::vector<uint8_t>& dynamicMetadata, const float& ratio) override;
     bool IsHdrPictureOn() override;
     bool IsForceCloseHdr() const override;
     void ForceCloseHdr(uint32_t closeHdrSceneId, bool forceCloseHdr) override;
@@ -50,9 +51,9 @@ public:
     bool isHardwareHdrDisabled_{false};
     bool isHdrOn_{false};
     HdrStatus hdrStatus_{HdrStatus::NO_HDR};
-}
+};
 } //Mock
 } //Rosen
 } // OHOS
 
-#endif
+#endif // GRAPHIC_RS_LUMINANCE_CONTROL_MOCK_H

@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
- #include "mock_rs_luminance_control.h"
+#include "mock_rs_luminance_control.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -23,7 +23,7 @@ constexpr uint32_t HDR_LUMINANCE = 65535;
 constexpr float SDR_DISPLAY_NITS = 500.0f;
 constexpr float DISPLAY_NITS = 1000.0f;
 constexpr float NON_LINEAR_RATIO = 0.7f;
-constexpr float HDR_SCALAR = 5.0f
+constexpr float HDR_SCALAR = 5.0f;
 }
 
 bool RSLuminanceControlInterfaceMock::Init()
@@ -49,7 +49,7 @@ bool RSLuminanceControlInterfaceMock::IsDimmingOn([[maybe_unused]] ScreenId scre
 
 void RSLuminanceControlInterfaceMock::DimmingIncrease([[maybe_unused]] ScreenId screenId) {}
 
-void RSLuminanceControlInterfaceMock::SetHdrLuminance([[maybe_unused]] ScreenId screenId,
+void RSLuminanceControlInterfaceMock::SetSdrLuminance([[maybe_unused]] ScreenId screenId,
     [[maybe_unused]] uint32_t level) {}
 
 uint32_t RSLuminanceControlInterfaceMock::GetNewHdrLuminance([[maybe_unused]] ScreenId screenId)
@@ -57,7 +57,7 @@ uint32_t RSLuminanceControlInterfaceMock::GetNewHdrLuminance([[maybe_unused]] Sc
     return HDR_LUMINANCE;
 }
 
-uint32_t RSLuminanceControlInterfaceMock::SetNowHdrLuminance([[maybe_unused]] ScreenId screenId,
+void RSLuminanceControlInterfaceMock::SetNowHdrLuminance([[maybe_unused]] ScreenId screenId,
     [[maybe_unused]] uint32_t level) {}
 
 bool RSLuminanceControlInterfaceMock::IsNeedUpdateLuminance([[maybe_unused]] ScreenId screenId)
@@ -75,7 +75,7 @@ float RSLuminanceControlInterfaceMock::GetDisplayNits([[maybe_unused]] ScreenId 
     return DISPLAY_NITS;
 }
 
-float RSLuminanceControlInterfaceMock::GetNonLinearRatio([[maybe_unused]] ScreenId screenId, uint32_t mode)
+double RSLuminanceControlInterfaceMock::GetNonlinearRatio([[maybe_unused]] ScreenId screenId, uint32_t mode)
 {
     return NON_LINEAR_RATIO;
 }
@@ -105,10 +105,10 @@ bool RSLuminanceControlInterfaceMock::IsHardwareHdrDisable([[maybe_unused]] bool
     return isHardwareHdrDisabled_;
 }
 
-bool RSLuminanceControlInterfaceMock::IsScreenNoHeadroom([[maybe_unused]] ScreenId screenId)
+bool RSLuminanceControlInterfaceMock::IsScreenNoHeadroom([[maybe_unused]] ScreenId screenId) const
 {
     return true;
 }
-} //Mock
-} //Rosen
+} // Mock
+} // Rosen
 } // OHOS
