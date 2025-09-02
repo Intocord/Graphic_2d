@@ -591,6 +591,9 @@ ohos_source_set("render_service_base_src") {
     "hilog:libhilog",
   ]
 
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (use_memmgr_plugin || use_memmgr) {
     external_deps += [ "memmgr:memmgrclient" ]
   }

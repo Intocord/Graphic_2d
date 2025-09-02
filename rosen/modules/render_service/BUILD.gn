@@ -484,6 +484,9 @@ ohos_shared_library("librender_service") {
     "samgr:samgr_proxy",
     "window_manager:libwsutils",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (graphic_2d_feature_rs_enable_uni_render) {
     external_deps += [ "ability_runtime:ability_manager" ]
   }

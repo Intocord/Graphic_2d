@@ -477,6 +477,9 @@ ohos_unittest("RSJankStatsTest") {
     "skia:skia_canvaskit",
   ]
 
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   subsystem_name = "graphic"
 }
 
@@ -544,6 +547,9 @@ ohos_unittest("RSJankStatsHelperTest") {
     "skia:skia_canvaskit",
   ]
 
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   subsystem_name = "graphic"
 }
 

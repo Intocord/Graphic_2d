@@ -92,6 +92,9 @@ ohos_unittest("RSRenderServiceConnectionStubTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }

@@ -37,6 +37,9 @@ ohos_fuzztest("RSAnimationFractionFuzzTest") {
     "eventhandler:libeventhandler",
     "hilog:libhilog",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   cflags = [
     "-g",
     "-O0",
