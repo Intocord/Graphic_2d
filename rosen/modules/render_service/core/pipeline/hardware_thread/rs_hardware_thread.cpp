@@ -14,46 +14,45 @@
  */
 
 #include "rs_hardware_thread.h"
-
 #include <memory>
 #include <unistd.h>
 
-#include "frame_report.h"
-#include "hdi_backend.h"
-#include "hgm_frame_rate_manager.h"
-#include "hisysevent.h"
-#include "parameters.h"
-#include "pipeline/hardware_thread/rs_realtime_refresh_rate_manager.h"
-#include "rs_trace.h"
-#include "vsync_sampler.h"
-
-#include "common/rs_exception_check.h"
-#include "common/rs_optional_trace.h"
-#include "common/rs_singleton.h"
-#include "feature/hdr/rs_hdr_util.h"
-#include "feature/round_corner_display/rs_round_corner_display_manager.h"
-#include "pipeline/render_thread/rs_base_render_util.h"
-#include "pipeline/main_thread/rs_main_thread.h"
-#include "pipeline/render_thread/rs_uni_render_engine.h"
-#include "pipeline/render_thread/rs_uni_render_thread.h"
-#include "pipeline/render_thread/rs_uni_render_util.h"
-#include "platform/common/rs_log.h"
-#include "platform/common/rs_system_properties.h"
-#include "platform/ohos/backend/rs_surface_ohos_gl.h"
-#include "platform/ohos/backend/rs_surface_ohos_raster.h"
-#include "screen_manager/rs_screen_manager.h"
-#include "gfx/fps_info/rs_surface_fps_manager.h"
-#include "gfx/first_frame_notifier/rs_first_frame_notifier.h"
-#include "platform/common/rs_hisysevent.h"
-#include "graphic_feature_param_manager.h"
-
 #ifdef RS_ENABLE_EGLIMAGE
+
 #ifdef USE_M133_SKIA
 #include "src/gpu/ganesh/gl/GrGLDefines.h"
 #else
 #include "src/gpu/gl/GrGLDefines.h"
 #endif
 #endif
+
+#include "common/rs_exception_check.h"
+#include "common/rs_optional_trace.h"
+#include "common/rs_singleton.h"
+#include "feature/hdr/rs_hdr_util.h"
+#include "feature/round_corner_display/rs_round_corner_display_manager.h"
+#include "frame_report.h"
+#include "gfx/fps_info/rs_surface_fps_manager.h"
+#include "gfx/first_frame_notifier/rs_first_frame_notifier.h"
+#include "graphic_feature_param_manager.h"
+#include "hdi_backend.h"
+#include "hgm_frame_rate_manager.h"
+#include "hisysevent.h"
+#include "parameters.h"
+#include "pipeline/hardware_thread/rs_realtime_refresh_rate_manager.h"
+#include "pipeline/main_thread/rs_main_thread.h"
+#include "pipeline/render_thread/rs_base_render_util.h"
+#include "pipeline/render_thread/rs_uni_render_engine.h"
+#include "pipeline/render_thread/rs_uni_render_thread.h"
+#include "pipeline/render_thread/rs_uni_render_util.h"
+#include "platform/common/rs_hisysevent.h"
+#include "platform/common/rs_log.h"
+#include "platform/common/rs_system_properties.h"
+#include "platform/ohos/backend/rs_surface_ohos_gl.h"
+#include "platform/ohos/backend/rs_surface_ohos_raster.h"
+#include "rs_trace.h"
+#include "screen_manager/rs_screen_manager.h"
+#include "vsync_sampler.h"
 
 #ifdef RS_ENABLE_VK
 #include "platform/ohos/backend/rs_surface_ohos_vulkan.h"
@@ -286,8 +285,8 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
         RS_TRACE_NAME_FMT("CommitLayers rate:%u,now:%" PRIu64 ",vsyncId:%" PRIu64 ",size:%zu,%s",
             currentRate, param.frameTimestamp, param.vsyncId, layers.size(),
             GetSurfaceNameInLayersForTrace(layers).c_str());
-        RS_LOGD("CommitLayers rate:%{public}u, now:%{public}" PRIu64 ",vsyncId:%{public}" PRIu64 ", \
-            size:%{public}zu, %{public}s", currentRate, param.frameTimestamp, param.vsyncId, layers.size(),
+        RS_LOGD("CommitLayers rate:%{public}u, now:%{public}" PRIu64 ",vsyncId:%{public}" PRIu64 ", " \
+            "size:%{public}zu, %{public}s", currentRate, param.frameTimestamp, param.vsyncId, layers.size(),
             GetSurfaceNameInLayersForTrace(layers).c_str());
         bool isScreenPoweringOff = false;
         auto screenManager = CreateOrGetScreenManager();
@@ -299,8 +298,7 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
         bool shouldDropFrame = isScreenPoweringOff || IsDropDirtyFrame(layers, output->GetScreenId());
         if (!shouldDropFrame) {
             hgmHardwareUtils_.ExecuteSwitchRefreshRate(output, param.rate);
-            hgmHardwareUtils_.PerformSetActiveMode(
-                output, param.frameTimestamp, param.constraintRelativeTime);
+            hgmHardwareUtils_.PerformSetActiveMode(output, param.frameTimestamp, param.constraintRelativeTime);
             AddRefreshRateCount(output);
         }
 
@@ -485,14 +483,14 @@ std::string RSHardwareThread::GetSurfaceNameInLayers(const std::vector<LayerInfo
 std::string RSHardwareThread::GetSurfaceNameInLayersForTrace(const std::vector<LayerInfoPtr>& layers)
 {
     uint32_t count = layers.size();
-    uint32_t max = 0;
+    uint32_t maxZorder = 0;
     for (const auto& layer : layers) {
         if (layer == nullptr || layer->GetSurface() == nullptr) {
             continue;
         }
         count += layer->GetSurface()->GetName().length();
-        if (max < layer->GetZorder()) {
-            max = layer->GetZorder();
+        if (maxZorder < layer->GetZorder()) {
+            maxZorder = layer->GetZorder();
         }
     }
     bool exceedLimit = count > MAX_TOTAL_SURFACE_NAME_LENGTH;
@@ -506,30 +504,12 @@ std::string RSHardwareThread::GetSurfaceNameInLayersForTrace(const std::vector<L
         surfaceName.append("zorder: ");
         surfaceName.append(std::to_string(layer->GetZorder()));
         surfaceName.append(",");
-        if (layer->GetType() == GraphicLayerType::GRAPHIC_LAYER_TYPE_CURSOR && layer->GetZorder() < max) {
+        if (layer->GetType() == GraphicLayerType::GRAPHIC_LAYER_TYPE_CURSOR && layer->GetZorder() < maxZorder) {
             RS_LOGE("RSHardcursor is not on the top, hardcursor zorder:%{public}d", layer->GetZorder());
         }
     }
 
     return surfaceName;
-}
-
-void RSHardwareThread::RecordTimestamp(const std::vector<LayerInfoPtr>& layers)
-{
-    uint64_t currentTime = static_cast<uint64_t>(
-        std::chrono::duration_cast<std::chrono::nanoseconds>(
-        std::chrono::steady_clock::now().time_since_epoch()).count());
-    for (auto& layer : layers) {
-        if (layer == nullptr) {
-            continue;
-        }
-        uint64_t id = layer->GetNodeId();
-        auto& surfaceFpsManager = RSSurfaceFpsManager::GetInstance();
-        if (layer->GetBuffer() == nullptr) {
-            continue;
-        }
-        surfaceFpsManager.RecordPresentTime(id, currentTime, layer->GetBuffer()->GetSeqNum());
-    }
 }
 
 bool RSHardwareThread::IsDelayRequired(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param,
@@ -767,7 +747,7 @@ bool RSHardwareThread::IsDropDirtyFrame(const std::vector<LayerInfoPtr>& layerIn
         }
         auto layerSize = info->GetLayerSize();
         if (info->GetUniRenderFlag() && !(activeRect == layerSize)) {
-            RS_LOGI("%{publkic}s: Drop dirty frame cause activeRect:[%{public}d, %{public}d, %{public}d, %{public}d]" \
+            RS_LOGI("%{public}s: Drop dirty frame cause activeRect:[%{public}d, %{public}d, %{public}d, %{public}d]" \
                 "layerSize:[%{public}d, %{public}d, %{public}d, %{public}d]", __func__, activeRect.x, activeRect.y,
                 activeRect.w, activeRect.h, layerSize.x, layerSize.y, layerSize.w, layerSize.h);
             return true;
@@ -791,14 +771,14 @@ void RSHardwareThread::OnPrepareComplete(sptr<Surface>& surface,
     }
 }
 
-GSError RSHardwareThread::ClearFrameBuffers(OutputPtr output)
+GSError RSHardwareThread::ClearFrameBuffers(OutputPtr output, bool isNeedResetContext)
 {
     if (output == nullptr) {
         RS_LOGE("Clear frame buffers failed for the output is nullptr");
         return GSERROR_INVALID_ARGUMENTS;
     }
     RS_TRACE_NAME("RSHardwareThread::ClearFrameBuffers");
-    if (uniRenderEngine_ != nullptr) {
+    if (isNeedResetContext && uniRenderEngine_ != nullptr) {
         uniRenderEngine_->ResetCurrentContext();
     }
     auto surface = output->GetFrameBufferSurface();
@@ -890,10 +870,8 @@ void RSHardwareThread::Redraw(const sptr<Surface>& surface, const std::vector<La
         return;
     }
     bool isProtected = false;
-
     static bool isCCMDrmEnabled = DRMParam::IsDrmEnable();
     bool isDrmEnabled = RSSystemProperties::GetDrmEnabled() && isCCMDrmEnabled;
-
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
         RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
@@ -919,7 +897,7 @@ void RSHardwareThread::Redraw(const sptr<Surface>& surface, const std::vector<La
     GraphicColorGamut colorGamut = ComputeTargetColorGamut(layers);
     GraphicPixelFormat pixelFormat = ComputeTargetPixelFormat(layers);
     RS_LOGD("Redraw computed target color gamut: %{public}d,"
-        "pixel format: %{public}d, frame width: %{public}d, frame height: %{public}d",
+        " pixel format: %{public}d, frame width: %{public}d, frame height: %{public}d",
         colorGamut, pixelFormat, screenInfo.phyWidth, screenInfo.phyHeight);
     auto renderFrameConfig = RSBaseRenderUtil::GetFrameBufferRequestConfig(screenInfo,
         isProtected, colorGamut, pixelFormat);
@@ -1082,8 +1060,8 @@ bool RSHardwareThread::IsAllRedraw(const std::vector<LayerInfoPtr>& layers)
         // skip RCD layer
         auto layerSurface = layer->GetSurface();
         if (layerSurface != nullptr) {
-            auto rcdlayerInfo = RSRcdManager::GetInstance().GetLayerPair(layerSurface->GetName());
-            if (rcdlayerInfo.second != RoundCornerDisplayManager::RCDLayerType::INVALID) {
+            auto rcdLayerInfo = RSRcdManager::GetInstance().GetLayerPair(layerSurface->GetName());
+            if (rcdLayerInfo.second != RoundCornerDisplayManager::RCDLayerType::INVALID) {
                 RS_LOGD("IsAllRedraw skip RCD layer");
                 continue;
             }

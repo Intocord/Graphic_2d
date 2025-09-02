@@ -724,6 +724,9 @@ void RSScreenManager::ProcessScreenDisConnected(std::shared_ptr<HdiOutput>& outp
     if (id == defaultScreenId_) {
         HandleDefaultScreenDisConnected();
     }
+    RSHardwareThread::Instance().PostTask([this, output]() {
+        RSHardwareThread::Instance().ClearFrameBuffers(output, false);
+    });
 
     uint64_t vsyncEnabledScreenId = JudgeVSyncEnabledScreenWhileHotPlug(id, false);
     UpdateVsyncEnabledScreenId(vsyncEnabledScreenId);
