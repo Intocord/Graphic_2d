@@ -17,6 +17,7 @@
 
 #include "pipeline/main_thread/rs_uni_render_visitor.h"
 
+
 namespace OHOS {
 namespace Rosen {
 class RSCanvasRenderNode;
