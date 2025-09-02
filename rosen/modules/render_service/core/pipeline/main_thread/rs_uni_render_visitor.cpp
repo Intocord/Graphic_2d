@@ -2256,7 +2256,7 @@ void RSUniRenderVisitor::UpdateHwcNodeDirtyRegionAndCreateLayer(std::shared_ptr<
 }
 
 bool RSUniRenderVisitor::IsHdrUseUniRender(bool hasUniRenderHdrSurface,
-        const std::shared_ptr<RSSurfaceRenderNode>& hwcNodePtr) const
+    const std::shared_ptr<RSSurfaceRenderNode>& hwcNodePtr) const
 {
     if (hwcNodePtr == nullptr || hwcNodePtr->GetSpecialLayerMgr().Find(SpecialLayerType::PROTECTED)) {
         return false;
