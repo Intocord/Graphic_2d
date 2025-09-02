@@ -121,7 +121,7 @@ HWTEST_F(RSPointLightManagerTest, UnRegisterLightSource001, TestSize.Level1)
 }
 
 /**
- * @tc.name: UnRegisterLightSource001
+ * @tc.name: UnRegisterLightSource002
  * @tc.desc: test results of UnRegisterLightSource
  * @tc.type:FUNC
  * @tc.require:
@@ -149,6 +149,7 @@ HWTEST_F(RSPointLightManagerTest, UnRegisterIlluminated001, TestSize.Level1)
     EXPECT_TRUE(true);
 }
 
+
 /**
  * @tc.name: UnRegisterIlluminated002
  * @tc.desc: test results of UnRegisterIlluminated
@@ -159,7 +160,6 @@ HWTEST_F(RSPointLightManagerTest, UnRegisterIlluminated002, TestSize.Level1)
 {
     auto instance = RSPointLightManager::Instance();
     std::shared_ptr<RSRenderNode> renderNode = nullptr;
-    instance->illuminatedNodeMap_.clear();
     instance->UnRegisterIlluminated(renderNode);
     EXPECT_TRUE(instance->illuminatedNodeMap_.empty());
 }
