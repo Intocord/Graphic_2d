@@ -1142,6 +1142,9 @@ void RSUifirstManager::PostUifistSubTasks()
 {
     // if screen is power-off, uifirst sub thread can be suspended.
     if (RSUniRenderUtil::CheckRenderSkipIfScreenOff()) {
+        // Make sure to clean up uifirstCacheState_ when the screen is off;
+        // otherwise, we may still get the old state after the sub-thread updates it.
+        UifirstCurStateClear();
         return;
     }
     PurgePendingPostNodes();
