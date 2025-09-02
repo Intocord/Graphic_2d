@@ -55,6 +55,9 @@ ohos_unittest("RSRenderServiceClientOverlayModifierNGTest") {
     "hilog:libhilog",
     "googletest:gtest_main",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
 }
 
 ###############################################################################

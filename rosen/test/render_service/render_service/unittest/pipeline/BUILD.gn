@@ -87,6 +87,9 @@ ohos_unittest("RSVirtualScreenProcessorTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -122,6 +125,9 @@ ohos_unittest("RSRenderServiceUnitTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -183,6 +189,9 @@ ohos_unittest("RSUniRenderProcessorTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -221,6 +230,9 @@ ohos_unittest("RSUniRenderThreadTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -256,6 +268,9 @@ ohos_unittest("RSRenderServiceVisitorTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   include_dirs =
       [ "$graphic_2d_root/rosen/test/render_service/render_service/unittest/" ]
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
@@ -292,6 +307,9 @@ ohos_unittest("RSComposerAdapterTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -357,6 +375,9 @@ ohos_unittest("RSRenderServiceConnectionTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   include_dirs =
       [ "$graphic_2d_root/rosen/test/render_service/render_service/unittest/" ]
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
@@ -390,6 +411,9 @@ ohos_unittest("RSProcessorFactoryTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -425,6 +449,9 @@ ohos_unittest("RSPhysicalScreenProcessorTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -524,6 +551,9 @@ ohos_unittest("RSUniRenderComposerAdapterTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -556,6 +586,9 @@ ohos_unittest("RSUniRenderUtilTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -588,6 +621,9 @@ ohos_unittest("RSUniRenderUtilDirtyRegionTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
     defines = [ "RS_SUBSCRIBE_SENSOR_ENABLE" ]
@@ -608,6 +644,9 @@ ohos_unittest("RSUniRenderUtilSecUIExtensionTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -632,6 +671,9 @@ ohos_unittest("RSUniRenderVisitorTest") {
     "init:libbegetutil",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   include_dirs =
       [ "$graphic_2d_root/rosen/test/render_service/render_service/unittest/" ]
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
@@ -666,6 +708,9 @@ ohos_unittest("RSPointerWindowManagerTest") {
     "init:libbegetutil",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -703,6 +748,9 @@ ohos_unittest("RSHardwareThreadTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -742,6 +790,9 @@ ohos_unittest("RSMainThreadTest") {
     "init:libbegetutil",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   defines = []
   defines += gpu_defines
   include_dirs =
@@ -779,6 +830,9 @@ ohos_unittest("RSRenderTaskTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -830,6 +884,9 @@ ohos_unittest("RSUniRenderVirtualProcessorTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -901,6 +958,9 @@ ohos_unittest("RSRoundCornerDisplayTest") {
     "samgr:samgr_proxy",
     "skia:skia_canvaskit",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -967,6 +1027,9 @@ ohos_unittest("RSRenderEngineTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -1032,6 +1095,9 @@ ohos_unittest("RSDrawFrameTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -1059,6 +1125,9 @@ ohos_unittest("RSUniRenderEngineTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -1132,6 +1201,9 @@ ohos_unittest("RSUniHwcVisitorTest") {
     "init:libbegetutil",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   include_dirs =
       [ "$graphic_2d_root/rosen/test/render_service/render_service/unittest/" ]
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {

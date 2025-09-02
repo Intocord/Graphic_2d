@@ -90,6 +90,9 @@ ohos_fuzztest("RSRenderServiceConnectionFuzzTest") {
     "selinux_adapter:librestorecon",
   ]
 
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (use_memmgr_plugin || use_memmgr) {
     external_deps += [ "memmgr:memmgrclient" ]
   }

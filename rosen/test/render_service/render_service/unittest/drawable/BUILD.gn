@@ -49,6 +49,9 @@ ohos_unittest("RSCanvasDrawingRenderNodeDrawableTest") {
     "hilog:libhilog",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -67,6 +70,9 @@ ohos_unittest("RSCanvasRenderNodeDrawableTest") {
     "hilog:libhilog",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -86,6 +92,9 @@ ohos_unittest("RSScreenRenderNodeDrawableTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -124,6 +133,9 @@ ohos_unittest("RSEffectRenderNodeDrawableTest") {
     "ffrt:libffrt",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -141,6 +153,9 @@ ohos_unittest("RSRcdSurfaceRenderNodeDrawableTest") {
     "samgr:samgr_proxy",
     "skia:skia_canvaskit",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -179,6 +194,9 @@ ohos_unittest("RSRenderNodeDrawableTest") {
     "ffrt:libffrt",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
 }
 
 ## Build RSRootRenderNodeDrawableTest
@@ -205,6 +223,9 @@ ohos_unittest("RSSurfaceRenderNodeDrawableTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -221,6 +242,9 @@ ohos_unittest("RSDirtyRectsDFXTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -246,6 +270,9 @@ ohos_unittest("RSSkpCaptureDFXTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }

@@ -67,6 +67,9 @@ ohos_fuzztest("RSRenderServiceConnection00BFuzzTest") {
     "samgr:samgr_proxy",
   ]
 
+  if (!build_ohos_sdk) {
+    external_deps += ["hiview:xperfservice_client"]
+  }
   if (use_memmgr_plugin || use_memmgr) {
     external_deps += [ "memmgr:memmgrclient" ]
   }
