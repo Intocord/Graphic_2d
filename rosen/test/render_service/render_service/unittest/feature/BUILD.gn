@@ -139,6 +139,14 @@ ohos_unittest("RSSurfaceCaptureParallelTaskTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk && !is_arkui_x) {
+    external_deps += ["hiview:xperfservice_client"]
+    if (defined(defines)) {
+      defines += [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    } else {
+      defines = [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    }
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -175,6 +183,14 @@ ohos_unittest("RSSurfaceCaptureTaskTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk && !is_arkui_x) {
+    external_deps += ["hiview:xperfservice_client"]
+    if (defined(defines)) {
+      defines += [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    } else {
+      defines = [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    }
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -205,6 +221,14 @@ ohos_unittest("RSDrmUtilTest") {
     "hilog:libhilog",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk && !is_arkui_x) {
+    external_deps += ["hiview:xperfservice_client"]
+    if (defined(defines)) {
+      defines += [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    } else {
+      defines = [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    }
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -239,6 +263,14 @@ ohos_unittest("RSHdrUtilTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk && !is_arkui_x) {
+    external_deps += ["hiview:xperfservice_client"]
+    if (defined(defines)) {
+      defines += [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    } else {
+      defines = [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    }
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -276,6 +308,14 @@ ohos_unittest("RSUiCaptureTaskParallelTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk && !is_arkui_x) {
+    external_deps += ["hiview:xperfservice_client"]
+    if (defined(defines)) {
+      defines += [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    } else {
+      defines = [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    }
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -311,6 +351,14 @@ ohos_unittest("RSUiCaptureSoloTaskParallelTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk && !is_arkui_x) {
+    external_deps += ["hiview:xperfservice_client"]
+    if (defined(defines)) {
+      defines += [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    } else {
+      defines = [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    }
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -346,6 +394,14 @@ ohos_unittest("RSUniUiCaptureTest") {
     "init:libbegetutil",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk && !is_arkui_x) {
+    external_deps += ["hiview:xperfservice_client"]
+    if (defined(defines)) {
+      defines += [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    } else {
+      defines = [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    }
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
     external_deps += [ "accessibility:accessibilityconfig" ]
@@ -383,6 +439,14 @@ ohos_unittest("RSUifirstManagerTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk && !is_arkui_x) {
+    external_deps += ["hiview:xperfservice_client"]
+    if (defined(defines)) {
+      defines += [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    } else {
+      defines = [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    }
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -421,6 +485,14 @@ ohos_unittest("RSDrawWindowCacheTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk && !is_arkui_x) {
+    external_deps += ["hiview:xperfservice_client"]
+    if (defined(defines)) {
+      defines += [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    } else {
+      defines = [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    }
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -440,6 +512,14 @@ ohos_unittest("RSSubThreadManagerTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk && !is_arkui_x) {
+    external_deps += ["hiview:xperfservice_client"]
+    if (defined(defines)) {
+      defines += [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    } else {
+      defines = [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    }
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -474,6 +554,14 @@ ohos_unittest("RSSubThreadTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk && !is_arkui_x) {
+    external_deps += ["hiview:xperfservice_client"]
+    if (defined(defines)) {
+      defines += [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    } else {
+      defines = [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    }
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -508,6 +596,14 @@ ohos_unittest("RSSubThreadCacheTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk && !is_arkui_x) {
+    external_deps += ["hiview:xperfservice_client"]
+    if (defined(defines)) {
+      defines += [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    } else {
+      defines = [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    }
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -527,6 +623,14 @@ ohos_unittest("RSVsyncRateReduceManagerTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk && !is_arkui_x) {
+    external_deps += ["hiview:xperfservice_client"]
+    if (defined(defines)) {
+      defines += [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    } else {
+      defines = [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    }
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -695,6 +799,14 @@ ohos_unittest("RSEglImageManagerTest") {
     "init:libbegetutil",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk && !is_arkui_x) {
+    external_deps += ["hiview:xperfservice_client"]
+    if (defined(defines)) {
+      defines += [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    } else {
+      defines = [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    }
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
     external_deps += [ "accessibility:accessibilityconfig" ]
@@ -836,6 +948,14 @@ ohos_unittest("RSWindowKeyFrameTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk && !is_arkui_x) {
+    external_deps += ["hiview:xperfservice_client"]
+    if (defined(defines)) {
+      defines += [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    } else {
+      defines = [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    }
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -934,6 +1054,14 @@ ohos_unittest("RSUniHwcComputeUtilTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk && !is_arkui_x) {
+    external_deps += ["hiview:xperfservice_client"]
+    if (defined(defines)) {
+      defines += [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    } else {
+      defines = [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    }
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
@@ -1023,6 +1151,14 @@ ohos_unittest("RSWindowCaptureTaskTest") {
     "hisysevent:libhisysevent",
     "samgr:samgr_proxy",
   ]
+  if (!build_ohos_sdk && !is_arkui_x) {
+    external_deps += ["hiview:xperfservice_client"]
+    if (defined(defines)) {
+      defines += [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    } else {
+      defines = [ "NOT_BUILD_FOR_OHOS_SDK" ]
+    }
+  }
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
