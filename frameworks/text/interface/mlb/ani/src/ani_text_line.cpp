@@ -231,7 +231,8 @@ ani_object AniTextLine::CreateTruncatedLine(
         ellipsisModal = static_cast<EllipsisModal>(index);
     }
 
-    std::unique_ptr<TextLineBase> textLine = aniTextline->textLine_->CreateTruncatedLine(width, ellipsisModal, ellipsisStr);
+    std::unique_ptr<TextLineBase> textLine =
+        aniTextline->textLine_->CreateTruncatedLine(width, ellipsisModal, ellipsisStr);
     if (textLine == nullptr) {
         TEXT_LOGE("Failed to create truncated textLine");
         return AniTextUtils::CreateAniUndefined(env);

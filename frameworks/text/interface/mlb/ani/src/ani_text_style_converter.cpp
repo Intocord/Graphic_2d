@@ -44,7 +44,7 @@ ani_status ParseDrawingColorToNative(
     }
     return ANI_OK;
 }
-}
+} // namespace
 
 ani_status AniTextStyleConverter::ParseTextStyleToNative(ani_env* env, ani_object obj, TextStyle& textStyle)
 {
