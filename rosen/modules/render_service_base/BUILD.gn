@@ -500,6 +500,11 @@ ohos_source_set("render_service_base_src") {
     "-DIMAGE_COLORSPACE_FLAG",
   ]
 
+  cflags_cc = [
+    "-std=c++17",
+    "-fvisibility-inlines-hidden",
+  ]
+
   if (is_ohos && is_clang && (target_cpu == "arm" || target_cpu == "arm64")) {
     if (!use_libfuzzer) {
       cflags += [ "-flto=thin" ]
@@ -512,6 +517,12 @@ ohos_source_set("render_service_base_src") {
           graphic_2d_feature_product != "default") {
         if (graphic_2d_feature_enable_codemerge) {
           defines += [ "CM_FEATURE_ENABLE" ]
+        }
+        if (graphic_2d_feature_enable_ldp) {
+          cflags_cc += [
+            "-g2",
+            "-fdebug-info-for-profiling",
+          ]
         }
         cflags += [
           "-fprofile-use=" + rebase_path(
@@ -533,11 +544,6 @@ ohos_source_set("render_service_base_src") {
   if (graphic_2d_feature_product != "wearable") {
     defines += [ "IS_ENABLE_DRM" ]
   }
-
-  cflags_cc = [
-    "-std=c++17",
-    "-fvisibility-inlines-hidden",
-  ]
 
   public_configs = [ ":export_config" ]
 
@@ -784,6 +790,15 @@ config("render_service_base_link_config") {
                   "${graphic_2d_feature_pgo_path}/librender_service_base.txt",
                   root_build_dir),
           "-Wl,--no-warn-symbol-ordering",
+        ]
+      }
+      if (graphic_2d_feature_enable_ldp && target_cpu == "arm64") {
+        ldflags += [
+          "-Wl,-mllvm,--prefetch-distance=750",
+          "-Wl,-mllvm,--direct-prefetch-cache-miss-only",
+          "-Wl,-mllvm,--cachemiss-profile-l1d=" + rebase_path(
+                  "${graphic_2d_feature_pgo_path}/afdo/librender_service_base_l1d.afdo",
+                  root_build_dir),
         ]
       }
     }
