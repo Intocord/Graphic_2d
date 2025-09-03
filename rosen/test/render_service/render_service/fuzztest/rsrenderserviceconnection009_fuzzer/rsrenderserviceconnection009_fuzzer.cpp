@@ -141,8 +141,19 @@ void DoSetWatermark()
     if (!dataP.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         return;
     }
+    Media::InitializationOptions opts;
+    opts.size.width = GetData<int32_t>();
+    opts.size.height = GetData<int32_t>();
+    opts.srcPixelFormat = static_cast<Media::PixelFormat>(GetData<int32_t>());
+    opts.pixelFormat = static_cast<Media::PixelFormat>(GetData<int32_t>());
+    opts.alphaType = static_cast<Media::AlphaType>(GetData<int32_t>());
+    opts.scaleMode = static_cast<Media::ScaleMode>(GetData<int32_t>());
+    opts.editable = GetData<bool>();
+    opts.useSourceIfMatch = GetData<bool>();
+    std::shared_ptr<Media::PixelMap> watermark = Media::PixelMap::Create(opts);
     option.SetFlags(MessageOption::TF_SYNC);
     dataP.WriteString(name);
+    dataP.WriteParcelable(watermark.get());
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_WATERMARK);
     if (connectionStub_ == nullptr) {
         return;
