@@ -202,9 +202,7 @@ void RSProfiler::SaveBetaRecord()
 void RSProfiler::UpdateBetaRecord(const RSContext& context)
 {
     // the last time any rendering is done
-    if (g_currentFrameDirtyRegion > 0) {
-        g_inactiveTimestamp = Now();
-    }
+    g_inactiveTimestamp = Now();
     g_animationCount = static_cast<int>(context.animatingNodeList_.size());
 }
 
