@@ -270,6 +270,17 @@ void RSTransactionData::MoveCommandByNodeId(std::unique_ptr<RSTransactionData>& 
     }
 }
 
+void RSTransactionData::MoveAllCommand(std::unique_ptr<RSTransactionData>& transactionData)
+{
+    for (auto& elem : payload_) {
+        auto& command = std::get<2>(elem);
+        if (command) {
+            transactionData->AddCommand(std::move(command), std::get<0>(elem), std::get<1>(elem));
+        }
+    }
+    payload_.clear();
+}
+
 bool RSTransactionData::UnmarshallingCommand(Parcel& parcel)
 {
     Clear();
