@@ -3983,18 +3983,17 @@ void RSMainThread::RenderServiceAllNodeDump(DfxString& log)
     log.AppendFormat("%s\n", log_str.c_str());
     size_t totalNodeSize = 0;
     for (auto& [pid, info]: node_info) {
+        size_t renderNodeSize = MemoryTrack::Instance().GetNodeMemoryOfPid(pid, MEMORY_TYPE::MEM_RENDER_NODE);
+        size_t drawableNodeSize = MemoryTrack::Instance().GetNodeMemoryOfPid(pid, MEMORY_TYPE::MEM_RENDER_DRAWABLE_NODE);
+        size_t modifierNodeSize = RenderNodeModifierDump(pid);
         log_str = Data2String(std::to_string(pid), NODE_DUMP_STRING_LEN) + "\t" +
         Data2String(std::to_string(info.first), NODE_DUMP_STRING_LEN) + "\t" +
         Data2String(std::to_string(info.second), NODE_DUMP_STRING_LEN) + "\t" +
-        Data2String(std::to_string(MemoryTrack::Instance().GetNodeMemoryOfPid(pid,
-            MEMORY_TYPE::MEM_RENDER_NODE)), NODE_DUMP_STRING_LEN) + "\t" +
-        Data2String(std::to_string(MemoryTrack::Instance().GetNodeMemoryOfPid(pid,
-            MEMORY_TYPE::MEM_RENDER_DRAWABLE_NODE)), NODE_DUMP_STRING_LEN) + "\t" +
-        Data2String(std::to_string(RenderNodeModifierDump(pid)), NODE_DUMP_STRING_LEN);
+        Data2String(std::to_string(renderNodeSize), NODE_DUMP_STRING_LEN) + "\t" +
+        Data2String(std::to_string(drawableNodeSize), NODE_DUMP_STRING_LEN) + "\t" +
+        Data2String(std::to_string(modifierNodeSize), NODE_DUMP_STRING_LEN);
         log.AppendFormat("%s\n", log_str.c_str());
-        totalNodeSize += MemoryTrack::Instance().GetNodeMemoryOfPid(pid, MEMORY_TYPE::MEM_RENDER_NODE) +
-            MemoryTrack::Instance().GetNodeMemoryOfPid(pid, MEMORY_TYPE::MEM_RENDER_DRAWABLE_NODE) +
-            RenderNodeModifierDump(pid);
+        totalNodeSize += renderNodeSize + drawableNodeSize + modifierNodeSize;
     }
     log_str = Data2String("Total Node Size(RenderNode/Drawable/Modifier)", NODE_DUMP_STRING_LEN) + "\t" +
         Data2String(std::to_string(totalNodeSize), NODE_DUMP_STRING_LEN);
