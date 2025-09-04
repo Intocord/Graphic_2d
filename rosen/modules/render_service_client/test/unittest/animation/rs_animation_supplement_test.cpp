@@ -542,11 +542,6 @@ public:
     {
         RSTransition::OnStart();
     }
-
-    void SetIsCustom(bool isCustom)
-    {
-        RSTransition::SetIsCustom(isCustom);
-    }
 };
 
 /**

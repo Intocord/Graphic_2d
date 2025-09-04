@@ -94,21 +94,5 @@ HWTEST_F(RSTransitionEffectTest, Scale001, TestSize.Level1)
     EXPECT_TRUE(effect != nullptr);
     GTEST_LOG_(INFO) << "RSTransitionEffectTest Scale001 end";
 }
-
-/**
- * @tc.name: Custom001
- * @tc.desc: Verify the Custom
- * @tc.type:FUNC
- */
-HWTEST_F(RSTransitionEffectTest, Custom001, TestSize.Level1)
-{
-    GTEST_LOG_(INFO) << "RSTransitionEffectTest Custom001 start";
-    std::shared_ptr<RSTransitionModifier> modifier = nullptr;
-    auto effect = RSTransitionEffect::Create();
-    EXPECT_TRUE(effect != nullptr);
-    effect->Custom(modifier);
-    EXPECT_TRUE(effect != nullptr);
-    GTEST_LOG_(INFO) << "RSTransitionEffectTest Custom001 end";
-}
 } // namespace Rosen
 } // namespace OHOS
