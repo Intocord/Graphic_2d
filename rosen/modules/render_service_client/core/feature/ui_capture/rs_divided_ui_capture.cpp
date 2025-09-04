@@ -45,6 +45,7 @@ const int MAX_WAIT_TIME = 2000;
 
 std::shared_ptr<Media::PixelMap> RSDividedUICapture::TakeLocalCapture()
 {
+    RS_LOGI("RSDividedUICapture::TakeLocalCapture nodeId is %{public}" PRIu64, nodeId_);
     if (ROSEN_EQ(scaleX_, 0.f) || ROSEN_EQ(scaleY_, 0.f) || scaleX_ < 0.f || scaleY_ < 0.f) {
         ROSEN_LOGE("RSDividedUICapture::TakeLocalCapture: scale is invalid.");
         return nullptr;
@@ -56,6 +57,14 @@ std::shared_ptr<Media::PixelMap> RSDividedUICapture::TakeLocalCapture()
     }
     std::shared_ptr<RSDividedUICaptureVisitor> visitor =
         std::make_shared<RSDividedUICaptureVisitor>(nodeId_, scaleX_, scaleY_);
+//
+    if (!node->IsOnTheTree()) {
+        ROSEN_LOGI("RSDividedUICapture::IsNotOnTheTree, Do ApplyModifier");
+        node->ApplyModifiers();
+        // node->Prepare(visitor);
+    }
+    // node->Process(visitor);
+//
     std::shared_ptr<Media::PixelMap> pixelmap = CreatePixelMapByNode(node);
     if (pixelmap == nullptr) {
         ROSEN_LOGE("RSDividedUICapture::TakeLocalCapture: pixelmap == nullptr!");
@@ -68,8 +77,9 @@ std::shared_ptr<Media::PixelMap> RSDividedUICapture::TakeLocalCapture()
     auto canvas = std::make_shared<RSPaintFilterCanvas>(drSurface.get());
     visitor->SetPaintFilterCanvas(canvas);
     if (!node->IsOnTheTree()) {
+        ROSEN_LOGI("RSDividedUICapture::IsNotOnTheTree, Do Prepare");
         RS_TRACE_NAME_FMT("RSDividedUICapture::PostTaskToRTRecord id is %llu", node->GetId());
-        node->ApplyModifiers();
+    //     node->ApplyModifiers();
         node->Prepare(visitor);
     }
     node->Process(visitor);
@@ -91,6 +101,8 @@ std::shared_ptr<Media::PixelMap> RSDividedUICapture::CreatePixelMapByNode(std::s
 {
     int pixmapWidth = node->GetRenderProperties().GetBoundsWidth();
     int pixmapHeight = node->GetRenderProperties().GetBoundsHeight();
+    ROSEN_LOGI("RSDividedUICapture::CreatePixelMapByNode, pixmapWidth [%{public}u], pixmapHeight [%{public}u]",
+        pixmapWidth, pixmapHeight);
     Media::InitializationOptions opts;
     opts.size.width = ceil(pixmapWidth * scaleX_);
     opts.size.height = ceil(pixmapHeight * scaleY_);
