@@ -832,17 +832,6 @@ public:
 
     bool GetLastFrameSync() const { return lastFrameSynced_; }
 
-#ifdef RS_ENABLE_STACK_CULLING
-    void SetFullSurfaceOpaqueMarks(const std::shared_ptr<RSRenderNode> curSurfaceNodeParam);
-    void SetSubNodesCovered();
-    void ResetSubNodesCovered();
-    bool isFullSurfaceOpaquCanvasNode_ = false;
-    bool hasChildFullSurfaceOpaquCanvasNode_ = false;
-    bool isCoveredByOtherNode_ = false;
-#define MAX_COLD_DOWN_NUM 20
-    int32_t coldDownCounter_ = 0;
-#endif
-
     void MarkParentNeedRegenerateChildren() const;
 
     void ResetChildUifirstSupportFlag()
@@ -1130,6 +1119,11 @@ protected:
     bool IsForceClearOrUseFilterCache(std::shared_ptr<DrawableV2::RSFilterDrawable>& filterDrawable);
 #endif
     void UpdateDirtySlotsAndPendingNodes(RSDrawableSlot slot);
+    void ExpandDirtyRegionWithFilterRegion(RSDirtyRegionManager& dirtyManager)
+    {
+        dirtyManager.MergeDirtyRect(filterRegion_);
+        isDirtyRegionUpdated_ = true;
+    }
     // if true, it means currently it's in partial render mode and this node is intersect with dirtyRegion
     bool isRenderUpdateIgnored_ = false;
     bool isShadowValidLastFrame_ = false;

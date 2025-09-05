@@ -1156,6 +1156,13 @@ bool RSSystemProperties::GetSyncTransactionEnabled()
     return syncTransactionEnabled;
 }
 
+bool RSSystemProperties::GetAceTestMode()
+{
+    static bool aceTestMode =
+        std::atoi((system::GetParameter("persist.ace.testmode.enabled", "0")).c_str()) == 1;
+    return aceTestMode;
+}
+
 int RSSystemProperties::GetSyncTransactionWaitDelay()
 {
     static int syncTransactionWaitDelay =
@@ -1254,15 +1261,6 @@ bool RSSystemProperties::GetAutoCacheDebugEnabled()
 {
     return GetDdgrOpincDfxType() == DdgrOpincDfxType::OPINC_DFX_AUTO;
 }
-
-#ifdef RS_ENABLE_STACK_CULLING
-bool RSSystemProperties::GetViewOcclusionCullingEnabled()
-{
-    static bool stackViewCullingEnabled =
-        system::GetBoolParameter("persist.sys.graphic.stack.culling.enabled", true);
-    return stackViewCullingEnabled;
-}
-#endif
 
 bool RSSystemProperties::GetSecurityPermissionCheckEnabled()
 {
@@ -1388,10 +1386,9 @@ std::string RSSystemProperties::GetVersionType()
 
 bool RSSystemProperties::GetHwcDirtyRegionEnabled()
 {
-    static CachedHandle g_Handle = CachedParameterCreate("rosen.graphic.hwcdirtyregion.enabled", "1");
-    int changed = 0;
-    const char *num = CachedParameterGetChanged(g_Handle, &changed);
-    return ConvertToInt(num, 1) != 0;
+    static bool hwcDirtyRegionEnabled =
+        std::atoi((system::GetParameter("persist.rosen.graphic.hwcdirtyregion.enabled", "1")).c_str()) != 0;
+    return hwcDirtyRegionEnabled;
 }
 
 bool RSSystemProperties::GetDrmMarkedFilterEnabled()

@@ -13,9 +13,41 @@
  * limitations under the License.
  */
 #include "rs_base_render_engine.h"
-#include <memory>
 
+#include <memory>
 #include "v2_1/cm_color_space.h"
+
+#include "common/rs_optional_trace.h"
+#include "display_engine/rs_luminance_control.h"
+#include "feature/hdr/rs_hdr_util.h"
+#include "memory/rs_tag_tracker.h"
+#include "metadata_helper.h"
+#include "pipeline/render_thread/rs_divided_render_util.h"
+#include "pipeline/rs_uni_render_judgement.h"
+#include "platform/common/rs_log.h"
+#include "platform/common/rs_system_properties.h"
+#include "platform/ohos/backend/rs_surface_ohos_raster.h"
+#include "render/rs_drawing_filter.h"
+#include "render/rs_skia_filter.h"
+
+#ifdef RS_ENABLE_GPU
+#include "drawable/rs_screen_render_node_drawable.h"
+#endif
+
+#if (defined(RS_ENABLE_GPU) && defined(RS_ENABLE_GL))
+#include "platform/ohos/backend/rs_surface_ohos_gl.h"
+#include "feature/gpuComposition/rs_image_manager.h"
+#endif
+
+#ifdef RS_ENABLE_VK
+#include "platform/ohos/backend/rs_surface_ohos_vulkan.h"
+#include "platform/ohos/backend/rs_vulkan_context.h"
+#endif
+
+#ifdef USE_VIDEO_PROCESSING_ENGINE
+#include "render/rs_colorspace_convert.h"
+#endif
+
 #ifdef RS_ENABLE_EGLIMAGE
 #ifdef USE_M133_SKIA
 #include "src/gpu/ganesh/gl/GrGLDefines.h"
@@ -23,33 +55,6 @@
 #include "src/gpu/gl/GrGLDefines.h"
 #endif
 #endif
-
-#include "common/rs_optional_trace.h"
-#include "display_engine/rs_luminance_control.h"
-#ifdef RS_ENABLE_GPU
-#include "drawable/rs_screen_render_node_drawable.h"
-#endif
-#include "memory/rs_tag_tracker.h"
-#include "metadata_helper.h"
-#include "pipeline/render_thread/rs_divided_render_util.h"
-#include "pipeline/rs_uni_render_judgement.h"
-#include "platform/common/rs_log.h"
-#include "platform/common/rs_system_properties.h"
-#if (defined(RS_ENABLE_GPU) && defined(RS_ENABLE_GL))
-#include "platform/ohos/backend/rs_surface_ohos_gl.h"
-#include "feature/gpuComposition/rs_image_manager.h"
-#endif
-#include "platform/ohos/backend/rs_surface_ohos_raster.h"
-#ifdef RS_ENABLE_VK
-#include "platform/ohos/backend/rs_surface_ohos_vulkan.h"
-#include "platform/ohos/backend/rs_vulkan_context.h"
-#endif
-#ifdef USE_VIDEO_PROCESSING_ENGINE
-#include "render/rs_colorspace_convert.h"
-#endif
-#include "render/rs_drawing_filter.h"
-#include "render/rs_skia_filter.h"
-#include "feature/hdr/rs_hdr_util.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -614,9 +619,9 @@ std::shared_ptr<Drawing::Image> RSBaseRenderEngine::CreateImageFromBuffer(RSPain
         return nullptr;
     }
     RS_LOGD_IF(DEBUG_COMPOSER,
-        "  - Buffer info: width=%{public}u, height=%{public}u, format=%{public}d, seqNum=%{public}u",
+        "  - Buffer info: width=%{public}u, height=%{public}u, format=%{public}d, seqNum=%{public}" PRIu64 "",
         params.buffer->GetWidth(), params.buffer->GetHeight(),
-        params.buffer->GetFormat(), params.buffer->GetSeqNum());
+        params.buffer->GetFormat(), params.buffer->GetBufferId());
     videoInfo.drawingColorSpace_ = Drawing::ColorSpace::CreateSRGB();
 #ifdef USE_VIDEO_PROCESSING_ENGINE
     videoInfo.parameter_ = {};
@@ -633,7 +638,7 @@ std::shared_ptr<Drawing::Image> RSBaseRenderEngine::CreateImageFromBuffer(RSPain
     }
     image = imageManager_->CreateImageFromBuffer(canvas, params, videoInfo.drawingColorSpace_);
     if (image == nullptr) {
-        RS_LOGE("RSBaseRenderEngine::CreateImageFromBuffer: vk image is nullptr!");
+        HILOG_COMM_ERROR("RSBaseRenderEngine::CreateImageFromBuffer: vk image is nullptr!");
         return nullptr;
     }
 #endif
@@ -768,7 +773,7 @@ void RSBaseRenderEngine::DrawImage(RSPaintFilterCanvas& canvas, BufferDrawParam&
         return;
     }
 
-    auto& rsLuminance = RSLuminanceControl::Get();
+    const auto& rsLuminance = RSLuminanceControl::Get();
     // Fix tonemapping: all xxxNits reset to 500, layerLinearMatrix reset to 3x3 Identity matrix
     params.isTmoNitsFixed = canvas.IsOnMultipleScreen() ||
         (!canvas.GetHdrOn() &&
@@ -866,7 +871,7 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(const sptr<IConsumerSurfac
 {
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::IsUseVulkan()) {
-        auto regUnMapVkImageFunc = [this, isForUniRedraw](int32_t bufferId) {
+        auto regUnMapVkImageFunc = [this, isForUniRedraw](uint64_t bufferId) {
             RSMainThread::Instance()->AddToUnmappedCacheSet(bufferId);
         };
         if (consumer == nullptr ||
@@ -878,7 +883,7 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(const sptr<IConsumerSurfac
 #endif // #ifdef RS_ENABLE_VK
 
 #if (defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_GPU))
-    auto regUnMapEglImageFunc = [this, isForUniRedraw](int32_t bufferId) {
+    auto regUnMapEglImageFunc = [this, isForUniRedraw](uint64_t bufferId) {
         RSMainThread::Instance()->AddToUnmappedCacheSet(bufferId);
     };
     if (consumer == nullptr ||
@@ -892,7 +897,7 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(RSSurfaceHandler& handler)
 {
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::IsUseVulkan()) {
-        auto regUnMapVkImageFunc = [this](uint32_t bufferId) {
+        auto regUnMapVkImageFunc = [this](uint64_t bufferId) {
             RSMainThread::Instance()->AddToUnmappedCacheSet(bufferId);
         };
         handler.RegisterDeleteBufferListener(regUnMapVkImageFunc);
@@ -901,7 +906,7 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(RSSurfaceHandler& handler)
 #endif // #ifdef RS_ENABLE_VK
 
 #if (defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_GPU))
-    auto regUnMapEglImageFunc = [this](uint32_t bufferId) {
+    auto regUnMapEglImageFunc = [this](uint64_t bufferId) {
         RSMainThread::Instance()->AddToUnmappedCacheSet(bufferId);
     };
     handler.RegisterDeleteBufferListener(regUnMapEglImageFunc);
@@ -917,7 +922,7 @@ void RSBaseRenderEngine::ShrinkCachesIfNeeded(bool isForUniRedraw)
 #endif // RS_ENABLE_EGLIMAGE
 }
 
-void RSBaseRenderEngine::ClearCacheSet(const std::set<uint32_t>& unmappedCache)
+void RSBaseRenderEngine::ClearCacheSet(const std::set<uint64_t>& unmappedCache)
 {
     if (imageManager_ != nullptr) {
         for (auto id : unmappedCache) {
