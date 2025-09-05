@@ -121,6 +121,8 @@ public:
      */
     RSPropertyBase();
 
+    explicit RSPropertyBase(PropertyId id);
+
     /**
      * @brief Destructor for RSPropertyBase.
      */
@@ -172,6 +174,11 @@ public:
         auto type = GetPropertyTypeNG();
         return (type == ModifierNG::RSPropertyType::BOUNDS || type == ModifierNG::RSPropertyType::FRAME ||
             type == ModifierNG::RSPropertyType::TRANSLATE);
+    }
+
+    virtual bool IsAnimatable()
+    {
+        return false;
     }
 
 protected:
@@ -343,6 +350,8 @@ public:
      */
     RSProperty() : RSPropertyBase() {}
 
+    explicit RSProperty(PropertyId id) : RSPropertyBase() {}
+
     /**
      * @brief Constructor for RSProperty.
      *
@@ -401,6 +410,11 @@ public:
     void SetPropertyTypeNG(const ModifierNG::RSPropertyType type) override
     {
         typeNG_ = type;
+    }
+
+    virtual bool IsAnimatable() override
+    {
+        return false;
     }
 
 protected:
@@ -474,6 +488,8 @@ public:
      * @brief Constructor for RSAnimatableProperty.
      */
     RSAnimatableProperty() : RSProperty<T>() {}
+
+    explicit RSAnimatableProperty(PropertyId id) : RSProperty<T>(id) {}
 
     /**
      * @brief Constructor for RSAnimatableProperty.
@@ -728,6 +744,11 @@ public:
     void SetPropertyUnit(RSPropertyUnit unit)
     {
         propertyUnit_ = unit;
+    }
+
+    bool IsAnimatable() override
+    {
+        return true;
     }
 
 protected:

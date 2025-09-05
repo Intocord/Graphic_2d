@@ -58,6 +58,9 @@ PropertyId GeneratePropertyId()
 RSPropertyBase::RSPropertyBase() : id_(GeneratePropertyId())
 {}
 
+RSPropertyBase::RSPropertyBase(PropertyId id) : id_(id)
+{}
+
 // LCOV_EXCL_START
 void RSPropertyBase::MarkCustomModifierDirty()
 {
