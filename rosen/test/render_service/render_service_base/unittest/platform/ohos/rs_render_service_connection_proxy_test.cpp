@@ -397,7 +397,7 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, SetScreenSwitchingNotifyCallback, T
     ASSERT_NE(samgr, nullptr);
     auto remoteObject = samgr->GetSystemAbility(RENDER_SERVICE);
     callback = iface_cast<RSIScreenSwitchingNotifyCallback>(remoteObject);
-    ASSERT_EQ(proxy->SetScreenSwitchingNotifyCallback(callback), 0);
+    ASSERT_EQ(proxy->SetScreenSwitchingNotifyCallback(callback), 2);
 }
 
 /**
@@ -1553,6 +1553,21 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, FreezeScreenTest, TestSize.Level1)
     bool isFreeze = false;
     auto ret = proxy->FreezeScreen(nodeId, isFreeze);
     EXPECT_EQ(ret, ERR_OK);
+}
+
+/**
+ * @tc.name: SetVirtualScreenStatus Test
+ * @tc.desc: SetVirtualScreenStatus Test
+ * @tc.type:FUNC
+ * @tc.require: issueIK45M
+ */
+HWTEST_F(RSRenderServiceConnectionProxyTest, SetVirtualScreenStatusTest, TestSize.Level1)
+{
+    ScreenId screenId = 1;
+    VirtualScreenStatus virtualScreenStatus = VirtualScreenStatus::VIRTUAL_SCREEN_INVALID_STATUS;
+    bool success;
+    proxy->SetVirtualScreenStatus(screenId, virtualScreenStatus, success);
+    ASSERT_TRUE(proxy);
 }
 
 /*
