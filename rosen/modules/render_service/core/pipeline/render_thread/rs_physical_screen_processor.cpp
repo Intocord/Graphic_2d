@@ -85,6 +85,7 @@ void RSPhysicalScreenProcessor::Redraw(const sptr<Surface>& surface, const std::
 
     RS_LOGD("RsDebug RSPhysicalScreenProcessor::Redraw flush frame buffer start");
     bool forceCPU = RSBaseRenderEngine::NeedForceCPU(layers);
+    RS_TRACE_NAME("request frame");
     auto renderFrame = renderEngine_->RequestFrame(surface, renderFrameConfig_, forceCPU);
     if (renderFrame == nullptr) {
         RS_LOGE("RsDebug RSPhysicalScreenProcessor::Redraw: failed to request frame.");
@@ -97,6 +98,7 @@ void RSPhysicalScreenProcessor::Redraw(const sptr<Surface>& surface, const std::
         return;
     }
 
+    RS_TRACE_NAME("ConcatMatrix");
     if (mirroredScreenInfo_.id != INVALID_SCREEN_ID) {
         canvas->ConcatMatrix(mirrorAdaptiveMatrix_);
     } else {
