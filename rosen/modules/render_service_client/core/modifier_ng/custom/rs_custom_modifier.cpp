@@ -130,7 +130,7 @@ void RSCustomModifier::UpdateProperty(
 {
     if (contentTransitionType_ == ContentTransitionType::OPACITY &&
         timingCurve_.type_ == RSAnimationTimingCurve::CurveType::INTERPOLATING) {
-        auto propertyCallback = [this, &drawCmdList]() {
+        auto propertyCallback = [this, drawCmdList]() {
             Setter<RSAnimatableProperty, std::shared_ptr<Drawing::DrawCmdList>>(GetInnerPropertyType(), drawCmdList);
         };
         RSNode::Animate(node->GetRSUIContext(), timingProtocol_, timingCurve_, propertyCallback);
