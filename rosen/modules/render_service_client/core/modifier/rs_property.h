@@ -174,6 +174,7 @@ public:
             type == ModifierNG::RSPropertyType::TRANSLATE);
     }
 
+    virtual void ClearValue() {}
 protected:
     virtual void SetIsCustom(bool isCustom) = 0;
     virtual bool GetIsCustom() const = 0;
@@ -403,6 +404,7 @@ public:
         typeNG_ = type;
     }
 
+    virtual void ClearValue() override{};
 protected:
     RSPropertyType GetPropertyType() const override { return type_; }
 
@@ -730,6 +732,8 @@ public:
         propertyUnit_ = unit;
     }
 
+    void ClearValue() override{};
+
 protected:
     void UpdateOnAllAnimationFinish() override
     {
@@ -995,6 +999,11 @@ template<>
 RSC_EXPORT bool RSProperty<Vector2f>::IsValid(const Vector2f& value);
 template<>
 RSC_EXPORT bool RSProperty<Vector4f>::IsValid(const Vector4f& value);
+
+template<>
+RSC_EXPORT void RSProperty<Drawing::DrawCmdListPtr>::ClearValue();
+template<>
+RSC_EXPORT void RSAnimatableProperty<Drawing::DrawCmdListPtr>::ClearValue();
 
 #define DECLARE_PROPERTY(T, TYPE_ENUM) \
 template<>                             \

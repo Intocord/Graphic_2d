@@ -91,9 +91,7 @@ void RSCustomModifier::UpdateDrawCmdList()
 
 void RSCustomModifier::ClearDrawCmdList()
 {
-    if (auto property = GetProperty(GetInnerPropertyType())) {
-        std::static_pointer_cast<RSAnimatableProperty<Drawing::DrawCmdListPtr>>(property)->stagingValue_ = nullptr;
-    }
+    property->ClearValue();
 }
 
 void RSCustomModifier::UpdateToRender()
@@ -129,8 +127,8 @@ void RSCustomModifier::UpdateProperty(
     std::shared_ptr<RSNode> node, std::shared_ptr<Drawing::DrawCmdList> drawCmdList, PropertyId propertyId)
 {
     if (contentTransitionType_ == ContentTransitionType::OPACITY &&
-        timingCurve_.type_ == RSAnimationTimingCurve::CurveType::INTERPOLATING) {
-        auto propertyCallback = [this, &drawCmdList]() {
+        timingCurve_.type_ == RSAnimationTimingCurve::CurveType::INTERPOLATING && timingProtocol_.GetDuration() > 0) {
+        auto propertyCallback = [this, drawCmdList]() {
             Setter<RSAnimatableProperty, std::shared_ptr<Drawing::DrawCmdList>>(GetInnerPropertyType(), drawCmdList);
         };
         RSNode::Animate(node->GetRSUIContext(), timingProtocol_, timingCurve_, propertyCallback);

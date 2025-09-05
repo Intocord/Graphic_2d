@@ -561,6 +561,18 @@ bool RSProperty<Vector4f>::IsValid(const Vector4f& value)
     return !value.IsInfinite();
 }
 
+template<>
+void RSProperty<Drawing::DrawCmdListPtr>::ClearValue()
+{
+    stagingValue_ = nullptr;
+}
+template<>
+void RSAnimatableProperty<Drawing::DrawCmdListPtr>::ClearValue()
+{
+    stagingValue_ = nullptr;
+    showingValue_ = nullptr;
+}
+
 #define DECLARE_PROPERTY(T, TYPE_ENUM) template class RSProperty<T>
 #define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) \
     template class RSAnimatableProperty<T>;       \
