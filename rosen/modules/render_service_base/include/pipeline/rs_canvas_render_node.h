@@ -102,6 +102,7 @@ private:
     bool hasHdrPresent_ = false;
     uint32_t colorGamut_ = 0;
     GraphicColorGamut graphicColorGamut_ = GRAPHIC_COLOR_GAMUT_SRGB;
+    NodeId preScreenNodeId_ = INVALID_NODEID;
 
     // [Attention] Only used in PC window resize scene now
     NodeId linkedRootNodeId_ = INVALID_NODEID;
