@@ -115,6 +115,11 @@ public:
     const std::shared_ptr<RSModifierManager> GetRSModifierManager();
 
     /**
+     * @brief Release current thread's RSImplicitAnimator.
+     */
+    std::shared_ptr<RSImplicitAnimator> ReleaseRSImplicitAnimator();
+
+    /**
      * @brief Gets the RSImplicitAnimParam associated with this context.
      *
      * @return A shared pointer to the RSImplicitAnimParam instance.
