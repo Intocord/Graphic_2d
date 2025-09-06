@@ -41,7 +41,6 @@ public:
     static constexpr uint32_t SLEEP_TIME_FOR_DELAY = 1000000; // 1000ms
     static constexpr uint32_t LIGHT_LEVEL = 1;
     static constexpr uint64_t SCREEN_ID = 10;
-    static constexpr uint32_t MAX_BLACK_LIST_NUM = 1024;
     static inline ScreenId mockScreenId_;
     static inline Mock::HdiDeviceMock* hdiDeviceMock_;
 
@@ -136,6 +135,7 @@ HWTEST_F(RSScreenManagerTest, HandleSensorDataTest, TestSize.Level1)
     EXPECT_EQ(screenManagerImpl.activeScreenId_, screenManagerImpl.innerScreenId_);
     screenManagerImpl.HandleSensorData(0.f);
     EXPECT_EQ(screenManagerImpl.activeScreenId_, screenManagerImpl.externalScreenId_);
+    screenManagerImpl.activeScreenId_ = 0;
 }
 
 /*
@@ -4331,8 +4331,8 @@ HWTEST_F(RSScreenManagerTest, OnRefresh, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueIBIQ0Q
  */
- HWTEST_F(RSScreenManagerTest, OnHwcDeadEvent, TestSize.Level1)
- {
+HWTEST_F(RSScreenManagerTest, OnHwcDeadEvent, TestSize.Level1)
+{
     auto screenManagerImpl = sptr<impl::RSScreenManager>::MakeSptr();
     EXPECT_NE(screenManagerImpl, nullptr);
 
@@ -4342,7 +4342,25 @@ HWTEST_F(RSScreenManagerTest, OnRefresh, TestSize.Level1)
     screenManagerImpl->screens_[sId1] = std::make_shared<impl::RSScreen>(sId1, true, nullptr, nullptr);
     screenManagerImpl->RSScreenManager::OnHwcDeadEvent();
     EXPECT_EQ(screenManagerImpl->screens_.size(), 1);
- }
+}
+
+/*
+ * @tc.name: OnHwcDead
+ * @tc.desc: Test OnHwcDead
+ * @tc.type: FUNC
+ * @tc.require: issueICTY7B
+ */
+HWTEST_F(RSScreenManagerTest, OnHwcDead, TestSize.Level1)
+{
+    auto screenManager = CreateOrGetScreenManager();
+    auto screenManagerImpl = static_cast<impl::RSScreenManager*>(screenManager.GetRefPtr());
+    EXPECT_NE(screenManagerImpl, nullptr);
+    screenManagerImpl->RSScreenManager::OnHwcDead(nullptr);
+    std::function<void()> func = []() {};
+    screenManagerImpl->RegisterHwcEvent(func);
+    EXPECT_NE(screenManagerImpl->registerHwcEventFunc_, nullptr);
+    screenManagerImpl->RSScreenManager::OnHwcDead(nullptr);
+}
 
 /*
  * @tc.name: OnHotPlug

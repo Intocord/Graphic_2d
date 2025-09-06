@@ -26,6 +26,7 @@
 #include "common/rs_rect.h"
 #include "common/rs_vector2.h"
 #include "common/rs_vector4.h"
+#include "feature/hdr/rs_colorspace_util.h"
 #ifdef RS_MEMORY_INFO_MANAGER
 #include "feature/memory_info_manager/rs_memory_info_manager.h"
 #endif
@@ -48,9 +49,6 @@
 #ifndef ROSEN_CROSS_PLATFORM
 #include "metadata_helper.h"
 #include <v1_0/cm_color_space.h>
-#endif
-#ifdef USE_VIDEO_PROCESSING_ENGINE
-#include "render/rs_colorspace_convert.h"
 #endif
 
 namespace OHOS {
@@ -91,7 +89,7 @@ bool CheckScbReadyToDraw(const std::shared_ptr<RSBaseRenderNode>& child)
 bool IsFirstFrameReadyToDraw(RSSurfaceRenderNode& node)
 {
     auto sortedChildren = node.GetSortedChildren();
-    if (node.IsScbScreen() || node.IsSCBNode()) {
+    if (IS_SCB_WINDOW_TYPE(node.GetSurfaceWindowType())) {
         for (const auto& child : *sortedChildren) {
             if (CheckScbReadyToDraw(child)) {
                 return true;
@@ -113,23 +111,6 @@ bool IsFirstFrameReadyToDraw(RSSurfaceRenderNode& node)
     }
     return false;
 }
-
-#ifndef ROSEN_CROSS_PLATFORM
-GraphicColorGamut CMPrimariesToGamut(HDI::Display::Graphic::Common::V1_0::CM_ColorPrimaries primary)
-{
-    using namespace HDI::Display::Graphic::Common::V1_0;
-    switch (primary) {
-        case COLORPRIMARIES_ADOBERGB:
-        case COLORPRIMARIES_P3_DCI:
-        case COLORPRIMARIES_P3_D65:
-            return GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
-        case COLORPRIMARIES_BT2020: // COLORPRIMARIES_BT2100 = COLORPRIMARIES_BT2020
-            return GRAPHIC_COLOR_GAMUT_DISPLAY_BT2020;
-        default:
-            return GRAPHIC_COLOR_GAMUT_SRGB;
-    }
-}
-#endif
 }
 
 void OcclusionParams::UpdateOcclusionCullingStatus(bool enable, NodeId keyOcclusionNodeId)
@@ -1461,7 +1442,7 @@ void RSSurfaceRenderNode::UpdateColorSpaceWithMetadata()
         RS_LOGD("RSSurfaceRenderNode::UpdateColorSpaceWithMetadata get color space info failed.");
         return;
     }
-    SetColorSpace(CMPrimariesToGamut(colorSpaceInfo.primaries));
+    SetColorSpace(RSColorSpaceUtil::PrimariesToGraphicGamut(colorSpaceInfo.primaries));
 #endif
 }
 
@@ -1511,7 +1492,7 @@ void RSSurfaceRenderNode::UpdateBufferInfo(const sptr<SurfaceBuffer>& buffer, co
 #endif
 }
 
-void RSSurfaceRenderNode::NeedClearBufferCache(std::set<uint32_t>& bufferCacheSet)
+void RSSurfaceRenderNode::NeedClearBufferCache(std::set<uint64_t>& bufferCacheSet)
 {
 #ifdef RS_ENABLE_GPU
     if (!surfaceHandler_) {
@@ -1519,17 +1500,17 @@ void RSSurfaceRenderNode::NeedClearBufferCache(std::set<uint32_t>& bufferCacheSe
     }
 
     if (auto buffer = surfaceHandler_->GetBuffer()) {
-        bufferCacheSet.insert(buffer->GetSeqNum());
+        bufferCacheSet.insert(buffer->GetBufferId());
         RS_OPTIONAL_TRACE_NAME_FMT("NeedClearBufferCache bufferSeqNum:%d", buffer->GetSeqNum());
     }
     if (auto preBuffer = surfaceHandler_->GetPreBuffer()) {
-        bufferCacheSet.insert(preBuffer->GetSeqNum());
+        bufferCacheSet.insert(preBuffer->GetBufferId());
         RS_OPTIONAL_TRACE_NAME_FMT("NeedClearBufferCache preBufferSeqNum:%d", preBuffer->GetSeqNum());
     }
 #endif
 }
 
-void RSSurfaceRenderNode::NeedClearPreBuffer(std::set<uint32_t>& bufferCacheSet)
+void RSSurfaceRenderNode::NeedClearPreBuffer(std::set<uint64_t>& bufferCacheSet)
 {
 #ifdef RS_ENABLE_GPU
     if (!surfaceHandler_) {
@@ -1540,7 +1521,7 @@ void RSSurfaceRenderNode::NeedClearPreBuffer(std::set<uint32_t>& bufferCacheSet)
         return;
     }
     if (auto preBuffer = surfaceHandler_->GetPreBuffer()) {
-        bufferCacheSet.insert(preBuffer->GetSeqNum());
+        bufferCacheSet.insert(preBuffer->GetBufferId());
         RS_OPTIONAL_TRACE_NAME_FMT("NeedClearPreBuffer preBufferSeqNum:%d", preBuffer->GetSeqNum());
     }
     surfaceParams->SetPreBuffer(nullptr);
@@ -1655,7 +1636,7 @@ void RSSurfaceRenderNode::NotifyUIBufferAvailable()
         std::lock_guard<std::mutex> lock(mutexUI_);
         if (callbackFromUI_) {
             RS_TRACE_NAME_FMT("NotifyUIBufferAvailable done. id:%llu", GetId());
-            ROSEN_LOGI("RSSurfaceRenderNode::NotifyUIBufferAvailable nodeId = %{public}" PRIu64, GetId());
+            HILOG_COMM_INFO("RSSurfaceRenderNode::NotifyUIBufferAvailable nodeId = %{public}" PRIu64, GetId());
             callbackFromUI_->OnBufferAvailable();
 #ifdef OHOS_PLATFORM
             if (IsAppWindow()) {
@@ -2849,7 +2830,7 @@ void RSSurfaceRenderNode::SetIsOnTheTree(bool onTree, NodeId instanceRootNodeId,
         uniqueIdStr = GetRSSurfaceHandler() != nullptr && GetRSSurfaceHandler()->GetConsumer() != nullptr ?
                         std::to_string(GetRSSurfaceHandler()->GetConsumer()->GetUniqueId()) : "null";
 #endif
-        RS_LOGI("RSSurfaceRenderNode:SetIsOnTheTree, node:[name: %{public}s, id: %{public}" PRIu64 "], "
+        HILOG_COMM_INFO("RSSurfaceRenderNode:SetIsOnTheTree, node:[name: %{public}s, id: %{public}" PRIu64 "], "
             "on tree: %{public}d, nodeType: %{public}d, uniqueId: %{public}s, screenNodeId: %{public}" PRIu64,
             GetName().c_str(), GetId(), onTree, static_cast<int>(nodeType_), uniqueIdStr.c_str(), screenNodeId);
     }
@@ -3066,7 +3047,7 @@ void RSSurfaceRenderNode::UpdatePartialRenderParams()
         RS_LOGE("RSSurfaceRenderNode::UpdatePartialRenderParams surfaceParams is null");
         return;
     }
-    if (IsMainWindowType()) {
+    if (IsLeashOrMainWindow()) {
         surfaceParams->SetVisibleRegionInVirtual(visibleRegionInVirtual_);
         surfaceParams->SetIsParentScaling(isParentScaling_);
     }
@@ -3099,12 +3080,12 @@ void RSSurfaceRenderNode::InitRenderParams()
     stagingRenderParams_ = std::make_unique<RSSurfaceRenderParams>(GetId());
     DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(shared_from_this());
     if (renderDrawable_ == nullptr) {
-        RS_LOGE("RSSurfaceRenderNode::InitRenderParams failed");
+        HILOG_COMM_ERROR("RSSurfaceRenderNode::InitRenderParams failed");
         return;
     }
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
     if (surfaceParams == nullptr) {
-        RS_LOGE("RSSurfaceRenderNode::InitRenderParams surfaceParams is null");
+        HILOG_COMM_ERROR("RSSurfaceRenderNode::InitRenderParams surfaceParams is null");
         return;
     }
     surfaceParams->SetIsUnobscuredUEC(IsUnobscuredUIExtensionNode());

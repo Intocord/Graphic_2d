@@ -29,6 +29,7 @@
 #include "property/rs_point_light_manager.h"
 #include "render/rs_pixel_map_util.h"
 #include "static_factory.h"
+#include "memory/rs_tag_tracker.h"
 
 // dfx
 #include "drawable/dfx/rs_refresh_rate_dfx.h"
@@ -173,12 +174,12 @@ void RSLogicalDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         params->GetCompositeType() == CompositeType::UNI_RENDER_EXPAND_COMPOSITE) {
         if (!processor->UpdateMirrorInfo(*this)) {
             SetDrawSkipType(DrawSkipType::RENDER_ENGINE_NULL);
-            RS_LOGE("RSLogicalDisplayRenderNodeDrawable::OnDraw processor init failed!");
+            HILOG_COMM_ERROR("RSLogicalDisplayRenderNodeDrawable::OnDraw processor init failed!");
             return;
         }
+        currentBlackList_ = screenManager->GetVirtualScreenBlackList(paramScreenId);
+        RSUniRenderThread::Instance().SetBlackList(currentBlackList_);
         if (mirroredRenderParams) {
-            currentBlackList_ = screenManager->GetVirtualScreenBlackList(paramScreenId);
-            RSUniRenderThread::Instance().SetBlackList(currentBlackList_);
             curVisibleRect_ = RSUniRenderThread::Instance().GetVisibleRect();
             enableVisibleRect_ = RSUniRenderThread::Instance().GetEnableVisibleRect();
             if (params->GetCompositeType() == CompositeType::UNI_RENDER_COMPOSITE) {
@@ -193,12 +194,18 @@ void RSLogicalDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             uniParam->SetSecExemption(curSecExemption_);
             DrawMirrorScreen(*params, processor);
             lastVisibleRect_ = curVisibleRect_;
-            lastBlackList_ = currentBlackList_;
             lastTypeBlackList_ = currentTypeBlackList_;
             lastSecExemption_ = curSecExemption_;
         } else {
+            RSUniRenderThread::Instance().SetWhiteList(screenInfo.whiteList);
+            curSecExemption_ = params->GetSecurityExemption();
+            uniParam->SetSecExemption(curSecExemption_);
+            uniParam->SetSecurityDisplay(params->IsSecurityDisplay());
             DrawExpandDisplay(*params);
+            lastSecExemption_ = curSecExemption_;
+            uniParam->SetSecurityDisplay(false);
         }
+        lastBlackList_ = currentBlackList_;
         return;
     }
 
@@ -490,6 +497,24 @@ std::vector<RectI> RSLogicalDisplayRenderNodeDrawable::CalculateVirtualDirty(
         virtualProcesser->SetRoiRegionToCodec(mappedDamageRegion.GetRegionRectIs());
         return mappedDamageRegion.GetRegionRectIs();
     }
+
+    bool needRefresh = !(lastCanvasMatrix_ == canvasMatrix) || !(lastMirrorMatrix_ == mirrorParams->GetMatrix()) ||
+        uniParam->GetForceMirrorScreenDirty() || lastBlackList_ != currentBlackList_ ||
+        lastTypeBlackList_ != currentTypeBlackList_ || params.IsSpecialLayerChanged() ||
+        lastSecExemption_ != curSecExemption_ || uniParam->GetVirtualDirtyRefresh() || virtualDirtyNeedRefresh_ ||
+        (enableVisibleRect_ && (lastVisibleRect_ != curVisibleRect_ || params.HasSecLayerInVisibleRectChanged()));
+    if (needRefresh) {
+        curScreenDrawable.GetSyncDirtyManager()->ResetDirtyAsSurfaceSize();
+        virtualDirtyNeedRefresh_ = false;
+        lastCanvasMatrix_ = canvasMatrix;
+        lastMirrorMatrix_ = mirrorParams->GetMatrix();
+    }
+    if (!RSUniDirtyComputeUtil::CheckCurrentFrameHasDirtyInVirtual(curScreenDrawable) &&
+        !curScreenDrawable.GetAccumulateDirtyInSkipFrame() && !needRefresh) {
+        virtualProcesser->SetDisplaySkipInMirror(true);
+        return mappedDamageRegion.GetRegionRectIs();
+    }
+    curScreenDrawable.SetAccumulateDirtyInSkipFrame(false);
     const auto& curScreenInfo = curScreenParams->GetScreenInfo();
     if (!curScreenInfo.isEqualVsyncPeriod) {
         RS_LOGD("RSLogicalDisplayRenderNodeDrawable::CalculateVirtualDirty frame rate is irregular");
@@ -506,18 +531,15 @@ std::vector<RectI> RSLogicalDisplayRenderNodeDrawable::CalculateVirtualDirty(
         mappedDamageRegion.OrSelf(Occlusion::Region(Occlusion::Rect(mappedRect)));
     }
 
-    bool needRefresh = !(lastCanvasMatrix_ == canvasMatrix) || !(lastMirrorMatrix_ == mirrorParams->GetMatrix()) ||
-        uniParam->GetForceMirrorScreenDirty() || lastBlackList_ != currentBlackList_ ||
-        lastTypeBlackList_ != currentTypeBlackList_ || params.IsSpecialLayerChanged() ||
-        lastSecExemption_ != curSecExemption_ || uniParam->GetVirtualDirtyRefresh() || virtualDirtyNeedRefresh_ ||
-        (enableVisibleRect_ && (lastVisibleRect_ != curVisibleRect_ || params.HasSecLayerInVisibleRectChanged()));
-    if (needRefresh) {
-        curScreenDrawable.GetSyncDirtyManager()->ResetDirtyAsSurfaceSize();
-        virtualDirtyNeedRefresh_ = false;
-        lastCanvasMatrix_ = canvasMatrix;
-        lastMirrorMatrix_ = mirrorParams->GetMatrix();
-    }
     RectI hwcRect = mirroredDrawable->GetSyncDirtyManager()->GetHwcDirtyRegion();
+    const std::map<RSSurfaceNodeType, RectI>& typeHwcRectList =
+        mirroredDrawable->GetSyncDirtyManager()->GetTypeHwcDirtyRegion();
+    for (auto& typeHwcRect : typeHwcRectList) {
+        NodeType nodeType = static_cast<NodeType>(typeHwcRect.first);
+        if (currentTypeBlackList_.find(nodeType) == currentTypeBlackList_.end()) {
+            hwcRect = hwcRect.JoinRect(typeHwcRect.second);
+        }
+    }
     if (!hwcRect.IsEmpty()) {
         if (mainScreenInfo.isSamplingOn && mainScreenInfo.samplingScale > 0) {
             Drawing::Matrix scaleMatrix;
@@ -930,6 +952,11 @@ void RSLogicalDisplayRenderNodeDrawable::DrawMirrorCopy(RSLogicalDisplayRenderPa
     virtualProcesser->CalculateTransform(GetOriginScreenRotation());
     RSDirtyRectsDfx rsDirtyRectsDfx(*curScreenDrawable);
     std::shared_ptr<RSSLRScaleFunction> slrManager = enableVisibleRect_ ? nullptr : virtualProcesser->GetSlrManager();
+    curCanvas_ = virtualProcesser->GetCanvas().get();
+    if (!curCanvas_) {
+        RS_LOGE("RSLogicalDisplayRenderNodeDrawable::DrawMirrorCopy failed to get canvas.");
+        return;
+    }
     if (!uniParam.IsVirtualDirtyEnabled() || (enableVisibleRect_ && curVisibleRect_.GetTop() > 0)) {
         std::vector<RectI> emptyRects = {};
         virtualProcesser->SetRoiRegionToCodec(emptyRects);
@@ -937,12 +964,11 @@ void RSLogicalDisplayRenderNodeDrawable::DrawMirrorCopy(RSLogicalDisplayRenderPa
         auto dirtyRects = CalculateVirtualDirty(virtualProcesser, *curScreenDrawable, params,
             slrManager ? slrManager->GetScaleMatrix() : virtualProcesser->GetCanvasMatrix());
         rsDirtyRectsDfx.SetVirtualDirtyRects(dirtyRects, curScreenParams->GetScreenInfo());
-    }
-
-    curCanvas_ = virtualProcesser->GetCanvas().get();
-    if (!curCanvas_) {
-        RS_LOGE("RSLogicalDisplayRenderNodeDrawable::DrawMirrorCopy failed to get canvas.");
-        return;
+        if (virtualProcesser->GetDisplaySkipInMirror()) {
+            RS_TRACE_NAME("display node skip in DrawMirrorCopy");
+            curCanvas_->RestoreToCount(0);
+            return;
+        }
     }
     // Clean up the content of the previous frame
     curCanvas_->Clear(Drawing::Color::COLOR_TRANSPARENT);
@@ -1106,6 +1132,11 @@ void RSLogicalDisplayRenderNodeDrawable::DrawMirror(RSLogicalDisplayRenderParams
         Drawing::Matrix matrix = curCanvas_->GetTotalMatrix();
         std::vector<RectI> dirtyRects = CalculateVirtualDirty(virtualProcesser, *curScreenDrawable, params, matrix);
         rsDirtyRectsDfx.SetVirtualDirtyRects(dirtyRects, curScreenParams->GetScreenInfo());
+        if (virtualProcesser->GetDisplaySkipInMirror()) {
+            RS_TRACE_NAME("display node skip in DrawMirror");
+            curCanvas_->RestoreToCount(0);
+            return;
+        }
     } else {
         std::vector<RectI> emptyRects = {};
         virtualProcesser->SetRoiRegionToCodec(emptyRects);
@@ -1409,9 +1440,11 @@ void RSLogicalDisplayRenderNodeDrawable::PrepareOffscreenRender(
     bool createOffscreenSurface = !params->GetNeedOffscreen() || !useFixedOffscreenSurfaceSize_ || !offscreenSurface_ ||
         (screenParams->GetHDRPresent() &&
         offscreenSurface_->GetImageInfo().GetColorType() != Drawing::ColorType::COLORTYPE_RGBA_F16);
+    bool hdrOrScRGB = screenParams->GetHDRPresent() || EnablescRGBForP3AndUiFirst(screenParams->GetNewColorSpace());
+    RSTagTracker tagTracker(curCanvas_->GetGPUContext(),
+        hdrOrScRGB ? RSTagTracker::TAGTYPE::TAG_HDR_OFFSCREEN : RSTagTracker::TAGTYPE::TAG_COMMON_OFFSCREEN);
     if (createOffscreenSurface) {
         RS_TRACE_NAME_FMT("make offscreen surface with fixed size: [%d, %d]", offscreenWidth, offscreenHeight);
-        bool hdrOrScRGB = screenParams->GetHDRPresent() || EnablescRGBForP3AndUiFirst(screenParams->GetNewColorSpace());
         if (hdrOrScRGB) {
             RS_LOGD("HDR PrepareHdrDraw");
             if (!params->GetNeedOffscreen() && useCanvasSize) {

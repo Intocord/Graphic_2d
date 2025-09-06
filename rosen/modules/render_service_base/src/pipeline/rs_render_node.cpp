@@ -259,7 +259,7 @@ void RSRenderNode::AddChild(SharedPtr child, int index)
     } else {
         if (child->GetType() == RSRenderNodeType::SURFACE_NODE) {
             auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(child);
-            ROSEN_LOGI("RSRenderNode:: add child surfaceNode[id:%{public}" PRIu64 " name:%{public}s]"
+            HILOG_COMM_INFO("RSRenderNode:: add child surfaceNode[id:%{public}" PRIu64 " name:%{public}s]"
             " parent'S isOnTheTree_:%{public}d", surfaceNode->GetId(), surfaceNode->GetNodeName().c_str(),
             isOnTheTree_);
         }
@@ -3547,7 +3547,7 @@ bool RSRenderNode::GetNodeIsSingleFrameComposer() const
 // arkui mark
 void RSRenderNode::MarkSuggestOpincNode(bool isOpincNode, bool isNeedCalculate)
 {
-    RS_TRACE_NAME_FMT("mark opinc %llx, isopinc:%d. isCal:%d", GetId(), isOpincNode, isNeedCalculate);
+    RS_TRACE_NAME_FMT("mark opinc %" PRIu64 ", isopinc:%d. isCal:%d", GetId(), isOpincNode, isNeedCalculate);
     opincCache_.MarkSuggestOpincNode(isOpincNode, isNeedCalculate);
     if (stagingRenderParams_) {
         stagingRenderParams_->OpincSetIsSuggest(opincCache_.IsSuggestOpincNode());
@@ -3567,81 +3567,6 @@ void RSRenderNode::CheckDrawingCacheType()
         SetDrawingCacheType(RSDrawingCacheType::TARGETED_CACHE);
     }
 }
-
-#ifdef RS_ENABLE_STACK_CULLING
-void RSRenderNode::SetFullSurfaceOpaqueMarks(const std::shared_ptr<RSRenderNode> curSurfaceNodeParam)
-{
-    if (!isFullSurfaceOpaquCanvasNode_) {
-        int32_t tempValue = coldDownCounter_;
-        coldDownCounter_ = (coldDownCounter_ + 1) % MAX_COLD_DOWN_NUM;
-        if (tempValue != 0) {
-            return;
-        }
-    } else {
-        coldDownCounter_ = 0;
-    }
-
-    isFullSurfaceOpaquCanvasNode_ = false;
-    if (!ROSEN_EQ(GetGlobalAlpha(), 1.0f) || HasFilter()) {
-        return;
-    }
-
-    if (GetRenderProperties().GetBackgroundColor().GetAlpha() < 255) {
-        return;
-    }
-
-    if (!curSurfaceNodeParam) {
-        return;
-    }
-
-    auto curSurfaceNode = std::static_pointer_cast<RSSurfaceRenderNode>(curSurfaceNodeParam);
-    auto surfaceNodeAbsRect = curSurfaceNode->GetOldDirty();
-    auto absRect = GetFilterRect();
-    if (surfaceNodeAbsRect.IsInsideOf(absRect)) {
-        isFullSurfaceOpaquCanvasNode_ = true;
-
-        auto rsParent = GetParent().lock();
-        while (rsParent) {
-            //skip whern another child has set its parent or reach rootnode
-            if (rsParent->hasChildFullSurfaceOpaquCanvasNode_) {
-                break;
-            }
-
-            rsParent->hasChildFullSurfaceOpaquCanvasNode_ = true;
-            if (rsParent->IsInstanceOf<RSRootRenderNode>()) {
-                break;
-            }
-
-            rsParent = rsParent->GetParent().lock();
-        }
-    }
-}
-
-void RSRenderNode::SetSubNodesCovered()
-{
-    if (hasChildFullSurfaceOpaquCanvasNode_) {
-        auto sortedChildren_ = GetSortedChildren();
-        if (sortedChildren_->size() <= 1) {
-            return;
-        }
-
-        bool found = false;
-        for (auto child = sortedChildren_->rbegin(); child != sortedChildren_->rend(); child++) {
-            if (!found && ((*child)->isFullSurfaceOpaquCanvasNode_ || (*child)->hasChildFullSurfaceOpaquCanvasNode_)) {
-                found = true;
-                continue;
-            }
-            if (found) {
-                (*child)->isCoveredByOtherNode_ = true;
-            }
-        }
-    }
-}
-void RSRenderNode::ResetSubNodesCovered()
-{
-    hasChildFullSurfaceOpaquCanvasNode_ = false;
-}
-#endif
 
 void RSRenderNode::ResetFilterRectsInCache(const std::unordered_set<NodeId>& curRects)
 {
@@ -4526,7 +4451,7 @@ void RSRenderNode::OnSync()
 #ifdef RS_ENABLE_GPU
         singleLocker.DrawableOnDrawMultiAccessEventReport(__func__);
 #endif
-        RS_LOGE("Drawable try to Sync when node %{public}" PRIu64 " onDraw!!!", GetId());
+        HILOG_COMM_ERROR("Drawable try to Sync when node %{public}" PRIu64 " onDraw!!!", GetId());
         if (RSSystemProperties::GetSingleDrawableLockerEnabled()) {
             return;
         }
