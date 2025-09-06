@@ -3495,7 +3495,6 @@ void RSMainThread::Animate(uint64_t timestamp)
     // isCalculateAnimationValue is embedded modify for stat animate frame drop
     bool isCalculateAnimationValue = false;
     bool isRateDeciderEnabled = (context_->animatingNodeList_.size() <= CAL_NODE_PREFERRED_FPS_LIMIT);
-    bool isDisplaySyncEnabled = true;
     int64_t period = 0;
     int64_t minLeftDelayTime = RSSystemProperties::GetAnimationDelayOptimizeEnabled() ? INT64_MAX : 0;
     if (receiver_) {
@@ -3508,7 +3507,7 @@ void RSMainThread::Animate(uint64_t timestamp)
     std::set<pid_t> animationPids;
     // iterate and animate all animating nodes, remove if animation finished
     EraseIf(context_->animatingNodeList_,
-        [this, timestamp, period, isDisplaySyncEnabled, isRateDeciderEnabled, &totalAnimationSize,
+        [this, timestamp, period, isRateDeciderEnabled, &totalAnimationSize,
         &curWinAnim, &needRequestNextVsync, &isCalculateAnimationValue, &needPrintAnimationDFX, &minLeftDelayTime,
         &animationPids](const auto& iter) -> bool {
         auto node = iter.second.lock();
@@ -3525,7 +3524,7 @@ void RSMainThread::Animate(uint64_t timestamp)
         node->animationManager_.SetRateDeciderEnable(
             isRateDeciderEnabled, hgmContext_.FrameRateGetFunc);
         auto [hasRunningAnimation, nodeNeedRequestNextVsync, nodeCalculateAnimationValue] =
-            node->Animate(timestamp, minLeftDelayTime, period, isDisplaySyncEnabled);
+            node->Animate(timestamp, minLeftDelayTime, period);
         if (!hasRunningAnimation) {
             node->InActivateDisplaySync();
             RS_LOGD("Animate removing finished animating node %{public}" PRIu64, node->GetId());
@@ -3534,8 +3533,9 @@ void RSMainThread::Animate(uint64_t timestamp)
             hgmContext_.GetRSCurrRangeRef().Merge(node->animationManager_.GetDecideFrameRateRange());
         }
         // request vsync if: 1. node has running animation, or 2. transition animation just ended
-        needRequestNextVsync = needRequestNextVsync || nodeNeedRequestNextVsync || (node.use_count() == 1);
+        needRequestNextVsync = needRequestNextVsync || nodeNeedRequestNextVsync || (node.use_count() == 1); // 最后一个条件是？
         isCalculateAnimationValue = isCalculateAnimationValue || nodeCalculateAnimationValue;
+        // curWinAnim = HasWindowAnimation(node, hasRunningAnimation); {
         if (node->template IsInstanceOf<RSSurfaceRenderNode>() && hasRunningAnimation) {
             if (isUniRender_) {
 #ifdef RS_ENABLE_GPU
@@ -3545,7 +3545,9 @@ void RSMainThread::Animate(uint64_t timestamp)
             }
             curWinAnim = true;
         }
-        if (needPrintAnimationDFX && needRequestNextVsync && node->animationManager_.GetAnimationsSize() > 0) {
+        // }
+        // 这个地方逻辑有问题，当第一个动画needRequestNextVsync后，随后所有节点的pid都会被加入了，应修改为：
+        if (needPrintAnimationDFX && nodeNeedRequestNextVsync && node->animationManager_.GetAnimationsSize() > 0) {
             animationPids.insert(node->animationManager_.GetAnimationPid());
         }
         return !hasRunningAnimation;
