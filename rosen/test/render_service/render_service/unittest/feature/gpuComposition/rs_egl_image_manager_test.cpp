@@ -21,7 +21,11 @@
 #include "foundation/graphic/graphic_2d/rosen/test/render_service/render_service/unittest/pipeline/rs_test_util.h"
 #include "pipeline/render_thread/rs_render_engine.h"
 #include "pipeline/main_thread/rs_main_thread.h"
+<<<<<<< Updated upstream
 #include "pipeline/rs_screen_render_node.h"
+=======
+#include "render_context/new_render_context/render_context_gl.h"
+>>>>>>> Stashed changes
 #include "render_context/render_context.h"
 
 using namespace testing;
@@ -35,10 +39,10 @@ public:
     void SetUp() override;
     void TearDown() override;
 
-    static std::shared_ptr<RenderContext> renderContext_;
+    static std::shared_ptr<RenderContextGL> renderContext_;
     static std::shared_ptr<RSEglImageManager> eglImageManager_;
 };
-std::shared_ptr<RenderContext> RSEglImageManagerTest::renderContext_ = std::make_shared<RenderContext>();
+std::shared_ptr<RenderContextGL> RSEglImageManagerTest::renderContext_ = std::make_shared<RenderContextGL>();
 std::shared_ptr<RSEglImageManager> RSEglImageManagerTest::eglImageManager_ = nullptr;
 
 void RSEglImageManagerTest::SetUpTestCase()
@@ -46,7 +50,7 @@ void RSEglImageManagerTest::SetUpTestCase()
 #ifdef RS_ENABLE_VK
     RsVulkanContext::SetRecyclable(false);
 #endif
-    renderContext_->InitializeEglContext();
+    renderContext_->Init();
     renderContext_->SetUpGpuContext();
     eglImageManager_ = std::make_shared<RSEglImageManager>(renderContext_->GetEGLDisplay());
     RSTestUtil::InitRenderNodeGC();
@@ -238,6 +242,7 @@ HWTEST_F(RSEglImageManagerTest, ImageCacheSeqBindToTexture001, TestSize.Level1)
 HWTEST_F(RSEglImageManagerTest, CreateTest, TestSize.Level1)
 {
     std::shared_ptr<RSImageManager> imageManager;
+<<<<<<< Updated upstream
     std::shared_ptr<RenderContext> renderContext = std::make_shared<RenderContext>();
     if (RSSystemProperties::IsUseVulkan()) {
         imageManager = RSImageManager::Create(renderContext);
@@ -246,6 +251,17 @@ HWTEST_F(RSEglImageManagerTest, CreateTest, TestSize.Level1)
         imageManager = RSImageManager::Create(renderContext);
         ASSERT_NE(imageManager, nullptr);
     }
+=======
+    std::shared_ptr<RenderContext> renderContext = RenderContext::Create();
+#ifdef RS_ENABLE_VK
+    imageManager = RSImageManager::Create(renderContext);
+    ASSERT_NE(imageManager, nullptr);
+#endif // RS_ENABLE_VK
+#ifdef RS_ENABLE_GL
+    imageManager = RSImageManager::Create(renderContext);
+    ASSERT_NE(imageManager, nullptr);
+#endif // RS_ENABLE_GL
+>>>>>>> Stashed changes
 }
 
 /**
@@ -256,6 +272,7 @@ HWTEST_F(RSEglImageManagerTest, CreateTest, TestSize.Level1)
  */
 HWTEST_F(RSEglImageManagerTest, CreateImageFromBufferTest, TestSize.Level1)
 {
+<<<<<<< Updated upstream
     if (RSSystemProperties::GetGpuApiType() != GpuApiType::VULKAN &&
         RSSystemProperties::GetGpuApiType() != GpuApiType::DDGR && RSUniRenderJudgement::IsUniRender()) {
         int canvasHeight = 10;
@@ -275,6 +292,23 @@ HWTEST_F(RSEglImageManagerTest, CreateImageFromBufferTest, TestSize.Level1)
         EXPECT_EQ(res, nullptr);
     }
 }
+=======
+    int canvasHeight = 10;
+    int canvasWidth = 10;
+    std::unique_ptr<Drawing::Canvas> drawingCanvas = std::make_unique<Drawing::Canvas>(canvasHeight, canvasWidth);
+    std::shared_ptr<RSPaintFilterCanvas> canvas = std::make_shared<RSPaintFilterCanvas>(drawingCanvas.get());
+    BufferDrawParam params;
+    params.buffer = nullptr;
+    params.acquireFence = nullptr;
+    params.threadIndex = 0;
+    std::shared_ptr<Drawing::ColorSpace> drawingColorSpace = nullptr;
+    auto renderContext = std::make_shared<RenderContextGL>();
+    renderContext->Init();
+    renderContext->SetUpGpuContext();
+    std::shared_ptr<RSImageManager> imageManager = std::make_shared<RSEglImageManager>(renderContext->GetEGLDisplay());
+    auto res = imageManager->CreateImageFromBuffer(*canvas, params, drawingColorSpace);
+    EXPECT_EQ(res, nullptr);
+>>>>>>> Stashed changes
 
 /**
  * @tc.name: CreateImageFromBufferTest
@@ -367,6 +401,7 @@ HWTEST_F(RSEglImageManagerTest, CreateImageFromBufferTest003, TestSize.Level1)
  */
 HWTEST_F(RSEglImageManagerTest, GetIntersectImageTest, TestSize.Level1)
 {
+<<<<<<< Updated upstream
     if (RSSystemProperties::GetGpuApiType() != GpuApiType::VULKAN &&
         RSSystemProperties::GetGpuApiType() != GpuApiType::DDGR && RSUniRenderJudgement::IsUniRender()) {
         std::shared_ptr<RenderContext> renderContext = std::make_shared<RenderContext>();
@@ -425,5 +460,19 @@ HWTEST_F(RSEglImageManagerTest, GetIntersectImageTest002, TestSize.Level1)
             EXPECT_EQ(res, nullptr);
         }
     }
+=======
+    auto renderContext = std::make_shared<RenderContextGL>();
+    renderContext->Init();
+    renderContext->SetUpGpuContext();
+    std::shared_ptr<RSImageManager> imageManager = std::make_shared<RSEglImageManager>(renderContext->GetEGLDisplay());
+    Drawing::RectI imgCutRect = Drawing::RectI{0, 0, 10, 10};
+    std::shared_ptr<Drawing::GPUContext> context = std::make_shared<Drawing::GPUContext>();
+    sptr<OHOS::SurfaceBuffer> buffer = nullptr;
+    sptr<SyncFence> acquireFence = nullptr;
+    pid_t threadIndex = 0;
+    buffer = SurfaceBuffer::Create();
+    auto res = imageManager->GetIntersectImage(imgCutRect, context, buffer, acquireFence, threadIndex);
+    EXPECT_EQ(res, nullptr);
+>>>>>>> Stashed changes
 }
 } // namespace OHOS::Rosen

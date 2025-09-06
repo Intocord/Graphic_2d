@@ -171,6 +171,24 @@ HWTEST_F(NativeDrawingGpuContextTest, NativeDrawingGpuContextTest_GpuContextDest
     OH_Drawing_GpuContextDestroy(gpuContext_);
     EXPECT_EQ(gpuContext_, nullptr);
 }
+
+/*
+ * @tc.name: CreateDrawingContextTest
+ * @tc.desc: test for CreateDrawingContext.
+ * @tc.type: FUNC
+ * @tc.require: AR000GTO5R
+ */
+HWTEST_F(NativeDrawingGpuContextTest, CreateDrawingContextTest, TestSize.Level1)
+{
+    auto ins = DrawingGpuContextManager::GetInstance().GetRenderContext();
+    if (ins != nullptr) {
+        auto context = DrawingGpuContextManager::GetInstance().CreateDrawingContext();
+        EXPECT_NE(context, nullptr);
+    } else {
+        auto context = DrawingGpuContextManager::GetInstance().CreateDrawingContext();
+        EXPECT_EQ(context, nullptr);
+    }
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

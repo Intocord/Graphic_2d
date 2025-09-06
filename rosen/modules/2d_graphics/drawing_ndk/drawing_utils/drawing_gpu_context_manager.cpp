@@ -28,7 +28,7 @@ namespace Rosen {
 DrawingGpuContextManager::DrawingGpuContextManager()
 {
     if (Drawing::SystemProperties::IsUseGl()) {
-        renderContext_ = std::make_shared<RenderContext>();
+        renderContext_ = RenderContext::Create();
     }
 }
 std::shared_ptr<RenderContext> DrawingGpuContextManager::GetRenderContext()
@@ -52,7 +52,7 @@ std::shared_ptr<Drawing::GPUContext> DrawingGpuContextManager::CreateDrawingCont
             return nullptr;
         }
 
-        renderContext_->InitializeEglContext();
+        renderContext_->Init();
         renderContext_->SetUpGpuContext();
         context = renderContext_->GetSharedDrGPUContext();
     }
