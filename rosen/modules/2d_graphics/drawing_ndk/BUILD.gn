@@ -108,7 +108,6 @@ template("drawing_ndk_source_set") {
       defines += [ "RS_ENABLE_GPU" ]
       sources += [
         "$drawing_utils_root/drawing_gpu_context_manager.cpp",
-        "$drawing_utils_root/drawing_surface_utils.cpp",
       ]
     }
     if (is_emulator) {
