@@ -70,7 +70,7 @@ public:
     virtual bool IsHdrPictureOn() = 0;
     virtual bool IsForceCloseHdr() const = 0;
     virtual void ForceCloseHdr(uint32_t closeHdrSceneId, bool forceCloseHdr) = 0;
-    virtual bool IsCloseHardwareHdr() const = 0;
+    virtual bool IsHardwareHdrDisable(bool checkBrightnessRatio, ScreenId screenId) = 0;
     virtual bool IsScreenNoHeadroom(ScreenId) const = 0;
     virtual bool IsEnableImageDetailEnhance() = 0;
 };
@@ -103,7 +103,7 @@ public:
     RSB_EXPORT bool IsHdrPictureOn();
     RSB_EXPORT bool IsForceCloseHdr();
     RSB_EXPORT void ForceCloseHdr(uint32_t closeHdrSceneId, bool forceCloseHdr);
-    RSB_EXPORT bool IsCloseHardwareHdr();
+    RSB_EXPORT bool IsHardwareHdrDisable(bool checkBrightnessRatio = false, ScreenId screenId = 0) const;
     RSB_EXPORT bool IsScreenNoHeadroom(ScreenId screenId) const;
     RSB_EXPORT bool IsEnableImageDetailEnhance();
 

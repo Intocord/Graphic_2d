@@ -1454,6 +1454,12 @@ void RSLogicalDisplayRenderNodeDrawable::PrepareOffscreenRender(
             Drawing::ImageInfo info = { offscreenWidth, offscreenHeight, Drawing::COLORTYPE_RGBA_F16,
                 Drawing::ALPHATYPE_PREMUL, Drawing::ColorSpace::CreateSRGB() };
             offscreenSurface_ = curCanvas_->GetSurface()->MakeSurface(info);
+        } else if (RSLuminanceControl::Get().IsHardwareHdrDisable(true, params->GetScreenId())) {
+            // If hardware HDR is disabled, disable fp16 when HDR is not present
+            Drawing::ImageInfo info = { offscreenWidth, offscreenHeight, Drawing::COLORTYPE_RGBA_8888,
+                Drawing::ALPHATYPE_PREMUL,
+                RSBaseRenderEngine::ConvertColorGamutToDrawingColorSpace(screenParams->GetNewColorSpace()) };
+            offscreenSurface_ = curCanvas_->GetSurface()->MakeSurface(info);
         } else {
             offscreenSurface_ = curCanvas_->GetSurface()->MakeSurface(offscreenWidth, offscreenHeight);
         }
