@@ -38,6 +38,7 @@
 #include "animation/rs_render_particle_animation.h"
 #include "command/rs_base_node_command.h"
 #include "command/rs_node_command.h"
+#include "command/rs_canvas_node_command.h"
 #include "common/rs_color.h"
 #include "common/rs_common_def.h"
 #include "common/rs_obj_abs_geometry.h"
@@ -1659,6 +1660,7 @@ void RSNode::SetParticleParams(std::vector<ParticleParams>& particleParams, cons
             std::make_unique<RSAnimationCreateParticleNG>(GetId(), modifierId, animation);
         AddCommand(cmdForRemote, true, GetFollowType(), GetId());
     }
+    isKeepAliveBackground_ = true;
 }
 
 void RSNode::SetParticleDrawRegion(std::vector<ParticleParams>& particleParams)
@@ -3137,6 +3139,8 @@ void RSNode::MarkNodeGroup(bool isNodeGroup, bool isForced, bool includeProperty
         return;
     }
     isNodeGroup_ = isNodeGroup;
+    isForced_ = isForced;
+    includeProperty_ = includeProperty;
     std::unique_ptr<RSCommand> command = std::make_unique<RSMarkNodeGroup>(GetId(), isNodeGroup, isForced,
         includeProperty);
     AddCommand(command, IsRenderServiceNode());
@@ -3177,6 +3181,7 @@ void RSNode::MarkSuggestOpincNode(bool isOpincNode, bool isNeedCalculate)
         return;
     }
     isSuggestOpincNode_ = isOpincNode;
+    isNeedCalculate_ = isNeedCalculate;
     std::unique_ptr<RSCommand> command = std::make_unique<RSMarkSuggestOpincNode>(GetId(),
         isOpincNode, isNeedCalculate);
     AddCommand(command, IsRenderServiceNode());
@@ -3461,6 +3466,153 @@ bool RSNode::IsRenderServiceNode() const
     return (g_isUniRenderEnabled || isRenderServiceNode_) && (!isTextureExportNode_);
 }
 
+void RSNode::RebuildRenderNodeProperties()
+{
+    std::unique_ptr<RSCommand> command;
+    DoFlushModifier();
+    for (auto& generator : recordingCommands_) {
+        command = generator();
+        AddCommand(command, IsRenderServiceNode());
+    }
+    if (isUifirstNode_) {
+        command = std::make_unique<RSMarkUifirstNode>(GetId(), isUifirstNode_);
+        AddCommand(command, IsRenderServiceNode());
+    }
+    if (isForceFlag_ || isUifirstEnable_) {
+        command = std::make_unique<RSForceUifirstNode>(GetId(), isForceFlag_, isUifirstEnable_);
+        AddCommand(command, IsRenderServiceNode());
+    }
+    if (uiFirstSwitch_ != RSUIFirstSwitch::NONE) {
+        command = std::make_unique<RSSetUIFirstSwitch>(GetId(), uiFirstSwitch_);
+        AddCommand(command, IsRenderServiceNode());
+        if (RSSystemProperties::ViewDrawNodeType()) {
+            SyncDrawNodeType(drawNodeType_);
+        }
+    }
+    if (isNodeGroup_) {
+        command = std::make_unique<RSMarkNodeGroup>(GetId(), isNodeGroup_, isForced_, includeProperty_);
+        AddCommand(command, IsRenderServiceNode());
+    }
+    if (isNodeSingleFrameComposer_) {
+        command = std::make_unique<RSMarkNodeSingleFrameComposer>(GetId(), isNodeSingleFrameComposer_, GetRealPid());
+        AddCommand(command, IsRenderServiceNode());
+    }
+    if (outOfParent_ != OutOfParentType::UNKNOWN) {
+        command = std::make_unique<RSSetOutOfParent>(GetId(), outOfParent_);
+        AddCommand(command, IsRenderServiceNode());
+    }
+    if (!nodeName_.empty()) {
+        command = std::make_unique<RSSetNodeName>(GetId(), nodeName_);
+        AddCommand(command, IsRenderServiceNode());
+    }
+    if (isFreeze_) {
+        command = std::make_unique<RSSetFreeze>(GetId(), isFreeze_);
+        AddCommand(command, true);
+    }
+    if (drawRegion_) {
+        command = std::make_unique<RSSetDrawRegion>(GetId(), drawRegion_);
+        AddCommand(command, IsRenderServiceNode(), GetFollowType(), GetId());
+    }
+    if (isSuggestOpincNode_) {
+        command = std::make_unique<RSMarkSuggestOpincNode>(GetId(), isSuggestOpincNode_, isNeedCalculate_);
+        AddCommand(command, IsRenderServiceNode());
+    }
+}
+
+void RSNode::RebuildRenderNodeInner()
+{
+    // 创建节点命令
+    std::unique_ptr<RSCommand> command = std::make_unique<RSCanvasNodeCreate>(GetId(), isTextureExportNode_);
+    AddCommand(command, IsRenderServiceNode());
+    SetUIContextToken();
+
+    // 恢复与孩子节点的连接关系
+    for (size_t i = 0; i < children_.size(); ++i) {
+        if (auto child = children_[i].lock()) {
+            command = std::make_unique<RSBaseNodeAddChild>(GetId(), child->GetId(), i);
+            AddCommand(command, IsRenderServiceNode(), GetFollowType(), GetId());
+        }
+    }
+
+    // 恢复节点属性
+    RebuildRenderNodeProperties();
+}
+
+bool RSNode::CanReleaseRenderNode() const
+{
+    // 仅适用于 CANVAS_NODE 类型。
+    if (GetType() != RSUINodeType::CANVAS_NODE) {
+        return false;
+    }
+
+    // 节点已释放，无需重复操作。
+    if (isRenderNodeReleased_) {
+        return false;
+    }
+
+    // 节点需要后台保活，不能销毁。
+    if (isKeepAliveBackground_) {
+        return false;
+    }
+
+    // 循环动画节点，不能销毁。
+    if (std::any_of(animations_.begin(), animations_.end(),
+            [](const auto& pair) { return pair.second->GetRepeatCount() == -1; })) {
+        return false;
+    }
+
+    return true;
+}
+
+void RSNode::ReleaseRenderNode(bool recursively)
+{
+    /**
+     * 核心逻辑：前序遍历
+     * 1、处理当前节点：判断当前节点是否需要释放，是则进行释放
+     * 2、处理孩子节点
+     */
+
+    // 释放当前渲染节点
+    if (CanReleaseRenderNode()) {
+        std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeDestroy>(id_);
+        AddCommand(command, IsRenderServiceNode(), GetFollowType(), id_);
+        isRenderNodeReleased_ = true;
+    }
+
+    // 释放孩子渲染节点
+    if (recursively) {
+        for (auto& child : GetChildren()) {
+            if (auto node = child.lock()) {
+                node->ReleaseRenderNode(recursively);
+            }
+        }
+    }
+}
+
+void RSNode::RebuildRenderNode(bool recursively)
+{
+    /**
+     * 核心逻辑：后序遍历
+     * 1、处理孩子节点
+     * 2、处理当前节点：判断当前节点是否为已释放状态，是则进行恢复
+     */
+
+    // 恢复孩子渲染节点
+    if (recursively) {
+        for (auto& child : GetChildren()) {
+            if (auto node = child.lock()) {
+                node->RebuildRenderNode(recursively);
+            }
+        }
+    }
+
+    // 恢复当前渲染节点
+    if (isRenderNodeReleased_) {
+        RebuildRenderNodeInner();
+        isRenderNodeReleased_ = false;
+    }
+}
+
 void RSNode::SetIsOnTheTree(bool flag)
 {
     NotifyPageNodeChanged();
@@ -3482,6 +3634,9 @@ void RSNode::SetIsOnTheTree(bool flag)
             continue;
         }
         childPtr->SetIsOnTheTree(flag);
+    }
+    if (isOnTheTree_) {
+        RebuildRenderNode(false);
     }
 }
 

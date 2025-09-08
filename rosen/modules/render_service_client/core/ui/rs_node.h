@@ -1807,6 +1807,15 @@ public:
      */
     void UpdateOcclusionCullingStatus(bool enable, NodeId keyOcclusionNodeId);
 
+    void ReleaseRenderNode(bool recursively);
+    void RebuildRenderNode(bool recursively);
+    // bool ReleaseRenderNode();
+    // bool RebuildRenderNodeTree();
+    bool IsRenderNodeReleased() const
+    {
+        return isRenderNodeReleased_;
+    }
+
 protected:
     explicit RSNode(
         bool isRenderServiceNode, bool isTextureExportNode = false, std::shared_ptr<RSUIContext> rsUIContext = nullptr,
@@ -1899,6 +1908,9 @@ protected:
      */
     void SetIsOnTheTree(bool flag);
 
+    bool isFreeze_ = false;
+    std::vector<std::function<std::unique_ptr<RSCommand>()>> recordingCommands_;
+
 private:
     static NodeId GenerateId();
     static void InitUniRenderEnabled();
@@ -1982,6 +1994,10 @@ private:
     void RegisterProperty(std::shared_ptr<RSPropertyBase> property);
     void UnregisterProperty(const PropertyId& propertyId);
 
+    void RebuildRenderNodeInner();
+    void RebuildRenderNodeProperties();
+    bool CanReleaseRenderNode() const;
+
     /**
      * @brief Called when the bounds size of the node has changed.
      */
@@ -2049,6 +2065,11 @@ private:
 
     bool isOnTheTree_ = false;
     bool isOnTheTreeInit_ = false;
+    bool isRenderNodeReleased_ = false;
+    bool isKeepAliveBackground_ = false;
+    bool isForced_ = false;
+    bool includeProperty_ = false;
+    bool isNeedCalculate_ = false;
 
     friend class RSUIDirector;
     friend class RSTransition;
