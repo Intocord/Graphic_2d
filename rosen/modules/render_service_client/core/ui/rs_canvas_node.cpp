@@ -102,6 +102,10 @@ ExtendRecordingCanvas* RSCanvasNode::BeginRecording(int width, int height)
     recordingUpdated_ = false;
     std::unique_ptr<RSCommand> command = std::make_unique<RSCanvasNodeClearRecording>(GetId());
     AddCommand(command, IsRenderServiceNode());
+    recordingCommands_.clear();
+    recordingCommands_.emplace_back([id = GetId()] {
+        return std::make_unique<RSCanvasNodeClearRecording>(id);
+    });
     return recordingCanvas_;
 }
 
@@ -152,6 +156,9 @@ void RSCanvasNode::FinishRecording()
     std::unique_ptr<RSCommand> command =
         std::make_unique<RSCanvasNodeUpdateRecording>(GetId(), recording, modifierType);
     AddCommand(command, IsRenderServiceNode());
+    recordingCommands_.emplace_back([id = GetId(), recording, modifierType] {
+        return std::make_unique<RSCanvasNodeUpdateRecording>(id, recording, modifierType);
+    });
     recordingUpdated_ = true;
 }
 
@@ -179,6 +186,9 @@ void RSCanvasNode::DrawOnNode(ModifierNG::RSModifierType type, DrawFunc func)
     if (AddCommand(command, IsRenderServiceNode())) {
         recordingUpdated_ = true;
     }
+    recordingCommands_.emplace_back([id = GetId(), recording, type] {
+        return std::make_unique<RSCanvasNodeUpdateRecording>(id, recording, static_cast<uint16_t>(type));
+    });
 }
 
 float RSCanvasNode::GetPaintWidth() const
@@ -203,6 +213,7 @@ void RSCanvasNode::SetFreeze(bool isFreeze)
     RSNode::SetDrawNode();
     std::unique_ptr<RSCommand> command = std::make_unique<RSSetFreeze>(GetId(), isFreeze);
     AddCommand(command, true);
+    isFreeze_ = isFreeze;
 }
 
 void RSCanvasNode::OnBoundsSizeChanged() const
