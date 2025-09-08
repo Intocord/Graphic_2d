@@ -698,6 +698,7 @@ void RSImplicitAnimator::CreateImplicitAnimation(const std::shared_ptr<RSNode>& 
         repeatCallback.reset();
     }
 
+    target->KeepAliveBackground(protocol.GetRepeatCount() == -1);
     RSAnimationTraceUtils::GetInstance().AddAnimationCreateTrace(target->GetId(), target->GetNodeName(),
         property->GetId(), animation->GetId(), params->GetType(), property->GetPropertyTypeNG(),
         startValue->GetRenderProperty(), endValue->GetRenderProperty(), animation->GetStartDelay(),

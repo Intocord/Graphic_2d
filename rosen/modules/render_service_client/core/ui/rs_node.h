@@ -2049,6 +2049,28 @@ private:
 
     bool isOnTheTree_ = false;
     bool isOnTheTreeInit_ = false;
+    bool isRenderNodeReleased_ = false;
+    bool isKeepAliveBackground_ = false;
+    bool isForced_ = false;
+    bool includeProperty_ = false;
+    bool isNeedCalculate_ = false;
+protected:
+    bool isFreeze_ = false;
+    std::vector<std::function<std::unique_ptr<RSCommand>()>> recordingCommands_;
+public:
+    bool ReleaseRenderNode();
+    bool RebuildRenderNodeTree();
+    bool IsRenderNodeReleased() const
+    {
+        return isRenderNodeReleased_;
+    }
+    void KeepAliveBackground(bool keepAlive)
+    {
+        isKeepAliveBackground_ = keepAlive;
+    }
+private:
+    bool RebuildRenderNode();
+    void RebuildRenderNodeProperties();
 
     friend class RSUIDirector;
     friend class RSTransition;
