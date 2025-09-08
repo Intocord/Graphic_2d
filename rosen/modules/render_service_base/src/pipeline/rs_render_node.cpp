@@ -4392,9 +4392,20 @@ void RSRenderNode::UpdateAbsDrawRect()
     stagingRenderParams_->SetAbsDrawRect(absRect);
 }
 
-void RSRenderNode::UpdateCurCornerRadius(Vector4f& curCornerRadius)
+void RSRenderNode::UpdateCurCornerInfo(Vector4f& curCornerRadius, RectI& curCornerRect)
 {
-    Vector4f::Max(GetRenderProperties().GetCornerRadius(), curCornerRadius, curCornerRadius);
+    const auto& selfCornerRadius = GetRenderProperties().GetCornerRadius();
+    if (!selfCornerRadius.IsZero()) {
+        const auto& selfCornerRect = GetRenderProperties().GetBoundsGeometry()->GetAbsRect();
+        if (!curCornerRadius.IsZero()) {
+            curCornerRect = curCornerRect.IntersectRect(selfCornerRect);
+        } else {
+            curCornerRect = selfCornerRect;
+        }
+    }
+    globalCornerRect_ = curCornerRect;
+
+    Vector4f::Max(selfCornerRadius, curCornerRadius, curCornerRadius);
     globalCornerRadius_ = curCornerRadius;
 }
 
