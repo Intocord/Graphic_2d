@@ -619,6 +619,19 @@ typedef enum OH_Drawing_TypographyStyleAttributeId {
     TYPOGRAPHY_STYLE_ATTR_I_FONT_WIDTH = 4,
 } OH_Drawing_TypographyStyleAttributeId;
 
+typedef enum {
+    FULL_DESCRIPTOR_ATTR_S_PATH = 0,
+    FULL_DESCRIPTOR_ATTR_S_POSTSRIPT_NAME = 1,
+    FULL_DESCRIPTOR_ATTR_S_FULL_NAME = 2,
+    FULL_DESCRIPTOR_ATTR_S_FAMILY_NAME = 3,
+    FULL_DESCRIPTOR_ATTR_S_SUB_FAMILY_NAME = 4,
+    FULL_DESCRIPTOR_ATTR_I_WEIGHT = 5,
+    FULL_DESCRIPTOR_ATTR_I_WIDTH = 6,
+    FULL_DESCRIPTOR_ATTR_I_ITALIC = 7,
+    FULL_DESCRIPTOR_ATTR_B_MONO = 8,
+    FULL_DESCRIPTOR_ATTR_B_SYMBOLIC = 9,
+} OH_Drawing_FontFullDescriptorAtrributeId;
+
 /**
  * @brief Sets double value to the text style attribute.
  *
@@ -3182,6 +3195,22 @@ OH_Drawing_TextStyle *OH_Drawing_CopyTextStyle(OH_Drawing_TextStyle *style);
  * @version 1.0
  */
 OH_Drawing_TextShadow *OH_Drawing_CopyTextShadow(OH_Drawing_TextShadow *shadow);
+
+OH_Drawing_Array* OH_Drawing_GetFontFullDescriptorssFromPath(char* path);
+
+typedef struct OH_Drawing_FontFullDescriptor OH_Drawing_FontFullDescriptor;
+
+OH_Drawing_FontFullDescriptor* OH_Drawing_GetFontFullDescriptorByIndex(OH_Drawing_Array* fontFullDescriptors,
+    size_t index);
+
+int OH_Drawing_GetFontFullDescriptorAttributeInt(OH_Drawing_FontFullDescriptor* descriptor,
+    OH_Drawing_FontFullDescriptorAtrributeId id, int* value);
+
+int OH_Drawing_GetFontFullDescriptorAttributeBool(OH_Drawing_FontFullDescriptor* descriptor,
+    OH_Drawing_FontFullDescriptorAtrributeId id, bool* value);
+
+int OH_Drawing_GetFontFullDescriptorAttributeStr(OH_Drawing_FontFullDescriptor* descriptor,
+    OH_Drawing_FontFullDescriptorAtrributeId id, OH_Drawing_String* str);
 #ifdef __cplusplus
 }
 #endif

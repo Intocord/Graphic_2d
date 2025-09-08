@@ -92,6 +92,8 @@ public:
         int italic = 0;
         bool monoSpace = false;
         bool symbolic = false;
+        FontDescriptor(const FontDescriptor&) = default;
+        FontDescriptor& operator=(const FontDescriptor& other) = default;
     };
 
     FontParser();
@@ -100,13 +102,13 @@ public:
         const std::string locale = SIMPLIFIED_CHINESE);
 
     std::vector<std::shared_ptr<FontDescriptor>> GetSystemFonts(const std::string locale = ENGLISH);
-    std::vector<std::shared_ptr<FontDescriptor>> ParserFontDescriptorsFromPath(
+    static std::vector<std::shared_ptr<FontDescriptor>> ParserFontDescriptorsFromPath(
         const std::string& path, const std::string& locale = ENGLISH) const;
     std::shared_ptr<FontDescriptor> ParserFontDescriptorFromPath(
         const std::string& path, size_t index, const std::string& locale = ENGLISH) const;
-    std::shared_ptr<FontDescriptor> CreateFontDescriptor(
+    static std::shared_ptr<FontDescriptor> CreateFontDescriptor(
         const std::shared_ptr<Drawing::Typeface>& typefaces, unsigned int languageId) const;
-    std::vector<std::shared_ptr<FontDescriptor>> CreateFontDescriptors(
+    static std::vector<std::shared_ptr<FontDescriptor>> CreateFontDescriptors(
         const std::vector<std::shared_ptr<Drawing::Typeface>>& typefaces, const std::string& locale = ENGLISH) const;
 
 private:
@@ -118,9 +120,9 @@ private:
     template<typename T>
     static bool ParseOneTable(std::shared_ptr<Drawing::Typeface> typeface, FontParser::FontDescriptor& fontDescriptor);
     template<typename Tuple, size_t... Is>
-    bool ParseAllTables(
+    static bool ParseAllTables(
         std::shared_ptr<Drawing::Typeface> typeface, FontDescriptor& fontDescriptor, std::index_sequence<Is...>) const;
-    bool ParseTable(std::shared_ptr<Drawing::Typeface> typeface, FontDescriptor& fontDescriptor) const;
+    static bool ParseTable(std::shared_ptr<Drawing::Typeface> typeface, FontDescriptor& fontDescriptor) const;
     bool SetFontDescriptor(const unsigned int languageId);
     std::unique_ptr<FontParser::FontDescriptor> ParseFontDescriptor(
         const std::string& fontName, const unsigned int languageId);
@@ -128,7 +130,7 @@ private:
         const std::string& nameString);
     static void SetNameString(FontParser::FontDescriptor& fontDescriptor, std::string& field, unsigned int& fieldLid,
         unsigned int languageId, const std::string& nameString);
-    int GetLanguageId(const std::string& locale) const
+    static int GetLanguageId(const std::string& locale) const
     {
         std::string localeLower = locale;
         transform(localeLower.begin(), localeLower.end(), localeLower.begin(), tolower);
