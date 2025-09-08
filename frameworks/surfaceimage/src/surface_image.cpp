@@ -592,14 +592,14 @@ SurfaceError SurfaceImage::ReleaseTextImage()
         auto &currentImage = iter->second;
         auto preSync = currentImage.eglSync_;
         if (preSync != EGL_NO_SYNC_KHR) {
-            auto ret = eglClientWaitSyncKHR(eglDisplay_, currentImage.eglSync_, 0, 3000);
+            auto ret = eglClientWaitSyncKHR(eglDisplay_, preSync, 0, 1000000000);
             if (ret != EGL_SUCCESS) {
                 BLOGE("Wait for pre fence falied: %{public}d, uniqueId: %{public}" PRIu64, ret, uniqueId_);
                 return SURFACE_ERROR_UNKOWN;
             }
             eglDestroySyncKHR(eglDisplay_, preSync);
         }
-        currentImage.eglSync_ = eglCreateSyncKHR(eglDisplay_, EGL_SYNC_NATIVE_FENCE_ANDROID, nullptr);
+        currentImage.eglSync_ = eglCreateSyncKHR(eglDisplay_, EGL_SYNC_FENCE_KHR, nullptr);
         if (currentImage.eglSync_ == EGL_SYNC_FENCE_KHR) {
             BLOGE("Create fence falied, uniqueId: %{public}" PRIu64, uniqueId_);
             return SURFACE_ERROR_UNKOWN;         
