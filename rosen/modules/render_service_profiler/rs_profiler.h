@@ -20,6 +20,7 @@
 #include <unordered_map>
 
 #include "rs_profiler_test_tree.h"
+#include "rs_profiler_utils.h"
 
 #include "common/rs_macros.h"
 #include "transaction/rs_hrp_service.h"
@@ -79,6 +80,7 @@
 #define RS_PROFILER_PROCESS_ADD_CHILD(parent, child, index) RSProfiler::ProcessAddChild(parent, child, index)
 #define RS_PROFILER_IF_NEED_TO_SKIP_DRAWCMD_SURFACE(parcel, skipBytes) \
     RSProfiler::IfNeedToSkipDuringReplay(parcel, skipBytes)
+#define RS_PROFILER_KILL_PID(pid) RSProfiler::JobMarshallingKillPid(pid)
 #define RS_PROFILER_IS_FIRST_FRAME_PARCEL(parcel) RSProfiler::IsFirstFrameParcel(parcel)
 #define RS_PROFILER_RSLOGEOUTPUT(format, argptr) RSProfiler::RSLogOutput(RSProfilerLogType::ERROR, format, argptr)
 #define RS_PROFILER_RSLOGWOUTPUT(format, argptr) RSProfiler::RSLogOutput(RSProfilerLogType::WARNING, format, argptr)
@@ -142,6 +144,7 @@
 #define RS_PROFILER_PROCESS_ADD_CHILD(parent, child, index) false
 #define RS_PROFILER_IF_NEED_TO_SKIP_DRAWCMD_SURFACE(parcel, skipBytes) false
 #define RS_PROFILER_IS_FIRST_FRAME_PARCEL(parcel) false
+#define RS_PROFILER_KILL_PID(pid)
 #define RS_PROFILER_SURFACE_ON_DRAW_MATCH_OPTIMIZE(useNodeMatchOptimize)
 #define RS_PROFILER_RSLOGEOUTPUT(format, argptr)
 #define RS_PROFILER_RSLOGWOUTPUT(format, argptr)
@@ -194,13 +197,80 @@ class ArgList;
 class JsonWriter;
 class RSFile;
 
-enum class Mode : uint32_t { NONE = 0, READ = 1, WRITE = 2, READ_EMUL = 3, WRITE_EMUL = 4, SAVING = 5 };
+enum class Mode : uint32_t { NONE = 0, READ = 1, WRITE = 2, SAVING = 5 };
+enum class SubMode : uint32_t { NONE = 0, READ_EMUL = 1, WRITE_EMUL = 2 };
 
 enum class TextureRecordType : int {
     ONE_PIXEL = 0,
     JPEG = 1,
     LZ4 = 2,
     NO_COMPRESSION = 3,
+};
+
+class ProfilerMarshallingJob final {
+public:
+    std::function<void(NodeId)> marshallingTick;
+    size_t offsetNodes;
+
+private:
+    std::unordered_map<NodeId, std::shared_ptr<std::string>> nodeData;
+    std::unordered_set<NodeId> unfinishedNodeList;
+
+public:
+    void AddNode(NodeId nodeId)
+    {
+        unfinishedNodeList.insert(nodeId);
+        nodeData[nodeId] = nullptr;
+    }
+
+    void MarkFinished(NodeId nodeId, std::string data)
+    {
+        unfinishedNodeList.erase(nodeId);
+        auto stringPtr = std::make_shared<std::string>();
+        *stringPtr = data;
+        nodeData[nodeId] = stringPtr;
+    }
+
+    bool IsUnfinished(NodeId nodeId)
+    {
+        return unfinishedNodeList.count(nodeId);
+    }
+
+    size_t GetUnfinishedCount()
+    {
+        return unfinishedNodeList.size();
+    }
+
+    NodeId GetNextUnfinished()
+    {
+        if (!GetUnfinishedCount()) {
+            return 0;
+        }
+        return *unfinishedNodeList.begin();
+    }
+
+    std::string GetNodeData()
+    {
+        std::string retData;
+        for (const auto& item : nodeData) {
+            if (!item.second) {
+                continue;
+            }
+            retData += *item.second;
+        }
+        return retData;
+    }
+
+    std::vector<NodeId> GetListForPid(pid_t pid)
+    {
+        std::vector<NodeId> list;
+        for (auto nodeId : unfinishedNodeList) {
+            if (Utils::ExtractPid(nodeId) == pid) {
+                list.emplace_back(nodeId);
+            }
+        }
+        return list;
+    }
 };
 
 enum class RSProfilerLogType : int {
@@ -457,6 +527,7 @@ public:
     RSB_EXPORT static void ReplayFixTrIndex(uint64_t curIndex, uint64_t& lastIndex);
 
     RSB_EXPORT static std::vector<RSRenderNode::WeakPtr>& GetChildOfDisplayNodesPostponed();
+    RSB_EXPORT static void MarshallingTouch(NodeId nodeId);
 
     RSB_EXPORT static void SendMessageBase(const std::string& msg);
     RSB_EXPORT static std::string ReceiveMessageBase();
@@ -486,6 +557,7 @@ public:
     RSB_EXPORT static bool IsBetaRecordEnabledWithMetrics();
 
     RSB_EXPORT static Mode GetMode();
+    RSB_EXPORT static SubMode GetSubMode();
     RSB_EXPORT static bool IsNoneMode();
     RSB_EXPORT static bool IsReadMode();
     RSB_EXPORT static bool IsReadEmulationMode();
@@ -503,6 +575,9 @@ public:
     RSB_EXPORT static void KeepDrawCmd(bool& drawCmdListNeedSync);
     RSB_EXPORT static void SetRenderNodeKeepDrawCmd(bool enable);
     RSB_EXPORT static bool IfNeedToSkipDuringReplay(Parcel& parcel, uint32_t skipBytes);
+    RSB_EXPORT static void JobMarshallingKillPid(pid_t pid);
+    RSB_EXPORT static void JobMarshallingTick(NodeId nodeId);
+    RSB_EXPORT static std::shared_ptr<ProfilerMarshallingJob>& GetMarshallingJob();
     RSB_EXPORT static void SurfaceOnDrawMatchOptimize(bool& useNodeMatchOptimize);
 
     RSB_EXPORT static bool IsFirstFrameParcel(const Parcel& parcel);
@@ -521,6 +596,7 @@ public:
     RSB_EXPORT static RSProfilerCustomMetrics& GetCustomMetrics();
 
 private:
+    RSB_EXPORT static void MarshalFirstFrameNodesLoop();
     static const char* GetProcessNameByPid(int pid);
 
     RSB_EXPORT static void MarkReplayNodesDirty(RSContext& context);
@@ -555,6 +631,7 @@ private:
     static void BetaRecordSetLastParcelTime();
 
     RSB_EXPORT static void SetMode(Mode mode);
+    RSB_EXPORT static void SetSubMode(SubMode mode);
     RSB_EXPORT static bool IsEnabled();
     RSB_EXPORT static bool IsHrpServiceEnabled();
 
@@ -594,7 +671,7 @@ private:
     RSB_EXPORT static size_t GetRenderNodeCount(const RSContext& context);
     RSB_EXPORT static NodeId GetRandomSurfaceNode(const RSContext& context);
 
-    RSB_EXPORT static void MarshalNodes(const RSContext& context, std::stringstream& data, uint32_t fileVersion);
+    RSB_EXPORT static void MarshalNodes(const RSContext& context, std::stringstream& data, uint32_t fileVersion, std::shared_ptr<ProfilerMarshallingJob> job);
     RSB_EXPORT static void MarshalTree(const RSRenderNode& node, std::stringstream& data, uint32_t fileVersion);
     RSB_EXPORT static void MarshalNode(const RSRenderNode& node, std::stringstream& data, uint32_t fileVersion);
     RSB_EXPORT static void MarshalNodeModifiers(
