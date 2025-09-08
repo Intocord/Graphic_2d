@@ -397,7 +397,7 @@ if (defined(global_parts_info) &&
 
 if (defined(global_parts_info) &&
     defined(global_parts_info.multimedia_video_processing_engine)) {
-  use_video_processing_engine = true
+  use_video_processing_engine = false
 }
 
 if (defined(global_parts_info) &&
