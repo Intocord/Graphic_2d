@@ -15,10 +15,12 @@
 
 #include "gtest/gtest.h"
 
+#include <parameters.h>
 #include "pipeline/rs_screen_render_node.h"
 #include "pipeline/rs_screen_render_node.h"
 #include "pipeline/rs_render_node_map.h"
 #include "pipeline/rs_surface_render_node.h"
+#include "pipeline/rs_render_node_gc.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -343,5 +345,66 @@ HWTEST_F(RSRenderNodeMapTest, IsUIExtensionSurfaceNode004, TestSize.Level1)
     rsRenderNodeMap.UnregisterRenderNode(id);
     isUIExtensionSurfaceNode = rsRenderNodeMap.IsUIExtensionSurfaceNode(id);
     EXPECT_FALSE(isUIExtensionSurfaceNode);
+}
+
+/**
+ * @tc.name: FilterNodeByPid002
+ * @tc.desc: test results of FilterNodeByPid
+ * @tc.type: FUNC
+ * @tc.require: issueIAI1VN
+ */
+HWTEST_F(RSRenderNodeMapTest, FilterNodeByPid002, TestSize.Level1)
+{
+    RSRenderNodeGC& nodeGC = RSRenderNodeGC::Instance();
+    NodeId id = 100;
+    pid_t pid = ExtractPid(id);
+    auto node = std::make_shared<OHOS::Rosen::RSRenderNode>(id);
+    RSRenderNodeMap rsRenderNodeMap;
+    rsRenderNodeMap.renderNodeMap_.clear();
+    {
+        rsRenderNodeMap.renderNodeMap_.clear();
+        system::SetParameter("rosen.graphic.batchRemovingOnRemoteDied.enabled", "1");
+        system::SetParameter("persist.rosen.graphic.optbatchRemovingOnRemoteDied.enabled", "1");
+        rsRenderNodeMap.renderNodeMap_[pid][id] = node;
+        rsRenderNodeMap.FilterNodeByPid(pid, false);
+        EXPECT_EQ(nodeGC.offTreeBucket_.size(), 0);
+        EXPECT_EQ(nodeGC.offTreeBucketMap_.size(), 1);
+        nodeGC.offTreeBucketMap_.pop();
+    }
+
+    {
+        rsRenderNodeMap.renderNodeMap_.clear();
+        system::SetParameter("rosen.graphic.batchRemovingOnRemoteDied.enabled", "0");
+        system::SetParameter("persist.rosen.graphic.optbatchRemovingOnRemoteDied.enabled", "1");
+        rsRenderNodeMap.renderNodeMap_[pid][id] = node;
+        rsRenderNodeMap.FilterNodeByPid(pid, false);
+        EXPECT_EQ(nodeGC.offTreeBucket_.size(), 0);
+        EXPECT_EQ(nodeGC.offTreeBucketMap_.size(), 0);
+    }
+
+    {
+        rsRenderNodeMap.renderNodeMap_.clear();
+        system::SetParameter("rosen.graphic.batchRemovingOnRemoteDied.enabled", "1");
+        system::SetParameter("persist.rosen.graphic.optbatchRemovingOnRemoteDied.enabled", "0");
+        rsRenderNodeMap.renderNodeMap_[pid][id] = node;
+        rsRenderNodeMap.FilterNodeByPid(pid, false);
+        EXPECT_EQ(nodeGC.offTreeBucket_.size(), 1);
+        EXPECT_EQ(nodeGC.offTreeBucketMap_.size(), 0);
+        nodeGC.offTreeBucket_.pop();
+    }
+
+    {
+        rsRenderNodeMap.renderNodeMap_.clear();
+        system::SetParameter("rosen.graphic.batchRemovingOnRemoteDied.enabled", "0");
+        system::SetParameter("persist.rosen.graphic.optbatchRemovingOnRemoteDied.enabled", "0");
+        rsRenderNodeMap.renderNodeMap_[pid][id] = node;
+        rsRenderNodeMap.FilterNodeByPid(pid, false);
+        EXPECT_EQ(nodeGC.offTreeBucket_.size(), 0);
+        EXPECT_EQ(nodeGC.offTreeBucketMap_.size(), 0);
+    }
+
+    // reset
+    system::SetParameter("rosen.graphic.batchRemovingOnRemoteDied.enabled", "1");
+    system::SetParameter("persist.rosen.graphic.optbatchRemovingOnRemoteDied.enabled", "1");
 }
 } // namespace OHOS::Rosen
