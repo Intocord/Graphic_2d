@@ -614,7 +614,7 @@ HWTEST(RSUniRenderProcessorTest, HandleTunnelLayerParameters004, TestSize.Level1
 
     renderProcessor->HandleTunnelLayerParameters(params, layer);
 
-    ASSERT_EQ(layer->GetTunnelLayerProperty(), 0);
+    ASSERT_EQ(layer->GetTunnelLayerId(), 0);
 }
 
 /**
@@ -631,7 +631,7 @@ HWTEST(RSUniRenderProcessorTest, HandleTunnelLayerParameters005, TestSize.Level1
     params.SetTunnelLayerId(1);
     auto layer = HdiLayerInfo::CreateHdiLayerInfo();
     auto surface = IConsumerSurface::Create();
-    surface->SetSurfaceSourceType(OHSurfaceSource::OH_SURFACE_SOURCE_VIDEO);
+    surface->SetSurfaceSourceType(OHSurfaceSource::OH_SURFACE_SOURCE_LOWPOWERVIDEO);
     layer->SetSurface(surface);
 
     renderProcessor->HandleTunnelLayerParameters(params, layer);
