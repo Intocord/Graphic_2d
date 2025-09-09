@@ -43,7 +43,6 @@ const std::vector<uint8_t> HDR_VIVID_METADATA = {
     81, 199, 178, 80, 255, 217, 150, 101, 201, 144, 114, 73, 65, 127, 160, 0, 0
 };
 }
-static std::shared_ptr<Drawing::RuntimeEffect> hdrHeadroomShaderEffect_;
 
 inline HdrStatus CheckAIHDRType(uint8_t metadataType)
 {
