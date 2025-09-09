@@ -154,6 +154,8 @@
             "//foundation/graphic/graphic_2d/rosen/modules/effect/egl:libegl_effect",
             "//foundation/graphic/graphic_2d/frameworks/vulkan_layers:vulkan_swapchain_layer",
             "//foundation/graphic/graphic_2d/frameworks/vulkan_layers:vulkan_swapchain_layer_json",
+            "//foundation/graphic/graphic_2d/frameworks/vulkan_layers/debug_trace_layer/:vulkan_debug_trace_layer",
+            "//foundation/graphic/graphic_2d/frameworks/vulkan_layers/debug_trace_layer/:vulkan_debug_trace_layer_json",
             "//foundation/graphic/graphic_2d/rosen/modules/hyper_graphic_manager/core/native_display_soloist:libnative_display_soloist",
             "//foundation/graphic/graphic_2d/utils/color_manager/ndk:libnative_color_space_manager",
             "//foundation/graphic/graphic_2d/rosen/modules/2d_engine/ddgr:libddgr"
