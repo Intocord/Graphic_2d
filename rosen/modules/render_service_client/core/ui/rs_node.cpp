@@ -93,7 +93,6 @@
 #include "ui/rs_surface_node.h"
 #include "ui/rs_ui_context.h"
 #include "ui/rs_ui_director.h"
-#include "ui/rs_ui_patten_vec.h"
 
 #ifdef RS_ENABLE_VK
 #include "modifier_render_thread/rs_modifiers_draw.h"
@@ -131,6 +130,28 @@ static const std::unordered_map<RSUINodeType, std::string> RSUINodeTypeStrs = {
     {RSUINodeType::ROOT_NODE,           "RootNode"},
     {RSUINodeType::EFFECT_NODE,         "EffectNode"},
     {RSUINodeType::CANVAS_DRAWING_NODE, "CanvasDrawingNode"},
+};
+
+static const std::set<std::string> g_rbPattenVec = {
+    "GridItem",
+    "Grid",
+    "GridCol",
+    "Column",
+    "Row",
+    "ListItemGroup",
+    "ArcListItem",
+    "ListItem",
+    "List",
+    "NodeContainer",
+    "RelativeContainer",
+    "Stack",
+    "Swiper",
+    "FlowItem",
+    "WaterFlow",
+    "Scroll",
+    "TabBar",
+    "Custom",
+    "__Common__"
 };
 
 std::once_flag flag_;
@@ -3161,7 +3182,11 @@ void RSNode::MarkNodeSingleFrameComposer(bool isNodeSingleFrameComposer)
 
 void RSNode::MarkRepaintBoundary(const std::string& tag)
 {
-    bool isRepaintBoundary = CheckRbPatten(tag);
+    bool isRepaintBoundary = false;
+    if (g_rbPattenVec.find(tag) != g_rbPattenVec.end()) {
+        isRepaintBoundary = true;
+    }
+
     if (isRepaintBoundary_ == isRepaintBoundary) {
         return;
     }
