@@ -5444,8 +5444,9 @@ void RSMainThread::HandleTunnelLayerId(const std::shared_ptr<RSSurfaceHandler>& 
         return;
     }
 
-    if (surfaceHandler->GetSourceType() !=
-        static_cast<uint32_t>(OHSurfaceSource::OH_SURFACE_SOURCE_LOWPOWERVIDEO)) {
+    if ((surfaceHandler->GetSourceType() !=
+        static_cast<uint32_t>(OHSurfaceSource::OH_SURFACE_SOURCE_LOWPOWERVIDEO)) && (surfaceHandler->GetSourceType() !=
+        static_cast<uint32_t>(OHSurfaceSource::OH_SURFACE_SOURCE_WLT))) {
         surfaceNode->SetTunnelLayerId(0);
         return;
     }

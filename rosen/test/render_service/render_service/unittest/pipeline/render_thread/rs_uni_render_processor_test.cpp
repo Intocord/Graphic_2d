@@ -596,6 +596,70 @@ HWTEST(RSUniRenderProcessorTest, HandleTunnelLayerParameters003, TestSize.Level1
     EXPECT_EQ(layer->GetTunnelLayerId(), 1);
     ASSERT_NE(layer->GetTunnelLayerProperty(), 0);
 }
+
+/**
+ * @tc.name: HandleTunnelLayerParameters004
+ * @tc.desc: Test RSUniRenderProcessorTest.HandleTunnelLayerParameters
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST(RSUniRenderProcessorTest, HandleTunnelLayerParameters004, TestSize.Level1)
+{
+    auto renderProcessor = std::make_shared<RSUniRenderProcessor>();
+    ASSERT_NE(renderProcessor, nullptr);
+    RSSurfaceRenderParams params(0);
+    params.SetTunnelLayerId(1);
+    auto layer = HdiLayerInfo::CreateHdiLayerInfo();
+    layer->SetSurface(nullptr);
+
+    renderProcessor->HandleTunnelLayerParameters(params, layer);
+
+    ASSERT_EQ(layer->GetTunnelLayerProperty(), 0);
+}
+
+/**
+ * @tc.name: HandleTunnelLayerParameters05
+ * @tc.desc: Test RSUniRenderProcessorTest.HandleTunnelLayerParameters
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST(RSUniRenderProcessorTest, HandleTunnelLayerParameters005, TestSize.Level1)
+{
+    auto renderProcessor = std::make_shared<RSUniRenderProcessor>();
+    ASSERT_NE(renderProcessor, nullptr);
+    RSSurfaceRenderParams params(0);
+    params.SetTunnelLayerId(1);
+    auto layer = HdiLayerInfo::CreateHdiLayerInfo();
+    auto surface = IConsumerSurface::Create();
+    surface->SetSurfaceSourceType(OHSurfaceSource::OH_SURFACE_SOURCE_VIDEO);
+    layer->SetSurface(surface);
+
+    renderProcessor->HandleTunnelLayerParameters(params, layer);
+
+    ASSERT_EQ(layer->GetTunnelLayerProperty(), 6);
+}
+
+/**
+ * @tc.name: HandleTunnelLayerParameters006
+ * @tc.desc: Test RSUniRenderProcessorTest.HandleTunnelLayerParameters
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST(RSUniRenderProcessorTest, HandleTunnelLayerParameters006, TestSize.Level1)
+{
+    auto renderProcessor = std::make_shared<RSUniRenderProcessor>();
+    ASSERT_NE(renderProcessor, nullptr);
+    RSSurfaceRenderParams params(0);
+    params.SetTunnelLayerId(1);
+    auto layer = HdiLayerInfo::CreateHdiLayerInfo();
+    auto surface = IConsumerSurface::Create();
+    surface->SetSurfaceSourceType(OHSurfaceSource::OH_SURFACE_SOURCE_WLT);
+    layer->SetSurface(surface);
+
+    renderProcessor->HandleTunnelLayerParameters(params, layer);
+
+    ASSERT_EQ(layer->GetTunnelLayerProperty(), 2);
+}
  
 /**
  * @tc.name: GetLayerInfo001
