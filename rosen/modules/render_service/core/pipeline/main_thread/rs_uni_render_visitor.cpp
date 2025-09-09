@@ -2232,7 +2232,7 @@ void RSUniRenderVisitor::UpdateHwcNodeDirtyRegionAndCreateLayer(std::shared_ptr<
             }
             continue;
         }
-        if (IsHdrUseUniRender(curScreenNode_->GetHasUniRenderHdrSurface(), hwcNodePtr)) {
+        if (IsHwcNodeHardwareForcedDisabled(curScreenNode_->GetHasUniRenderHdrSurface(), hwcNodePtr)) {
             RS_OPTIONAL_TRACE_FMT("hwc debug: name:%s id:%" PRIu64
                 " disabled by Having UniRenderHdrSurface/DRM node",
                 node->GetName().c_str(), node->GetId());
@@ -2261,7 +2261,7 @@ void RSUniRenderVisitor::UpdateHwcNodeDirtyRegionAndCreateLayer(std::shared_ptr<
     }
 }
 
-bool RSUniRenderVisitor::IsHdrUseUniRender(bool hasUniRenderHdrSurface,
+bool RSUniRenderVisitor::IsHwcNodeHardwareForcedDisabled(bool hasUniRenderHdrSurface,
     const std::shared_ptr<RSSurfaceRenderNode>& hwcNodePtr) const
 {
     if (hwcNodePtr == nullptr || hwcNodePtr->GetSpecialLayerMgr().Find(SpecialLayerType::PROTECTED)) {

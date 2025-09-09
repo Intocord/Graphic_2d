@@ -320,7 +320,8 @@ private:
 
     void TryNotifyUIBufferAvailable();
 
-    bool IsHdrUseUniRender(bool hasUniRenderHdrSurface, const std::shared_ptr<RSSurfaceRenderNode>& hwcNodePtr) const;
+    bool IsHwcNodeHardwareForcedDisabled(bool hasUniRenderHdrSurface,
+        const std::shared_ptr<RSSurfaceRenderNode>& hwcNodePtr) const;
 
     void CollectSelfDrawingNodeRectInfo(RSSurfaceRenderNode& node);
 

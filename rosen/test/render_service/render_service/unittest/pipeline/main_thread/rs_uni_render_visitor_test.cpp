@@ -5694,11 +5694,11 @@ HWTEST_F(RSUniRenderVisitorTest, DisableHardwareHdrTest001, TestSize.Level1)
     rsUniRenderVisitor->curScreenNode_ = displayNode;
 
     childNode1->GetMultableSpecialLayerMgr().Set(SpecialLayerType::PROTECTED, true);
-    ASSERT_FALSE(rsUniRenderVisitor->IsHdrUseUniRender(true, childNode1));
+    ASSERT_FALSE(rsUniRenderVisitor->IsHwcNodeHardwareForcedDisabled(true, childNode1));
     childNode1->GetMultableSpecialLayerMgr().Set(SpecialLayerType::PROTECTED, false);
-    ASSERT_TRUE(rsUniRenderVisitor->IsHdrUseUniRender(true, childNode1));
+    ASSERT_TRUE(rsUniRenderVisitor->IsHwcNodeHardwareForcedDisabled(true, childNode1));
     childNode1 = nullptr;
-    ASSERT_FALSE(rsUniRenderVisitor->IsHdrUseUniRender(true, childNode1));
+    ASSERT_FALSE(rsUniRenderVisitor->IsHwcNodeHardwareForcedDisabled(true, childNode1));
 }
 
 /*

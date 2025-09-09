@@ -1452,7 +1452,7 @@ void RSLogicalDisplayRenderNodeDrawable::PrepareOffscreenRender(
             auto colorSpace = Drawing::ColorSpace::CreateSRGB();
             if (RSLuminanceControl::Get().IsHardwareHdrDisable(true, params->GetScreenId())) {
                 // if hardware hdr is disabled, exit FP16 and use original color space
-                colorType = Drawing::COLORTYPE_RGBA_8888;
+                colorType = RSBaseRenderUtil::GetColorTypeFromBufferFormat(screenParams->GetNewPixelFormat());
                 colorSpace =
                     RSBaseRenderEngine::ConvertColorGamutToDrawingColorSpace(screenParams->GetNewColorSpace());
             }
