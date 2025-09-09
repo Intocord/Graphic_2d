@@ -104,6 +104,8 @@ public:
     std::vector<std::shared_ptr<FontDescriptor>> GetSystemFonts(const std::string locale = ENGLISH);
     static std::vector<std::shared_ptr<FontDescriptor>> ParserFontDescriptorsFromPath(
         const std::string& path, const std::string& locale = ENGLISH) const;
+    static std::vector<std::shared_ptr<FontDescriptor>> ParserFontDescriptorsFromBuffer(
+        char* data, size_t size, const std::string& locale = ENGLISH) const;
     std::shared_ptr<FontDescriptor> ParserFontDescriptorFromPath(
         const std::string& path, size_t index, const std::string& locale = ENGLISH) const;
     static std::shared_ptr<FontDescriptor> CreateFontDescriptor(
