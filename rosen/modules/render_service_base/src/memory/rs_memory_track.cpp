@@ -83,7 +83,7 @@ void MemoryTrack::RegisterNodeMem(const NodeId id, size_t size, MEMORY_TYPE type
         memData.second += size;
         break;
     default:
-        RS_LOE("MemoryTrack::RegisterNodeMem: invalid memory type");
+        RS_LOGE("MemoryTrack::RegisterNodeMem: invalid memory type");
         break;
     }
 }
