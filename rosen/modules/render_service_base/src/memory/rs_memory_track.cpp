@@ -72,7 +72,7 @@ void MemoryTrack::RegisterNodeMem(const NodeId id, size_t size, MEMORY_TYPE type
     std::lock_guard<std::mutex> lock(mutex_);
     pid_t pid = ExtractPid(id);
 
-    RSL_LOGD("MemoryTrack::RegisterNodeMem: nodeMemOfPid_ map size = %s",
+    RS_LOGD("MemoryTrack::RegisterNodeMem: nodeMemOfPid_ map size = %s",
         std::to_string(nodeMemOfPid_.size()).c_str());
     auto& memData = nodeMemOfPid_[pid];
     switch (type) {
