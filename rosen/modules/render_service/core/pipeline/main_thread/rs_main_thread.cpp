@@ -3973,7 +3973,7 @@ void RSMainThread::RenderServiceAllNodeDump(DfxString& log)
     std::unordered_map<int, int> nullnode_info; // [pid, count]
     std::unordered_map<pid_t, size_t> modifierSize; //[pid, modifiersize]
 
-    GetNodeInfo(node_info, nullnode_info);
+    GetNodeInfo(node_info, nullnode_info, modifierSize);
     std::string log_str = Data2String("Pid", NODE_DUMP_STRING_LEN) + "\t" +
         Data2String("Count", NODE_DUMP_STRING_LEN) + "\t" +
         Data2String("OnTree", NODE_DUMP_STRING_LEN) + "\t" +
