@@ -79,6 +79,19 @@ typedef enum {
     CUSTOMIZED = 1 << 4,
 } OH_Drawing_SystemFontType;
 
+typedef enum {
+    FULL_DESCRIPTOR_ATTR_S_PATH = 0,
+    FULL_DESCRIPTOR_ATTR_S_POSTSRIPT_NAME = 1,
+    FULL_DESCRIPTOR_ATTR_S_FULL_NAME = 2,
+    FULL_DESCRIPTOR_ATTR_S_FAMILY_NAME = 3,
+    FULL_DESCRIPTOR_ATTR_S_SUB_FAMILY_NAME = 4,
+    FULL_DESCRIPTOR_ATTR_I_WEIGHT = 5,
+    FULL_DESCRIPTOR_ATTR_I_WIDTH = 6,
+    FULL_DESCRIPTOR_ATTR_I_ITALIC = 7,
+    FULL_DESCRIPTOR_ATTR_B_MONO = 8,
+    FULL_DESCRIPTOR_ATTR_B_SYMBOLIC = 9,
+} OH_Drawing_FontFullDescriptorAtrributeId;
+
 /**
  * @brief Obtain all system font descriptive symbols that match the specified font descriptor. Where the 'path' and
  * 'size' fields are not considered as valid matching values, It takes effect when the remaining fields are not
@@ -154,6 +167,22 @@ const OH_Drawing_String* OH_Drawing_GetSystemFontFullNameByIndex(OH_Drawing_Arra
  * @version 1.0
  */
 void OH_Drawing_DestroySystemFontFullNames(OH_Drawing_Array*);
+
+OH_Drawing_Array* OH_Drawing_GetFontFullDescriptorssFromPath(char* path);
+
+typedef struct OH_Drawing_FontFullDescriptor OH_Drawing_FontFullDescriptor;
+
+OH_Drawing_FontFullDescriptor* OH_Drawing_GetFontFullDescriptorByIndex(OH_Drawing_Array* descriptor,
+    size_t index);
+
+OH_Drawing_ErrorCode OH_Drawing_GetFontFullDescriptorAttributeInt(OH_Drawing_FontFullDescriptor* descriptor,
+    OH_Drawing_FontFullDescriptorAtrributeId id, int* value);
+
+OH_Drawing_ErrorCode OH_Drawing_GetFontFullDescriptorAttributeBool(OH_Drawing_FontFullDescriptor* descriptor,
+    OH_Drawing_FontFullDescriptorAtrributeId id, bool* value);
+
+OH_Drawing_ErrorCode OH_Drawing_GetFontFullDescriptorAttributeStr(OH_Drawing_FontFullDescriptor* descriptor,
+    OH_Drawing_FontFullDescriptorAtrributeId id, OH_Drawing_String** str);
 
 #ifdef __cplusplus
 }

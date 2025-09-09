@@ -1222,46 +1222,6 @@ void OH_Drawing_DestroyFontDescriptor(OH_Drawing_FontDescriptor* descriptor)
     }
 }
 
-OH_Drawing_FontFullDescriptor* OH_Drawing_GetFontFullDescriptorByIndex(
-    OH_Drawing_Array* fontFullDescriptors, size_t index)
-{
-    if (fontFullDescriptors == nullptr) {
-        TEXT_LOGE("Null fontFullDescriptors");
-        return nullptr;
-    }
-
-    auto arrayFontFullDescriptors = reinterpret_cast<ObjectArray*>(fontFullDescriptors);
-    if (arrayFontFullDescriptors != nullptr && arrayFontFullDescriptors->addr != nullptr &&
-        arrayFontFullDescriptors->type == FULL_DESCRIPTOR && index < arrayFontFullDescriptors->num) {
-        Drawing::FontParser::FontDescriptor* fontFullDescriptor =
-            reinterpret_cast<Drawing::FontParser::FontDescriptor*>(arrayFontFullDescriptors->addr);
-        return reinterpret_cast<OH_Drawing_FontFullDescriptor*>(&fontFullDescriptor[index]);
-    }
-
-    return nullptr;
-}
-
-OH_Drawing_Array* OH_Drawing_GetFontFullDescriptorssFromPath(char *path)
-{
-    std::vector<std::shared_ptr<Drawing::FontParser::FontDescriptor>> fontFullDescriptors =
-        TextEngine::FontParser::ParserFontDescriptorsFromPath(path);
-    if (fontFullDescriptors.empty()) {
-        return nullptr;
-    }
-    std::unique_ptr array = std::make_unique<ObjectArray>();
-    std::unique_ptr addr = std::make_unique<Drawing::FontParser::FontDescriptor*[]>(fontFullDescriptors.size());
-    array->type = ObjectType::FULL_DESCRIPTOR;
-
-    size_t num = 0;
-    for (const auto& fontFullDescriptor : fontFullDescriptors) {
-        addr[num] = new Drawing::FontParser::FontDescriptor(*fontFullDescriptor);
-        num += 1;
-    }
-    array->addr = addr.release();
-    array->num = num;
-    return reinterpret_cast<OH_Drawing_Array*>(array.release());
-}
-
 OH_Drawing_FontParser* OH_Drawing_CreateFontParser(void)
 {
     auto fontParser = new (std::nothrow) TextEngine::FontParser;
