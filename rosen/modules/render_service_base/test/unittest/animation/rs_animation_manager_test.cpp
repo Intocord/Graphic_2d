@@ -67,6 +67,44 @@ HWTEST_F(RSAnimationManagerTest, AddAnimation001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: DumpAnimationsTest_002
+ * @tc.desc: DumpAnimations_ShouldDoNothing_WhenAnimationsListIsEmpty
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSAnimationManagerTest, DumpAnimationsTest002, TestSize.Level1)
+{
+    RSAnimationManager rsAnimationManager;
+    std::string out = "";
+
+    rsAnimationManager.DumpAnimations(out);
+
+    EXPECT_EQ(out, "");
+}
+
+/**
+ * @tc.name: DumpAnimationsTest_003
+ * @tc.desc: DumpAnimations_ShouldDumpValidAnimations_WhenAnimationsListIsNotEmpty
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSAnimationManagerTest, DumpAnimationsTest003, TestSize.Level1)
+{
+    RSAnimationManager rsAnimationManager;
+    auto animation1 = std::make_shared<RSRenderAnimation>();
+    auto animation2 = std::make_shared<RSRenderAnimation>();
+
+    rsAnimationManager.animations_[1] = animation1;
+    rsAnimationManager.animations_[2] = animation2;
+
+    std::string out = "";
+
+    rsAnimationManager.DumpAnimations(out);
+
+    EXPECT_TRUE(out.find(", RSAnimationManager: [") != std::string::npos);
+    EXPECT_TRUE(out.find(", ") != std::string::npos);
+    EXPECT_TRUE(out.find("]") != std::string::npos);
+}
+
+/**
  * @tc.name: RemoveAnimation001
  * @tc.desc: Verify the RemoveAnimation
  * @tc.type:FUNC
