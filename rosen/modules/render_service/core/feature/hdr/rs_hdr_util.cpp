@@ -82,7 +82,8 @@ HdrStatus RSHdrUtil::CheckIsHdrSurfaceBuffer(const sptr<SurfaceBuffer> surfaceBu
 #ifdef USE_VIDEO_PROCESSING_ENGINE
     std::vector<uint8_t> metadataType{};
     if (surfaceBuffer->GetMetadata(ATTRKEY_HDR_METADATA_TYPE, metadataType) == GSERROR_OK && !metadataType.empty()) {
-        if (CheckAIHDRType(metadataType[0]) != HdrStatus::NO_HDR) {
+        auto AIHDRStatus = CheckAIHDRType(metadataType[0]);
+        if (AIHDRStatus != HdrStatus::NO_HDR) {
             return AIHDRStatus;
         }
     }
