@@ -73,7 +73,7 @@ ohos_shared_library("librender_service") {
   if (use_musl) {
     defines += [ "FRAME_AWARE_TRACE" ]
   }
-  if (use_video_processing_engine) {
+  if (use_video_processing_engine && graphic_2d_use_video_processing_engine) {
     defines += [ "USE_VIDEO_PROCESSING_ENGINE" ]
   }
   defines += gpu_defines
@@ -487,7 +487,7 @@ ohos_shared_library("librender_service") {
   if (graphic_2d_feature_rs_enable_uni_render) {
     external_deps += [ "ability_runtime:ability_manager" ]
   }
-  if (use_video_processing_engine) {
+  if (use_video_processing_engine && graphic_2d_use_video_processing_engine) {
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
 

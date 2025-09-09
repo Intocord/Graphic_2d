@@ -36,6 +36,7 @@ declare_args() {
   enable_text_gine = true
   use_skia_txt = true
   use_video_processing_engine = false
+  graphic_2d_use_video_processing_engine = false
   logger_enable_scope = false
   player_framework_enable = true
   graphic_2d_feature_drivers_interface_display_enable = true
@@ -398,6 +399,11 @@ if (defined(global_parts_info) &&
 if (defined(global_parts_info) &&
     defined(global_parts_info.multimedia_video_processing_engine)) {
   use_video_processing_engine = true
+}
+
+if (defined(global_parts_info) &&
+    defined(global_parts_info.multimedia_video_processing_engine_ext)) {
+  graphic_2d_use_video_processing_engine = true
 }
 
 if (defined(global_parts_info) &&
