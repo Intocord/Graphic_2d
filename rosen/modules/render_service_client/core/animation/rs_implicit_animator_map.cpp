@@ -25,9 +25,10 @@ RSImplicitAnimatorMap& RSImplicitAnimatorMap::Instance()
     return animatorMap;
 }
 
-const std::shared_ptr<RSImplicitAnimator>& RSImplicitAnimatorMap::GetAnimator()
+const std::shared_ptr<RSImplicitAnimator>& RSImplicitAnimatorMap::GetAnimator(const int32_t id)
 {
-    thread_local std::shared_ptr<RSImplicitAnimator> animator = nullptr;
+    std::unique_lock<std::mutex> lock(mutex_);
+    auto& animator = animatorMap_[id];
     if (animator == nullptr) {
         animator = std::make_shared<RSImplicitAnimator>();
     }

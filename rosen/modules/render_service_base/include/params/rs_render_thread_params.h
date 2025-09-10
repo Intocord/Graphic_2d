@@ -41,16 +41,20 @@ struct CaptureParam {
     bool isSoloNodeUiCapture_ = false;
     NodeId endNodeId_ = INVALID_NODEID;
     bool captureFinished_ = false;
-    bool ignoreSpecialLayer_ = false;
     CaptureParam() {}
     CaptureParam(bool isSnapshot, bool isSingleSurface, bool isMirror, bool isFirstNode = false,
         bool isSystemCalling = false, bool isSelfCapture = false, bool isNeedBlur = false,
-        bool isSoloNodeUiCapture = false, NodeId endNodeId = INVALID_NODEID, bool captureFinished = false,
-        bool ignoreSpecialLayer = false)
-        : isSnapshot_(isSnapshot), isSingleSurface_(isSingleSurface), isMirror_(isMirror), isFirstNode_(isFirstNode),
-        isSystemCalling_(isSystemCalling), isSelfCapture_(isSelfCapture), isNeedBlur_(isNeedBlur),
-        isSoloNodeUiCapture_(isSoloNodeUiCapture), endNodeId_(endNodeId), captureFinished_(captureFinished),
-        ignoreSpecialLayer_(ignoreSpecialLayer) {}
+        bool isSoloNodeUiCapture = false, NodeId endNodeId = INVALID_NODEID, bool captureFinished = false)
+        : isSnapshot_(isSnapshot),
+        isSingleSurface_(isSingleSurface),
+        isMirror_(isMirror),
+        isFirstNode_(isFirstNode),
+        isSystemCalling_(isSystemCalling),
+        isSelfCapture_(isSelfCapture),
+        isNeedBlur_(isNeedBlur),
+        isSoloNodeUiCapture_(isSoloNodeUiCapture),
+        endNodeId_(endNodeId),
+        captureFinished_(captureFinished) {}
 };
 struct HardCursorInfo {
     NodeId id = INVALID_NODEID;
@@ -71,9 +75,6 @@ public:
 
     RSRenderThreadParams() = default;
     virtual ~RSRenderThreadParams() = default;
-
-    void SetSecurityDisplay(bool isSecurityDisplay);
-    bool IsSecurityDisplay() const;
 
     bool IsPartialRenderEnabled() const
     {
@@ -100,14 +101,9 @@ public:
         return isVirtualDirtyEnabled_;
     }
 
-    void SetVirtualExpandScreenDirtyEnabled(bool isVirtualExpandScreenDirtyEnabled)
+    bool IsExpandScreenDirtyEnabled() const
     {
-        isVirtualExpandScreenDirtyEnabled_ = isVirtualExpandScreenDirtyEnabled;
-    }
-
-    bool IsVirtualExpandScreenDirtyEnabled() const
-    {
-        return isVirtualExpandScreenDirtyEnabled_;
+        return isExpandScreenDirtyEnabled_;
     }
 
     bool IsVirtualDirtyDfxEnabled() const
@@ -552,7 +548,7 @@ private:
     bool isUIFirstCurrentFrameCanSkipFirstWait_ = false;
     bool isVirtualDirtyDfxEnabled_ = false;
     bool isVirtualDirtyEnabled_ = false;
-    bool isVirtualExpandScreenDirtyEnabled_ = false;
+    bool isExpandScreenDirtyEnabled_ = false;
     bool isMirrorScreenDirty_ = false;
     bool cacheEnabledForRotation_ = false;
     NodeId currentVisitDisplayDrawableId_ = INVALID_NODEID;
@@ -586,8 +582,6 @@ private:
     bool discardJankFrames_ = false;
 
     bool isSecurityExemption_ = false;
-    // use to mark security display
-    bool isSecurityDisplay_ = false;
     ScreenInfo screenInfo_ = {};
     std::shared_ptr<RSProcessor> processor_ = nullptr;
 

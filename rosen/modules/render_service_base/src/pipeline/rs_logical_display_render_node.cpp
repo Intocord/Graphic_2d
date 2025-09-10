@@ -39,7 +39,7 @@ void RSLogicalDisplayRenderNode::InitRenderParams()
     stagingRenderParams_ = std::make_unique<RSLogicalDisplayRenderParams>(GetId());
     DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(shared_from_this());
     if (renderDrawable_ == nullptr) {
-        HILOG_COMM_ERROR("RSLogicalDisplayRenderNode::InitRenderParams failed");
+        RS_LOGE("RSLogicalDisplayRenderNode::InitRenderParams failed");
         return;
     }
 }

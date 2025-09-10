@@ -278,6 +278,7 @@ private:
     friend class RSSpringAnimation;
     friend class RSPropertyAnimation;
     friend class RSPathAnimation;
+    friend class RSModifier;
     friend class ModifierNG::RSModifier;
     friend class RSNode;
     friend class RSKeyframeAnimation;
@@ -289,6 +290,8 @@ private:
     friend class RSImplicitCancelAnimationParam;
     friend class RSImplicitCurveAnimationParam;
     friend class RSImplicitAnimator;
+    friend class RSGeometryTransModifier;
+    friend class RSExtendedModifier;
     friend class RSCustomTransitionEffect;
     friend class RSCurveAnimation;
     friend class ModifierNG::RSForegroundFilterModifier;
@@ -451,7 +454,8 @@ protected:
 
     friend class RSPathAnimation;
     friend class RSImplicitAnimator;
-    friend class ModifierNG::RSCustomModifier;
+    friend class RSExtendedModifier;
+    friend class RSModifier;
     friend class RSNGEffectUtils;
 };
 
@@ -462,7 +466,11 @@ protected:
  */
 template<typename T>
 class RSAnimatableProperty : public RSProperty<T> {
-    static_assert(supports_animatable_arithmetic<T>::value || std::is_base_of_v<RSAnimatableArithmetic<T>, T>);
+    static_assert(std::is_floating_point_v<T> || std::is_same_v<Color, T> || std::is_same_v<Matrix3f, T> ||
+                  std::is_same_v<Vector2f, T> || std::is_same_v<Vector3f, T> || std::is_same_v<Vector4f, T> ||
+                  std::is_same_v<Quaternion, T> || std::is_same_v<Vector4<Color>, T> ||
+                  supports_animatable_arithmetic<T>::value || std::is_base_of_v<RSAnimatableArithmetic<T>, T> ||
+                  std::is_same_v<RRect, T>);
 
 public:
     /**
@@ -505,7 +513,7 @@ public:
         RSProperty<T>::UpdateExtendModifierForGeometry(node);
         auto rsUIContext = node->GetRSUIContext();
         auto implicitAnimator = rsUIContext ? rsUIContext->GetRSImplicitAnimator() :
-            RSImplicitAnimatorMap::Instance().GetAnimator();
+            RSImplicitAnimatorMap::Instance().GetAnimator(gettid());
         if (implicitAnimator && implicitAnimator->NeedImplicitAnimation()) {
             auto startValue = std::make_shared<RSAnimatableProperty<T>>(RSProperty<T>::stagingValue_);
             auto endValue = std::make_shared<RSAnimatableProperty<T>>(value);
@@ -553,7 +561,7 @@ public:
         }
         auto rsUIContext = node->GetRSUIContext();
         auto implicitAnimator = rsUIContext ? rsUIContext->GetRSImplicitAnimator()
-                                            : RSImplicitAnimatorMap::Instance().GetAnimator();
+                                            : RSImplicitAnimatorMap::Instance().GetAnimator(gettid());
         if (implicitAnimator && implicitAnimator->NeedImplicitAnimation()) {
             implicitAnimator->CancelImplicitAnimation(node, RSProperty<T>::shared_from_this());
         }
@@ -685,7 +693,7 @@ public:
         }
         auto rsUIContext = node->GetRSUIContext();
         const auto& implicitAnimator = rsUIContext ? rsUIContext->GetRSImplicitAnimator() :
-            RSImplicitAnimatorMap::Instance().GetAnimator();
+            RSImplicitAnimatorMap::Instance().GetAnimator(gettid());
         if (!implicitAnimator) {
             RSProperty<T>::stagingValue_ = endValue->Get();
             return {};
@@ -877,6 +885,8 @@ private:
 
     friend class RSPropertyAnimation;
     friend class RSPathAnimation;
+    friend class RSExtendedModifier;
+    friend class RSModifier;
     friend class RSNGEffectUtils;
 };
 

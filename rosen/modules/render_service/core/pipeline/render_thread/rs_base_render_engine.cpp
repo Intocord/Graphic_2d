@@ -12,7 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 #include "rs_base_render_engine.h"
 
 #include <memory>
@@ -20,8 +19,7 @@
 
 #include "common/rs_optional_trace.h"
 #include "display_engine/rs_luminance_control.h"
-#include "feature/hdr/hetero_hdr/rs_hetero_hdr_manager.h"
-#include "feature/hdr/hetero_hdr/rs_hetero_hdr_util.h"
+#include "feature/hdr/rs_hdr_util.h"
 #include "memory/rs_tag_tracker.h"
 #include "metadata_helper.h"
 #include "pipeline/render_thread/rs_divided_render_util.h"
@@ -61,6 +59,7 @@
 namespace OHOS {
 namespace Rosen {
 constexpr float DEFAULT_DISPLAY_NIT = 500.0f;
+constexpr float DEGAMMA = 1.0f / 2.2f;
 
 std::vector<RectI> RSRenderFrame::CheckAndVerifyDamageRegion(
     const std::vector<RectI>& rects, const RectI& surfaceRect) const
@@ -620,9 +619,9 @@ std::shared_ptr<Drawing::Image> RSBaseRenderEngine::CreateImageFromBuffer(RSPain
         return nullptr;
     }
     RS_LOGD_IF(DEBUG_COMPOSER,
-        "  - Buffer info: width=%{public}u, height=%{public}u, format=%{public}d, seqNum=%{public}" PRIu64 "",
+        "  - Buffer info: width=%{public}u, height=%{public}u, format=%{public}d, seqNum=%{public}u",
         params.buffer->GetWidth(), params.buffer->GetHeight(),
-        params.buffer->GetFormat(), params.buffer->GetBufferId());
+        params.buffer->GetFormat(), params.buffer->GetSeqNum());
     videoInfo.drawingColorSpace_ = Drawing::ColorSpace::CreateSRGB();
 #ifdef USE_VIDEO_PROCESSING_ENGINE
     videoInfo.parameter_ = {};
@@ -709,6 +708,28 @@ void RSBaseRenderEngine::DrawImage(RSPaintFilterCanvas& canvas, BufferDrawParam&
         RS_LOGD_IF(DEBUG_COMPOSER, "RSBaseRenderEngine::DrawImage: SRGB color gamut drawing completed");
     } else {
 #ifdef USE_VIDEO_PROCESSING_ENGINE
+
+    if (params.isHeterog) {
+        RS_LOGD("hdr video comin heterog");
+        float hrRatio = std::pow((params.displayNits / params.sdrNits), DEGAMMA);
+        Drawing::Matrix scaleMat;
+        auto imageShader = Drawing::ShaderEffect::CreateImageShader(*image, Drawing::TileMode::CLAMP,
+            Drawing::TileMode::CLAMP, Drawing::SamplingOptions(Drawing::FilterMode::LINEAR), scaleMat);
+
+        RSHdrUtil util;
+        auto shader = util.MakeHdrHeadroomShader(hrRatio, imageShader);
+        if (shader == nullptr) {
+            RS_LOGE("RSHdrUtil::MakeHdrHeadroomShader shader is null");
+            return;
+        }
+        params.paint.SetShaderEffect(shader);
+
+        canvas.AttachBrush(params.paint);
+        canvas.DrawRect(params.dstRect);
+        canvas.DetachBrush();
+        return;
+    }
+
     // For sdr brightness ratio
     if (ROSEN_LNE(params.brightnessRatio, DEFAULT_BRIGHTNESS_RATIO) && !params.isHdrRedraw) {
         RS_LOGD_IF(DEBUG_COMPOSER, "  - Applying brightness ratio: %{public}.2f", params.brightnessRatio);
@@ -786,13 +807,8 @@ void RSBaseRenderEngine::DrawImage(RSPaintFilterCanvas& canvas, BufferDrawParam&
     if (imageShader == nullptr) {
         RS_LOGW("RSBaseRenderEngine::DrawImage imageShader is nullptr.");
     } else {
-        bool needHetero = (params.hdrHeteroType & RSHeteroHDRUtilConst::HDR_HETERO) && !ROSEN_LE(params.sdrNits, 0.0f);
-        if (needHetero) {
-            RSHeteroHDRManager::Instance().GenerateHDRHeteroShader(params, imageShader);
-        } else {
-            params.paint.SetShaderEffect(imageShader);
-            ColorSpaceConvertor(imageShader, params, videoInfo.parameter_, canvas.GetHDRProperties());
-        }
+        params.paint.SetShaderEffect(imageShader);
+        ColorSpaceConvertor(imageShader, params, videoInfo.parameter_, canvas.GetHDRProperties());
     }
     canvas.AttachBrush(params.paint);
     canvas.DrawRect(params.dstRect);
@@ -855,7 +871,7 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(const sptr<IConsumerSurfac
 {
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::IsUseVulkan()) {
-        auto regUnMapVkImageFunc = [this, isForUniRedraw](uint64_t bufferId) {
+        auto regUnMapVkImageFunc = [this, isForUniRedraw](int32_t bufferId) {
             RSMainThread::Instance()->AddToUnmappedCacheSet(bufferId);
         };
         if (consumer == nullptr ||
@@ -867,7 +883,7 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(const sptr<IConsumerSurfac
 #endif // #ifdef RS_ENABLE_VK
 
 #if (defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_GPU))
-    auto regUnMapEglImageFunc = [this, isForUniRedraw](uint64_t bufferId) {
+    auto regUnMapEglImageFunc = [this, isForUniRedraw](int32_t bufferId) {
         RSMainThread::Instance()->AddToUnmappedCacheSet(bufferId);
     };
     if (consumer == nullptr ||
@@ -881,7 +897,7 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(RSSurfaceHandler& handler)
 {
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::IsUseVulkan()) {
-        auto regUnMapVkImageFunc = [this](uint64_t bufferId) {
+        auto regUnMapVkImageFunc = [this](uint32_t bufferId) {
             RSMainThread::Instance()->AddToUnmappedCacheSet(bufferId);
         };
         handler.RegisterDeleteBufferListener(regUnMapVkImageFunc);
@@ -890,7 +906,7 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(RSSurfaceHandler& handler)
 #endif // #ifdef RS_ENABLE_VK
 
 #if (defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_GPU))
-    auto regUnMapEglImageFunc = [this](uint64_t bufferId) {
+    auto regUnMapEglImageFunc = [this](uint32_t bufferId) {
         RSMainThread::Instance()->AddToUnmappedCacheSet(bufferId);
     };
     handler.RegisterDeleteBufferListener(regUnMapEglImageFunc);
@@ -906,7 +922,7 @@ void RSBaseRenderEngine::ShrinkCachesIfNeeded(bool isForUniRedraw)
 #endif // RS_ENABLE_EGLIMAGE
 }
 
-void RSBaseRenderEngine::ClearCacheSet(const std::set<uint64_t>& unmappedCache)
+void RSBaseRenderEngine::ClearCacheSet(const std::set<uint32_t>& unmappedCache)
 {
     if (imageManager_ != nullptr) {
         for (auto id : unmappedCache) {

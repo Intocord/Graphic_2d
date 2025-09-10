@@ -242,10 +242,13 @@ bool RSSystemProperties::GetAnimationTraceEnabled()
 
 bool RSSystemProperties::GetAnimationDelayOptimizeEnabled()
 {
+    constexpr int DEFAULT_OPTIMIZE_STATUS = 1;
+    constexpr int DISABLED_STATUS = 0;
+
     static CachedHandle g_Handle = CachedParameterCreate("rosen.animationdelay.optimize.enabled", "1");
     int changed = 0;
     const char *enable = CachedParameterGetChanged(g_Handle, &changed);
-    return ConvertToInt(enable, 1) != 0;
+    return ConvertToInt(enable, DEFAULT_OPTIMIZE_STATUS) != DISABLED_STATUS;
 }
 
 bool RSSystemProperties::GetRSClientMultiInstanceEnabled()
@@ -360,9 +363,9 @@ bool RSSystemProperties::GetVirtualDirtyEnabled()
     return ConvertToInt(enable, 0) != 0;
 }
 
-bool RSSystemProperties::GetVirtualExpandScreenDirtyEnabled()
+bool RSSystemProperties::GetExpandScreenDirtyEnabled()
 {
-    static CachedHandle g_Handle = CachedParameterCreate("rosen.uni.virtualexpandscreendirty.enabled", "1");
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.uni.expandscreendirty.enabled", "0");
     int changed = 0;
     const char *enable = CachedParameterGetChanged(g_Handle, &changed);
     return ConvertToInt(enable, 0) != 0;
@@ -928,14 +931,15 @@ bool RSSystemProperties::GetUIFirstBehindWindowFilterEnabled()
     const char *enable = CachedParameterGetChanged(g_Handle, &changed);
     return ConvertToInt(enable, 1) != 0;
 }
- 
-bool RSSystemProperties::GetHeterogeneousHDREnabled()
+
+bool RSSystemProperties::GetHeterogComputingHDREnabled()
 {
-    static bool flag =
-        std::atoi((system::GetParameter("persist.rosen.heterogeneous.hdr.enabled", "1")).c_str()) == 1;
-    return flag;
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.heterog.computing.hdr.enabled", "1");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(enable, 1) != 0;
 }
- 
+
 bool RSSystemProperties::GetSurfaceOffscreenEnadbled()
 {
     static CachedHandle g_Handle = CachedParameterCreate("persist.sys.graphic.surfaceOffscreenEnabled", "1");
@@ -1059,7 +1063,7 @@ bool RSSystemProperties::IsFoldScreenFlag()
 bool RSSystemProperties::IsSmallFoldDevice()
 {
     static std::string foldType = system::GetParameter("const.window.foldscreen.type", "0,0,0,0");
-    return foldType == "2,0,0,0" || foldType == "4,2,0,0" || foldType == "2,2,0,0";
+    return foldType == "2,0,0,0" || foldType == "4,2,0,0";
 }
 
 bool RSSystemProperties::GetCacheCmdEnabled()
@@ -1150,13 +1154,6 @@ bool RSSystemProperties::GetSyncTransactionEnabled()
     static bool syncTransactionEnabled =
         std::atoi((system::GetParameter("persist.sys.graphic.syncTransaction.enabled", "1")).c_str()) != 0;
     return syncTransactionEnabled;
-}
-
-bool RSSystemProperties::GetAceTestMode()
-{
-    static bool aceTestMode =
-        std::atoi((system::GetParameter("persist.ace.testmode.enabled", "0")).c_str()) == 1;
-    return aceTestMode;
 }
 
 int RSSystemProperties::GetSyncTransactionWaitDelay()

@@ -843,11 +843,9 @@ void RSSurfaceCaptureTaskParallel::CaptureDisplayNode(DrawableV2::RSRenderNodeDr
     auto& uniParams = RSUniRenderThread::Instance().GetRSRenderThreadParams();
     if (uniParams) {
         secExemption = uniParams->GetSecExemption();
-        uniParams->SetSecExemption(captureParam.ignoreSpecialLayer || secExemption);
+        uniParams->SetSecExemption(captureParam.secExemption || secExemption);
     }
-    CaptureParam param(true, false, false);
-    param.ignoreSpecialLayer_ = captureParam.ignoreSpecialLayer;
-    RSUniRenderThread::SetCaptureParam(param);
+    RSUniRenderThread::SetCaptureParam(CaptureParam(true, false, false));
     canvas.SetScreenshotType(type);
     // Screenshot blacklist, exclude surfaceNode in blacklist while capturing displaynode
     std::unordered_set<NodeId> blackList(captureConfig_.blackList.begin(), captureConfig_.blackList.end());

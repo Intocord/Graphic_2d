@@ -32,7 +32,6 @@
 #include "pipeline/rs_logical_display_render_node.h"
 #include "pipeline/rs_render_node_gc.h"
 #include "pipeline/rs_screen_render_node.h"
-#include "pipeline/rs_uni_render_judgement.h"
 #include "ipc_callbacks/rs_transaction_data_callback_stub.h"
 #include "rs_irender_service.h"
 #include "transaction/rs_render_service_connection_stub.h"
@@ -421,12 +420,9 @@ HWTEST_F(RSRenderServiceConnectionStubTest, TestRSRenderServiceConnectionStub005
     EXPECT_EQ(OnRemoteRequestTest(
         static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::UNREGISTER_SURFACE_BUFFER_CALLBACK)),
         ERR_INVALID_DATA);
-    if (RSUniRenderJudgement::IsUniRender()) {
-        EXPECT_EQ(OnRemoteRequestTest(static_cast<uint32_t>(
-                      RSIRenderServiceConnectionInterfaceCode::SET_LAYER_TOP_FOR_HARDWARE_COMPOSER)),
-            ERR_INVALID_DATA);
-    }
-
+    EXPECT_EQ(OnRemoteRequestTest(
+        static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_LAYER_TOP_FOR_HARDWARE_COMPOSER)),
+        ERR_INVALID_DATA);
     EXPECT_EQ(OnRemoteRequestTest(
         static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_LAYER_TOP)), ERR_INVALID_STATE);
     EXPECT_EQ(OnRemoteRequestTest(
@@ -627,11 +623,9 @@ HWTEST_F(RSRenderServiceConnectionStubTest, TestRSRenderServiceConnectionStub011
     ASSERT_EQ(OnRemoteRequestTest(
         static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_HDR_FORMATS)),
         ERR_INVALID_DATA);
-    if (RSUniRenderJudgement::IsUniRender()) {
-        ASSERT_EQ(OnRemoteRequestTest(static_cast<uint32_t>(
-                      RSIRenderServiceConnectionInterfaceCode::REGISTER_SELF_DRAWING_NODE_RECT_CHANGE_CALLBACK)),
-            ERR_NULL_OBJECT);
-    }
+    ASSERT_EQ(OnRemoteRequestTest(
+        static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::
+        REGISTER_SELF_DRAWING_NODE_RECT_CHANGE_CALLBACK)), ERR_NULL_OBJECT);
 }
 
 /**
@@ -1357,15 +1351,11 @@ HWTEST_F(RSRenderServiceConnectionStubTest, AvcodecVideoStartTest005, TestSize.L
     MessageOption option;
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::AVCODEC_VIDEO_START);
 
-    std::vector<uint64_t> uniqueIdList = {1};
-    std::vector<std::string> surfaceNameList = {"surface1"};
-    uint32_t fps = 120;
-    uint64_t reportTime = 16;
     data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor());
-    data.WriteUInt64Vector(uniqueIdList);
-    data.WriteStringVector(surfaceNameList);
-    data.WriteUint32(fps);
-    data.WriteUint64(reportTime);
+    data.WriteUint64(123);
+    data.WriteString("surfaceName");
+    data.WriteUint32(60);
+    data.WriteUint64(20);
     int res = connectionStub_->OnRemoteRequest(code, data, reply, option);
     ASSERT_EQ(res, ERR_NONE);
 }
@@ -1437,13 +1427,9 @@ HWTEST_F(RSRenderServiceConnectionStubTest, AvcodecVideoStopTest004, TestSize.Le
     MessageOption option;
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::AVCODEC_VIDEO_STOP);
     data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor());
-    std::vector<uint64_t> uniqueIdList = {1};
-    std::vector<std::string> surfaceNameList = {"surface1"};
-    uint32_t fps = 120;
-    data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor());
-    data.WriteUInt64Vector(uniqueIdList);
-    data.WriteStringVector(surfaceNameList);
-    data.WriteUint32(fps);
+    data.WriteUint64(123);
+    data.WriteString("surfaceName");
+    data.WriteUint32(60);
     int res = connectionStub_->OnRemoteRequest(code, data, reply, option);
     ASSERT_EQ(res, ERR_NONE);
 }
@@ -1504,19 +1490,17 @@ HWTEST_F(RSRenderServiceConnectionStubTest, ProfilerServicePopulateFilesTest, Te
  */
 HWTEST_F(RSRenderServiceConnectionStubTest, SetLayerTopForHWCTest, TestSize.Level1)
 {
-    if (RSUniRenderJudgement::IsUniRender()) {
-        MessageParcel data;
-        MessageParcel reply;
-        MessageOption option;
-        uint32_t code =
-            static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_LAYER_TOP_FOR_HARDWARE_COMPOSER);
-        data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor());
-        data.WriteUint64(0);
-        data.WriteBool(true);
-        data.WriteUint32(1);
-        int res = connectionStub_->OnRemoteRequest(code, data, reply, option);
-        ASSERT_EQ(res, ERR_NONE);
-    }
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    uint32_t code = static_cast<uint32_t>(
+        RSIRenderServiceConnectionInterfaceCode::SET_LAYER_TOP_FOR_HARDWARE_COMPOSER);
+    data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor());
+    data.WriteUint64(0);
+    data.WriteBool(true);
+    data.WriteUint32(1);
+    int res = connectionStub_->OnRemoteRequest(code, data, reply, option);
+    ASSERT_EQ(res, ERR_NONE);
 }
 
 /**
@@ -1848,7 +1832,7 @@ HWTEST_F(RSRenderServiceConnectionStubTest, TaskSurfaceCaptureWithAllWindowsTest
     data.WriteFloat(captureConfig.specifiedAreaRect.bottom_);
     data.WriteUint32(captureConfig.backGroundColor);
     auto res = connectionStub_->OnRemoteRequest(code, data, reply, option);
-    EXPECT_LE(res, ERR_PERMISSION_DENIED);
+    EXPECT_EQ(res, ERR_OK);
 }
 
 /**
@@ -2045,104 +2029,6 @@ HWTEST_F(RSRenderServiceConnectionStubTest, FreezeScreenTest001, TestSize.Level2
     res = connection->FreezeScreen(displayNodeId, false);
     usleep(TIME_OF_FREEZE_TASK);
     ASSERT_EQ(res, ERR_OK);
-
-    RSMainThread::Instance()->runner_ = runner;
-    RSMainThread::Instance()->handler_ = handler;
-}
-
-/**
- * @tc.name: FreezeScreenTest002
- * @tc.desc: Test FreezeScreen to freeze or unfreeze screen
- * @tc.type: FUNC
- * @tc.require: issueICUQ08
- */
-HWTEST_F(RSRenderServiceConnectionStubTest, FreezeScreenTest002, TestSize.Level2)
-{
-    constexpr uint32_t TIME_OF_FREEZE_TASK = 100000;
-    ASSERT_NE(connectionStub_, nullptr);
-    auto runner = RSMainThread::Instance()->runner_;
-    auto handler = RSMainThread::Instance()->handler_;
-    RSMainThread::Instance()->runner_ = AppExecFwk::EventRunner::Create("FreezeScreenTest002");
-    ASSERT_NE(RSMainThread::Instance()->runner_, nullptr);
-    RSMainThread::Instance()->handler_ = std::make_shared<AppExecFwk::EventHandler>(RSMainThread::Instance()->runner_);
-    ASSERT_NE(RSMainThread::Instance()->handler_, nullptr);
-    RSMainThread::Instance()->runner_->Run();
-    sptr<RSRenderServiceConnection> connection = iface_cast<RSRenderServiceConnection>(connectionStub_);
-    ASSERT_NE(connection, nullptr);
-    NodeId displayNodeId = 896;
-    NodeId screenNodeId = 54;
-    ScreenId screenId = 1;
-    RSDisplayNodeConfig displayNodeConfig;
-    std::shared_ptr<RSLogicalDisplayRenderNode> displayNode = std::shared_ptr<RSLogicalDisplayRenderNode>(
-        new RSLogicalDisplayRenderNode(displayNodeId, displayNodeConfig), RSRenderNodeGC::NodeDestructor);
-    ASSERT_NE(displayNode, nullptr);
-    std::shared_ptr<RSScreenRenderNode> screenNode = std::shared_ptr<RSScreenRenderNode>(
-        new RSScreenRenderNode(screenNodeId, screenId), RSRenderNodeGC::NodeDestructor);
-    ASSERT_NE(screenNode, nullptr);
-    displayNode->SetParent(screenNode);
-    auto& nodeMap = connection->mainThread_->GetContext().GetMutableNodeMap();
-    EXPECT_TRUE(nodeMap.RegisterRenderNode(displayNode));
-    EXPECT_TRUE(nodeMap.RegisterRenderNode(screenNode));
-    auto res = connection->FreezeScreen(displayNodeId, false);
-    usleep(TIME_OF_FREEZE_TASK);
-    ASSERT_EQ(res, ERR_OK);
-    res = connection->FreezeScreen(displayNodeId, true);
-    usleep(TIME_OF_FREEZE_TASK);
-    ASSERT_EQ(res, ERR_OK);
-
-    RSMainThread::Instance()->runner_ = runner;
-    RSMainThread::Instance()->handler_ = handler;
-}
-
-/**
- * @tc.name: TaskSurfaceCaptureWithAllWindowsTest004
- * @tc.desc: Test TaskSurfaceCaptureWithAllWindows for drm/surfacelock
- * @tc.type: FUNC
- * @tc.require: issueICUQ08
- */
-HWTEST_F(RSRenderServiceConnectionStubTest, TaskSurfaceCaptureWithAllWindowsTest004, TestSize.Level2)
-{
-    constexpr uint32_t TIME_OF_CAPTURE_TASK = 100000;
-    auto runner = RSMainThread::Instance()->runner_;
-    auto handler = RSMainThread::Instance()->handler_;
-    RSMainThread::Instance()->runner_ = AppExecFwk::EventRunner::Create("TaskSurfaceCaptureWithAllWindowsTest004");
-    ASSERT_NE(RSMainThread::Instance()->runner_, nullptr);
-    RSMainThread::Instance()->handler_ = std::make_shared<AppExecFwk::EventHandler>(RSMainThread::Instance()->runner_);
-    ASSERT_NE(RSMainThread::Instance()->handler_, nullptr);
-    RSMainThread::Instance()->runner_->Run();
-    sptr<RSRenderServiceConnection> connection = iface_cast<RSRenderServiceConnection>(connectionStub_);
-    ASSERT_NE(connection, nullptr);
-
-    RSSurfaceCaptureConfig captureConfig;
-    RSSurfaceCapturePermissions permissions;
-    permissions.screenCapturePermission = true;
-    permissions.isSystemCalling = true;
-    NodeId displayNodeId = 45;
-    RSDisplayNodeConfig displayNodeConfig;
-    std::shared_ptr<RSLogicalDisplayRenderNode> displayNode = std::shared_ptr<RSLogicalDisplayRenderNode>(
-        new RSLogicalDisplayRenderNode(displayNodeId, displayNodeConfig), RSRenderNodeGC::NodeDestructor);
-    ASSERT_NE(displayNode, nullptr);
-    auto& nodeMap = connection->mainThread_->GetContext().GetMutableNodeMap();
-    EXPECT_TRUE(nodeMap.RegisterRenderNode(displayNode));
-    auto ret = connection->TaskSurfaceCaptureWithAllWindows(displayNodeId, nullptr, captureConfig, false, permissions);
-    usleep(TIME_OF_CAPTURE_TASK);
-    EXPECT_EQ(ret, ERR_NONE);
-    RSMainThread::Instance()->SetHasSurfaceLockLayer(false);
-    RSMainThread::Instance()->hasProtectedLayer_ = false;
-    RSMainThread::Instance()->hasSurfaceLockLayer_ = false;
-    EXPECT_FALSE(RSMainThread::Instance()->HasDRMOrSurfaceLockLayer());
-    ret = connection->TaskSurfaceCaptureWithAllWindows(displayNodeId, nullptr, captureConfig, true, permissions);
-    usleep(TIME_OF_CAPTURE_TASK);
-    EXPECT_EQ(ret, ERR_NONE);
-    RSMainThread::Instance()->hasProtectedLayer_ = true;
-    RSMainThread::Instance()->hasSurfaceLockLayer_ = true;
-    ret = connection->TaskSurfaceCaptureWithAllWindows(displayNodeId, nullptr, captureConfig, true, permissions);
-    usleep(TIME_OF_CAPTURE_TASK);
-    EXPECT_EQ(ret, ERR_NONE);
-    sptr<RSISurfaceCaptureCallback> callback = new RSSurfaceCaptureCallbackStubMock();
-    ret = connection->TaskSurfaceCaptureWithAllWindows(displayNodeId, callback, captureConfig, true, permissions);
-    usleep(TIME_OF_CAPTURE_TASK);
-    EXPECT_EQ(ret, ERR_NONE);
 
     RSMainThread::Instance()->runner_ = runner;
     RSMainThread::Instance()->handler_ = handler;
@@ -2412,5 +2298,25 @@ HWTEST_F(RSRenderServiceConnectionStubTest, SetVirtualScreenStatusTest004, TestS
     data.WriteUint32(static_cast<uint32_t>(VirtualScreenStatus::VIRTUAL_SCREEN_INVALID_STATUS));
     int res = connectionStub_->OnRemoteRequest(code, data, reply, option);
     ASSERT_EQ(res, ERR_OK);
+}
+
+/**
+ * @tc.name: ShowWatermarkTest
+ * @tc.desc: Test ShowWatermark
+ * @tc.type: FUNC
+ * @tc.require: issueICQ74B
+ */
+HWTEST_F(RSRenderServiceConnectionStubTest, ShowWatermarkTest, TestSize.Level2)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SHOW_WATERMARK);
+    bool isShow = false;
+    data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor());
+    data.WriteParcelable(nullptr);
+    data.WriteBool(isShow);
+    int res = connectionStub_->OnRemoteRequest(code, data, reply, option);
+    EXPECT_EQ(res, ERR_INVALID_DATA);
 }
 } // namespace OHOS::Rosen

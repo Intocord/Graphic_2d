@@ -153,9 +153,6 @@ void RSGraphicTestProfiler::AnalysePlaybackInfo(
 
 cJSON* ParseFileConfig(const std::string& path)
 {
-    if (path.empty()) {
-        return nullptr;
-    }
     std::ifstream configFile;
     configFile.open(path);
     std::stringstream configStream;
@@ -238,7 +235,7 @@ void RSGraphicTestProfiler::NodeTreeTestSetUp()
     system("setenforce 0");
     RSSurfaceNodeConfig config;
     config.SurfaceNodeName = "TestSurface";
-    auto testSurface = RSSurfaceNode::Create(config, RSSurfaceNodeType::APP_WINDOW_NODE);
+    auto testSurface = RSSurfaceNode::Create(config, false);
 
     testSurface->SetBounds({0, 0, SCREEN_WIDTH, SCREEN_HEIGHT});
     testSurface->SetFrame({0, 0, SCREEN_WIDTH, SCREEN_HEIGHT});
@@ -265,8 +262,6 @@ void RSGraphicTestProfiler::TearDown()
     if (useBufferDump_) {
         DumpBufferTearDown();
     }
-    RSGraphicTestDirector::Instance().ReleaseRootNode();
-    RSGraphicTestDirector::Instance().FlushMessage();
 }
 
 void RSGraphicTestProfiler::LoadNodeTreeProfilerFile(const std::string& filePath, const std::string& savePath)

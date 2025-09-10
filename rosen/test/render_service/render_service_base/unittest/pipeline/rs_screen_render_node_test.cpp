@@ -945,9 +945,9 @@ HWTEST_F(RSScreenRenderNodeTest, HdrStatusTest, TestSize.Level1)
     auto screenNode = std::make_shared<RSScreenRenderNode>(id, 1, context);
     screenNode->CollectHdrStatus(HdrStatus::HDR_PHOTO);
     screenNode->CollectHdrStatus(HdrStatus::HDR_VIDEO);
-    screenNode->CollectHdrStatus(HdrStatus::AI_HDR_VIDEO_GTM);
+    screenNode->CollectHdrStatus(HdrStatus::AI_HDR_VIDEO);
     EXPECT_EQ(screenNode->GetDisplayHdrStatus(), HdrStatus::HDR_PHOTO | HdrStatus::HDR_VIDEO |
-        HdrStatus::AI_HDR_VIDEO_GTM);
+        HdrStatus::AI_HDR_VIDEO);
 }
 
 /**

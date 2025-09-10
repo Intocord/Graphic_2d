@@ -519,8 +519,14 @@ void RSImplicitAnimator::EndImplicitTransition()
     PopImplicitParam();
 }
 
+void RSImplicitAnimator::ApplyAnimationSpeedMultiplier(float multiplier)
+{
+    speedMultiplier_ = multiplier;
+}
+
 void RSImplicitAnimator::PushImplicitParam(const std::shared_ptr<RSImplicitAnimationParam>& implicitParam)
 {
+    implicitParam->SetSpeedMultiplier(speedMultiplier_);
     implicitAnimationParams_.emplace(implicitParam);
 }
 

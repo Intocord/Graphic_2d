@@ -23,6 +23,21 @@ using namespace OHOS;
 namespace OHOS {
 namespace Rosen {
 
+class BufferConsumerListener : public IBufferConsumerListener {
+public:
+    explicit BufferConsumerListener(HdiFramebufferSurface& fbSurface) : fbSurface_(fbSurface) {}
+
+    ~BufferConsumerListener() {}
+
+private:
+    void OnBufferAvailable() override
+    {
+        fbSurface_.OnBufferAvailable();
+    }
+
+    HdiFramebufferSurface& fbSurface_;
+};
+
 HdiFramebufferSurface::HdiFramebufferSurface()
 {
 }
@@ -35,7 +50,7 @@ sptr<HdiFramebufferSurface> HdiFramebufferSurface::CreateFramebufferSurface()
 {
     sptr<HdiFramebufferSurface> fbSurface = new HdiFramebufferSurface();
 
-    SurfaceError ret = fbSurface->CreateSurface(fbSurface);
+    SurfaceError ret = fbSurface->CreateSurface();
     if (ret != SURFACE_ERROR_OK) {
         HLOGE("FramebufferSurface CreateSurface failed, ret is %{public}d", ret);
         return nullptr;
@@ -50,7 +65,7 @@ sptr<HdiFramebufferSurface> HdiFramebufferSurface::CreateFramebufferSurface()
     return fbSurface;
 }
 
-SurfaceError HdiFramebufferSurface::CreateSurface(sptr<HdiFramebufferSurface> &fbSurface)
+SurfaceError HdiFramebufferSurface::CreateSurface()
 {
     consumerSurface_ = IConsumerSurface::Create("FrameBuffer");
     if (consumerSurface_ == nullptr) {
@@ -60,8 +75,8 @@ SurfaceError HdiFramebufferSurface::CreateSurface(sptr<HdiFramebufferSurface> &f
     sptr<IBufferProducer> producer = consumerSurface_->GetProducer();
     producerSurface_ = Surface::CreateSurfaceAsProducer(producer);
 
-    sptr<IBufferConsumerListener> listener = fbSurface;
-    SurfaceError ret = consumerSurface_->RegisterConsumerListener(listener);
+    listener_ = new BufferConsumerListener(*this);
+    SurfaceError ret = consumerSurface_->RegisterConsumerListener(listener_);
     if (ret != SURFACE_ERROR_OK) {
         return SURFACE_ERROR_NO_CONSUMER;
     }
@@ -126,7 +141,6 @@ std::unique_ptr<FrameBufferEntry> HdiFramebufferSurface::GetFramebuffer()
         bufferCond_.wait_for(lock, 1000ms, [this]() { return !availableBuffers_.empty(); });
     }
     if (availableBuffers_.empty()) {
-        HLOGE("GetFramebuffer, no availableBuffers");
         return nullptr;
     }
     auto fbEntry = std::move(availableBuffers_.front());

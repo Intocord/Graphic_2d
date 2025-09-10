@@ -15,7 +15,6 @@
 
 #include "common/rs_singleton.h"
 #include "display_engine/rs_luminance_control.h"
-#include "feature/hdr/hetero_hdr/rs_hetero_hdr_manager.h"
 #include "feature/hdr/rs_hdr_util.h"
 #include "info_collection/rs_layer_compose_collection.h"
 #include "rs_uni_render_engine.h"
@@ -26,9 +25,7 @@
 #ifdef USE_VIDEO_PROCESSING_ENGINE
 #include "metadata_helper.h"
 #endif
-#ifdef RS_ENABLE_TV_PQ_METADATA
-#include "feature/tv_metadata/rs_tv_metadata_manager.h"
-#endif
+
 #include "drawable/rs_screen_render_node_drawable.h"
 #include "drawable/rs_surface_render_node_drawable.h"
 
@@ -50,25 +47,10 @@ void RSUniRenderEngine::DrawSurfaceNodeWithParams(RSPaintFilterCanvas& canvas,
     PostProcessFunc postProcess)
 {
     canvas.Save();
-    bool hdrHeteroRet = RSHeteroHDRManager::Instance().UpdateHDRHeteroParams(canvas, surfaceDrawable, params);
     canvas.ConcatMatrix(params.matrix);
     if (!params.useCPU) {
-        if (hdrHeteroRet) {
-            std::shared_ptr<RSSurfaceHandler> hdrSurfaceHandler = RSHeteroHDRManager::Instance().GetHDRSurfaceHandler();
-            RegisterDeleteBufferListener(hdrSurfaceHandler->GetConsumer());
-            DrawImage(canvas, params);
-            RSHeteroHDRManager::Instance().ReleaseBuffer();
-        } else {
-            RegisterDeleteBufferListener(surfaceDrawable.GetConsumerOnDraw());
-#ifdef RS_ENABLE_TV_PQ_METADATA
-            auto& renderParams = surfaceDrawable.GetRenderParams();
-            if (renderParams) {
-                auto& surfaceRenderParams = *(static_cast<RSSurfaceRenderParams*>(renderParams.get()));
-                RSTvMetadataManager::Instance().RecordTvMetadata(surfaceRenderParams, params.buffer);
-            }
-#endif
-            DrawImage(canvas, params);
-        }
+        RegisterDeleteBufferListener(surfaceDrawable.GetConsumerOnDraw());
+        DrawImage(canvas, params);
     } else {
         DrawBuffer(canvas, params);
     }
@@ -220,6 +202,15 @@ void RSUniRenderEngine::DrawHdiLayerWithParams(RSPaintFilterCanvas& canvas, cons
     canvas.ConcatMatrix(params.matrix);
     if (!params.useCPU) {
         RegisterDeleteBufferListener(layer->GetSurface(), !RSSystemProperties::GetVKImageUseEnabled());
+        DrawImage(canvas, params);
+    } else {
+        DrawBuffer(canvas, params);
+    }
+}
+
+void RSUniRenderEngine::DrawHDRCacheWithParams(RSPaintFilterCanvas& canvas, BufferDrawParam& params)
+{
+    if (!params.useCPU) {
         DrawImage(canvas, params);
     } else {
         DrawBuffer(canvas, params);

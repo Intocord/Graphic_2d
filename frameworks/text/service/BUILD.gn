@@ -33,9 +33,8 @@ config("rosen_text_public_config") {
 
 ohos_source_set("rosen_text_skia") {
   public_configs = [ ":rosen_text_public_config" ]
-  defines = []
   include_dirs = [
-    "$rosen_text_root/service",
+    ".",
     "$rosen_text_root/adapter/skia",
     "$rosen_text_root/adapter/skia/txt/src",
   ]
@@ -45,7 +44,7 @@ ohos_source_set("rosen_text_skia") {
       "//base/hiviewdfx/hitrace/interfaces/native/innerkits/include/hitrace_meter",
       "//third_party/bounds_checking_function/include",
     ]
-    defines += [ "CROSS_PLATFORM" ]
+    defines = [ "CROSS_PLATFORM" ]
   }
 
   cflags_cc = [ "-std=c++17" ]
@@ -67,7 +66,6 @@ ohos_source_set("rosen_text_skia") {
     "skia_txt/typography_create.cpp",
     "text_effect/text_effect_factory_creator.cpp",
     "text_effect/text_flip_effect.cpp",
-    "utils/typeface_map.cpp",
   ]
 
   external_deps = [
@@ -87,9 +85,7 @@ ohos_source_set("rosen_text_skia") {
       "hitrace:hitrace_meter",
       "init:libbegetutil",
     ]
-    defines += [ "ENABLE_OHOS_ENHANCE" ]
-  } else {
-    defines += [ "MODULE_TEXTING" ]
+    defines = [ "ENABLE_OHOS_ENHANCE" ]
   }
 
   part_name = "graphic_2d"

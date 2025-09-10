@@ -302,11 +302,8 @@ bool RSRenderService::RemoveConnection(const sptr<RSIConnectionToken>& token)
         RS_LOGE("RemoveConnection: connections_ cannot find token");
         return false;
     }
-    auto rsConn = iter->second;
-    if (rsConn != nullptr) {
-        rsConn->RemoveToken();
-    }
-    connections_.erase(iter);
+    auto tmp = iter->second;
+    connections_.erase(tokenObj);
     lock.unlock();
     return true;
 }

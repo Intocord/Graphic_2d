@@ -92,12 +92,12 @@ void ParseOldConfigFile(cJSON* data, std::vector<BootAnimationConfig>& configs)
     }
     cJSON* rotateScreenJson = cJSON_GetObjectItem(data, "cust.bootanimation.rotate.screenid");
     if (rotateScreenJson != nullptr && cJSON_IsString(rotateScreenJson)) {
-        config.rotateScreenId = StringToInt32(rotateScreenJson->valuestring);
+        config.rotateScreenId = std::atoi(rotateScreenJson->valuestring);
         LOGI("cust rotateScreenId: %{public}d", config.rotateScreenId);
     }
     cJSON* rotateDegreeJson = cJSON_GetObjectItem(data, "cust.bootanimation.rotate.degree");
     if (rotateDegreeJson != nullptr && cJSON_IsString(rotateDegreeJson)) {
-        config.rotateDegree = StringToInt32(rotateDegreeJson->valuestring);
+        config.rotateDegree = std::atoi(rotateDegreeJson->valuestring);
         LOGI("cust rotateDegree: %{public}d", config.rotateDegree);
     }
     cJSON* extraVideoPath = cJSON_GetObjectItem(data, "cust.bootanimation.video_extensions");
@@ -142,7 +142,7 @@ void ParseNewConfigFile(cJSON* data, bool& isMultiDisplay, std::vector<BootAnima
             }
             cJSON* rotateDegreeJson = cJSON_GetObjectItem(item, "cust.bootanimation.rotate_degree");
             if (rotateDegreeJson != nullptr && cJSON_IsString(rotateDegreeJson)) {
-                config.rotateDegree = StringToInt32(rotateDegreeJson->valuestring);
+                config.rotateDegree = std::atoi(rotateDegreeJson->valuestring);
                 LOGI("cust rotateDegree: %{public}d", config.rotateDegree);
             }
             cJSON* extraVideoPath = cJSON_GetObjectItem(item, "cust.bootanimation.video_extensions");
@@ -165,31 +165,31 @@ void ParseProgressData(cJSON* data, std::map<int32_t, BootAnimationProgressConfi
         while (item != nullptr) {
             cJSON* progressScreenIdJson = cJSON_GetObjectItem(item, "cust.bootanimation.progress_screen_id");
             if (progressScreenIdJson != nullptr && cJSON_IsString(progressScreenIdJson)) {
-                config.progressScreenId = StringToInt32(progressScreenIdJson->valuestring);
+                config.progressScreenId = std::atoi(progressScreenIdJson->valuestring);
             }
             cJSON* progressHeightJson = cJSON_GetObjectItem(item, "cust.bootanimation.progress_height");
             if (progressHeightJson != nullptr && cJSON_IsString(progressHeightJson)) {
-                config.progressHeight = StringToInt32(progressHeightJson->valuestring);
+                config.progressHeight = std::atoi(progressHeightJson->valuestring);
             }
             cJSON* progressFrameHeightJson = cJSON_GetObjectItem(item, "cust.bootanimation.progress_frame_height");
             if (progressFrameHeightJson != nullptr && cJSON_IsString(progressFrameHeightJson)) {
-                config.progressFrameHeight = StringToInt32(progressFrameHeightJson->valuestring);
+                config.progressFrameHeight = std::atoi(progressFrameHeightJson->valuestring);
             }
             cJSON* progressOffsetJson = cJSON_GetObjectItem(item, "cust.bootanimation.progress_x_offset");
             if (progressOffsetJson != nullptr && cJSON_IsString(progressOffsetJson)) {
-                config.progressOffset = StringToInt32(progressOffsetJson->valuestring);
+                config.progressOffset = std::atoi(progressOffsetJson->valuestring);
             }
             cJSON* progressFontSizeJson = cJSON_GetObjectItem(item, "cust.bootanimation.progress_font_size");
             if (progressFontSizeJson != nullptr && cJSON_IsString(progressFontSizeJson)) {
-                config.progressFontSize = StringToInt32(progressFontSizeJson->valuestring);
+                config.progressFontSize = std::atoi(progressFontSizeJson->valuestring);
             }
             cJSON* progressRadiusSizeJson = cJSON_GetObjectItem(item, "cust.bootanimation.progress_radius_size");
             if (progressRadiusSizeJson != nullptr && cJSON_IsString(progressRadiusSizeJson)) {
-                config.progressRadiusSize = StringToInt32(progressRadiusSizeJson->valuestring);
+                config.progressRadiusSize = std::atoi(progressRadiusSizeJson->valuestring);
             }
             cJSON* progressDegreeJson = cJSON_GetObjectItem(item, "cust.bootanimation.progress_degree");
             if (progressDegreeJson != nullptr && cJSON_IsString(progressDegreeJson)) {
-                config.progressDegree = StringToInt32(progressDegreeJson->valuestring);
+                config.progressDegree = std::atoi(progressDegreeJson->valuestring);
             }
             configs.emplace(config.progressScreenId, config);
             item = item->next;
@@ -249,7 +249,7 @@ void ParseBootDuration(cJSON* data, int32_t& duration)
 {
     cJSON* durationJson = cJSON_GetObjectItem(data, "cust.bootanimation.duration");
     if (durationJson != nullptr && cJSON_IsString(durationJson)) {
-        duration = StringToInt32(durationJson->valuestring);
+        duration = std::atoi(durationJson->valuestring);
         LOGI("cust duration: %{public}d", duration);
     }
 }
@@ -480,21 +480,5 @@ int64_t GetSystemCurrentTime()
 std::string GetDeviceType()
 {
     return system::GetParameter("const.product.devicetype", "phone");
-}
-
-int32_t StringToInt32(const std::string& str)
-{
-    if (str.empty() || str.length() > MAX_LENGTH) {
-        LOGE("invalid str: %{public}s", str.c_str());
-        return 0;
-    }
-    if (str[0] == '-' && std::all_of(str.begin() + 1, str.end(), isdigit)) {
-        return static_cast<int32_t>(std::stoi(str));
-    }
-    if (!std::all_of(str.begin(), str.end(), isdigit)) {
-        LOGE("not number str: %{public}s", str.c_str());
-        return 0;
-    }
-    return static_cast<int32_t>(std::stoi(str));
 }
 } // namespace OHOS

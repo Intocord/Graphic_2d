@@ -109,10 +109,11 @@ public:
 
     void ANCOTransactionOnComplete(const LayerInfoPtr& layerInfo, const sptr<SyncFence>& previousReleaseFence);
 
-    void SetMaskLayer(const LayerPtr& maskLayer)
+    void SetMaskLayer(LayerPtr maskLayer)
     {
         maskLayer_ = maskLayer;
     }
+    
 private:
     HdiDevice *device_ = nullptr;
     sptr<VSyncSampler> sampler_ = nullptr;
