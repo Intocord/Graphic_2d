@@ -48,7 +48,7 @@ RSScreenRenderNode::~RSScreenRenderNode()
 {
     RS_LOGI("RSScreen RSScreenRenderNode dtor id:%{public}" PRIu64 ", screenId:%{public}" PRIu64, GetId(), screenId_);
     MemoryTrack::Instance().RemoveNodeRecord(GetId());
-    MemoryTrack::Instance().RegisterNodeMem(ExtractPid(GetId()),
+    MemoryTrack::Instance().UnRegisterNodeMem(ExtractPid(GetId()),
         sizeof(*this), MEMORY_TYPE::MEM_RENDER_NODE);
     MemorySnapshot::Instance().RemoveCpuMemory(ExtractPid(GetId()), sizeof(*this));
 }
