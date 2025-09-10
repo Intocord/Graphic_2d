@@ -111,6 +111,17 @@ void RSLogicalDisplayRenderNode::UpdateRenderParams()
     if (boundGeo) {
         logicalDisplayRenderParam->offsetX_ = boundGeo->GetX();
         logicalDisplayRenderParam->offsetY_ = boundGeo->GetY();
+        if (!IsRotationChanged()) {
+            auto width = boundGeo->GetWidth();
+            auto height = boundGeo->GetHeight();
+            auto rotation = GetRotation();
+            if (rotation == ScreenRotation::ROTATION_90 ||
+                rotation == ScreenRotation::ROTATION_270) {
+                std::swap(width, height);
+            }
+            logicalDisplayRenderParam->width_ = width;
+            logicalDisplayRenderParam->height_ = height;
+        }
     }
     RSRenderNode::UpdateRenderParams();
 }

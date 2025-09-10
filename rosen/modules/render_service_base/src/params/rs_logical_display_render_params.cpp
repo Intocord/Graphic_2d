@@ -49,6 +49,8 @@ void RSLogicalDisplayRenderParams::OnSync(const std::unique_ptr<RSRenderParams>&
     targetLogicalDisplayRenderParam->hasCaptureWindow_ = hasCaptureWindow_;
     targetLogicalDisplayRenderParam->offsetX_ = offsetX_;
     targetLogicalDisplayRenderParam->offsetY_ = offsetY_;
+    targetLogicalDisplayRenderParam->width_ = width_;
+    targetLogicalDisplayRenderParam->height_ = height_;
 
     RSRenderParams::OnSync(target);
 }

@@ -118,6 +118,16 @@ public:
         return offsetY_;
     }
 
+    uint32_t GetWidth() const
+    {
+        return width_;
+    }
+
+    uint32_t GetHeight() const
+    {
+        return height_;
+    }
+
 private:
     DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr ancestorScreenDrawable_;
     std::vector<Occlusion::Rect> topSurfaceOpaqueRects_;
@@ -142,6 +152,8 @@ private:
 
     float offsetX_ = 0.f;
     float offsetY_ = 0.f;
+    uint32_t width_ = 0;
+    uint32_t height_ = 0;
 
     friend class RSLogicalDisplayRenderNode;
 };
