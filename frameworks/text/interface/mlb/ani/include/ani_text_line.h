@@ -44,7 +44,7 @@ private:
     static ani_double GetAlignmentOffset(
         ani_env* env, ani_object object, ani_double alignmentFactor, ani_double alignmentWidth);
 
-    std::shared_ptr<Rosen::TextLineBase> textLine_ = nullptr;
+    std::shared_ptr<Rosen::TextLineBase> textLine_{nullptr};
 };
 } // namespace OHOS::Text::ANI
 #endif // OHOS_TEXT_ANI_TEXT_LINE_H

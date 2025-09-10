@@ -28,7 +28,6 @@
 #include "ani_text_utils.h"
 #include "canvas_ani/ani_canvas.h"
 #include "font_collection.h"
-#include "paragraph_napi/js_paragraph.h"
 #include "path_ani/ani_path.h"
 #include "text/font_metrics.h"
 #include "typography.h"

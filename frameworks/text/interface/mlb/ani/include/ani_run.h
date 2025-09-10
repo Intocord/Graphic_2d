@@ -42,7 +42,7 @@ private:
     static ani_object GetTypographicBounds(ani_env* env, ani_object object);
     static ani_object GetImageBounds(ani_env* env, ani_object object);
 
-    std::shared_ptr<Rosen::Run> run_ = nullptr;
+    std::shared_ptr<Rosen::Run> run_{nullptr};
 };
 } // namespace OHOS::Text::ANI
 #endif // OHOS_TEXT_ANI_RUN_H

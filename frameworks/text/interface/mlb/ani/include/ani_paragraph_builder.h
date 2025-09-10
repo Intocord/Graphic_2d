@@ -36,7 +36,7 @@ private:
     static ani_object BuildLineTypeset(ani_env* env, ani_object object);
     static void AddSymbol(ani_env* env, ani_object object, ani_int symbolId);
 
-    std::shared_ptr<OHOS::Rosen::TypographyCreate> typographyCreate_ = nullptr;
+    std::shared_ptr<OHOS::Rosen::TypographyCreate> typographyCreate_{nullptr};
 };
 } // namespace OHOS::Text::ANI
 #endif // OHOS_TEXT_ANI_PARAGRAPH_BUILDER_H

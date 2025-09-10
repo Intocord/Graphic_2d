@@ -55,7 +55,7 @@ private:
     static ani_ref GetLineMetrics(ani_env* env, ani_object object);
     static ani_object GetLineMetricsAt(ani_env* env, ani_object object, ani_int lineNumber);
 
-    std::shared_ptr<OHOS::Rosen::Typography> typography_ = nullptr;
+    std::shared_ptr<OHOS::Rosen::Typography> typography_{nullptr};
 };
 } // namespace OHOS::Text::ANI
 #endif // OHOS_TEXT_ANI_PARAGRAPH_H
