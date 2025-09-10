@@ -20,6 +20,7 @@
 #include "platform/common/rs_log.h"
 #include "platform/drawing/rs_surface.h"
 #include "pipeline/rs_render_node_gc.h"
+#include "rs_trace.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -28,6 +29,10 @@ void RootNodeCommandHelper::Create(RSContext& context, NodeId id, bool isTexture
 {
     auto node = std::shared_ptr<RSRootRenderNode>(new RSRootRenderNode(id,
         context.weak_from_this(), isTextureExportNode), RSRenderNodeGC::NodeDestructor);
+    if (context.GetMutableNodeMap().UnRegisterUnTreeNode(id)) {
+        HILOG_COMM_ERROR("RootNodeCommandHelper::Create after add, id:%{public}" PRIu64, id);
+        RS_TRACE_NAME_FMT("RootNodeCommandHelper::Create after add, id:%" PRIu64, id);
+    }
     context.GetMutableNodeMap().RegisterRenderNode(node);
 }
 

@@ -25,6 +25,7 @@
 #ifndef ROSEN_CROSS_PLATFORM
 #include "surface_type.h"
 #endif
+#include "rs_trace.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -40,6 +41,10 @@ void SurfaceNodeCommandHelper::Create(RSContext& context, NodeId id, RSSurfaceNo
         auto node = std::shared_ptr<RSSurfaceRenderNode>(new RSSurfaceRenderNode(id,
             context.weak_from_this(), isTextureExportNode), RSRenderNodeGC::NodeDestructor);
         node->SetSurfaceNodeType(type);
+        if (context.GetMutableNodeMap().UnRegisterUnTreeNode(id)) {
+            HILOG_COMM_ERROR("SurfaceNodeCommandHelper::Create after add, id:%{public}" PRIu64, id);
+            RS_TRACE_NAME_FMT("SurfaceNodeCommandHelper::Create after add, id:%" PRIu64, id);
+        }
         auto& nodeMap = context.GetMutableNodeMap();
         nodeMap.RegisterRenderNode(node);
     }
@@ -59,6 +64,10 @@ void SurfaceNodeCommandHelper::CreateWithConfig(
     }
     auto node = std::shared_ptr<RSSurfaceRenderNode>(new RSSurfaceRenderNode(config,
         context.weak_from_this()), RSRenderNodeGC::NodeDestructor);
+    if (context.GetMutableNodeMap().UnRegisterUnTreeNode(nodeId)) {
+        HILOG_COMM_ERROR("SurfaceNodeCommandHelper::CreateWithConfig after add, id:%{public}" PRIu64, nodeId);
+        RS_TRACE_NAME_FMT("SurfaceNodeCommandHelper::CreateWithConfig after add, id:%" PRIu64, nodeId);
+    }
     context.GetMutableNodeMap().RegisterRenderNode(node);
 }
 
@@ -73,6 +82,10 @@ std::shared_ptr<RSSurfaceRenderNode> SurfaceNodeCommandHelper::CreateWithConfigI
     auto node = std::shared_ptr<RSSurfaceRenderNode>(new RSSurfaceRenderNode(config,
         context.weak_from_this()), RSRenderNodeGC::NodeDestructor);
     node->SetUIExtensionUnobscured(unobscured);
+    if (context.GetMutableNodeMap().UnRegisterUnTreeNode(config.id)) {
+        HILOG_COMM_ERROR("SurfaceNodeCommandHelper::CreateWithConfigInRS after add, id:%{public}" PRIu64, config.id);
+        RS_TRACE_NAME_FMT("SurfaceNodeCommandHelper::CreateWithConfigInRS after add, id:%" PRIu64, config.id);
+    }
     return node;
 }
 
