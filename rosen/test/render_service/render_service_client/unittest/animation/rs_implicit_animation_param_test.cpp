@@ -45,6 +45,25 @@ void RSImplicitAnimationParamTest::SetUp() {}
 void RSImplicitAnimationParamTest::TearDown() {}
 
 /**
+ * @tc.name: SetSpeedMultiplierTest
+ * @tc.desc: Verify the SetSpeedMultiplier function
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSImplicitAnimationParamTest, SetSpeedMultiplierTest, Level1)
+{
+    RSAnimationTimingProtocol timingProtocol;
+    RSImplicitAnimationParam rsImplicitAnimationParam(timingProtocol, ImplicitAnimationParamType::CURVE);
+    auto animation = std::make_shared<RSAnimation>();
+    rsImplicitAnimationParam.ApplyTimingProtocol(animation);
+    float multiplier = 2.0f;
+    rsImplicitAnimationParam.SetSpeedMultiplier(multiplier);
+    ASSERT_TRUE(std::fabs(rsImplicitAnimationParam.speedMultiplier_ - 2.0f) < 1e-6f);
+    multiplier = 0.0f;
+    rsImplicitAnimationParam.SetSpeedMultiplier(multiplier);
+    ASSERT_TRUE(std::fabs(rsImplicitAnimationParam.speedMultiplier_ - 1.0f) < 1e-6f);
+}
+
+/**
  * @tc.name: ApplyTimingProtocolTest
  * @tc.desc:
  * @tc.type:FUNC
