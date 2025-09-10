@@ -28,6 +28,7 @@
 #include "ani_text_utils.h"
 #include "canvas_ani/ani_canvas.h"
 #include "font_collection.h"
+#include "path_ani/ani_path.h"
 #include "text/font_metrics.h"
 #include "typography.h"
 #include "typography_create.h"
@@ -58,33 +59,23 @@ ani_object AniParagraph::SetTypography(ani_env* env, OHOS::Rosen::Typography* ty
         TEXT_LOGE("Failed to set paragraph, emtpy ptr");
         return AniTextUtils::CreateAniUndefined(env);
     }
-    ani_object pargraphObj = AniTextUtils::CreateAniObject(env, ANI_CLASS_PARAGRAPH, ":V");
-    ani_status ret =
-        env->Object_SetFieldByName_Long(pargraphObj, NATIVE_OBJ, reinterpret_cast<ani_long>(typography));
+    AniParagraph* aniParagraph = new AniParagraph();
+    ani_object paragraphObj = AniTextUtils::CreateAniObject(env, ANI_CLASS_PARAGRAPH, ":V");
+    aniParagraph->typography_ = std::shared_ptr<OHOS::Rosen::Typography>(typography);
+    ani_status ret = env->Object_CallMethodByName_Void(
+        paragraphObj, BIND_NATIVE, "J:V", reinterpret_cast<ani_long>(aniParagraph));
     if (ret != ANI_OK) {
         TEXT_LOGE("Failed to create ani Paragraph obj");
+        delete aniParagraph;
+        aniParagraph = nullptr;
         return AniTextUtils::CreateAniUndefined(env);
     }
-    return pargraphObj;
+    return paragraphObj;
 }
 
-ani_status AniParagraph::AniInit(ani_vm* vm, uint32_t* result)
+std::vector<ani_native_function> AniParagraph::InitMethods(ani_env* env)
 {
-    ani_env* env = nullptr;
-    ani_status ret = vm->GetEnv(ANI_VERSION_1, &env);
-    if (ret != ANI_OK || env == nullptr) {
-        TEXT_LOGE("Failed to get env, ret %{public}d", ret);
-        return ANI_NOT_FOUND;
-    }
-
-    ani_class cls = nullptr;
-    ret = AniTextUtils::FindClassWithCache(env, ANI_CLASS_PARAGRAPH, cls);
-    if (ret != ANI_OK) {
-        TEXT_LOGE("Failed to find class, ret %{public}d", ret);
-        return ANI_NOT_FOUND;
-    }
-
-    std::array methods = {
+    std::vector<ani_native_function> methods = {
         ani_native_function{"layoutSync", "D:V", reinterpret_cast<void*>(LayoutSync)},
         ani_native_function{"paint", PAINT_SIGN.c_str(), reinterpret_cast<void*>(Paint)},
         ani_native_function{"paintOnPath", PAINT_ON_PATH_SIGN.c_str(), reinterpret_cast<void*>(PaintOnPath)},
@@ -114,7 +105,25 @@ ani_status AniParagraph::AniInit(ani_vm* vm, uint32_t* result)
         ani_native_function{"nativeGetLineMetricsAt", "I:L@ohos/graphics/text/text/LineMetrics;",
             reinterpret_cast<void*>(GetLineMetricsAt)},
     };
+    return methods;
+}
 
+ani_status AniParagraph::AniInit(ani_vm* vm, uint32_t* result)
+{
+    ani_env* env = nullptr;
+    ani_status ret = vm->GetEnv(ANI_VERSION_1, &env);
+    if (ret != ANI_OK || env == nullptr) {
+        TEXT_LOGE("Failed to get env, ret %{public}d", ret);
+        return ANI_NOT_FOUND;
+    }
+
+    ani_class cls = nullptr;
+    ret = AniTextUtils::FindClassWithCache(env, ANI_CLASS_PARAGRAPH, cls);
+    if (ret != ANI_OK) {
+        TEXT_LOGE("Failed to find class, ret %{public}d", ret);
+        return ANI_NOT_FOUND;
+    }
+    std::vector<ani_native_function> methods = InitMethods(env);
     ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
     if (ret != ANI_OK) {
         TEXT_LOGE("Failed to bind methods for Paragraph, ret %{public}d", ret);
@@ -125,149 +134,149 @@ ani_status AniParagraph::AniInit(ani_vm* vm, uint32_t* result)
 
 void AniParagraph::LayoutSync(ani_env* env, ani_object object, ani_double width)
 {
-    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
-    if (typography == nullptr) {
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
         TEXT_LOGE("Paragraph is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
-    typography->Layout(width);
+    aniParagraph->typography_->Layout(width);
 }
 
 void AniParagraph::Paint(ani_env* env, ani_object object, ani_object canvas, ani_double x, ani_double y)
 {
-    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
-    if (typography == nullptr) {
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr) {
         TEXT_LOGE("Paragraph is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
-    Drawing::AniCanvas* aniCanvas =  AniTextUtils::GetNativeFromObj<Drawing::AniCanvas>(env, canvas);
+    Drawing::AniCanvas* aniCanvas = AniTextUtils::GetNativeFromObj<Drawing::AniCanvas>(env, canvas);
     if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
         TEXT_LOGE("Canvas is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "canvas unavailable.");
         return;
     }
-    typography->Paint(aniCanvas->GetCanvas(), x, y);
+    aniParagraph->typography_->Paint(aniCanvas->GetCanvas(), x, y);
 }
 
 void AniParagraph::PaintOnPath(
     ani_env* env, ani_object object, ani_object canvas, ani_object path, ani_double hOffset, ani_double vOffset)
 {
-    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
-    if (typography == nullptr) {
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
         TEXT_LOGE("Paragraph is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
-    Drawing::AniCanvas* aniCanvas =  AniTextUtils::GetNativeFromObj<Drawing::AniCanvas>(env, canvas);
+    Drawing::AniCanvas* aniCanvas = AniTextUtils::GetNativeFromObj<Drawing::AniCanvas>(env, canvas);
     if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
         TEXT_LOGE("Canvas is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Canvas unavailable.");
         return;
     }
-    Drawing::Path* pathInternal = AniTextUtils::GetNativeFromObj<Drawing::Path>(env, path);
-    if (pathInternal == nullptr) {
+    Drawing::AniPath* aniPath = AniTextUtils::GetNativeFromObj<Drawing::AniPath>(env, path);
+    if (aniPath == nullptr || aniPath->GetPath() == nullptr) {
         TEXT_LOGE("Path is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Path unavailable.");
         return;
     }
-    typography->Paint(aniCanvas->GetCanvas(), pathInternal, hOffset, vOffset);
+    aniParagraph->typography_->Paint(aniCanvas->GetCanvas(), aniPath->GetPath().get(), hOffset, vOffset);
 }
 
 ani_double AniParagraph::GetMaxWidth(ani_env* env, ani_object object)
 {
-    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
-    if (typography == nullptr) {
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
         TEXT_LOGE("Paragraph is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return 0;
     }
-    return typography->GetMaxWidth();
+    return aniParagraph->typography_->GetMaxWidth();
 }
 
 ani_double AniParagraph::GetHeight(ani_env* env, ani_object object)
 {
-    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
-    if (typography == nullptr) {
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
         TEXT_LOGE("Paragraph is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return 0;
     }
-    return typography->GetHeight();
+    return aniParagraph->typography_->GetHeight();
 }
 
 ani_double AniParagraph::GetLongestLine(ani_env* env, ani_object object)
 {
-    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
-    if (typography == nullptr) {
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
         TEXT_LOGE("Paragraph is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return 0;
     }
-    return typography->GetActualWidth();
+    return aniParagraph->typography_->GetActualWidth();
 }
 
 ani_double AniParagraph::GetLongestLineWithIndent(ani_env* env, ani_object object)
 {
-    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
-    if (typography == nullptr) {
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
         TEXT_LOGE("Paragraph is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return 0;
     }
-    return typography->GetLongestLineWithIndent();
+    return aniParagraph->typography_->GetLongestLineWithIndent();
 }
 
 ani_double AniParagraph::GetMinIntrinsicWidth(ani_env* env, ani_object object)
 {
-    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
-    if (typography == nullptr) {
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
         TEXT_LOGE("Paragraph is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return 0;
     }
-    return typography->GetMinIntrinsicWidth();
+    return aniParagraph->typography_->GetMinIntrinsicWidth();
 }
 
 ani_double AniParagraph::GetMaxIntrinsicWidth(ani_env* env, ani_object object)
 {
-    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
-    if (typography == nullptr) {
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
         TEXT_LOGE("Paragraph is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return 0;
     }
-    return typography->GetMaxIntrinsicWidth();
+    return aniParagraph->typography_->GetMaxIntrinsicWidth();
 }
 
 ani_double AniParagraph::GetAlphabeticBaseline(ani_env* env, ani_object object)
 {
-    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
-    if (typography == nullptr) {
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
         TEXT_LOGE("Paragraph is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return 0;
     }
-    return typography->GetAlphabeticBaseline();
+    return aniParagraph->typography_->GetAlphabeticBaseline();
 }
 
 ani_double AniParagraph::GetIdeographicBaseline(ani_env* env, ani_object object)
 {
-    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
-    if (typography == nullptr) {
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
         TEXT_LOGE("Paragraph is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return 0;
     }
-    return typography->GetIdeographicBaseline();
+    return aniParagraph->typography_->GetIdeographicBaseline();
 }
 
 ani_object AniParagraph::GetRectsForRange(
     ani_env* env, ani_object object, ani_object range, ani_object widthStyle, ani_object heightStyle)
 {
-    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
-    if (typography == nullptr) {
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
         TEXT_LOGE("Paragraph is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return AniTextUtils::CreateAniUndefined(env);
@@ -287,8 +296,8 @@ ani_object AniParagraph::GetRectsForRange(
         TEXT_LOGE("Failed to parse height style");
         return ThrowErrorAndReturnUndefined(env);
     }
-    std::vector<TextRect> rectsForRange =
-        typography->GetTextRectsByBoundary(rectRange.start, rectRange.end, heightStyleInner, widthStyleInner);
+    std::vector<TextRect> rectsForRange = aniParagraph->typography_->GetTextRectsByBoundary(
+        rectRange.start, rectRange.end, heightStyleInner, widthStyleInner);
     ani_object arrayObj = AniTextUtils::CreateAniArray(env, rectsForRange.size());
     ani_boolean isUndefined;
     env->Reference_IsUndefined(arrayObj, &isUndefined);
@@ -316,13 +325,13 @@ ani_object AniParagraph::GetRectsForRange(
 
 ani_object AniParagraph::GetRectsForPlaceholders(ani_env* env, ani_object object)
 {
-    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
-    if (typography == nullptr) {
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
         TEXT_LOGE("Paragraph is null");
         return ThrowErrorAndReturnUndefined(env);
     }
 
-    std::vector<TextRect> rectsForRange = typography->GetTextRectsOfPlaceholders();
+    std::vector<TextRect> rectsForRange = aniParagraph->typography_->GetTextRectsOfPlaceholders();
 
     ani_object arrayObj = AniTextUtils::CreateAniArray(env, rectsForRange.size());
     ani_boolean isUndefined;
@@ -351,13 +360,13 @@ ani_object AniParagraph::GetRectsForPlaceholders(ani_env* env, ani_object object
 
 ani_object AniParagraph::GetGlyphPositionAtCoordinate(ani_env* env, ani_object object, ani_double x, ani_double y)
 {
-    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
-    if (typography == nullptr) {
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
         TEXT_LOGE("Paragraph is null");
         return ThrowErrorAndReturnUndefined(env);
     }
 
-    IndexAndAffinity indexAndAffinity = typography->GetGlyphIndexByCoordinate(x, y);
+    IndexAndAffinity indexAndAffinity = aniParagraph->typography_->GetGlyphIndexByCoordinate(x, y);
     ani_object indexAndAffinityObj = nullptr;
     ani_status ret =
         AniIndexAndAffinityConverter::ParseIndexAndAffinityToAni(env, indexAndAffinity, indexAndAffinityObj);
@@ -369,13 +378,13 @@ ani_object AniParagraph::GetGlyphPositionAtCoordinate(ani_env* env, ani_object o
 
 ani_object AniParagraph::GetWordBoundary(ani_env* env, ani_object object, ani_int offset)
 {
-    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
-    if (typography == nullptr) {
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
         TEXT_LOGE("Paragraph is null");
         return ThrowErrorAndReturnUndefined(env);
     }
 
-    Boundary boundary = typography->GetWordBoundaryByIndex(static_cast<size_t>(offset));
+    Boundary boundary = aniParagraph->typography_->GetWordBoundaryByIndex(static_cast<size_t>(offset));
     ani_object boundaryObj = nullptr;
     ani_status ret = AniTextRectConverter::ParseBoundaryToAni(env, boundary, boundaryObj);
     if (ret != ANI_OK) {
@@ -386,59 +395,60 @@ ani_object AniParagraph::GetWordBoundary(ani_env* env, ani_object object, ani_in
 
 ani_int AniParagraph::GetLineCount(ani_env* env, ani_object object)
 {
-    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
-    if (typography == nullptr) {
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
         TEXT_LOGE("Paragraph is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return 0;
     }
-    return typography->GetLineCount();
+    return aniParagraph->typography_->GetLineCount();
 }
 
 ani_double AniParagraph::GetLineHeight(ani_env* env, ani_object object, ani_int line)
 {
-    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
-    if (typography == nullptr) {
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
         TEXT_LOGE("Paragraph is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return 0;
     }
-    return typography->GetLineHeight(static_cast<int>(line));
+    return aniParagraph->typography_->GetLineHeight(static_cast<int>(line));
 }
 
 ani_double AniParagraph::GetLineWidth(ani_env* env, ani_object object, ani_int line)
 {
-    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
-    if (typography == nullptr) {
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
         TEXT_LOGE("Paragraph is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return 0;
     }
 
-    return typography->GetLineWidth(static_cast<int>(line));
+    return aniParagraph->typography_->GetLineWidth(static_cast<int>(line));
 }
 
 ani_boolean AniParagraph::DidExceedMaxLines(ani_env* env, ani_object object)
 {
-    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
-    if (typography == nullptr) {
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
         TEXT_LOGE("Paragraph is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return false;
     }
 
-    return typography->DidExceedMaxLines();
+    return aniParagraph->typography_->DidExceedMaxLines();
 }
 
 ani_object AniParagraph::GetActualTextRange(
     ani_env* env, ani_object object, ani_int lineNumber, ani_boolean includeSpaces)
 {
-    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
-    if (typography == nullptr) {
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
         TEXT_LOGE("Paragraph is null");
         return ThrowErrorAndReturnUndefined(env);
     }
-    Boundary Boundary = typography->GetActualTextRange(static_cast<int>(lineNumber), static_cast<bool>(includeSpaces));
+    Boundary Boundary =
+        aniParagraph->typography_->GetActualTextRange(static_cast<int>(lineNumber), static_cast<bool>(includeSpaces));
     ani_object boundaryObj = nullptr;
     ani_status ret = AniTextRectConverter::ParseBoundaryToAni(env, Boundary, boundaryObj);
     if (ret != ANI_OK) {
@@ -450,13 +460,13 @@ ani_object AniParagraph::GetActualTextRange(
 ani_ref AniParagraph::GetTextLines(ani_env* env, ani_object object)
 {
     ani_object arrayObj = AniTextUtils::CreateAniUndefined(env);
-    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
-    if (typography == nullptr) {
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
         TEXT_LOGE("Paragraph is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return arrayObj;
     }
-    std::vector<std::unique_ptr<TextLineBase>> textlines = typography->GetTextLines();
+    std::vector<std::unique_ptr<TextLineBase>> textlines = aniParagraph->typography_->GetTextLines();
     arrayObj = AniTextUtils::CreateAniArray(env, textlines.size());
     ani_boolean isUndefined;
     env->Reference_IsUndefined(arrayObj, &isUndefined);
@@ -492,13 +502,13 @@ ani_ref AniParagraph::GetTextLines(ani_env* env, ani_object object)
 ani_ref AniParagraph::GetLineMetrics(ani_env* env, ani_object object)
 {
     ani_object arrayObj = AniTextUtils::CreateAniUndefined(env);
-    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
-    if (typography == nullptr) {
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
         TEXT_LOGE("Paragraph is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return arrayObj;
     }
-    std::vector<LineMetrics> vectorLineMetrics = typography->GetLineMetrics();
+    std::vector<LineMetrics> vectorLineMetrics = aniParagraph->typography_->GetLineMetrics();
     arrayObj = AniTextUtils::CreateAniArray(env, vectorLineMetrics.size());
     ani_boolean isUndefined;
     env->Reference_IsUndefined(arrayObj, &isUndefined);
@@ -521,13 +531,13 @@ ani_ref AniParagraph::GetLineMetrics(ani_env* env, ani_object object)
 
 ani_object AniParagraph::GetLineMetricsAt(ani_env* env, ani_object object, ani_int lineNumber)
 {
-    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
-    if (typography == nullptr) {
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
         TEXT_LOGE("Paragraph is null");
         return ThrowErrorAndReturnUndefined(env);
     }
     LineMetrics lineMetrics;
-    if (!typography->GetLineMetricsAt(lineNumber, &lineMetrics)) {
+    if (!aniParagraph->typography_->GetLineMetricsAt(lineNumber, &lineMetrics)) {
         TEXT_LOGE("Failed to get line metrics");
         return AniTextUtils::CreateAniUndefined(env);
     }
