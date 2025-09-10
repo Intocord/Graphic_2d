@@ -106,7 +106,7 @@ void RSGraphicTest::SetUp()
     RSSurfaceNodeConfig config;
     string surfaceNodeName = "TestSurface";
     config.SurfaceNodeName = surfaceNodeName.append(to_string(imageWriteId_));
-    auto testSurface = RSSurfaceNode::Create(config, false);
+    auto testSurface = RSSurfaceNode::Create(config, RSSurfaceNodeType::APP_WINDOW_NODE);
 
     testSurface->SetBounds({0, 0, GetScreenSize()[0], GetScreenSize()[1]});
     testSurface->SetFrame({0, 0, GetScreenSize()[0], GetScreenSize()[1]});
@@ -198,6 +198,7 @@ void RSGraphicTest::TearDown()
 {
     if (!shouldRunTest_ || RSParameterParse::Instance().skipCapture_) {
         GetRootNode()->ResetTestSurface();
+        nodes_.clear();
         return;
     }
 
@@ -237,6 +238,7 @@ void RSGraphicTest::TearDown()
     }
 
     GetRootNode()->ResetTestSurface();
+    nodes_.clear();
     RSGraphicTestDirector::Instance().SendProfilerCommand("rssubtree_clear");
     RSGraphicTestDirector::Instance().FlushMessage();
     WaitTimeout(RSParameterParse::Instance().testCaseWaitTime);

@@ -41,7 +41,6 @@ public:
     static constexpr uint32_t SLEEP_TIME_FOR_DELAY = 1000000; // 1000ms
     static constexpr uint32_t LIGHT_LEVEL = 1;
     static constexpr uint64_t SCREEN_ID = 10;
-    static constexpr uint32_t MAX_BLACK_LIST_NUM = 1024;
     static inline ScreenId mockScreenId_;
     static inline Mock::HdiDeviceMock* hdiDeviceMock_;
 
@@ -136,6 +135,7 @@ HWTEST_F(RSScreenManagerTest, HandleSensorDataTest, TestSize.Level1)
     EXPECT_EQ(screenManagerImpl.activeScreenId_, screenManagerImpl.innerScreenId_);
     screenManagerImpl.HandleSensorData(0.f);
     EXPECT_EQ(screenManagerImpl.activeScreenId_, screenManagerImpl.externalScreenId_);
+    screenManagerImpl.activeScreenId_ = 0;
 }
 
 /*
@@ -1239,25 +1239,30 @@ HWTEST_F(RSScreenManagerTest, SetVirtualScreenSurface_004, TestSize.Level2)
 }
 
 /*
- * @tc.name: CheckPSurfaceChanged
- * @tc.desc: Test CheckPSurfaceChanged while suface change
+ * @tc.name: CheckVirtualScreenStatusChanged
+ * @tc.desc: Test CheckVirtualScreenStatusChanged while suface change
  * @tc.type: FUNC
  * @tc.require: issueICMB9P
  */
-HWTEST_F(RSScreenManagerTest, CheckPSurfaceChanged, TestSize.Level2)
+HWTEST_F(RSScreenManagerTest, CheckVirtualScreenStatusChanged, TestSize.Level2)
 {
     auto screenManager = CreateOrGetScreenManager();
     ASSERT_NE(nullptr, screenManager);
     OHOS::Rosen::impl::RSScreenManager& screenManagerImpl =
         static_cast<OHOS::Rosen::impl::RSScreenManager&>(*screenManager);
     ScreenId id = mockScreenId_;
-    ASSERT_EQ(screenManagerImpl.CheckPSurfaceChanged(id), false);
+    ASSERT_EQ(screenManagerImpl.CheckVirtualScreenStatusChanged(id), false);
     auto screen = std::make_shared<impl::RSScreen>(id, false, nullptr, nullptr);
     screen->isVirtual_ = true;
     screen->SetPSurfaceChange(true);
     screenManagerImpl.screens_[id] = std::move(screen);
-    ASSERT_EQ(true, screenManagerImpl.CheckPSurfaceChanged(id));
-    ASSERT_EQ(false, screenManagerImpl.CheckPSurfaceChanged(id));
+    ASSERT_EQ(true, screenManagerImpl.CheckVirtualScreenStatusChanged(id));
+    screen = std::make_shared<impl::RSScreen>(id, false, nullptr, nullptr);
+    screen->isVirtual_ = true;
+    screen->SetVirtualScreenPlay(true);
+    screenManagerImpl.screens_[id] = std::move(screen);
+    ASSERT_EQ(true, screenManagerImpl.CheckVirtualScreenStatusChanged(id));
+    ASSERT_EQ(false, screenManagerImpl.CheckVirtualScreenStatusChanged(id));
 }
 
 /*
