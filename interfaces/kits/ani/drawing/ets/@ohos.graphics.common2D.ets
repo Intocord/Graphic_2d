@@ -188,7 +188,7 @@ namespace common2D {
      */
     z: double;
   }
-  
+
 }
 
 export default common2D;
