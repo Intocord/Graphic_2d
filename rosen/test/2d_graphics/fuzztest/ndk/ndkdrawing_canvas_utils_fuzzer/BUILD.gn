@@ -48,6 +48,7 @@ ohos_fuzztest("NdkDrawingCanvasUtilsFuzzTest") {
   ]
 
   external_deps = [
+    "graphic_surface:surface",
     "image_framework:image_native",
     "image_framework:pixelmap",
     "image_framework:pixelmap_ndk",
