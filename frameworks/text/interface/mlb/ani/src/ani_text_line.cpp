@@ -350,7 +350,7 @@ static bool CaretOffsetsCallBack(
             return false;
         }
         if (result) {
-            TEXT_LOGI("Callback function call stoped");
+            TEXT_LOGI("Callback function call stop");
             return false;
         }
     }

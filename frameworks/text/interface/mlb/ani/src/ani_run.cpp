@@ -74,7 +74,8 @@ ani_status AniRun::AniInit(ani_vm* vm, uint32_t* result)
             "getStringRange", GET_STRING_RANGE_SIGNATURE.c_str(), reinterpret_cast<void*>(GetStringRange)},
         ani_native_function{"getTypographicBounds", GET_TYPOGRAPHIC_BOUNDS_SIGNATURE.c_str(),
             reinterpret_cast<void*>(GetTypographicBounds)},
-        ani_native_function{"getImageBounds", getImageBoundsSignature.c_str(), reinterpret_cast<void*>(GetImageBounds)},
+        ani_native_function{
+            "getImageBounds", GET_IMAGE_BOUNDS_SIGNATURE.c_str(), reinterpret_cast<void*>(GetImageBounds)},
     };
 
     ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
