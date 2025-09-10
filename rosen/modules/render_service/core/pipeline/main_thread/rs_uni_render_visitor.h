@@ -26,7 +26,6 @@
 #include "system/rs_system_parameters.h"
 
 #include "feature/hwc/rs_uni_hwc_prevalidate_util.h"
-#include "feature/round_corner_display/rs_rcd_render_manager.h"
 #include "feature/window_keyframe/rs_window_keyframe_node_info.h"
 #include "common/rs_special_layer_manager.h"
 #include "params/rs_render_thread_params.h"
@@ -336,8 +335,6 @@ private:
 
     void UpdateChildBlurBehindWindowAbsMatrix(RSRenderNode& node);
 
-    void CollectSurfaceLockLayer(RSSurfaceRenderNode& node);
-
     friend class RSUniHwcVisitor;
     std::unique_ptr<RSUniHwcVisitor> hwcVisitor_;
 
@@ -428,7 +425,7 @@ private:
     bool isUIFirstDebugEnable_ = false;
     bool isVirtualDirtyEnabled_ = false;
     bool isVirtualDirtyDfxEnabled_ = false;
-    bool isVirtualExpandScreenDirtyEnabled_ = false;
+    bool isExpandScreenDirtyEnabled_ = false;
     bool needRequestNextVsync_ = true;
     bool isTargetUIFirstDfxEnabled_ = false;
 #ifdef SUBTREE_PARALLEL_ENABLE
@@ -481,8 +478,6 @@ private:
     NodeId offscreenCanvasNodeId_ = INVALID_NODEID;
 
     int32_t rsScreenNodeChildNum_ = 0;
-
-    ScreenState screenState_ = ScreenState::UNKNOWN;
     
     bool isSkipDrawInVirtualScreen_ = false;
 };

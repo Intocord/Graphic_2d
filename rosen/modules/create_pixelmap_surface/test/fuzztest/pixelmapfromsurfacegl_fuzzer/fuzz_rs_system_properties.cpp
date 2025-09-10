@@ -113,7 +113,7 @@ bool RSSystemProperties::GetVirtualDirtyEnabled()
     return {};
 }
 
-bool RSSystemProperties::GetVirtualExpandScreenDirtyEnabled()
+bool RSSystemProperties::GetExpandScreenDirtyEnabled()
 {
     return false;
 }

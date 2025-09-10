@@ -105,6 +105,8 @@ if (is_arkui_x) {
     sources = [
       "src/effect_image_chain.cpp",
       "src/effect_image_render.cpp",
+      "src/sk_image_chain.cpp",
+      "src/sk_image_filter_factory.cpp",
     ]
   
     if (rs_enable_gpu) {
@@ -161,6 +163,8 @@ if (is_arkui_x) {
     sources = [
       "src/effect_image_chain.cpp",
       "src/effect_image_render.cpp",
+      "src/sk_image_chain.cpp",
+      "src/sk_image_filter_factory.cpp",
     ]
     if (rs_enable_gpu) {
       if (graphic_2d_feature_enable_vulkan) {

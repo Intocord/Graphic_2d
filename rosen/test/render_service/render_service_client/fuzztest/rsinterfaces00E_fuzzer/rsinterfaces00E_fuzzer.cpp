@@ -74,11 +74,7 @@ void DoUnRegisterTypeface()
 {
     std::shared_ptr<Drawing::Typeface> typeface;
     auto& rsInterfaces = RSInterfaces::GetInstance();
-    if (typeface) {
-        rsInterfaces.UnRegisterTypeface(typeface->GetUniqueID());
-    } else {
-        rsInterfaces.UnRegisterTypeface(0);
-    }
+    rsInterfaces.UnRegisterTypeface(typeface);
 }
 } // namespace Rosen
 } // namespace OHOS

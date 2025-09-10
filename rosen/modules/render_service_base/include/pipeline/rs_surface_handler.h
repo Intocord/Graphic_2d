@@ -62,7 +62,7 @@ public:
             }
             if (bufferDeleteCb_) {
                 if (!RSSystemProperties::IsUseVulkan() || needBufferDeleteCb) {
-                    bufferDeleteCb_(buffer->GetBufferId());
+                    bufferDeleteCb_(buffer->GetSeqNum());
                 }
             }
             buffer = nullptr;
@@ -78,7 +78,7 @@ public:
         sptr<SyncFence> releaseFence = SyncFence::InvalidFence();
         Rect damageRect = {0, 0, 0, 0};
         OnDeleteBufferFunc bufferDeleteCb_ = nullptr;
-        uint64_t seqNum = 0;
+        uint32_t seqNum = 0;
 #endif
         int64_t timestamp = 0;
     };
@@ -129,7 +129,7 @@ public:
         preBuffer_ = buffer_;
         buffer_.buffer = buffer;
         if (buffer != nullptr) {
-            buffer_.seqNum = buffer->GetBufferId();
+            buffer_.seqNum = buffer->GetSeqNum();
         }
         buffer_.acquireFence = acquireFence;
         buffer_.damageRect = damage;
@@ -227,10 +227,10 @@ public:
     }
 #endif
 
-    void ResetPreBuffer(bool needBufferDeleteCb = true)
+    void ResetPreBuffer()
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        preBuffer_.Reset(needBufferDeleteCb);
+        preBuffer_.Reset();
     }
 
     int32_t GetAvailableBufferCount() const

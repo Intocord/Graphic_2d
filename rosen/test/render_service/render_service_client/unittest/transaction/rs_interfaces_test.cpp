@@ -207,8 +207,7 @@ HWTEST_F(RSInterfacesTest, UnRegisterTypeface001, TestSize.Level1)
     RSInterfaces& instance = RSInterfaces::GetInstance();
     auto typefaceImpl = std::make_shared<Drawing::SkiaTypeface>();
     auto typeface = std::make_shared<Drawing::Typeface>(typefaceImpl);
-    ASSERT_NE(typeface, nullptr);
-    bool res = instance.UnRegisterTypeface(typeface->GetUniqueID());
+    bool res = instance.UnRegisterTypeface(typeface);
     EXPECT_TRUE(res);
 }
 

@@ -47,6 +47,7 @@ class RSImplicitAnimationParam {
 public:
     virtual ~RSImplicitAnimationParam() = default;
     ImplicitAnimationParamType GetType() const;
+    void SetSpeedMultiplier(float multiplier = 1.0f);
 
 protected:
     explicit RSImplicitAnimationParam(const RSAnimationTimingProtocol& timingProtocol, ImplicitAnimationParamType type);
@@ -55,6 +56,7 @@ protected:
 
 private:
     RSAnimationTimingProtocol timingProtocol_;
+    float speedMultiplier_ = 1.0f;
 };
 
 class RSImplicitCancelAnimationParam : public RSImplicitAnimationParam {

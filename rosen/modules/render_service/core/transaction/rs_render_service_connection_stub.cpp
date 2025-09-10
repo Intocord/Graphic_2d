@@ -3057,7 +3057,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 break;
             }
             if (mapSize > MAX_VOTER_SIZE) {
-                ret = ERR_INVALID_DATA;
+                ret = ERR_INVALID_STATE;
                 break;
             }
             bool shouldBreak = false;
@@ -3093,7 +3093,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 break;
             }
             if (mapSize > MAX_VOTER_SIZE) {
-                ret = ERR_INVALID_DATA;
+                ret = ERR_INVALID_STATE;
                 break;
             }
             bool shouldBreak = false;
@@ -3879,17 +3879,17 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::AVCODEC_VIDEO_START): {
-            std::vector<uint64_t> uniqueIdList;
-            std::vector<std::string> surfaceNameList;
+            uint64_t uniqueId{0};
+            std::string surfaceName;
             uint32_t fps{0};
             uint64_t reportTime{0};
-            if (!data.ReadUInt64Vector(&uniqueIdList) || !data.ReadStringVector(&surfaceNameList) ||
-                !data.ReadUint32(fps) || !data.ReadUint64(reportTime)) {
+            if (!data.ReadUint64(uniqueId) || !data.ReadString(surfaceName)
+                || !data.ReadUint32(fps) || !data.ReadUint64(reportTime)) {
                 RS_LOGE("RenderServiceConnectionStub::AVCODEC_VIDEO_START : read data err!");
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            int32_t result = AvcodecVideoStart(uniqueIdList, surfaceNameList, fps, reportTime);
+            int32_t result = AvcodecVideoStart(uniqueId, surfaceName, fps, reportTime);
             if (!reply.WriteInt32(result)) {
                 RS_LOGE("RSRenderServiceConnectionStub::AVCODEC_VIDEO_START Write status failed!");
                 ret = ERR_INVALID_REPLY;
@@ -3897,16 +3897,15 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::AVCODEC_VIDEO_STOP): {
-            std::vector<uint64_t> uniqueIdList;
-            std::vector<std::string> surfaceNameList;
+            uint64_t uniqueId{0};
+            std::string surfaceName;
             uint32_t fps{0};
-            if (!data.ReadUInt64Vector(&uniqueIdList) || !data.ReadStringVector(&surfaceNameList) ||
-                !data.ReadUint32(fps)) {
+            if (!data.ReadUint64(uniqueId) || !data.ReadString(surfaceName) || !data.ReadUint32(fps)) {
                 RS_LOGE("RSRenderServiceConnectionStub::AVCODEC_VIDEO_STOP : read data err!");
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            int32_t result = AvcodecVideoStop(uniqueIdList, surfaceNameList, fps);
+            int32_t result = AvcodecVideoStop(uniqueId, surfaceName, fps);
             if (!reply.WriteInt32(result)) {
                 RS_LOGE("RSRenderServiceConnectionStub::AVCODEC_VIDEO_STOP Write status failed!");
                 ret = ERR_INVALID_REPLY;

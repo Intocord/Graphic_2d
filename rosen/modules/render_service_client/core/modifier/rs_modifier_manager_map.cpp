@@ -27,9 +27,10 @@ std::shared_ptr<RSModifierManagerMap>& RSModifierManagerMap::Instance()
     return instance_;
 }
 
-const std::shared_ptr<RSModifierManager>& RSModifierManagerMap::GetModifierManager()
+const std::shared_ptr<RSModifierManager>& RSModifierManagerMap::GetModifierManager(const int32_t id)
 {
-    thread_local std::shared_ptr<RSModifierManager> manager = nullptr;
+    std::unique_lock<std::mutex> lock(mutex_);
+    auto& manager = managerMap_[id];
     if (manager == nullptr) {
         manager = std::make_shared<RSModifierManager>();
     }

@@ -224,17 +224,16 @@ HWTEST_F(RSNGRenderShaderBaseTest, CheckEnableEDR001, TestSize.Level1)
 HWTEST_F(RSNGRenderShaderBaseTest, SetRotationAngle001, TestSize.Level1)
 {
     auto head = RSNGRenderShaderBase::Create(RSNGEffectType::BORDER_LIGHT);
-    std::shared_ptr<RSNGRenderShaderBase> emptyHead = nullptr;
     const Vector3f rotationAngle = {1.0f, 0.0f, 0.0f};
     {
-        RSNGRenderShaderHelper::SetRotationAngle(emptyHead, rotationAngle);
+        RSNGRenderShaderHelper::SetRotationAngle(nullptr, rotationAngle);
     }
     {
         head = RSNGRenderShaderBase::Create(RSNGEffectType::AURORA_NOISE);
         RSNGRenderShaderHelper::SetRotationAngle(head, rotationAngle);
     }
     {
-        RSNGRenderShaderHelper::SetRotationAngle(emptyHead, rotationAngle);
+        RSNGRenderShaderHelper::SetRotationAngle(nullptr, rotationAngle);
     }
     {
         head = RSNGRenderShaderBase::Create(RSNGEffectType::BORDER_LIGHT);
@@ -259,17 +258,16 @@ HWTEST_F(RSNGRenderShaderBaseTest, SetRotationAngle001, TestSize.Level1)
 HWTEST_F(RSNGRenderShaderBaseTest, SetCornerRadius001, TestSize.Level1)
 {
     auto head = RSNGRenderShaderBase::Create(RSNGEffectType::BORDER_LIGHT);
-    std::shared_ptr<RSNGRenderShaderBase> emptyHead = nullptr;
     const float cornerRadius = 1.0f;
     {
-        RSNGRenderShaderHelper::SetCornerRadius(emptyHead, cornerRadius);
+        RSNGRenderShaderHelper::SetCornerRadius(nullptr, cornerRadius);
     }
     {
         head = RSNGRenderShaderBase::Create(RSNGEffectType::AURORA_NOISE);
         RSNGRenderShaderHelper::SetCornerRadius(head, cornerRadius);
     }
     {
-        RSNGRenderShaderHelper::SetCornerRadius(emptyHead, cornerRadius);
+        RSNGRenderShaderHelper::SetCornerRadius(nullptr, cornerRadius);
     }
     {
         head = RSNGRenderShaderBase::Create(RSNGEffectType::BORDER_LIGHT);

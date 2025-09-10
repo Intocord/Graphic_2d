@@ -410,11 +410,7 @@ bool DoGetScreenType002()
     client->GetBitmap(nodeId, bm);
     client->GetPixelmap(nodeId, pixelmap, rect, drawCmdList);
     client->RegisterTypeface(typeface);
-    if (typeface) {
-        client->UnRegisterTypeface(typeface->GetUniqueID());
-    } else {
-        client->UnRegisterTypeface(0);
-    }
+    client->UnRegisterTypeface(typeface);
     client->SetScreenSkipFrameInterval(screenId, skipFrameInterval);
     client->SetVirtualScreenRefreshRate(screenId, maxRefreshRate, actualRefreshRate);
     return true;

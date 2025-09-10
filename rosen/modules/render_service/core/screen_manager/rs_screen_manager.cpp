@@ -56,6 +56,7 @@ constexpr uint32_t MAX_VIRTUAL_SCREEN_WIDTH = 65536;
 constexpr uint32_t MAX_VIRTUAL_SCREEN_HEIGHT = 65536;
 constexpr uint32_t MAX_VIRTUAL_SCREEN_REFRESH_RATE = 120;
 constexpr uint32_t ORIGINAL_FOLD_SCREEN_AMOUNT = 2;
+constexpr uint32_t MAX_BLACK_LIST_NUM = 1024;
 const std::string FORCE_REFRESH_ONE_FRAME_TASK_NAME = "ForceRefreshOneFrameIfNoRNV";
 const std::string BOOTEVENT_BOOT_COMPLETED = "bootevent.boot.completed";
 void SensorPostureDataCallback(SensorEvent* event)
@@ -90,7 +91,7 @@ bool RSScreenManager::Init() noexcept
     }
 
     if (composer_->RegScreenHotplug(&RSScreenManager::OnHotPlug, this) != 0) {
-        HILOG_COMM_ERROR("Init: Failed to register OnHotPlug Func to composer.");
+        RS_LOGE("%{public}s: Failed to register OnHotPlug Func to composer.", __func__);
         return false;
     }
 
@@ -99,7 +100,7 @@ bool RSScreenManager::Init() noexcept
     }
 
     if (composer_->RegHwcDeadListener(&RSScreenManager::OnHwcDead, this) != 0) {
-        HILOG_COMM_ERROR("Init: Failed to register OnHwcDead Func to composer.");
+        RS_LOGE("%{public}s: Failed to register OnHwcDead Func to composer.", __func__);
         return false;
     }
 
@@ -113,7 +114,7 @@ bool RSScreenManager::Init() noexcept
 #ifdef RS_SUBSCRIBE_SENSOR_ENABLE
     InitFoldSensor();
 #endif
-    HILOG_COMM_INFO("Init succeed");
+    RS_LOGI("Init succeed");
     return true;
 }
 
@@ -124,37 +125,35 @@ void RSScreenManager::InitFoldSensor()
         RS_LOGI("%{public}s not FoldScreen no need to InitFoldSensor.", __func__);
         return;
     }
-    RS_LOGI("%{public}s FoldScreen need to RegisterSensorCallback.", __func__);
-    RegisterSensorCallback();
     RSSystemProperties::WatchSystemProperty(BOOTEVENT_BOOT_COMPLETED.c_str(), OnBootComplete, nullptr);
     bool bootCompleted = RSSystemProperties::GetBootCompleted();
     if (UNLIKELY(bootCompleted)) {
         RS_LOGW("%{public}s boot completed.", __func__);
-        UnRegisterSensorCallback();
         return;
     }
+    RS_LOGI("%{public}s FoldScreen need to RegisterSensorCallback.", __func__);
+    RegisterSensorCallback();
 }
 
 void RSScreenManager::RegisterSensorCallback()
 {
-    std::unique_lock<std::mutex> lock(registerSensorMutex_);
     if (hasRegisterSensorCallback_) {
         RS_LOGE("%{public}s hasRegisterSensorCallback_ is true", __func__);
         return;
     }
     hasRegisterSensorCallback_ = true;
-    user_.callback = SensorPostureDataCallback;
+    user.callback = SensorPostureDataCallback;
     int32_t subscribeRet;
     int32_t setBatchRet;
     int32_t activateRet;
     int tryCnt = 0;
     constexpr int tryLimit = 5; // 5 times failure limit
     do {
-        subscribeRet = SubscribeSensor(SENSOR_TYPE_ID_POSTURE, &user_);
+        subscribeRet = SubscribeSensor(SENSOR_TYPE_ID_POSTURE, &user);
         RS_LOGI("%{public}s: subscribeRet: %{public}d", __func__, subscribeRet);
-        setBatchRet = SetBatch(SENSOR_TYPE_ID_POSTURE, &user_, POSTURE_INTERVAL, POSTURE_INTERVAL);
+        setBatchRet = SetBatch(SENSOR_TYPE_ID_POSTURE, &user, POSTURE_INTERVAL, POSTURE_INTERVAL);
         RS_LOGI("%{public}s: setBatchRet: %{public}d", __func__, setBatchRet);
-        activateRet = ActivateSensor(SENSOR_TYPE_ID_POSTURE, &user_);
+        activateRet = ActivateSensor(SENSOR_TYPE_ID_POSTURE, &user);
         RS_LOGI("%{public}s: activateRet: %{public}d", __func__, activateRet);
         if (subscribeRet != SENSOR_SUCCESS || setBatchRet != SENSOR_SUCCESS || activateRet != SENSOR_SUCCESS) {
             RS_LOGE("%{public}s failed subscribeRet:%{public}d, setBatchRet:%{public}d, activateRet:%{public}d",
@@ -171,14 +170,13 @@ void RSScreenManager::RegisterSensorCallback()
 
 void RSScreenManager::UnRegisterSensorCallback()
 {
-    std::unique_lock<std::mutex> lock(registerSensorMutex_);
     if (!hasRegisterSensorCallback_) {
         RS_LOGE("%{public}s hasRegisterSensorCallback_ is false", __func__);
         return;
     }
     hasRegisterSensorCallback_ = false;
-    int32_t deactivateRet = DeactivateSensor(SENSOR_TYPE_ID_POSTURE, &user_);
-    int32_t unsubscribeRet = UnsubscribeSensor(SENSOR_TYPE_ID_POSTURE, &user_);
+    int32_t deactivateRet = DeactivateSensor(SENSOR_TYPE_ID_POSTURE, &user);
+    int32_t unsubscribeRet = UnsubscribeSensor(SENSOR_TYPE_ID_POSTURE, &user);
     if (deactivateRet == SENSOR_SUCCESS && unsubscribeRet == SENSOR_SUCCESS) {
         RS_LOGI("%{public}s success.", __func__);
     } else {
@@ -203,9 +201,23 @@ void RSScreenManager::OnBootComplete(const char* key, const char* value, void *c
 
 void RSScreenManager::OnBootCompleteEvent()
 {
+    RS_LOGI("%{public}s", __func__);
     if (isFoldScreenFlag_) {
-        RS_LOGI("%{public}s: UnRegisterSensorCallback", __func__);
-        UnRegisterSensorCallback();
+        auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
+        if (renderType != UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
+            auto mainThread = RSMainThread::Instance();
+            mainThread->PostTask([this]() {
+                RS_LOGI("OnBootCompleteEvent: mainThread UnRegisterSensorCallback");
+                UnRegisterSensorCallback();
+            });
+        } else {
+#ifdef RS_ENABLE_GPU
+            RSHardwareThread::Instance().PostTask([this]() {
+                RS_LOGI("OnBootCompleteEvent: hardwareThread UnRegisterSensorCallback");
+                UnRegisterSensorCallback();
+            });
+#endif
+        }
     }
 }
 
@@ -293,7 +305,7 @@ ScreenId RSScreenManager::GetActiveScreenId()
         std::chrono::milliseconds(WAIT_FOR_ACTIVE_SCREEN_ID_TIMEOUT), [this]() {
             return isPostureSensorDataHandled_;
         });
-    HILOG_COMM_WARN("GetActiveScreenId activeScreenId: %{public}" PRIu64, activeScreenId_);
+    RS_LOGW("%{public}s: activeScreenId: %{public}" PRIu64, __func__, activeScreenId_);
     return activeScreenId_;
 }
 #else
@@ -347,7 +359,7 @@ void RSScreenManager::RemoveForceRefreshTask()
 void RSScreenManager::OnHotPlug(std::shared_ptr<HdiOutput>& output, bool connected, void* data)
 {
     if (output == nullptr) {
-        HILOG_COMM_ERROR("OnHotPlug: output is nullptr.");
+        RS_LOGE("%{public}s: output is nullptr.", __func__);
         return;
     }
 
@@ -393,7 +405,7 @@ void RSScreenManager::OnHotPlugEvent(std::shared_ptr<HdiOutput>& output, bool co
         RS_LOGE("%{public}s: mainThread is nullptr.", __func__);
         return;
     }
-    HILOG_COMM_INFO("OnHotPlugEvent: mainThread->RequestNextVSync()");
+    RS_LOGI("%{public}s: mainThread->RequestNextVSync()", __func__);
     mainThread->RequestNextVSync();
 }
 
@@ -429,10 +441,10 @@ void RSScreenManager::OnRefreshEvent(ScreenId id)
 
 void RSScreenManager::OnHwcDead(void* data)
 {
-    HILOG_COMM_WARN("OnHwcDead: The composer_host is already dead.");
+    RS_LOGW("%{public}s: The composer_host is already dead.", __func__);
     RSScreenManager* screenManager = static_cast<RSScreenManager*>(RSScreenManager::GetInstance().GetRefPtr());
     if (screenManager == nullptr) {
-        HILOG_COMM_ERROR("OnHwcDead: Failed to find RSScreenManager instance.");
+        RS_LOGE("%{public}s: Failed to find RSScreenManager instance.", __func__);
         return;
     }
 
@@ -655,7 +667,7 @@ void RSScreenManager::RemoveScreenFromHgm(std::shared_ptr<HdiOutput>& output)
 void RSScreenManager::ProcessScreenConnected(std::shared_ptr<HdiOutput>& output)
 {
     ScreenId id = ToScreenId(output->GetScreenId());
-    HILOG_COMM_INFO("ProcessScreenConnected The screen for id %{public}" PRIu64 " connected.", id);
+    RS_LOGI("%{public}s The screen for id %{public}" PRIu64 " connected.", __func__, id);
 
     if (GetScreen(id)) {
         TriggerCallbacks(id, ScreenEvent::DISCONNECTED);
@@ -702,7 +714,7 @@ void RSScreenManager::ProcessScreenConnected(std::shared_ptr<HdiOutput>& output)
 void RSScreenManager::ProcessScreenDisConnected(std::shared_ptr<HdiOutput>& output)
 {
     ScreenId id = ToScreenId(output->GetScreenId());
-    HILOG_COMM_WARN("ProcessScreenDisConnected process screen disconnected, id: %{public}" PRIu64, id);
+    RS_LOGW("%{public}s process screen disconnected, id: %{public}" PRIu64, __func__, id);
     if (auto screen = GetScreen(id)) {
         TriggerCallbacks(id, ScreenEvent::DISCONNECTED);
         NotifyScreenNodeChange(id, false);
@@ -954,8 +966,8 @@ void RSScreenManager::GetScreenActiveMode(ScreenId id, RSScreenModeInfo& screenM
         return;
     }
 
-    HILOG_COMM_INFO("GetScreenActiveMode: screen[%{public}" PRIu64 "] pixel[%{public}d * %{public}d],"
-        "freshRate[%{public}d]", id, modeInfo->width, modeInfo->height, modeInfo->freshRate);
+    RS_LOGI("%{public}s: screen[%{public}" PRIu64 "] pixel[%{public}d * %{public}d],"
+        "freshRate[%{public}d]", __func__, id, modeInfo->width, modeInfo->height, modeInfo->freshRate);
     screenModeInfo.SetScreenWidth(modeInfo->width);
     screenModeInfo.SetScreenHeight(modeInfo->height);
     screenModeInfo.SetScreenRefreshRate(modeInfo->freshRate);
@@ -1518,7 +1530,7 @@ int32_t RSScreenManager::SetVirtualScreenSurface(ScreenId id, sptr<Surface> surf
 }
 
 // only used in dirtyRegion
-bool RSScreenManager::CheckVirtualScreenStatusChanged(ScreenId id)
+bool RSScreenManager::CheckPSurfaceChanged(ScreenId id)
 {
     auto screen = GetScreen(id);
     if (screen == nullptr) {
@@ -1528,7 +1540,7 @@ bool RSScreenManager::CheckVirtualScreenStatusChanged(ScreenId id)
     if (!screen->IsVirtual()) {
         return false;
     }
-    return screen->GetAndResetPSurfaceChange() || screen->GetAndResetVirtualScreenPlay();
+    return screen->GetAndResetPSurfaceChange();
 }
 
 bool RSScreenManager::GetAndResetVirtualSurfaceUpdateFlag(ScreenId id) const
@@ -2647,7 +2659,7 @@ bool RSScreenManager::AnyScreenFits(std::function<bool(const ScreenNode&)> func)
 void RSScreenManager::TriggerCallbacks(ScreenId id, ScreenEvent event, ScreenChangeReason reason) const
 {
     std::shared_lock<std::shared_mutex> lock(screenChangeCallbackMutex_);
-    HILOG_COMM_INFO("%{public}s: id %{public}" PRIu64
+    RS_LOGI("%{public}s: id %{public}" PRIu64
             "event %{public}u reason %{public}u screenChangeCallbacks_.size() %{public}zu",
             __func__, id, static_cast<uint8_t>(event), static_cast<uint8_t>(reason), screenChangeCallbacks_.size());
     for (const auto& cb : screenChangeCallbacks_) {

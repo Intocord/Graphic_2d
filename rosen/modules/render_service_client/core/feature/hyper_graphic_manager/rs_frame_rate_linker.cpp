@@ -103,24 +103,23 @@ void RSFrameRateLinker::SetEnable(bool enabled)
     isEnabled_ = enabled;
 }
 
-bool RSFrameRateLinker::IsEnable()
-{
-    return isEnabled_;
-}
-
 void RSFrameRateLinker::AddCommand(std::unique_ptr<RSCommand>& command, bool isRenderServiceCommand)
 {
     auto rsUIContext = rsUIContext_.lock();
-    if (rsUIContext) {
+    if (rsUIContext != nullptr) {
         auto transaction = rsUIContext->GetRSTransaction();
-        transaction->AddCommand(command, isRenderServiceCommand);
+        transaction->AddCommand(command, IsUniRenderEnabled());
     } else {
         auto transactionProxy = RSTransactionProxy::GetInstance();
-        if (!transactionProxy) {
-            return;
+        if (transactionProxy != nullptr) {
+            transactionProxy->AddCommand(command, IsUniRenderEnabled());
         }
-        transactionProxy->AddCommand(command, isRenderServiceCommand);
     }
+}
+
+bool RSFrameRateLinker::IsEnable()
+{
+    return isEnabled_;
 }
 
 void RSFrameRateLinker::InitUniRenderEnabled()

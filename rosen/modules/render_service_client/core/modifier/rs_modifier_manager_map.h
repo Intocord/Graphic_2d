@@ -65,12 +65,12 @@ public:
     static std::shared_ptr<RSModifierManagerMap>& Instance();
 
     /**
-     * @brief Gets the RSModifierManager associated with the current thread.
+     * @brief Gets the RSModifierManager associated with the given ID.
      *
      * @param id The unique identifier for the RSModifierManager.
-     * @return A shared pointer to the RSModifierManager associated with the current thread.
+     * @return A shared pointer to the RSModifierManager associated with the given ID.
      */
-    const std::shared_ptr<RSModifierManager>& GetModifierManager();
+    const std::shared_ptr<RSModifierManager>& GetModifierManager(const int32_t id);
 
 private:
     RSModifierManagerMap() = default;
@@ -79,6 +79,8 @@ private:
     RSModifierManagerMap& operator=(const RSModifierManagerMap&) = delete;
     RSModifierManagerMap& operator=(const RSModifierManagerMap&&) = delete;
 
+    std::mutex mutex_;
+    std::unordered_map<int32_t, std::shared_ptr<RSModifierManager>> managerMap_;
     static std::shared_ptr<RSModifierManagerMap> instance_;
 };
 } // namespace Rosen

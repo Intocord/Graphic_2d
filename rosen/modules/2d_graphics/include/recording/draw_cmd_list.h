@@ -78,7 +78,7 @@ public:
      * @brief   Gets cmd list type.
      * @return  Returns DRAW_CMD_LIST
      */
-    virtual uint32_t GetType() const override
+    uint32_t GetType() const override
     {
         return Type::DRAW_CMD_LIST;
     }
@@ -165,24 +165,24 @@ public:
     /**
      * @brief   Draw cmd is empty or not.
      */
-    virtual bool IsEmpty() const;
+    bool IsEmpty() const;
 
     /**
      * @brief         Calls the corresponding operations of all opitems in DrawCmdList to the canvas.
      * @param canvas  Implements the playback action of the DrawCmdList in the Canvas.
      * @param rect    Rect used to playback, may be nullptr.
      */
-    virtual void Playback(Canvas& canvas, const Rect* rect = nullptr);
+    void Playback(Canvas& canvas, const Rect* rect = nullptr);
 
     /**
      * @brief  Gets the width of the DrawCmdList.
      */
-    virtual int32_t GetWidth() const;
+    int32_t GetWidth() const;
 
     /**
      * @brief  Gets the height of the DrawCmdList.
      */
-    virtual int32_t GetHeight() const;
+    int32_t GetHeight() const;
 
     /**
      * @brief  Sets the width of the DrawCmdList.

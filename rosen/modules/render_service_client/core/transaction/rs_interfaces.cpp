@@ -25,7 +25,6 @@
 #include "offscreen_render/rs_offscreen_render_thread.h"
 #include "feature/hyper_graphic_manager/rs_frame_rate_policy.h"
 #include "feature/ui_capture/rs_divided_ui_capture.h"
-#include "pipeline/rs_render_thread.h"
 #include "ui/rs_proxy_node.h"
 #include "platform/common/rs_log.h"
 #include "render/rs_typeface_cache.h"
@@ -502,11 +501,23 @@ bool RSInterfaces::TakeUICaptureInRange(std::shared_ptr<RSNode> beginNode, std::
 
 bool RSInterfaces::RegisterTypeface(std::shared_ptr<Drawing::Typeface>& typeface)
 {
+    static std::function<std::shared_ptr<Drawing::Typeface> (uint64_t)> customTypefaceQueryfunc =
+        [](uint64_t globalUniqueId) -> std::shared_ptr<Drawing::Typeface> {
+        return RSTypefaceCache::Instance().GetDrawingTypefaceCache(globalUniqueId);
+    };
+
+    static std::once_flag onceFlag;
+    std::call_once(onceFlag, []() {
+        Drawing::DrawOpItem::SetTypefaceQueryCallBack(customTypefaceQueryfunc);
+    });
+
     if (RSSystemProperties::GetUniRenderEnabled()) {
         bool result = renderServiceClient_->RegisterTypeface(typeface);
         if (result) {
             RS_LOGI("RSInterfaces:Succeed in reg typeface, family name:%{public}s, uniqueid:%{public}u",
                 typeface->GetFamilyName().c_str(), typeface->GetUniqueID());
+            uint64_t globalUniqueId = RSTypefaceCache::GenGlobalUniqueId(typeface->GetUniqueID());
+            RSTypefaceCache::Instance().CacheDrawingTypeface(globalUniqueId, typeface);
         } else {
             RS_LOGE("RSInterfaces:Failed to reg typeface, family name:%{public}s, uniqueid:%{public}u",
                 typeface->GetFamilyName().c_str(), typeface->GetUniqueID());
@@ -516,16 +527,26 @@ bool RSInterfaces::RegisterTypeface(std::shared_ptr<Drawing::Typeface>& typeface
 
     RS_LOGI("RSInterfaces:Succeed in reg typeface, family name:%{public}s, uniqueid:%{public}u",
         typeface->GetFamilyName().c_str(), typeface->GetUniqueID());
+    uint64_t globalUniqueId = RSTypefaceCache::GenGlobalUniqueId(typeface->GetUniqueID());
+    RSTypefaceCache::Instance().CacheDrawingTypeface(globalUniqueId, typeface);
     return true;
 }
 
-bool RSInterfaces::UnRegisterTypeface(uint32_t uniqueId)
+bool RSInterfaces::UnRegisterTypeface(std::shared_ptr<Drawing::Typeface>& typeface)
 {
-    RS_LOGI("RSInterfaces:Unreg typeface: uniqueid:%{public}u", uniqueId);
+    RS_LOGW("RSInterfaces:Unreg typeface: family name:%{public}s, uniqueid:%{public}u",
+        typeface->GetFamilyName().c_str(), typeface->GetUniqueID());
     if (RSSystemProperties::GetUniRenderEnabled()) {
-        return renderServiceClient_->UnRegisterTypeface(uniqueId);
+        bool result = renderServiceClient_->UnRegisterTypeface(typeface);
+        if (result) {
+            uint64_t globalUniqueId = RSTypefaceCache::GenGlobalUniqueId(typeface->GetUniqueID());
+            RSTypefaceCache::Instance().RemoveDrawingTypefaceByGlobalUniqueId(globalUniqueId);
+        }
+        return result;
     }
 
+    uint64_t globalUniqueId = RSTypefaceCache::GenGlobalUniqueId(typeface->GetUniqueID());
+    RSTypefaceCache::Instance().AddDelayDestroyQueue(globalUniqueId);
     return true;
 }
 
@@ -613,7 +634,7 @@ bool RSInterfaces::TakeSurfaceCaptureForUIWithoutUni(NodeId id,
         ROSEN_TRACE_END(HITRACE_TAG_GRAPHIC_AGP);
         callback->OnSurfaceCapture(pixelmap);
     };
-    RSRenderThread::Instance().PostTask(offscreenRenderTask);
+    RSOffscreenRenderThread::Instance().PostTask(offscreenRenderTask);
     return true;
 }
 
@@ -1214,18 +1235,6 @@ bool RSInterfaces::GetBehindWindowFilterEnabled(bool& enabled)
 void RSInterfaces::ClearUifirstCache(NodeId id)
 {
     renderServiceClient_->ClearUifirstCache(id);
-}
-
-void RSInterfaces::AvcodecVideoStart(const std::vector<uint64_t>& uniqueIdList,
-    const std::vector<std::string>& surfaceNameList, uint32_t fps, uint64_t reportTime)
-{
-    renderServiceClient_->AvcodecVideoStart(uniqueIdList, surfaceNameList, fps, reportTime);
-}
-
-void RSInterfaces::AvcodecVideoStop(const std::vector<uint64_t>& uniqueIdList,
-    const std::vector<std::string>& surfaceNameList, uint32_t fps)
-{
-    renderServiceClient_->AvcodecVideoStop(uniqueIdList, surfaceNameList, fps);
 }
 } // namespace Rosen
 } // namespace OHOS

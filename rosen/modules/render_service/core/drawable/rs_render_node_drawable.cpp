@@ -21,8 +21,6 @@
 #include "feature/uifirst/rs_uifirst_manager.h"
 #include "gfx/performance/rs_perfmonitor_reporter.h"
 #include "include/gpu/vk/GrVulkanTrackerInterface.h"
-#include "memory/rs_tag_tracker.h"
-#include "memory/rs_memory_track.h"
 #include "pipeline/render_thread/rs_uni_render_thread.h"
 #include "pipeline/render_thread/rs_uni_render_util.h"
 #include "pipeline/rs_paint_filter_canvas.h"
@@ -65,8 +63,6 @@ RSRenderNodeDrawable::RSRenderNodeDrawable(std::shared_ptr<const RSRenderNode>&&
 {
     auto task = [this] { this->RSRenderNodeDrawable::ClearCachedSurface(); };
     RegisterClearSurfaceFunc(task);
-    MemoryInfo info = { sizeof(*this), ExtractPid(GetId()), GetId(), 0, MEMORY_TYPE::MEM_RENDER_DRAWABLE_NODE };
-    MemoryTrack::Instance().AddNodeRecord(GetId(), info);
 }
 
 RSRenderNodeDrawable::~RSRenderNodeDrawable()
@@ -74,7 +70,6 @@ RSRenderNodeDrawable::~RSRenderNodeDrawable()
     ClearDrawingCacheDataMap();
     ClearCachedSurface();
     ResetClearSurfaceFunc();
-    MemoryTrack::Instance().RemoveNodeRecord(GetId());
 }
 
 RSRenderNodeDrawable::Ptr RSRenderNodeDrawable::OnGenerate(std::shared_ptr<const RSRenderNode> node)
@@ -915,13 +910,6 @@ void RSRenderNodeDrawable::UpdateCacheSurface(Drawing::Canvas& canvas, const RSR
     bool isNeedFP16 = isHdrOn || isScRGBEnable;
     auto cacheSurface = GetCachedSurface(threadId);
     if (cacheSurface == nullptr) {
-        // renderGroup memory tagTracer
-        std::optional<RSTagTracker> tagTracer;
-        if (GetOpincDrawCache().OpincGetCachedMark()) {
-            tagTracer.emplace(curCanvas->GetGPUContext(), RSTagTracker::TAGTYPE::TAG_OPINC);
-        } else {
-            tagTracer.emplace(curCanvas->GetGPUContext(), RSTagTracker::TAGTYPE::TAG_RENDER_GROUP);
-        }
         RS_TRACE_NAME_FMT("InitCachedSurface size:[%.2f, %.2f]", params.GetCacheSize().x_, params.GetCacheSize().y_);
         InitCachedSurface(curCanvas->GetGPUContext().get(), params.GetCacheSize(), threadId, isNeedFP16,
             curCanvas->GetTargetColorGamut());

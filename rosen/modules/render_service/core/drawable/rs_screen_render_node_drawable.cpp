@@ -30,7 +30,6 @@
 #include "display_engine/rs_luminance_control.h"
 #include "drawable/rs_surface_render_node_drawable.h"
 #include "feature/anco_manager/rs_anco_manager.h"
-#include "feature/hpae/rs_hpae_manager.h"
 #include "feature/uifirst/rs_uifirst_manager.h"
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
 #include "feature/overlay_display/rs_overlay_display_manager.h"
@@ -41,10 +40,9 @@
 #include "params/rs_surface_render_params.h"
 #include "feature/dirty/rs_uni_dirty_compute_util.h"
 #include "feature/drm/rs_drm_util.h"
-#include "feature/round_corner_display/rs_rcd_render_manager.h"
-#include "feature/hdr/rs_hdr_util.h"
 #include "feature/round_corner_display/rs_round_corner_display_manager.h"
-#include "feature/uifirst/rs_sub_thread_manager.h"
+#include "feature/round_corner_display/rs_rcd_surface_render_node_drawable.h"
+#include "feature/round_corner_display/rs_message_bus.h"
 #include "pipeline/render_thread/rs_base_render_engine.h"
 #include "pipeline/rs_screen_render_node.h"
 #include "pipeline/main_thread/rs_main_thread.h"
@@ -122,25 +120,32 @@ Drawing::Region GetFlippedRegion(const std::vector<RectI>& rects, ScreenInfo& sc
 }
 }
 
-void DoScreenRcdTask(NodeId id, std::shared_ptr<RSProcessor>& processor, std::unique_ptr<RcdInfo>& rcdInfo,
-    const ScreenInfo& screenInfo)
+// Rcd node will be handled by RS tree in OH 6.0 rcd refactoring, should remove this later
+void DoScreenRcdTask(RSScreenRenderParams& params, std::shared_ptr<RSProcessor> &processor)
 {
-    if (rcdInfo == nullptr || processor == nullptr) {
-        RS_LOGD("DoScreenRcdTask has nullptr processor or rcdInfo");
+    if (processor == nullptr) {
+        RS_LOGD("DoScreenRcdTask has no processor");
         return;
     }
-    if (!RoundCornerDisplayManager::CheckRcdRenderEnable(screenInfo)) {
+    const auto &screenInfo = params.GetScreenInfo();
+    if (screenInfo.state != ScreenState::HDI_OUTPUT_ENABLE) {
         RS_LOGD("DoScreenRcdTask is not at HDI_OUPUT mode");
         return;
     }
-    if (RSSingleton<RoundCornerDisplayManager>::GetInstance().GetRcdEnable()) {
-        RSSingleton<RoundCornerDisplayManager>::GetInstance().RunHardwareTask(id,
-            [id, &processor, &rcdInfo](void) {
-                auto hardInfo = RSSingleton<RoundCornerDisplayManager>::GetInstance().GetHardwareInfo(id, true);
-                rcdInfo->processInfo = {processor, hardInfo.topLayer, hardInfo.bottomLayer, hardInfo.displayRect,
-                    hardInfo.resourceChanged};
-                RSRcdRenderManager::GetInstance().DoProcessRenderTask(id, rcdInfo->processInfo);
-            });
+
+    bool res = true;
+    bool resourceChanged = false;
+    auto drawables = params.GetRoundCornerDrawables();
+    for (auto drawable : drawables) {
+        auto rcdDrawable = std::static_pointer_cast<DrawableV2::RSRcdSurfaceRenderNodeDrawable>(drawable);
+        if (rcdDrawable) {
+            resourceChanged |= rcdDrawable->IsResourceChanged();
+            res &= rcdDrawable->DoProcessRenderTask(processor);
+        }
+    }
+    if (resourceChanged && res) {
+        RSSingleton<RsMessageBus>::GetInstance().SendMsg<NodeId, bool>(
+            TOPIC_RCD_DISPLAY_HWRESOURCE, params.GetId(), true);
     }
 }
 
@@ -168,7 +173,7 @@ std::unique_ptr<RSRenderFrame> RSScreenRenderNodeDrawable::RequestFrame(
     }
 
     if (!processor->InitForRenderThread(*this, renderEngine)) {
-        HILOG_COMM_ERROR("RSScreenRenderNodeDrawable::RequestFrame processor init failed!");
+        RS_LOGE("RSScreenRenderNodeDrawable::RequestFrame processor init failed!");
         return nullptr;
     }
 
@@ -414,9 +419,8 @@ bool RSScreenRenderNodeDrawable::CheckScreenNodeSkip(
     processor->ProcessScreenSurfaceForRenderThread(*this);
 
     // commit RCD layers
-    auto rcdInfo = std::make_unique<RcdInfo>();
-    const auto& screenInfo = params.GetScreenInfo();
-    DoScreenRcdTask(params.GetId(), processor, rcdInfo, screenInfo);
+
+    DoScreenRcdTask(params, processor);
     processor->PostProcess();
     return true;
 }
@@ -489,6 +493,21 @@ void RSScreenRenderNodeDrawable::CheckFilterCacheFullyCovered(RSSurfaceRenderPar
     }
 }
 
+void RSScreenRenderNodeDrawable::CheckAndUpdateFilterCacheOcclusionFast()
+{
+    auto params = static_cast<RSScreenRenderParams*>(renderParams_.get());
+    ScreenId paramScreenId = params->GetScreenId();
+    sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
+    if (!screenManager) {
+        SetDrawSkipType(DrawSkipType::SCREEN_MANAGER_NULL);
+        RS_LOGE("RSScreenRenderNodeDrawable::OnDraw ScreenManager is nullptr");
+        return;
+    }
+    ScreenInfo curScreenInfo = screenManager->QueryScreenInfo(paramScreenId);
+    CheckAndUpdateFilterCacheOcclusion(*params, curScreenInfo);
+    filterCacheOcclusionUpdated_ = true;
+}
+
 void RSScreenRenderNodeDrawable::CheckAndUpdateFilterCacheOcclusion(
     RSScreenRenderParams& params, const ScreenInfo& screenInfo)
 {
@@ -538,11 +557,6 @@ void RSScreenRenderNodeDrawable::SetDamageRegion(const std::vector<RectI>& rects
         return;
     }
     expandRenderFrame_->SetDamageRegion(rects);
-}
-
-void RSScreenRenderNodeDrawable::SetAccumulateDirtyInSkipFrame(bool accumulateDirtyInSkipFrame)
-{
-    accumulateDirtyInSkipFrame_ = accumulateDirtyInSkipFrame;
 }
 
 void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
@@ -659,7 +673,7 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     bool isVirtualExpandComposite =
         params->GetCompositeType() == CompositeType::UNI_RENDER_EXPAND_COMPOSITE;
     if (isVirtualExpandComposite) {
-        RSUniDirtyComputeUtil::UpdateVirtualExpandScreenAccumulatedParams(*params, *this, screenManager);
+        RSUniDirtyComputeUtil::UpdateVirtualExpandScreenAccumulatedParams(*params, *this);
         if (RSUniDirtyComputeUtil::CheckVirtualExpandScreenSkip(*params, *this)) {
             RS_TRACE_NAME("VirtualExpandScreenNode skip");
             return;
@@ -668,13 +682,8 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 
     if (SkipFrame(vsyncRefreshRate, screenInfo)) {
         SetDrawSkipType(DrawSkipType::SKIP_FRAME);
-        accumulateDirtyInSkipFrame_ |= RSUniDirtyComputeUtil::CheckCurrentFrameHasDirtyInVirtual(*this);
-        RS_TRACE_NAME_FMT("SkipFrame, screenId:%lu, strategy:%d, interval:%u, refreshrate:%u, dirty:%d",
-            paramScreenId, screenInfo.skipFrameStrategy, screenInfo.skipFrameInterval,
-            screenInfo.expectedRefreshRate, accumulateDirtyInSkipFrame_);
-        if (isVirtualExpandComposite) {
-            RSUniDirtyComputeUtil::AccumulateVirtualExpandScreenDirtyRegions(*this, *params);
-        }
+        RS_TRACE_NAME_FMT("SkipFrame, screenId:%lu, strategy:%d, interval:%u, refreshrate:%u", paramScreenId,
+            screenInfo.skipFrameStrategy, screenInfo.skipFrameInterval, screenInfo.expectedRefreshRate);
         screenManager->PostForceRefreshTask();
         return;
     }
@@ -690,7 +699,6 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     }
 
     uniParam->SetRSProcessor(processor);
-    RSUniRenderThread::Instance().SetEnableVisibleRect(false);
     auto mirroredDrawable = params->GetMirrorSourceDrawable().lock();
     auto mirroredRenderParams = mirroredDrawable ?
         static_cast<RSScreenRenderParams*>(mirroredDrawable->GetRenderParams().get()) : nullptr;
@@ -743,17 +751,11 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             }
             curCanvas_ = virtualProcessor->GetCanvas();
             RSRenderNodeDrawable::OnDraw(*curCanvas_);
-            if (virtualProcessor->GetDisplaySkipInMirror()) {
-                RS_TRACE_NAME("skip in virtual screen and cancelbuffer");
-                virtualProcessor->SetDisplaySkipInMirror(false);
-                virtualProcessor->CancelCurrentFrame();
-                return;
-            }
             params->ResetVirtualExpandAccumulatedParams();
         } else {
             RS_LOGD("RSScreenRenderNodeDrawable::OnDraw Expand screen.");
             bool isOpDropped = uniParam->IsOpDropped();
-            uniParam->SetOpDropped(uniParam->IsVirtualExpandScreenDirtyEnabled());
+            uniParam->SetOpDropped(false);
             auto expandProcessor = RSProcessor::ReinterpretCast<RSUniRenderVirtualProcessor>(processor);
             if (!expandProcessor) {
                 SetDrawSkipType(DrawSkipType::EXPAND_PROCESSOR_NULL);
@@ -762,29 +764,23 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             }
             RSDirtyRectsDfx rsDirtyRectsDfx(*this);
             std::vector<RectI> damageRegionRects;
-            RSUniDirtyComputeUtil::MergeVirtualExpandScreenAccumulatedDirtyRegions(*this, *params);
-            int32_t bufferAge = expandProcessor->GetBufferAge();
-            damageRegionRects = RSUniRenderUtil::MergeDirtyHistory(
-                *this, bufferAge, screenInfo, rsDirtyRectsDfx, *params);
-            uniParam->Reset();
-            if (uniParam->IsVirtualExpandScreenDirtyEnabled() && !uniParam->IsVirtualDirtyDfxEnabled()) {
-                expandProcessor->SetDirtyInfo(damageRegionRects);
+            // disable expand screen dirty when isEqualVsyncPeriod is false, because the dirty history is incorrect
+            if (uniParam->IsExpandScreenDirtyEnabled() && uniParam->IsVirtualDirtyEnabled() &&
+                screenInfo.isEqualVsyncPeriod) {
+                int32_t bufferAge = expandProcessor->GetBufferAge();
+                damageRegionRects = RSUniRenderUtil::MergeDirtyHistory(
+                    *this, bufferAge, screenInfo, rsDirtyRectsDfx, *params);
+                uniParam->Reset();
+                if (!uniParam->IsVirtualDirtyDfxEnabled()) {
+                    expandProcessor->SetDirtyInfo(damageRegionRects);
+                }
             } else {
                 std::vector<RectI> emptyRects = {};
                 expandProcessor->SetRoiRegionToCodec(emptyRects);
             }
             rsDirtyRectsDfx.SetVirtualDirtyRects(damageRegionRects, screenInfo);
             curCanvas_ = expandProcessor->GetCanvas();
-            curCanvas_->Save();
-            if (uniParam->IsVirtualExpandScreenDirtyEnabled()) {
-                UpdateSurfaceDrawRegion(curCanvas_, params);
-                curCanvas_->SetDrawnRegion(params->GetDrawnRegion());
-                Drawing::Region clipRegion = GetFlippedRegion(damageRegionRects, screenInfo);
-                uniParam->SetClipRegion(clipRegion);
-                ClipRegion(*curCanvas_, clipRegion);
-            }
             curCanvas_->Clear(Drawing::Color::COLOR_TRANSPARENT);
-            RSUniDirtyComputeUtil::ClearVirtualExpandScreenAccumulatedDirtyRegions(*this, *params);
             RSRenderNodeDrawable::OnDraw(*curCanvas_);
             params->ResetVirtualExpandAccumulatedParams();
             auto targetSurfaceRenderNodeDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(
@@ -841,7 +837,11 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     SetScreenNodeSkipFlag(*uniParam, false);
     RSMainThread::Instance()->SetFrameIsRender(true);
 
-    CheckAndUpdateFilterCacheOcclusion(*params, screenInfo);
+    if (filterCacheOcclusionUpdated_) {
+        filterCacheOcclusionUpdated_ = false;
+    } else {
+        CheckAndUpdateFilterCacheOcclusion(*params, screenInfo);
+    }
     bool isRGBA1010108Enabled = RSHdrUtil::GetRGBA1010108Enabled();
     bool isNeed10bit = isHdrOn || (params->GetNewColorSpace() == GRAPHIC_COLOR_GAMUT_BT2020 && isRGBA1010108Enabled);
     if (isNeed10bit) {
@@ -850,11 +850,6 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     }
     // hpae offline: post offline task
     CheckAndPostAsyncProcessOfflineTask();
-#if defined(ROSEN_OHOS)
-    bool isHebc = (RSAncoManager::Instance()->GetAncoHebcStatus() != AncoHebcStatus::NOT_USE_HEBC);
-    RSHpaeManager::GetInstance().CheckHpaeBlur(
-        isHdrOn, params->GetNewPixelFormat(), params->GetNewColorSpace(), isHebc);
-#endif
     RSUniRenderThread::Instance().WaitUntilScreenNodeBufferReleased(*this);
     // displayNodeSp to get  rsSurface witch only used in renderThread
     auto renderFrame = RequestFrame(*params, processor);
@@ -998,8 +993,7 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     }
 
     // process round corner display
-    auto rcdInfo = std::make_unique<RcdInfo>();
-    DoScreenRcdTask(params->GetId(), processor, rcdInfo, screenInfo);
+    DoScreenRcdTask(*params, processor);
 
     if (!RSMainThread::Instance()->WaitHardwareThreadTaskExecute()) {
         RS_LOGW("RSScreenRenderNodeDrawable::ondraw: hardwareThread task has too many to Execute"

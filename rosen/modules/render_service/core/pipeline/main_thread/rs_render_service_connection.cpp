@@ -62,7 +62,7 @@
 #include "pipeline/magic_pointer_render/rs_magic_pointer_render_manager.h"
 #endif
 #include "pipeline/hardware_thread/rs_realtime_refresh_rate_manager.h"
-#include "feature/hyper_graphic_manager/rs_render_frame_rate_linker_map.h"
+#include "pipeline/rs_render_frame_rate_linker_map.h"
 #include "pipeline/rs_render_node_gc.h"
 #include "pipeline/rs_render_node_map.h"
 #include "pipeline/main_thread/rs_render_service_listener.h"
@@ -101,10 +101,11 @@ constexpr int SLEEP_TIME_US = 1000;
 const std::string REGISTER_NODE = "RegisterNode";
 const std::string APS_SET_VSYNC = "APS_SET_VSYNC";
 constexpr uint32_t MEM_BYTE_TO_MB = 1024 * 1024;
+constexpr uint32_t MAX_BLACK_LIST_NUM = 1024;
+constexpr uint32_t MAX_WHITE_LIST_NUM = 1024;
 constexpr uint32_t PIDLIST_SIZE_MAX = 128;
+constexpr uint64_t BUFFER_USAGE_GPU_RENDER_DIRTY = BUFFER_USAGE_HW_RENDER | BUFFER_USAGE_AUXILLARY_BUFFER0;
 constexpr uint64_t MAX_TIME_OUT_NS = 1e9;
-constexpr int64_t MAX_FREEZE_SCREEN_TIME = 3000;
-const std::string UNFREEZE_SCREEN_TASK_NAME = "UNFREEZE_SCREEN_TASK";
 }
 // we guarantee that when constructing this object,
 // all these pointers are valid, so will not check them.
@@ -146,7 +147,6 @@ RSRenderServiceConnection::RSRenderServiceConnection(
 
 RSRenderServiceConnection::~RSRenderServiceConnection() noexcept
 {
-    RS_LOGI("~RSRenderServiceConnection remotePid:%{public}d", remotePid_);
     if (token_ && connDeathRecipient_) {
         token_->RemoveDeathRecipient(connDeathRecipient_);
     }
@@ -495,7 +495,7 @@ ErrCode RSRenderServiceConnection::CreateNodeAndSurface(const RSSurfaceRenderNod
         RSGpuDirtyCollector::GetInstance().IsGpuDirtyEnable(nodeId) &&
         config.nodeType == RSSurfaceNodeType::SELF_DRAWING_NODE;
     if (isUseSelfDrawBufferUsage) {
-        defaultUsage |= BUFFER_USAGE_AUXILLARY_BUFFER0;
+        defaultUsage |= BUFFER_USAGE_GPU_RENDER_DIRTY;
     }
     surface->SetDefaultUsage(defaultUsage | BUFFER_USAGE_MEM_DMA | BUFFER_USAGE_HW_COMPOSER);
     node->GetRSSurfaceHandler()->SetConsumer(surface);
@@ -1527,18 +1527,11 @@ ErrCode RSRenderServiceConnection::TaskSurfaceCaptureWithAllWindows(NodeId id,
             RS_LOGE("%{public}s failed, displayNode is nullptr", __func__);
             return;
         }
-        if (checkDrmAndSurfaceLock && RSMainThread::Instance()->HasDRMOrSurfaceLockLayer()) {
-            if (callback) {
-                callback->OnSurfaceCapture(id, captureConfig, nullptr);
-            }
-            RS_LOGE("%{public}s DRM or surfacelock layer exists", __func__);
-            return;
-        }
         RSSurfaceCaptureParam captureParam;
         captureParam.id = id;
         captureParam.config = captureConfig;
         captureParam.isSystemCalling = hasPermission;
-        captureParam.ignoreSpecialLayer = hasPermission;
+        captureParam.secExemption = hasPermission;
         RSSurfaceCaptureTaskParallel::CheckModifiers(id, captureConfig.useCurWindow);
         RSSurfaceCaptureTaskParallel::Capture(callback, captureParam);
     };
@@ -1563,24 +1556,6 @@ ErrCode RSRenderServiceConnection::FreezeScreen(NodeId id, bool isFreeze)
             return;
         }
         screenNode->SetForceFreeze(isFreeze);
-
-        // cancel previous task, and unfreeze screen after 3 seconds in case unfreeze fail
-        std::string taskName(UNFREEZE_SCREEN_TASK_NAME + std::to_string(id));
-        RSMainThread::Instance()->RemoveTask(taskName);
-        if (!isFreeze) {
-            return;
-        }
-        auto unfreezeScreenTask = [screenId = screenNode->GetId()]() -> void {
-            RS_LOGW("unfreeze screen[%{public}" PRIu64 "] by timer", screenId);
-            RS_TRACE_NAME_FMT("UnfreezeScreen[%lld]", screenId);
-            auto screenNode = RSBaseRenderNode::ReinterpretCast<RSScreenRenderNode>(
-                RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode(screenId));
-            if (screenNode) {
-                screenNode->SetForceFreeze(false);
-            }
-        };
-        RSMainThread::Instance()->PostTask(unfreezeScreenTask, taskName, MAX_FREEZE_SCREEN_TIME,
-            AppExecFwk::EventQueue::Priority::IMMEDIATE);
     };
     mainThread_->PostTask(setScreenFreezeTask);
     return ERR_OK;
@@ -2517,18 +2492,6 @@ bool RSRenderServiceConnection::UnRegisterTypeface(uint64_t globalUniqueId)
 {
     RS_LOGW("uneg typeface: pid[%{public}d], uniqueid:%{public}u",
         RSTypefaceCache::GetTypefacePid(globalUniqueId), RSTypefaceCache::GetTypefaceId(globalUniqueId));
-    auto typeface = RSTypefaceCache::Instance().GetDrawingTypefaceCache(globalUniqueId);
-    if (typeface == nullptr) {
-        return true;
-    }
-    uint32_t uniqueId = typeface->GetUniqueID();
-    auto task = [uniqueId]() {
-        auto context = RSUniRenderThread::Instance().GetRenderEngine()->GetRenderContext()->GetDrGPUContext();
-        if (context) {
-            context->FreeCpuCache(uniqueId);
-        }
-    };
-    RSUniRenderThread::Instance().PostTask(task);
     RSTypefaceCache::Instance().AddDelayDestroyQueue(globalUniqueId);
     return true;
 }
@@ -3578,17 +3541,16 @@ bool RSRenderServiceConnection::GetHighContrastTextState()
     return RSBaseRenderEngine::IsHighContrastEnabled();
 }
 
-ErrCode RSRenderServiceConnection::AvcodecVideoStart(const std::vector<uint64_t>& uniqueIdList,
-    const std::vector<std::string>& surfaceNameList, uint32_t fps, uint64_t reportTime)
+ErrCode RSRenderServiceConnection::AvcodecVideoStart(
+    uint64_t uniqueId, std::string& surfaceName, uint32_t fps, uint64_t reportTime)
 {
-    RSJankStats::GetInstance().AvcodecVideoStart(uniqueIdList, surfaceNameList, fps, reportTime);
+    RSJankStats::GetInstance().AvcodecVideoStart(uniqueId, surfaceName, fps, reportTime);
     return ERR_OK;
 }
 
-ErrCode RSRenderServiceConnection::AvcodecVideoStop(const std::vector<uint64_t>& uniqueIdList,
-    const std::vector<std::string>& surfaceNameList, uint32_t fps)
+ErrCode RSRenderServiceConnection::AvcodecVideoStop(uint64_t uniqueId, std::string& surfaceName, uint32_t fps)
 {
-    RSJankStats::GetInstance().AvcodecVideoStop(uniqueIdList, surfaceNameList, fps);
+    RSJankStats::GetInstance().AvcodecVideoStop(uniqueId, surfaceName, fps);
     return ERR_OK;
 }
 

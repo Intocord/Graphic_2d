@@ -347,6 +347,7 @@ namespace OHOS {
         float first = GetData<float>();
         float second = GetData<float>();
         float third = GetData<float>();
+        float multiplier = GetData<float>();
         auto path = GetStringFromData(STR_LEN);
         auto canvasNode = RSCanvasNode::Create();
         auto firstProperty = std::make_shared<RSAnimatableProperty<float>>(first);
@@ -367,6 +368,7 @@ namespace OHOS {
         implicitAnimator->EndImplicitPathAnimation();
         implicitAnimator->NeedImplicitAnimation();
         implicitAnimator->CreateImplicitAnimation(canvasNode, firstProperty, secondProperty, thirdProperty);
+        implicitAnimator->ApplyAnimationSpeedMultiplier(multiplier);
     }
 
     void RsImplicitAnimatorParamFuzzTest()
@@ -375,6 +377,8 @@ namespace OHOS {
         float first = GetData<float>();
         float second = GetData<float>();
         float third = GetData<float>();
+        float multiplier = GetData<float>();
+        int32_t animatorId = GetData<int32_t>();
         auto path = GetStringFromData(STR_LEN);
         auto isTransitionIn = GetData<bool>();
         auto firstProperty = std::make_shared<RSAnimatableProperty<float>>(first);
@@ -383,7 +387,7 @@ namespace OHOS {
         auto motionPathOption = std::make_shared<RSMotionPathOption>(path);
         const RSAnimationTimingProtocol timingProtocol = {};
 
-        RSImplicitAnimatorMap::Instance().GetAnimator();
+        RSImplicitAnimatorMap::Instance().GetAnimator(animatorId);
         auto testKeyframeParam = std::make_shared<RSImplicitKeyframeAnimationParam>(timingProtocol,
             RSAnimationTimingCurve::DEFAULT, fraction, 0);
         testKeyframeParam->GetType();
@@ -400,6 +404,7 @@ namespace OHOS {
             RSAnimationTimingCurve::DEFAULT, RSTransitionEffect::SCALE, isTransitionIn);
         testTransitionParam->GetType();
         testTransitionParam->CreateAnimation();
+        testTransitionParam->SetSpeedMultiplier(multiplier);
     }
 
     void AnimationCallbackFuzzTest()
@@ -417,7 +422,9 @@ namespace OHOS {
 
     void RSImplicitAnimatorMapFuzzTest()
     {
-        auto implicitAnimatorMap = RSImplicitAnimatorMap::Instance().GetAnimator();
+        int32_t animatorId = GetData<int32_t>();
+
+        auto implicitAnimatorMap = RSImplicitAnimatorMap::Instance().GetAnimator(animatorId);
         if (implicitAnimatorMap == nullptr) {
             return;
         }
@@ -612,7 +619,8 @@ namespace OHOS {
         g_size = size;
         g_pos = 0;
         // get data
-        RSModifierManagerMap::Instance()->GetModifierManager();
+        int32_t managerId = GetData<int32_t>();
+        RSModifierManagerMap::Instance()->GetModifierManager(managerId);
         RsAnimationGroupFuzzTest();
         RsAnimationTimingCurveFuzzTest();
         RsCurveAnimationFuzzTest();

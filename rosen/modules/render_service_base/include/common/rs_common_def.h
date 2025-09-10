@@ -63,15 +63,16 @@ constexpr int MAX_DIRTY_ALIGNMENT_SIZE = 128;
  * childFlags = ParentFlags | AdditionalBits
  */
 enum class RSUINodeType : uint32_t {
-    UNKNOW               = 0x0000u,
-    RS_NODE              = 0x0001u,
-    DISPLAY_NODE         = 0x0011u,
-    SURFACE_NODE         = 0x0021u,
-    PROXY_NODE           = 0x0041u,
-    CANVAS_NODE          = 0x0081u,
-    EFFECT_NODE          = 0x0101u,
-    ROOT_NODE            = 0x1081u,
-    CANVAS_DRAWING_NODE  = 0x2081u,
+    UNKNOW              = 0x0000u,
+    RS_NODE             = 0x0001u,
+    DISPLAY_NODE        = 0x0011u,
+    SURFACE_NODE        = 0x0021u,
+    PROXY_NODE          = 0x0041u,
+    CANVAS_NODE         = 0x0081u,
+    EFFECT_NODE         = 0x0101u,
+    ROUND_CORNER_NODE   = 0x0201u,
+    ROOT_NODE           = 0x1081u,
+    CANVAS_DRAWING_NODE = 0x2081u,
 };
 
 enum class FollowType : uint8_t {
@@ -332,7 +333,7 @@ struct RSSurfaceCaptureParam {
     bool isSelfCapture = false;
     bool isFreeze = false;
     RSSurfaceCaptureBlurParam blurParam = {};
-    bool ignoreSpecialLayer = false;
+    bool secExemption = false;
 };
 
 struct RSSurfaceCapturePermissions {
@@ -693,7 +694,7 @@ enum class ComponentEnableSwitch : uint8_t {
 };
 
 typedef enum : uint32_t {
-    WATER_MARK_SUCCESS = 0,
+    WATER_MARK_SCCUSS = 0,
     WATER_MARK_NAME_ERROR = (1U << 1),
     WATER_MARK_RS_CONNECTION_ERROR = (1U << 2),
     WATER_MARK_IMG_ASTC_ERROR = (1U << 3),
@@ -708,13 +709,13 @@ typedef enum : uint32_t {
     WATER_MARK_NODE_NOT_SCREEN = (1U << 12),
     WATER_MARK_PIXELMAP_INVALID = (1U << 13),
     WATER_MARK_NOT_SURFACE_NODE_ERROR = (1U << 14),
-    WATER_MARK_INVALID_WATERMARK_TYPE = (1U << 15),
+    WATER_MARK_INVLID_WATERMARK_TYPE = (1U << 15),
 } SurfaceWatermarkStatusCode;
 
 typedef enum : uint8_t {
-    CUSTOM_WATER_MARK = 0,
-    SYSTEM_WATER_MARK = 1,
-    INVALID_WATER_MARK = 2,
+    CUSTOM_WATERMARK = 0,
+    SYSTEM_WATERMARK = 1,
+    INVALID_WATERMARK = 2,
 } SurfaceWatermarkType;
 } // namespace Rosen
 } // namespace OHOS

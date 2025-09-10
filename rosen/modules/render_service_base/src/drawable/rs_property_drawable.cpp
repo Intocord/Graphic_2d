@@ -190,8 +190,7 @@ void RSFilterDrawable::PostUpdate(const RSRenderNode& node)
         return;
     }
     auto drawingFilter = std::static_pointer_cast<RSDrawingFilter>(stagingFilter_);
-    auto renderFilter = drawingFilter->GetNGRenderFilter();
-    enableEDREffect_ = RSUIFilterHelper::CheckEnableEDR(renderFilter);
+    enableEDREffect_ = RSUIFilterHelper::CheckEnableEDR(drawingFilter->GetNGRenderFilter());
     if (enableEDREffect_) {
         screenNodeId_ = node.GetScreenNodeId();
     }

@@ -81,11 +81,9 @@ protected:
     ModifierId id_;
     std::weak_ptr<RSNode> node_;
 
-    virtual std::shared_ptr<RSRenderModifier> CreateRenderModifier() const;
+    virtual std::shared_ptr<RSRenderModifier> CreateRenderModifier();
     virtual void UpdateToRender() {}
     virtual void MarkNodeDirty() {}
-
-    void SetPropertyThresholdType(RSPropertyType type, std::shared_ptr<RSPropertyBase> property);
 
     template<typename T>
     inline T Getter(RSPropertyType type, const T& defaultValue) const
@@ -112,7 +110,7 @@ protected:
             auto property = std::static_pointer_cast<PropertyType<T>>(it->second);
             property->Set(value);
         } else {
-            auto property = std::make_shared<PropertyType<T>>(value);
+            std::shared_ptr<RSPropertyBase> property = std::make_shared<PropertyType<T>>(value);
             AttachProperty(type, property);
         }
     }
@@ -147,6 +145,7 @@ protected:
 
 private:
     static ModifierId GenerateModifierId();
+    void SetPropertyThresholdType(RSPropertyType type, std::shared_ptr<RSPropertyBase> property);
     bool isDirty_ { false };
 
     friend class OHOS::Rosen::RSModifierExtractor;
