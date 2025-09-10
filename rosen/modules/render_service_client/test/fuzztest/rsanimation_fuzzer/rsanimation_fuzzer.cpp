@@ -347,6 +347,7 @@ namespace OHOS {
         float first = GetData<float>();
         float second = GetData<float>();
         float third = GetData<float>();
+        float multiplier = GetData<float>();
         auto path = GetStringFromData(STR_LEN);
         auto canvasNode = RSCanvasNode::Create();
         auto firstProperty = std::make_shared<RSAnimatableProperty<float>>(first);
@@ -367,6 +368,7 @@ namespace OHOS {
         implicitAnimator->EndImplicitPathAnimation();
         implicitAnimator->NeedImplicitAnimation();
         implicitAnimator->CreateImplicitAnimation(canvasNode, firstProperty, secondProperty, thirdProperty);
+        implicitAnimator->ApplyAnimationSpeedMultiplier(multiplier);
     }
 
     void RsImplicitAnimatorParamFuzzTest()
@@ -375,6 +377,7 @@ namespace OHOS {
         float first = GetData<float>();
         float second = GetData<float>();
         float third = GetData<float>();
+        float multiplier = GetData<float>();
         int32_t animatorId = GetData<int32_t>();
         auto path = GetStringFromData(STR_LEN);
         auto isTransitionIn = GetData<bool>();
@@ -401,6 +404,7 @@ namespace OHOS {
             RSAnimationTimingCurve::DEFAULT, RSTransitionEffect::SCALE, isTransitionIn);
         testTransitionParam->GetType();
         testTransitionParam->CreateAnimation();
+        testTransitionParam->SetSpeedMultiplier(multiplier);
     }
 
     void AnimationCallbackFuzzTest()
