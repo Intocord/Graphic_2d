@@ -1,0 +1,53 @@
+/*
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+// T, TYPE_NAME
+// base property
+DECLARE_RSLAYER_PROPERTY(uint32_t, UINT32)
+DECLARE_RSLAYER_PROPERTY(GraphicLayerType, INT)
+DECLARE_RSLAYER_PROPERTY(GraphicTransformType, INT)
+DECLARE_RSLAYER_PROPERTY(GraphicCompositionType, INT)
+DECLARE_RSLAYER_PROPERTY(GraphicBlendType, INT)
+DECLARE_RSLAYER_PROPERTY(int32_t, INT)
+DECLARE_RSLAYER_PROPERTY(bool, BOOL)
+DECLARE_RSLAYER_PROPERTY(float, FLOAT)
+DECLARE_RSLAYER_PROPERTY(uint64_t, UINT64)
+
+// rect bound property
+DECLARE_RSLAYER_PROPERTY(GraphicIRect, IRECT)
+DECLARE_RSLAYER_PROPERTY(std::vector<GraphicIRect>, VECTOR_IRECT)
+
+// rect matrix property
+DECLARE_RSLAYER_PROPERTY(GraphicMatrix, MATRIX)
+DECLARE_RSLAYER_PROPERTY(std::vector<float>, VECTOR_FLOAT)
+
+// color property
+DECLARE_RSLAYER_PROPERTY(GraphicLayerColor, COLOR)
+DECLARE_RSLAYER_PROPERTY(GraphicLayerAlpha, ALPHA)
+DECLARE_RSLAYER_PROPERTY(GraphicColorDataSpace, INT)
+
+// metaData property
+DECLARE_RSLAYER_PROPERTY(std::vector<GraphicHDRMetaData>, META_DATA)
+DECLARE_RSLAYER_PROPERTY(GraphicHDRMetaDataSet, META_DATA_SET)
+
+// timestamp property
+DECLARE_RSLAYER_PROPERTY(GraphicPresentTimestamp, TIMESTAMP)
+
+// string property
+DECLARE_RSLAYER_PROPERTY(std::vector<std::string>, VECTOR_STRING)
+
+// spec property
+DECLARE_RSLAYER_PROPERTY(sptr<SyncFence>, FENCE)
+DECLARE_RSLAYER_PROPERTY(sptr<SurfaceBuffer>, BUFFER)
