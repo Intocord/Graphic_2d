@@ -1127,6 +1127,8 @@ bool RSSurfaceRenderNodeDrawable::DrawSpecialLayer(RSPaintFilterCanvas& canvas, 
         return false;
     }
 
+    ApplyCrossScreenOffset(canvas, surfaceParams);
+
     const auto& specialLayerManager = surfaceParams.GetSpecialLayerMgr();
     bool isSecLayersNotExempted = specialLayerManager.Find(SpecialLayerType::SECURITY) && !uniParams->GetSecExemption();
     bool needSkipDrawWhite =
