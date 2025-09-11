@@ -19,6 +19,7 @@
 
 #include "common/rs_rect.h"
 #ifndef ROSEN_CROSS_PLATFORM
+#include "iconsumer_surface.h"
 #include "surface_buffer.h"
 #endif
 
@@ -51,6 +52,7 @@ struct BufferSelfDrawingData {
     unsigned int bottom;
     bool gpuDirtyEnable;        // the result of APS
     bool curFrameDirtyEnable;   // current frame dirty region
+    uint64_t bufferQueueId;
 };
 
 class RSB_EXPORT RSGpuDirtyCollector {
@@ -62,6 +64,7 @@ public:
     static BufferSelfDrawingData *GetBufferSelfDrawingData(const sptr<SurfaceBuffer> &buffer);
     static bool DirtyRegionCompute(const sptr<SurfaceBuffer> &buffer, Rect &rect);
     static void SetGpuDirtyEnabled(const sptr<SurfaceBuffer> &buffer, bool gpuDirtyEnable);
+    static void SetSelfDrawingBufferQueueId(const sptr<SurfaceBuffer> &buffer, const sptr<IConsumerSurface> &consumer);
 #endif
 private:
     RSGpuDirtyCollector() = default;

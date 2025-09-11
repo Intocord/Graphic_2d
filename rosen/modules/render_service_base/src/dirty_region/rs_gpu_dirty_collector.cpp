@@ -112,6 +112,21 @@ void RSGpuDirtyCollector::SetGpuDirtyEnabled(const sptr<SurfaceBuffer> &buffer, 
         src->gpuDirtyEnable = RSSystemProperties::GetGpuDirtyApsEnabled() && gpuDirtyEnable;
     }
 }
+
+void RSGpuDirtyCollector::SetSelfDrawingBufferQueueId(
+    const sptr<SurfaceBuffer> &buffer, const sptr<IConsumerSurface> &consumer)
+{
+    if (buffer == nullptr) {
+        return;
+    }
+    if (consumer == nullptr) {
+        return;
+    }
+    auto src = RSGpuDirtyCollector::GetBufferSelfDrawingData(buffer);
+    if (src != nullptr) {
+        src->bufferQueueId = consumer->GetUniqueId();
+    }
+}
 #endif
 } // namespace Rosen
 } // namespace OHOS
