@@ -55,7 +55,7 @@ void RSLogicalDisplayRenderNode::OnSync()
 void RSLogicalDisplayRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor)
 {
     if (!visitor) {
-        RS_LOGE("visitor is null");
+        RS_LOGE("visitor is null.");
         return;
     }
     ApplyModifiers();
