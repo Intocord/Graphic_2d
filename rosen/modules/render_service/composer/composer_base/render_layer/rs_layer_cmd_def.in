@@ -1,0 +1,63 @@
+/*
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+DECLARE_RSLAYER_CMD(RsLayerId, uint64_t, ID, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(Alpha, GraphicLayerAlpha, ALPHA, Multiply, COARSE)
+DECLARE_RSLAYER_CMD(ZOrder, uint32_t, Z_ORDER, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(Type, GraphicLayerType, TYPE, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(Transform, GraphicTransformType, TRANSFORM, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(CompositionType, GraphicCompositionType, COMPOSITION_TYPE, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(Gravity, int32_t, GRAVITY, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(BlendType, GraphicBlendType, BLEND_TYPE, Overwrite, ZERO)
+
+DECLARE_RSLAYER_CMD(PreMulti, bool, PRE_MULTI, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(UniRednerFlag, bool, UNI_RENDER_FLAG, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(TunnelHandleChange, bool, TUNNEL_HANDLE_CHANGE, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(IsSupportedPresentTimestamp, bool, IS_SUPPORTED_PRESENT_TIMESTAMP, Overwrite, ZERO)
+
+DECLARE_RSLAYER_CMD(LayerRect, GraphicIRect, LAYER_RECT, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(BoundRect, GraphicIRect, BOUND_RECT, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(VisibleRegions, std::vector<GraphicIRect>, VISIBLE_REGIONS, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(DirtyRegions, std::vector<GraphicIRect>, DIRTY_REGIONS, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(CropRect, GraphicIRect, CROP_RECT, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(Matrix, GraphicMatrix, MATRIX, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(ColorTransformMatrix, std::vector<float>, COLOR_TRANSFORM_MATRIX, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(LayerColor, GraphicLayerColor, LAYER_COLOR, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(BackgroundColor, GraphicLayerColor, BACKGROUND_COLOR, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(ColorSpace, GraphicColorDataSpace, COLOR_SPACE, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(HDRMetaData, std::vector<GraphicHDRMetaData>, HDR_META_DATA, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(HDRMetaDataSet, GraphicHDRMetaDataSet, HDR_META_DATA_SET, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(TunnelHandle, sptr<SurfaceTunnelHandle>, TUNNEL_HANDLE, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(WindowsName, std::vector<std::string>, WINDOWS_NAME, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(PresentTimestamp, GraphicPresentTimestamp, PRESENT_TIMESTAMP, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(NeedBilinearInterpolation, bool, NEED_BILINEAR_INTERPOLATION, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(LayerMask, LayerMask, LAYER_MASK, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(SdrNit, float, SDR_NIT, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(DisplayNit, float, DISPLAY_NIT, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(BrightnessRatio, float, BRIGHTNESS_RATIO, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(LayerLinearMatrix, std::vector<float>, LAYER_LINEAR_MATRIX, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(TunnelLayerId, uint64_t, TUNNEL_LAYER_ID, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(TunnelLayerProperty, uint32_t, TUNNEL_LAYER_PROPERTY, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(LayerSource, int32_t, LAYER_SOURCE, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(RotationFixed, bool, ROTATION_FIXED, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(ArsrTag, bool, ARSR_TAG, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(CopybitTag, bool, COPYBIT_TAG, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(DrmCornerRadiusInfo, std::vector<float>, DRM_CORNER_RADIUS_INFO, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(AncoFlags, uint32_t, ANCO_FLAGS, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(IsMaskLayer, bool, IS_MASK_LAYER, Overwrite, ZERO)
+
+DECLARE_RSLAYER_CMD(AcquireFence, sptr<SyncFence>, ACQUIRE_FENCE, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(Buffer, sptr<SurfaceBuffer>, BUFFER, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(PreBuffer, sptr<SurfaceBuffer>, PRE_BUFFER, Overwrite, ZERO)

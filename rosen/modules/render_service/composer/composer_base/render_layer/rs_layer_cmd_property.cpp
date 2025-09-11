@@ -1,0 +1,125 @@
+/*
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include "rs_layer_cmd_property.h"
+#include "sandbox_utils.h"
+
+namespace OHOS {
+namespace Rosen {
+namespace {
+constexpr int PID_SHIFT = 32;
+
+RSLayerPropertyId GeneratePropertyId()
+{
+    static pid_t pid_ = GetRealPid();
+    static std::atomic<uint32_t> currentId_ = 1;
+    auto currentId = currentId_.fetch_add(1, std::memory_order_relaxed);
+    return ((RSLayerPropertyId)pid_ << PID_SHIFT) | currentId;
+}
+} // namespace
+
+RSLayerPropertyBase::RSLayerPropertyBase() : id_(GeneratePropertyId())
+{}
+
+std::shared_ptr<RSLayerPropertyBase> operator+=(std::shared_ptr<RSLayerPropertyBase> a,
+    const std::shared_ptr<RSLayerPropertyBase>& b)
+{
+    if (a == nullptr) {
+        return {};
+    }
+
+    return a->Add(b);
+}
+
+std::shared_ptr<RSLayerPropertyBase> operator-=(std::shared_ptr<RSLayerPropertyBase> a,
+    const std::shared_ptr<RSLayerPropertyBase>& b)
+{
+    if (a == nullptr) {
+        return {};
+    }
+
+    return a->Minus(b);
+}
+
+std::shared_ptr<RSLayerPropertyBase> operator*=(std::shared_ptr<RSLayerPropertyBase> value, const float scale)
+{
+    if (value == nullptr) {
+        return {};
+    }
+
+    return value->Multiply(scale);
+}
+
+std::shared_ptr<RSLayerPropertyBase> operator+(const std::shared_ptr<RSLayerPropertyBase>& a,
+    const std::shared_ptr<RSLayerPropertyBase>& b)
+{
+    if (a == nullptr) {
+        return {};
+    }
+
+    auto clone = a->Clone();
+    if (clone == nullptr) {
+        return {};
+    }
+    return clone->Add(b);
+}
+
+std::shared_ptr<RSLayerPropertyBase> operator-(const std::shared_ptr<RSLayerPropertyBase>& a,
+    const std::shared_ptr<RSLayerPropertyBase>& b)
+{
+    if (a == nullptr) {
+        return {};
+    }
+
+    auto clone = a->Clone();
+    if (clone == nullptr) {
+        return {};
+    }
+    return clone->Minus(b);
+}
+
+std::shared_ptr<RSLayerPropertyBase> operator*(const std::shared_ptr<RSLayerPropertyBase>& value, const float scale)
+{
+    if (value == nullptr) {
+        return {};
+    }
+
+    auto clone = value->Clone();
+    if (clone == nullptr) {
+        return {};
+    }
+
+    return clone->Multiply(scale);
+}
+
+bool operator==(const std::shared_ptr<RSLayerPropertyBase>& a, const std::shared_ptr<RSLayerPropertyBase>& b)
+{
+    if (a == nullptr) {
+        return {};
+    }
+
+    return a->IsEqual(b);
+}
+
+bool operator!=(const std::shared_ptr<RSLayerPropertyBase>& a, const std::shared_ptr<RSLayerPropertyBase>& b)
+{
+    if (a == nullptr) {
+        return {};
+    }
+
+    return !a->IsEqual(b);
+}
+}
+}
