@@ -654,6 +654,7 @@ private:
     RSB_EXPORT static uint64_t TimePauseGet();
 
     RSB_EXPORT static bool IsSecureScreen();
+    RSB_EXPORT static bool IsPowerOffScreen();
 
     RSB_EXPORT static bool IsRenderFrameWorking();
     RSB_EXPORT static std::mutex& RenderFrameMutexGet();

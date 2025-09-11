@@ -485,6 +485,15 @@ void RSProfiler::OnProcessCommand()
     }
 }
 
+bool RSProfiler::IsPowerOffScreen()
+{
+    auto screenManager = CreateOrGetScreenManager();
+    if (!screenManager) {
+        return false;
+    }
+    return screenManager->IsAllScreensPowerOff();
+}
+
 bool RSProfiler::IsSecureScreen()
 {
     std::shared_ptr<RSScreenRenderNode> screenNode = GetScreenNode(*context_);
