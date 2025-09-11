@@ -55,17 +55,6 @@ RSRenderNodeDrawableAdapter::RSRenderNodeDrawableAdapter(std::shared_ptr<const R
 
 RSRenderNodeDrawableAdapter::~RSRenderNodeDrawableAdapter() = default;
 
-RSRenderNodeDrawableAdapter::SharedPtr RSRenderNodeDrawableAdapter::GetDrawableById(NodeId id)
-{
-    std::lock_guard<std::mutex> lock(cacheMapMutex_);
-    if (const auto cacheIt = RenderNodeDrawableCache_.find(id); cacheIt != RenderNodeDrawableCache_.end()) {
-        if (const auto ptr = cacheIt->second.lock()) {
-            return ptr;
-        }
-    }
-    return nullptr;
-}
-
 std::vector<RSRenderNodeDrawableAdapter::SharedPtr> RSRenderNodeDrawableAdapter::GetDrawableVectorById(
     const std::unordered_set<NodeId>& ids)
 {
@@ -304,11 +293,6 @@ void RSRenderNodeDrawableAdapter::DrawQuickImpl(
 }
 #endif
 
-void RSRenderNodeDrawableAdapter::DrawBackground(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
-{
-    DrawRangeImpl(canvas, rect, 0, drawCmdIndex_.backgroundEndIndex_);
-}
-
 void RSRenderNodeDrawableAdapter::DrawLeashWindowBackground(Drawing::Canvas& canvas, const Drawing::Rect& rect,
     bool isStencilPixelOcclusionCullingEnabled, int64_t stencilVal) const
 {
@@ -321,32 +305,6 @@ void RSRenderNodeDrawableAdapter::DrawLeashWindowBackground(Drawing::Canvas& can
     DrawRangeImpl(canvas, rect, drawCmdIndex_.shadowIndex_, drawCmdIndex_.shadowIndex_ + 1);
     canvas.SetStencilVal(Drawing::Canvas::INVALID_STENCIL_VAL);
     DrawRangeImpl(canvas, rect, drawCmdIndex_.shadowIndex_ + 1, drawCmdIndex_.backgroundEndIndex_);
-}
-
-void RSRenderNodeDrawableAdapter::DrawContent(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
-{
-    if (drawCmdList_.empty()) {
-        return;
-    }
-
-    auto index = drawCmdIndex_.contentIndex_;
-    if (index == -1) {
-        return;
-    }
-    drawCmdList_[index](&canvas, &rect);
-}
-
-void RSRenderNodeDrawableAdapter::DrawChildren(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
-{
-    if (drawCmdList_.empty()) {
-        return;
-    }
-
-    auto index = drawCmdIndex_.childrenIndex_;
-    if (index == -1) {
-        return;
-    }
-    drawCmdList_[index](&canvas, &rect);
 }
 
 void RSRenderNodeDrawableAdapter::DrawUifirstContentChildren(Drawing::Canvas& canvas, const Drawing::Rect& rect)
@@ -373,11 +331,6 @@ void RSRenderNodeDrawableAdapter::DrawUifirstContentChildren(Drawing::Canvas& ca
     if (0 <= childrenIdx && childrenIdx < drawCmdList.size()) {
         drawCmdList[childrenIdx](&canvas, &rect);
     }
-}
-
-void RSRenderNodeDrawableAdapter::DrawForeground(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
-{
-    DrawRangeImpl(canvas, rect, drawCmdIndex_.foregroundBeginIndex_, drawCmdIndex_.endIndex_);
 }
 
 void RSRenderNodeDrawableAdapter::DrawAll(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
@@ -647,19 +600,6 @@ void RSRenderNodeDrawableAdapter::AddToClearCmdList(CmdListVec &vec)
     vec.clear();
     if (toClearCmdListVec_.size() >= CMD_LIST_COUNT_WARNING_LIMIT) {
         ROSEN_LOGW("%{public}s, cmdList count(%{public}zu) out of limit", __func__, toClearCmdListVec_.size());
-    }
-}
-
-int8_t RSRenderNodeDrawableAdapter::GetSkipIndex() const
-{
-    switch (skipType_) {
-        case SkipType::SKIP_BACKGROUND_COLOR:
-            return drawCmdIndex_.backgroundColorIndex_;
-        case SkipType::SKIP_SHADOW:
-            return drawCmdIndex_.shadowIndex_;
-        case SkipType::NONE:
-        default:
-            return -1;
     }
 }
 

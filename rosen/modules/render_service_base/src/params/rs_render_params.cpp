@@ -31,15 +31,6 @@ void RSRenderParams::SetDirtyType(RSRenderParamsDirtyType dirtyType)
     dirtyType_.set(dirtyType);
 }
 
-void RSRenderParams::SetAlpha(float alpha)
-{
-    if (alpha_ == alpha) {
-        return;
-    }
-    alpha_ = alpha;
-    needSync_ = true;
-}
-
 void RSRenderParams::SetAlphaOffScreen(bool alphaOffScreen)
 {
     if (alphaOffScreen_ == alphaOffScreen) {

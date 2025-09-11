@@ -151,7 +151,18 @@ public:
     void DrawQuickImpl(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;
 #endif
     static SharedPtr OnGenerate(const std::shared_ptr<const RSRenderNode>& node);
-    static SharedPtr GetDrawableById(NodeId id);
+
+    static SharedPtr GetDrawableById(NodeId id)
+    {
+        std::lock_guard<std::mutex> lock(cacheMapMutex_);
+        if (const auto cacheIt = RenderNodeDrawableCache_.find(id); cacheIt != RenderNodeDrawableCache_.end()) {
+            if (const auto ptr = cacheIt->second.lock()) {
+                return ptr;
+            }
+        }
+        return nullptr;
+    }
+
     static std::vector<RSRenderNodeDrawableAdapter::SharedPtr> GetDrawableVectorById(
         const std::unordered_set<NodeId>& ids);
     static SharedPtr OnGenerateShadowDrawable(
@@ -305,12 +316,45 @@ protected:
     // Draw functions
     void DrawAll(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;
     void DrawUifirstContentChildren(Drawing::Canvas& canvas, const Drawing::Rect& rect);
-    void DrawBackground(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;
+
+    void DrawBackground(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
+    {
+        DrawRangeImpl(canvas, rect, 0, drawCmdIndex_.backgroundEndIndex_);
+    }
+
     void DrawLeashWindowBackground(Drawing::Canvas& canvas, const Drawing::Rect& rect,
         bool isStencilPixelOcclusionCullingEnabled = false, int64_t stencilVal = -1) const;
-    void DrawContent(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;
-    void DrawChildren(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;
-    void DrawForeground(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;
+
+    void DrawContent(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
+    {
+        if (drawCmdList_.empty()) {
+            return;
+        }
+
+        auto index = drawCmdIndex_.contentIndex_;
+        if (index == -1) {
+            return;
+        }
+        drawCmdList_[index](&canvas, &rect);
+    }
+
+    void DrawChildren(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
+    {
+        if (drawCmdList_.empty()) {
+            return;
+        }
+
+        auto index = drawCmdIndex_.childrenIndex_;
+        if (index == -1) {
+            return;
+        }
+        drawCmdList_[index](&canvas, &rect);
+    }
+
+    void DrawForeground(Drawing::Canvas& canvas, const Drawing::Rect& rect) const
+    {
+        DrawRangeImpl(canvas, rect, drawCmdIndex_.foregroundBeginIndex_, drawCmdIndex_.endIndex_);
+    }
     void ApplyForegroundColorIfNeed(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;
 
     // used for foreground filter
@@ -380,8 +424,19 @@ private:
     static DrawableVec toClearDrawableVec_;
     static CmdListVec toClearCmdListVec_;
     SkipType skipType_ = SkipType::NONE;
-    int8_t GetSkipIndex() const;
     std::atomic<DrawSkipType> drawSkipType_ = DrawSkipType::NONE;
+    int8_t GetSkipIndex() const
+    {
+        switch (skipType_) {
+            case SkipType::SKIP_BACKGROUND_COLOR:
+                return drawCmdIndex_.backgroundColorIndex_;
+            case SkipType::SKIP_SHADOW:
+                return drawCmdIndex_.shadowIndex_;
+            case SkipType::NONE:
+            default:
+                return -1;
+        }
+    }
     static void RemoveDrawableFromCache(const NodeId nodeId);
     void UpdateFilterInfoForNodeGroup(RSPaintFilterCanvas* curCanvas);
     NodeId lastDrawnFilterNodeId_ = 0;

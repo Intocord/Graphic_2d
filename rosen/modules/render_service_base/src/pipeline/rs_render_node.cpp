@@ -653,11 +653,6 @@ void RSRenderNode::SetIsCrossNode(bool isCrossNode)
     isCrossNode_ = isCrossNode;
 }
 
-bool RSRenderNode::IsCrossNode() const
-{
-    return isCrossNode_ || isCloneCrossNode_;
-}
-
 bool RSRenderNode::HasVisitedCrossNode() const
 {
     return hasVisitedCrossNode_;
@@ -884,10 +879,8 @@ void RSRenderNode::ResetParent()
     if (auto parentNode = parent_.lock()) {
         parentNode->hasRemovedChild_ = true;
         auto geoPtr = GetRenderProperties().GetBoundsGeometry();
-        if (geoPtr != nullptr) {
-            parentNode->removedChildrenRect_ = parentNode->removedChildrenRect_.JoinRect(
-                geoPtr->MapRect(selfDrawRect_.JoinRect(childrenRect_.ConvertTo<float>()), geoPtr->GetMatrix()));
-        }
+        parentNode->removedChildrenRect_ = parentNode->removedChildrenRect_.JoinRect(
+            geoPtr->MapRect(selfDrawRect_.JoinRect(childrenRect_.ConvertTo<float>()), geoPtr->GetMatrix()));
         ((RSSystemProperties::GetOptimizeParentNodeRegionEnabled() && GetType() == RSRenderNodeType::SURFACE_NODE) ||
             GetNeedUseCmdlistDrawRegion())
             ? SetParentSubTreeDirty()
@@ -1560,20 +1553,6 @@ std::tuple<bool, bool, bool> RSRenderNode::Animate(
     return animateResult;
 }
 
-bool RSRenderNode::IsClipBound() const
-{
-    return GetRenderProperties().GetClipToBounds() || GetRenderProperties().GetClipToFrame();
-}
-
-bool RSRenderNode::SetAccumulatedClipFlag(bool clipChange)
-{
-    isAccumulatedClipFlagChanged_ = (hasAccumulatedClipFlag_ != IsClipBound()) || clipChange;
-    if (isAccumulatedClipFlagChanged_) {
-        hasAccumulatedClipFlag_ = IsClipBound();
-    }
-    return isAccumulatedClipFlagChanged_;
-}
-
 void RSRenderNode::ShowSetIsOnetheTreeCntIfNeed(const std::string& funcName, NodeId nodeId, const std::string& nodeName)
 {
     if (g_setIsOntheTreeCnt > SET_IS_ON_THE_TREE_THRESHOLD) {
@@ -2075,11 +2054,6 @@ bool RSRenderNode::IsSelfDrawingNode() const
     return GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE || GetType() == RSRenderNodeType::SURFACE_NODE;
 }
 
-bool RSRenderNode::IsDirty() const
-{
-    return dirtyStatus_ != NodeDirty::CLEAN || GetRenderProperties().IsDirty();
-}
-
 void RSRenderNode::SetParentSubTreeDirty()
 {
     auto parentNode = parent_.lock();
@@ -2199,11 +2173,6 @@ const RectI RSRenderNode::GetFilterCachedRegion() const
     return lastFilterRegion_;
 }
 
-bool RSRenderNode::HasBlurFilter() const
-{
-    return GetRenderProperties().GetBackgroundFilter() || GetRenderProperties().GetFilter();
-}
-
 void RSRenderNode::UpdateLastFilterCacheRegion()
 {
     lastFilterRegion_ = filterRegion_;
@@ -2214,9 +2183,6 @@ bool RSRenderNode::GetAbsMatrixReverse(const RSRenderNode& rootNode, Drawing::Ma
     auto& rootProperties = rootNode.GetRenderProperties();
     auto rootGeo = rootProperties.GetBoundsGeometry();
     auto selfGeo = GetRenderProperties().GetBoundsGeometry();
-    if (!rootGeo || !selfGeo) {
-        return false;
-    }
     Drawing::Matrix selfMatrix = selfGeo->GetMatrix();
     auto directParent = GetParent().lock();
     while (directParent && directParent->GetId() != rootNode.GetId()) {
@@ -3596,9 +3562,6 @@ RectI RSRenderNode::GetFilterRect() const
 {
     auto& properties = GetRenderProperties();
     auto& geoPtr = (properties.GetBoundsGeometry());
-    if (!geoPtr) {
-        return {};
-    }
     if (properties.GetClipBounds() != nullptr) {
         auto filterRect = properties.GetClipBounds()->GetDrawingPath().GetBounds();
         Drawing::Rect absRect;
@@ -3695,11 +3658,6 @@ bool RSRenderNode::HasDisappearingTransition(bool recursive) const
         return false;
     }
     return parent->HasDisappearingTransition(true);
-}
-
-RSRenderNode::ChildrenListSharedPtr RSRenderNode::GetChildren() const
-{
-    return std::atomic_load_explicit(&fullChildrenList_, std::memory_order_acquire);
 }
 
 RSRenderNode::ChildrenListSharedPtr RSRenderNode::GetSortedChildren() const
@@ -3832,13 +3790,6 @@ float RSRenderNode::GetHDRBrightness() const
     return modifier->Getter<float>(ModifierNG::RSPropertyType::HDR_BRIGHTNESS, 1.f); // 1.f defaule value
 }
 
-bool RSRenderNode::HasChildrenOutOfRect() const
-{
-    if (GetRenderProperties().GetClipToBounds() || GetRenderProperties().GetClipToFrame()) {
-        return false;
-    }
-    return hasChildrenOutOfRect_;
-}
 void RSRenderNode::UpdateChildrenOutOfRectFlag(bool flag)
 {
     hasChildrenOutOfRect_ = flag;
@@ -4248,18 +4199,6 @@ OutOfParentType RSRenderNode::GetOutOfParent() const
 {
     return outOfParent_;
 }
-RSRenderNode::NodeGroupType RSRenderNode::GetNodeGroupType() const
-{
-    uint8_t type = NodeGroupType::GROUP_TYPE_BUTT;
-    while (type != NodeGroupType::NONE) {
-        if (nodeGroupType_ & type) {
-            return static_cast<NodeGroupType>(type);
-        } else {
-            type = type >> 1;
-        }
-    }
-    return NodeGroupType::NONE;
-}
 
 void RSRenderNode::UpdateVirtualScreenWhiteListInfo()
 {
@@ -4316,9 +4255,6 @@ void RSRenderNode::UpdateRenderParams()
 {
 #ifdef RS_ENABLE_GPU
     auto& boundGeo = GetRenderProperties().GetBoundsGeometry();
-    if (!boundGeo) {
-        return;
-    }
     bool hasSandbox = sharedTransitionParam_ && GetRenderProperties().GetSandBox();
     stagingRenderParams_->SetHasSandBox(hasSandbox);
     stagingRenderParams_->SetMatrix(boundGeo->GetMatrix());
@@ -4351,18 +4287,6 @@ void RSRenderNode::UpdateRenderParams()
 #endif
 }
 
-void RSRenderNode::UpdateSubTreeInfo(const RectI& clipRect)
-{
-    auto& geoPtr = GetRenderProperties().GetBoundsGeometry();
-    if (geoPtr == nullptr) {
-        return;
-    }
-    lastFrameHasChildrenOutOfRect_ = HasChildrenOutOfRect();
-    oldChildrenRect_ = childrenRect_;
-    oldClipRect_ = clipRect;
-    oldAbsMatrix_ = geoPtr->GetAbsMatrix();
-}
-
 void RSRenderNode::SetCrossNodeOffScreenStatus(CrossNodeOffScreenRenderDebugType isCrossNodeOffscreenOn_)
 {
     stagingRenderParams_->SetCrossNodeOffScreenStatus(isCrossNodeOffscreenOn_);
@@ -4382,19 +4306,6 @@ void RSRenderNode::UpdateAbsDrawRect()
 {
     auto absRect = GetAbsDrawRect();
     stagingRenderParams_->SetAbsDrawRect(absRect);
-}
-
-void RSRenderNode::UpdateCurCornerRadius(Vector4f& curCornerRadius)
-{
-    Vector4f::Max(GetRenderProperties().GetCornerRadius(), curCornerRadius, curCornerRadius);
-    globalCornerRadius_ = curCornerRadius;
-}
-
-void RSRenderNode::ResetChangeState()
-{
-    srcOrClipedAbsDrawRectChangeFlag_ = false;
-    geometryChangeNotPerceived_ = false;
-    removedChildrenRect_.Clear();
 }
 
 void RSRenderNode::UpdateSrcOrClipedAbsDrawRectChangeState(const RectI& clipRect)
@@ -5059,9 +4970,6 @@ void RSRenderNode::SubTreeSkipPrepare(
     // [planning] Prev and current dirty rect need to be joined only when accumGeoDirty is true.
     if ((isDirty || accumGeoDirty) && (HasChildrenOutOfRect() || lastFrameHasChildrenOutOfRect_)) {
         auto& geoPtr = GetRenderProperties().GetBoundsGeometry();
-        if (geoPtr == nullptr) {
-            return;
-        }
         auto oldDirtyRect = geoPtr->MapRect(oldChildrenRect_.ConvertTo<float>(), oldAbsMatrix_);
         auto oldDirtyRectClip = oldDirtyRect.IntersectRect(oldClipRect_);
         auto dirtyRect = geoPtr->MapAbsRect(childrenRect_.ConvertTo<float>());
@@ -5085,7 +4993,7 @@ void RSRenderNode::SubTreeSkipPrepare(
 void RSRenderNode::MapAndUpdateChildrenRect()
 {
     auto geoPtr = GetRenderProperties().GetBoundsGeometry();
-    if (!shouldPaint_ || geoPtr == nullptr) {
+    if (!shouldPaint_) {
         return;
     }
     auto childRect = selfDrawRect_;
