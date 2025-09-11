@@ -2459,10 +2459,10 @@ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
 
 bool RSMainThread::IfStatusBarDirtyOnly()
 {
-    RS_TRACE_NAME_FMT("checkIfStatusBarDirtyOnly");
     if (RSSystemProperties::GetAceTestMode()) {
         return false;
     }
+    RS_TRACE_NAME_FMT("checkIfStatusBarDirtyOnly");
     if (renderThreadParams_->GetImplicitAnimationEnd()) {
         return false;
     }
