@@ -36,10 +36,13 @@ RSLogicalDisplayRenderNode::~RSLogicalDisplayRenderNode()
 
 void RSLogicalDisplayRenderNode::InitRenderParams()
 {
+    RS_LOGE("yzy RSLogicalDisplayRenderNode::InitRenderParams start");
+    RS_TRACE_NAME_FMT("yzy RSLogicalDisplayRenderNode::InitRenderParams, node id:[%" PRIu64 "]", GetId());
     stagingRenderParams_ = std::make_unique<RSLogicalDisplayRenderParams>(GetId());
     DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(shared_from_this());
     if (renderDrawable_ == nullptr) {
-        HILOG_COMM_ERROR("RSLogicalDisplayRenderNode::InitRenderParams failed");
+        RS_TRACE_NAME_FMT("yzy RSLogicalDisplayRenderNode::InitRenderParams failed");
+        RS_LOGE("yzy RSLogicalDisplayRenderNode::InitRenderParams failed");
         return;
     }
 }
@@ -52,6 +55,7 @@ void RSLogicalDisplayRenderNode::OnSync()
 void RSLogicalDisplayRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor)
 {
     if (!visitor) {
+        RS_LOGE("visitor is null.");
         return;
     }
     ApplyModifiers();
