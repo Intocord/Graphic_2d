@@ -33,41 +33,41 @@ std::shared_ptr<RSRenderComposerClient> RSRenderComposerClient::Create(bool isMu
 
 void RSRenderComposerClient::AddRSLayer(const std::shared_ptr<RSLayer>& rsLayer)
 {
-    std::unique_lock<std::mutex> lock(clientMutex_);
+    std::lock_guard<std::mutex> lock(clientMutex_);
     rsLayerContext_->AddRSLayer(rsLayer);
 }
 
 void RSRenderComposerClient::RemoveRSLayer(const std::shared_ptr<RSLayer>& rsLayer)
 {
-    std::unique_lock<std::mutex> lock(clientMutex_);
+    std::lock_guard<std::mutex> lock(clientMutex_);
     rsLayerContext_->RemoveRSLayer(rsLayer);
 }
 
 
 void RSRenderComposerClient::ClearAllRSLayer()
 {
-    std::unique_lock<std::mutex> lock(clientMutex_);
+    std::lock_guard<std::mutex> lock(clientMutex_);
     rsLayerContext_->ClearAllRSLayer();
 }
 
 
 void RSRenderComposerClient::UpdateLayerProperty(RSLayerId rsLayerId)
 {
-    std::unique_lock<std::mutex> lock(clientMutex_);
+    std::lock_guard<std::mutex> lock(clientMutex_);
     rsLayerContext_->UpdateRSLayerCmdProperty(rsLayerId);
 }
 
 
 std::shared_ptr<RSLayer> RSRenderComposerClient::GetRSLayer(RSLayerId rsLayerId) const
 {
-    std::unique_lock<std::mutex> lock(clientMutex_);
+    std::lock_guard<std::mutex> lock(clientMutex_);
     return rsLayerContext_->GetRSLayer(rsLayerId);
 }
 
 
 void RSRenderComposerClient::CommitRSLayer(ScreenInfo& screenInfo)
 {
-    std::unique_lock<std::mutex> lock(clientMutex_);
+    std::lock_guard<std::mutex> lock(clientMutex_);
     rsLayerContext_->CommitRSLayer(screenInfo);
 }
 
@@ -75,13 +75,12 @@ void RSRenderComposerClient::CommitRSLayer(ScreenInfo& screenInfo)
 void RSRenderComposerClient::ReleaseLayerBuffers(uint64_t screenId,
     std::vector<std::pair<uint64_t, sptr<SyncFence>>> releaseBufferFenceVec)
 {
-    std::unique_lock<std::mutex> lock(clientMutex_);
+    std::lock_guard<std::mutex> lock(clientMutex_);
     rsLayerContext_->ReleaseLayerBuffers(screenId, releaseBufferFenceVec);
 }
 
 std::shared_ptr<RSLayerContext> RSRenderComposerClient::GetRSLayerContext() const
 {
-    std::unique_lock<std::mutex> lock(clientMutex_);
     return rsLayerContext_;
 }
 

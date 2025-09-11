@@ -41,7 +41,7 @@ void RSLayerContext::SetRSRenderComposerClientConnection(const sptr<IRSComposerC
 
 void RSLayerContext::AddRSLayer(const std::shared_ptr<RSLayer>& rsLayer)
 {
-    std::unique_lock<std::recursive_mutex> lock(rsLayerTransMutex_);
+    std::unique_lock<std::mutex> lock(rsLayerMutex_);
     if (rsLayer == nullptr) {
         return;
     }
@@ -54,7 +54,7 @@ void RSLayerContext::AddRSLayer(const std::shared_ptr<RSLayer>& rsLayer)
 
 void RSLayerContext::RemoveRSLayer(const std::shared_ptr<RSLayer>& rsLayer)
 {
-    std::unique_lock<std::recursive_mutex> lock(rsLayerTransMutex_);
+    std::unique_lock<std::mutex> lock(rsLayerMutex_);
     if (rsLayer == nullptr || rsLayers_.count(rsLayer->GetRsLayerId()) == 0) {
         return;
     }
@@ -65,7 +65,7 @@ void RSLayerContext::RemoveRSLayer(const std::shared_ptr<RSLayer>& rsLayer)
 
 void RSLayerContext::ClearAllRSLayer()
 {
-    std::unique_lock<std::recursive_mutex> lock(rsLayerTransMutex_);
+    std::unique_lock<std::mutex> lock(rsLayerMutex_);
     rsLayers_.clear();
 }
 
@@ -77,7 +77,7 @@ void RSLayerContext::UpdateRSLayerCmdProperty(RSLayerId rsLayerId)
 
 std::shared_ptr<RSLayer> RSLayerContext::GetRSLayer(RSLayerId rsLayerId) const
 {
-    std::unique_lock<std::recursive_mutex> lock(rsLayerTransMutex_);
+    std::unique_lock<std::mutex> lock(rsLayerMutex_);
     auto it = rsLayers_.find(rsLayerId);
     if (it != rsLayers_.end()) {
         return it->second;
@@ -95,7 +95,7 @@ void RSLayerContext::CommitRSLayer(ScreenInfo& screenInfo)
 }
 
 void RSLayerContext::ReleaseLayerBuffers(uint64_t screenId,
-    std::vector<std::pair<uint64_t, sptr<SyncFence>>> releaseBufferFenceVec)
+    std::vector<std::pair<uint64_t, sptr<SyncFence>>>& releaseBufferFenceVec)
 {
     auto releaseBuffer = [](sptr<SurfaceBuffer> buffer, sptr<SyncFence> releaseFence,
         sptr<IConsumerSurface> cSurface) -> void {
@@ -112,14 +112,19 @@ void RSLayerContext::ReleaseLayerBuffers(uint64_t screenId,
             RS_LOGD("RSLayerContext::ReleaseLayerBuffers ReleaseBuffer failed ret:%{public}d", ret);
     };
     RS_LOGI("RSLayerContext::ReleaseLayerBuffers screenId: %{public}llu", screenId);
-    for (const auto& [id, layer] : rsLayers_) {
+    for (const auto& [id, fence] : releaseBufferFenceVec) {
+        if (rsLayers_.count(id) == 0) {
+            RS_LOGD("RSLayerContext::ReleaseLayerBuffers rsLayer is nullptr");
+            continue;
+        }
+        auto layer = rsLayers_[id];
         if (layer == nullptr || layer->GetLayerInfo() == nullptr || layer->GetLayerInfo()->GetSurface() == nullptr) {
             RS_LOGD("RSLayerContext::ReleaseLayerBuffers layer or layerInfo or layer's cSurface is nullptr");
             continue;
         }
         auto preBuffer = layer->GetLayerInfo()->GetPreBuffer();
         auto consumer = layer->GetLayerInfo()->GetSurface();
-        releaseBuffer(preBuffer, releaseBufferFenceVec[id].second, consumer);
+        releaseBuffer(preBuffer, fence, consumer);
     }
 }
 }

@@ -110,11 +110,17 @@ void RSSurfaceLayer::SetBuffer(const sptr<SurfaceBuffer> &sbuffer, const sptr<Sy
 {
     sbuffer_ = sbuffer;
     acquireFence_ = acquireFence;
+    SetRSLayerCmd<RSLayerBufferCmd, RSLayerCmdProperty<sptr<SurfaceBuffer>, RSLayerPropertyType::BUFFER>>(
+        RSLayerCmdType::BUFFER, sbuffer);
+    SetRSLayerCmd<RSLayerAcquireFenceCmd, RSLayerCmdProperty<sptr<SyncFence>, RSLayerPropertyType::ACQUIRE_FENCE>>(
+        RSLayerCmdType::ACQUIRE_FENCE, acquireFence);
 }
 
 void RSSurfaceLayer::SetPreBuffer(const sptr<SurfaceBuffer> &buffer)
 {
     pbuffer_ = buffer;
+    SetRSLayerCmd<RSLayerPreBufferCmd, RSLayerCmdProperty<sptr<SurfaceBuffer>, RSLayerPropertyType::PRE_BUFFER>>(
+        RSLayerCmdType::PRE_BUFFER, buffer);
 }
 
 void RSSurfaceLayer::SetZorder(int32_t zOrder)
@@ -139,8 +145,8 @@ GraphicLayerType RSSurfaceLayer::GetType() const
 void RSSurfaceLayer::SetAlpha(const GraphicLayerAlpha &alpha)
 {
     layerAlpha_ = alpha;
-    SetRSLayerCmd<RSLayerAlphaCmd, RSLayerCmdProperty<GraphicLayerAlpha, RSLayerPropertyType::ALPHA>>(
-        RSLayerCmdType::ALPHA, alpha);
+    // SetRSLayerCmd<RSLayerAlphaCmd, RSLayerCmdProperty<GraphicLayerAlpha, RSLayerPropertyType::ALPHA>>(
+    //     RSLayerCmdType::ALPHA, alpha);
 }
 
 void RSSurfaceLayer::SetTransform(GraphicTransformType type)

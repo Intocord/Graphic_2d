@@ -15,7 +15,7 @@
 
 DECLARE_RSLAYER_CMD(RsLayerId, uint64_t, ID, Overwrite, ZERO)
 DECLARE_RSLAYER_CMD(Alpha, GraphicLayerAlpha, ALPHA, Multiply, COARSE)
-DECLARE_RSLAYER_CMD(ZOrder, uint32_t, Z_ORDER, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(ZOrder, int32_t, Z_ORDER, Overwrite, ZERO)
 DECLARE_RSLAYER_CMD(Type, GraphicLayerType, TYPE, Overwrite, ZERO)
 DECLARE_RSLAYER_CMD(Transform, GraphicTransformType, TRANSFORM, Overwrite, ZERO)
 DECLARE_RSLAYER_CMD(CompositionType, GraphicCompositionType, COMPOSITION_TYPE, Overwrite, ZERO)
@@ -23,9 +23,10 @@ DECLARE_RSLAYER_CMD(Gravity, int32_t, GRAVITY, Overwrite, ZERO)
 DECLARE_RSLAYER_CMD(BlendType, GraphicBlendType, BLEND_TYPE, Overwrite, ZERO)
 
 DECLARE_RSLAYER_CMD(PreMulti, bool, PRE_MULTI, Overwrite, ZERO)
-DECLARE_RSLAYER_CMD(UniRednerFlag, bool, UNI_RENDER_FLAG, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(UniRenderFlag, bool, UNI_RENDER_FLAG, Overwrite, ZERO)
 DECLARE_RSLAYER_CMD(TunnelHandleChange, bool, TUNNEL_HANDLE_CHANGE, Overwrite, ZERO)
 DECLARE_RSLAYER_CMD(IsSupportedPresentTimestamp, bool, IS_SUPPORTED_PRESENT_TIMESTAMP, Overwrite, ZERO)
+DECLARE_RSLAYER_CMD(NodeId, uint64_t, NODE_ID, Overwrite, ZERO)
 
 DECLARE_RSLAYER_CMD(LayerRect, GraphicIRect, LAYER_RECT, Overwrite, ZERO)
 DECLARE_RSLAYER_CMD(BoundRect, GraphicIRect, BOUND_RECT, Overwrite, ZERO)

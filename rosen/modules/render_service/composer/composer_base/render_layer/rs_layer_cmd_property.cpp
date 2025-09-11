@@ -18,7 +18,9 @@
 
 namespace OHOS {
 namespace Rosen {
+
 namespace {
+
 constexpr int PID_SHIFT = 32;
 
 RSLayerPropertyId GeneratePropertyId()
@@ -26,6 +28,9 @@ RSLayerPropertyId GeneratePropertyId()
     static pid_t pid_ = GetRealPid();
     static std::atomic<uint32_t> currentId_ = 1;
     auto currentId = currentId_.fetch_add(1, std::memory_order_relaxed);
+    if (currentId == UINT32_MAX) {
+        // [PLANNING]:process the overflow situations
+    }
     return ((RSLayerPropertyId)pid_ << PID_SHIFT) | currentId;
 }
 } // namespace
@@ -33,7 +38,7 @@ RSLayerPropertyId GeneratePropertyId()
 RSLayerPropertyBase::RSLayerPropertyBase() : id_(GeneratePropertyId())
 {}
 
-std::shared_ptr<RSLayerPropertyBase> operator+=(std::shared_ptr<RSLayerPropertyBase> a,
+std::shared_ptr<RSLayerPropertyBase> operator+=(const std::shared_ptr<RSLayerPropertyBase>& a,
     const std::shared_ptr<RSLayerPropertyBase>& b)
 {
     if (a == nullptr) {
@@ -43,7 +48,7 @@ std::shared_ptr<RSLayerPropertyBase> operator+=(std::shared_ptr<RSLayerPropertyB
     return a->Add(b);
 }
 
-std::shared_ptr<RSLayerPropertyBase> operator-=(std::shared_ptr<RSLayerPropertyBase> a,
+std::shared_ptr<RSLayerPropertyBase> operator-=(const std::shared_ptr<RSLayerPropertyBase>& a,
     const std::shared_ptr<RSLayerPropertyBase>& b)
 {
     if (a == nullptr) {
@@ -53,7 +58,7 @@ std::shared_ptr<RSLayerPropertyBase> operator-=(std::shared_ptr<RSLayerPropertyB
     return a->Minus(b);
 }
 
-std::shared_ptr<RSLayerPropertyBase> operator*=(std::shared_ptr<RSLayerPropertyBase> value, const float scale)
+std::shared_ptr<RSLayerPropertyBase> operator*=(const std::shared_ptr<RSLayerPropertyBase>& value, const float scale)
 {
     if (value == nullptr) {
         return {};
@@ -62,7 +67,7 @@ std::shared_ptr<RSLayerPropertyBase> operator*=(std::shared_ptr<RSLayerPropertyB
     return value->Multiply(scale);
 }
 
-std::shared_ptr<RSLayerPropertyBase> operator+(const std::shared_ptr<RSLayerPropertyBase>& a,
+std::shared_ptr<RSLayerPropertyBase> operator+(const std::shared_ptr<const RSLayerPropertyBase>& a,
     const std::shared_ptr<RSLayerPropertyBase>& b)
 {
     if (a == nullptr) {
@@ -76,27 +81,27 @@ std::shared_ptr<RSLayerPropertyBase> operator+(const std::shared_ptr<RSLayerProp
     return clone->Add(b);
 }
 
-std::shared_ptr<RSLayerPropertyBase> operator-(const std::shared_ptr<RSLayerPropertyBase>& a,
+std::shared_ptr<RSLayerPropertyBase> operator-(const std::shared_ptr<const RSLayerPropertyBase>& a,
     const std::shared_ptr<RSLayerPropertyBase>& b)
 {
     if (a == nullptr) {
         return {};
     }
 
-    auto clone = a->Clone();
+    const auto clone = a->Clone();
     if (clone == nullptr) {
         return {};
     }
     return clone->Minus(b);
 }
 
-std::shared_ptr<RSLayerPropertyBase> operator*(const std::shared_ptr<RSLayerPropertyBase>& value, const float scale)
+std::shared_ptr<RSLayerPropertyBase> operator*(const std::shared_ptr<const RSLayerPropertyBase>& value, const float scale)
 {
     if (value == nullptr) {
         return {};
     }
 
-    auto clone = value->Clone();
+    const auto clone = value->Clone();
     if (clone == nullptr) {
         return {};
     }
@@ -104,19 +109,19 @@ std::shared_ptr<RSLayerPropertyBase> operator*(const std::shared_ptr<RSLayerProp
     return clone->Multiply(scale);
 }
 
-bool operator==(const std::shared_ptr<RSLayerPropertyBase>& a, const std::shared_ptr<RSLayerPropertyBase>& b)
+bool operator==(const std::shared_ptr<const RSLayerPropertyBase>& a, const std::shared_ptr<const RSLayerPropertyBase>& b)
 {
     if (a == nullptr) {
-        return {};
+        return false;
     }
 
     return a->IsEqual(b);
 }
 
-bool operator!=(const std::shared_ptr<RSLayerPropertyBase>& a, const std::shared_ptr<RSLayerPropertyBase>& b)
+bool operator!=(const std::shared_ptr<const RSLayerPropertyBase>& a, const std::shared_ptr<const RSLayerPropertyBase>& b)
 {
     if (a == nullptr) {
-        return {};
+        return false;
     }
 
     return !a->IsEqual(b);

@@ -26,7 +26,8 @@
 
 namespace OHOS {
 namespace Rosen {
-class RSLayerContext {
+
+class RSLayerContext : public std::enable_shared_from_this<RSLayerContext> {
 public:
     RSLayerContext();
     RSLayerContext(const RSLayerContext&) = delete;
@@ -38,20 +39,20 @@ public:
     std::shared_ptr<RSLayerTransactionHandler> GetRSLayerTransaction() const;
     void SetRSRenderComposerClientConnection(const sptr<IRSComposerConnection>& conn);
 
-    void AddRSLayer(const std::shared_ptr<RSLayer>& layer);
-    void RemoveRSLayer(const std::shared_ptr<RSLayer>& layer);
+    void AddRSLayer(const std::shared_ptr<RSLayer>& rsLayer);
+    void RemoveRSLayer(const std::shared_ptr<RSLayer>& rsLayer);
     void ClearAllRSLayer();
     void UpdateRSLayerCmdProperty(RSLayerId rsLayerId);
     std::shared_ptr<RSLayer> GetRSLayer(RSLayerId rsLayerId) const;
 
     void CommitRSLayer(ScreenInfo& screenInfo);
     void ReleaseLayerBuffers(uint64_t screenId,
-        std::vector<std::pair<uint64_t, sptr<SyncFence>>> releaseBufferFenceVec);
+        std::vector<std::pair<uint64_t, sptr<SyncFence>>>& releaseBufferFenceVec);
 
 private:
     mutable std::recursive_mutex rsLayerTransMutex_;
     std::shared_ptr<RSLayerTransactionHandler> rsLayerTransactionHandler_;
-    sptr<IRSComposerConnection> rsComposerConnection_;
+    mutable std::mutex rsLayerMutex_;
     std::unordered_map<RSLayerId, std::shared_ptr<RSLayer>> rsLayers_;
 
 };

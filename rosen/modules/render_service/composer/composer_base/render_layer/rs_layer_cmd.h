@@ -33,7 +33,7 @@ public:
         rsLayerProperty_ = property ? property : std::make_shared<RSLayerCmdProperty<bool, RSLayerPropertyType::BOOL>>();
     }
 
-    explicit RSLayerCmd(const std::shared_ptr<RSLayerCmdPropertyBase>& property, const RSLayerCmdType type)
+    explicit RSLayerCmd(const std::shared_ptr<RSLayerPropertyBase>& property, const RSLayerCmdType type)
     {
         rsLayerProperty_ = property ? property : std::make_shared<RSLayerCmdProperty<bool, RSLayerPropertyType::BOOL>>();
         rsLayerCmdType_ = type;
@@ -44,46 +44,47 @@ public:
         return rsLayerId_;
     }
 
-    std::shared_ptr<RSLayerCmdPropertyBase> GetLayerProperty() const
+    std::shared_ptr<RSLayerPropertyBase> GetRSLayerProperty() const
     {
         return rsLayerProperty_;
     }
 
-    RSLayerCmdType GetLayerCmdType() const
+    virtual RSLayerCmdType GetRSLayerCmdType() const
     {
         return rsLayerCmdType_;
     }
 
-    std::shared_ptr<RSRenderLayerPropertyBase> GetRenderLayerProperty() const
+    std::shared_ptr<RSRenderLayerPropertyBase> GetRSRenderLayerProperty() const
     {
-        return rsLayerProperty_->GetRenderLayerProperty();
+        return rsLayerProperty_->GetRSRenderLayerProperty();
     }
 
-    virtual std::shared_ptr<RSRednerLayerCmd> CreateRenderLayerCmd()
+    virtual std::shared_ptr<RSRenderLayerCmd> CreateRenderLayerCmd()
     {
         return nullptr;
     }
 protected:
     RSLayerId rsLayerId_ = 0;
-    std::shared_ptr<RSLayerCmdPropertyBase> rsLayerProperty_;
+    std::shared_ptr<RSLayerPropertyBase> rsLayerProperty_;
     RSLayerCmdType rsLayerCmdType_ = RSLayerCmdType::INVALID;
 
     friend class RSLayerPropertyBase;
     friend class RSRenderLayerPropertyBase;
 };
 
-#define DECLARE_RSLAYER_CMD(CMD_NAME, TYPE, DELTA_OP, THRESHOLD_TYPE) \
+#define DECLARE_RSLAYER_CMD(CMD_NAME, TYPE, CMD_TYPE, DELTA_OP, THRESHOLD_TYPE) \
 class RSLayer##CMD_NAME##Cmd : public RSLayerCmd { \
     public: \
         RSLayer##CMD_NAME##Cmd(const std::shared_ptr<RSLayerPropertyBase>& property) \
             : RSLayerCmd(property)
         {} \
         virtual ~RSLayer##CMD_NAME##Cmd() = default; \
-        RSLayerCmdType GetLayerCmdType() const override \
+        RSLayerCmdType GetRSLayerCmdType() const override \
         { \
             return rsLayerCmdType_; \
         } \
-        std::shared_ptr<RSRednerLayerCmd> CreateRenderLayerCmd() override \
+        RSLayerCmdType rsLayerCmdType_ = RSLayerCmdType::CMD_TYPE; \
+        std::shared_ptr<RSRenderLayerCmd> CreateRenderLayerCmd() override \
         { \
             auto renderProperty = GetRSRenderLayerProperty(); \
             auto renderLayerCmd = std::make_shared<RSRenderLayer##CMD_NAME##Cmd>(renderProperty); \
@@ -93,8 +94,8 @@ class RSLayer##CMD_NAME##Cmd : public RSLayerCmd { \
 #include "rs_layer_cmd_def.in"
 #undef DECLARE_RSLAYER_CMD
 
-}
-}
+} // namespace Rosen
+} // namespace OHOS
 
 #endif // COMPOSER_BASE_RENDER_LAYER_RS_LAYER_CMD_H
  
