@@ -79,25 +79,31 @@ RSRenderServiceConnectHub::~RSRenderServiceConnectHub() noexcept
     }
 }
 
-sptr<RSIRenderServiceConnection> RSRenderServiceConnectHub::GetRenderService()
+std::pair<sptr<RSIClientToServiceConnection>, sptr<RSIClientToRenderConnection>> RSRenderServiceConnectHub::GetRenderService()
 {
     auto connHub = RSRenderServiceConnectHub::GetInstance();
-    return connHub == nullptr ? nullptr : connHub->GetRenderServiceConnection();
+    return connHub == nullptr ? std::make_pair(nullptr, nullptr) : connHub->GetRenderServiceConnection();
 }
 
-sptr<RSIRenderServiceConnection> RSRenderServiceConnectHub::GetRenderServiceConnection()
+std::pair<sptr<RSIClientToServiceConnection>, sptr<RSIClientToRenderConnection>> RSRenderServiceConnectHub::GetRenderServiceConnection()
 {
-    std::lock_guard<std::mutex> lock(mutex_);
+    sptr<RSIClientToRenderConnection> renderConn = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        for (auto& [_, conn] : renderConn_) {
+            renderConn = conn;
+        }
+    }
     if (conn_ != nullptr && renderService_ != nullptr) {
-        return conn_;
+        return std::make_pair(conn_, renderConn);
     }
 
     if (!Connect()) {
         ROSEN_LOGE("RenderService connect fail");
-        return nullptr;
+        return std::make_pair(nullptr, nullptr);
     }
 
-    return conn_;
+    return std::make_pair(conn_, renderConn);
 }
 
 bool RSRenderServiceConnectHub::Connect()
@@ -142,7 +148,7 @@ bool RSRenderServiceConnectHub::Connect()
     if (token_ == nullptr) {
         token_ = new IRemoteStub<RSIConnectionToken>();
     }
-    sptr<RSIRenderServiceConnection> conn = renderService->CreateConnection(token_);
+    auto [conn, renderConn] = renderService->CreateConnection(token_);
 
     if (conn == nullptr) {
         ROSEN_LOGD("RSRenderServiceConnectHub::Connect, failed to CreateConnection to render service.");
@@ -151,6 +157,7 @@ bool RSRenderServiceConnectHub::Connect()
 
     renderService_ = renderService;
     conn_ = conn;
+    renderConn_ = renderConn;
 
     if (onConnectCallback_) {
         onConnectCallback_(conn_);

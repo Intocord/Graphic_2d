@@ -18,7 +18,6 @@
 #include <message_option.h>
 #include <message_parcel.h>
 #include <platform/common/rs_log.h>
-#include "ipc_callbacks/rs_ipc_callbacks_check.h"
 
 #undef LOG_TAG
 #define LOG_TAG "RSRenderServiceProxy"
@@ -28,11 +27,11 @@ namespace Rosen {
 
 RSRenderServiceProxy::RSRenderServiceProxy(const sptr<IRemoteObject>& impl) : IRemoteProxy<RSIRenderService>(impl) {}
 
-sptr<RSIRenderServiceConnection> RSRenderServiceProxy::CreateConnection(const sptr<RSIConnectionToken>& token)
+std::pair<sptr<RSIClientToServiceConnection>, sptr<RSIClientToRenderConnection>> RSRenderServiceProxy::CreateConnection(const sptr<RSIConnectionToken>& token)
 {
     if (token == nullptr) {
         ROSEN_LOGE("CreateConnection(): token is null.");
-        return nullptr;
+        return std::make_pair(nullptr, nullptr);
     }
 
     MessageParcel data;
@@ -41,35 +40,39 @@ sptr<RSIRenderServiceConnection> RSRenderServiceProxy::CreateConnection(const sp
     option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteInterfaceToken(RSIRenderService::GetDescriptor())) {
         ROSEN_LOGE("CreateConnection(): WriteInterfaceToken failed.");
-        return nullptr;
+        return std::make_pair(nullptr, nullptr);
     }
     if (!data.WriteRemoteObject(token->AsObject())) {
         ROSEN_LOGE("CreateConnection(): WriteRemoteObject failed.");
-        return nullptr;
+        return std::make_pair(nullptr, nullptr);
     }
 
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceInterfaceCode::CREATE_CONNECTION);
     int32_t err = SendRequestRemote::SendRequest(Remote(), code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("CreateConnection(): SendRequest failed, err is %{public}d.", err);
-        return nullptr;
+        return std::make_pair(nullptr, nullptr);
     }
     bool isReadRemoteObj{0};
     if (!reply.ReadBool(isReadRemoteObj)) {
         ROSEN_LOGE("CreateConnection Read isReadRemoteObj failed, connection is nullptr.");
-        return nullptr;
+        return std::make_pair(nullptr, nullptr);
     }
     if (!isReadRemoteObj) {
         ROSEN_LOGE("CreateConnection(): ReadBool failed, connection is nullptr.");
-        return nullptr;
+        return std::make_pair(nullptr, nullptr);
     }
-    auto remoteObj = reply.ReadRemoteObject();
-    if (remoteObj == nullptr || !remoteObj->IsProxyObject()) {
+    auto remoteObj1 = reply.ReadRemoteObject();
+    if (remoteObj1 == nullptr || !remoteObj1->IsProxyObject()) {
         ROSEN_LOGE("CreateConnection(): Reply is not valid.");
         return nullptr;
     }
+    auto conn = iface_cast<RSIClientToServiceConnection>(remoteObj1);
 
-    return iface_cast<RSIRenderServiceConnection>(remoteObj);
+    auto remoteObj2 = reply.ReadRemoteObject();
+    auto renderConn = iface_cast<RSIClientToRenderConnection>(remoteObj2);
+
+    return std::make_pair(conn, renderConn);
 }
 
 bool RSRenderServiceProxy::RemoveConnection(const sptr<RSIConnectionToken>& token)
@@ -100,6 +103,41 @@ bool RSRenderServiceProxy::RemoveConnection(const sptr<RSIConnectionToken>& toke
     }
 
     return reply.ReadBool();
+}
+
+sptr<ReplyToRenderInfo> RSRenderServiceProxy::RegisterRenderProcessConnection(const sptr<ConnectToServiceInfo>& connectToServiceInfo)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    option.SetFlags(MessageOption::TF_SYNC);
+    if (!data.WriteInterfaceToken(RSIRenderService::GetDescriptor())) {
+        ROSEN_LOGE("CreateConnection(): WriteInterfaceToken failed.");
+        return nullptr;
+    }
+    if (!data.WriteParcelable(connectToServiceInfo.GetRefPtr())) {
+        ROSEN_LOGE("CreateConnection(): WriteParcelable failed.");
+        return nullptr;
+    }
+    RS_LOGI("dmulti_process conn write in remoteObj successfully");
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceInterfaceCode::REGISTER_RENDER_PROCESS_CONNECTION);
+    int32_t err = SendRequestRemote::SendRequest(Remote(), code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("CreateConnection(): SendRequest failed, err is %{public}d.", err);
+        return nullptr;
+    }
+    bool isReadRemoteObj{0};
+    if (!reply.ReadBool(isReadRemoteObj)) {
+        ROSEN_LOGE("CreateConnection Read isReadRemoteObj failed, connection is nullptr.");
+        return nullptr;
+    }
+    if (!isReadRemoteObj) {
+        ROSEN_LOGE("CreateConnection(): ReadBool failed, connection is nullptr.");
+        return nullptr;
+    }
+    auto replyToRenderInfo = sptr<ReplyToRenderInfo>(reply.ReadParcelable<ReplyToRenderInfo>());
+    RS_LOGI("dmulti_process rsRenderServiceProxy read reply successfully");
+    return replyToRenderInfo;
 }
 } // namespace Rosen
 } // namespace OHOS
