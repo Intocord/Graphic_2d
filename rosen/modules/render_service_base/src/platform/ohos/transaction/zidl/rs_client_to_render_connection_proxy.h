@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_BASE_PLATFORM_OHOS_TRANSACTION_ZIDL_RS_CLIENT_RENDER_TO_CONNECTION_PROXY_H
-#define RENDER_SERVICE_BASE_PLATFORM_OHOS_TRANSACTION_ZIDL_RS_CLIENT_RENDER_TO_CONNECTION_PROXY_H
+#ifndef RENDER_SERVICE_BASE_PLATFORM_OHOS_TRANSACTION_ZIDL_RS_CLIENT_TO_RENDER_CONNECTION_PROXY_H
+#define RENDER_SERVICE_BASE_PLATFORM_OHOS_TRANSACTION_ZIDL_RS_CLIENT_TO_RENDER_CONNECTION_PROXY_H
 
 #include <iremote_proxy.h>
 #include <memory>
@@ -52,7 +52,7 @@ public:
     bool SetWatermark(const std::string& name, std::shared_ptr<Media::PixelMap> watermark) override;
 
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
-    int32_t SetPointerColorInversionConfig(float darkBuffer, float brightBuffer
+    int32_t SetPointerColorInversionConfig(float darkBuffer, float brightBuffer,
         int64_t interval, int32_t rangeSize) override;
 
     int32_t SetPointerColorInversionEnabled(bool enable) override;
@@ -66,7 +66,7 @@ public:
 
     void SetShowRefreshRateEnabled(bool enabled, int32_t type) override;
 
-    ErrCode MarkPowerOffNeedProceeOneFrame() override;
+    ErrCode MarkPowerOffNeedProcessOneFrame() override;
 
     void ForceRefreshOneFrameWithNextVSync() override;
 
@@ -92,7 +92,7 @@ public:
 
     bool WriteSurfaceCaptureConfig(const RSSurfaceCaptureConfig& captureConfig, MessageParcel& data);
 
-    bool WriteSurfaceCaptureBlurParam(const RSSurfaceCaptureBlurParam& blurParam, MessageParcel& data);	
+    bool WriteSurfaceCaptureBlurParam(const RSSurfaceCaptureBlurParam& blurParam, MessageParcel& data);
 
     bool WriteSurfaceCaptureAreaRect(const Drawing::Rect& specifiedAreaRect, MessageParcel& data);
 
@@ -162,7 +162,7 @@ public:
 
     void ReportGameStateData(GameStateData info) override;
 
-    void SetHardwareEnable(NodeId id, bool isEnabled, SelfDrawingNodeType selfDrawingType,
+    void SetHardwareEnabled(NodeId id, bool isEnabled, SelfDrawingNodeType selfDrawingType,
         bool dynamicHardwareEnable) override;
 
     uint32_t SetHidePrivacyContent(NodeId id, bool needHidePrivacyContent) override;
@@ -191,15 +191,15 @@ public:
 
     void UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid) override;
 
-    void SetWindowContainer(NodeId id, bool value) override;
+    void SetWindowContainer(NodeId nodeId, bool value) override;
 
     bool GetHighContrastTextState() override;
 
-    ErrCode SetBehindWindowFillterEnabled(bool enabled) override;
+    ErrCode SetBehindWindowFilterEnabled(bool enabled) override;
 
-    ErrCode GetBehindWindowFillterEnabled(bool enabled) override;
+    ErrCode GetBehindWindowFilterEnabled(bool& enabled) override;
 
-    int32_t GetPidGpuMemoryInMB(NodeId id) override;
+    int32_t GetPidGpuMemoryInMB(pid_t pid, float &gpuMemInMB) override;
 
     void ClearUifirstCache(NodeId id) override;
 
@@ -207,7 +207,7 @@ private:
     bool FillParcelWithTransactionData(
         std::unique_ptr<RSTransactionData>& transactionData, std::shared_ptr<MessageParcel>& data);
 
-    void ReportDataBaseRs(MessageParcel& data, MessageParcel& reply, MessageOption& iption, DataBaseRs info);
+    void ReportDataBaseRs(MessageParcel& data, MessageParcel& reply, MessageOption& option, DataBaseRs info);
 
     void WriteAppInfo(MessageParcel& data, MessageParcel& reply, MessageOption& option, AppInfo info);
 
@@ -219,16 +219,16 @@ private:
 
     ErrCode SetForceRefresh(const std::string &nodeIdStr, bool isForceRefresh) override;
 
-    ErrCode SetColorFollw(const std::string &nodeIdStr, bool isColorFollow) override;
+    void SetColorFollow(const std::string &nodeIdStr, bool isColorFollow) override;
 
     static inline BrokerDelegator<RSClientToRenderConnectionProxy> delegator_;
 
     pid_t pid_ = GetRealPid();
 
-    uint32_t reansactionDataIndex_ = 0;	
+    uint32_t transactionDataIndex_ = 0;	
 	
 };
-} // namespace Rosenfd
+} // namespace Rosen
 } // namespace OHOS
 
-#endif // RENDER_SERVICE_BASE_PLATFORM_OHOS_TRANSACTION_ZIDL_RS_CLIENT_RENDER_TO_CONNECTION_PROXY_H
+#endif // RENDER_SERVICE_BASE_PLATFORM_OHOS_TRANSACTION_ZIDL_RS_CLIENT_TO_RENDER_CONNECTION_PROXY_H
