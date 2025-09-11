@@ -176,6 +176,7 @@ void RSUniRenderVirtualProcessor::CancelCurrentFrame()
     }
 }
 
+// 这个函数的意义是
 bool RSUniRenderVirtualProcessor::UpdateMirrorInfo(DrawableV2::RSLogicalDisplayRenderNodeDrawable& displayDrawable)
 {
     if (!RSProcessor::UpdateMirrorInfo(displayDrawable)) {
@@ -215,6 +216,8 @@ bool RSUniRenderVirtualProcessor::UpdateMirrorInfo(DrawableV2::RSLogicalDisplayR
     return true;
 }
 
+// 只有RSLogicalDisplayRenderNodeDrawable::DrawMirrorScreen调用这个函数
+// 每一帧都会调用
 void RSUniRenderVirtualProcessor::CanvasInit(DrawableV2::RSLogicalDisplayRenderNodeDrawable& displayDrawable)
 {
     // Save the initial canvas state
@@ -227,6 +230,10 @@ void RSUniRenderVirtualProcessor::CanvasInit(DrawableV2::RSLogicalDisplayRenderN
             virtualScreenWidth_, virtualScreenHeight_, mirroredScreenWidth_, mirroredScreenHeight_, screenRotation_,
             screenCorrection_, canvasRotation_, scaleMode_, autoBufferRotation_, mirrorSourceRotation_);
     }
+    // mirrorSourceRotation_只会被DMS修改，是他们的专用变量
+    // canvasRotation_是一个开关，如果为真，即开启，表示服务端需要保证屏幕显示的画面始终为水平，怎么实现是服务端的事
+    // screenRotation_上游的很多人都会设置，表示希望屏幕旋转到哪个角度
+    // autoBufferRotation_也是一个开关，如果为真，表示服务端需要保证buffer的宽高和屏幕旋转后的一致
     if (mirrorSourceRotation_ != ScreenRotation::INVALID_SCREEN_ROTATION) {
         displayDrawable.SetOriginScreenRotation(mirrorSourceRotation_);
     } else if (displayDrawable.IsFirstTimeToProcessor() || canvasRotation_ || autoBufferRotation_) {

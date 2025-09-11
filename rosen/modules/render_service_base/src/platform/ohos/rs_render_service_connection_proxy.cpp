@@ -198,6 +198,10 @@ ErrCode RSRenderServiceConnectionProxy::GetUniRenderEnabled(bool& enable)
     return ERR_OK;
 }
 
+// proxy提供了序列化方法，供同步创建DisplayNode时调用，最终被 stub 反序列化
+// graphic_graphic_2d\rosen\modules\render_service_base\src\platform\ohos\rs_render_service_connection_proxy.cpp
+// --->
+// graphic_graphic_2d\rosen\modules\render_service\core\transaction\rs_render_service_connection_stub.cpp
 ErrCode RSRenderServiceConnectionProxy::CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId,
     bool& success)
 {
@@ -237,7 +241,7 @@ ErrCode RSRenderServiceConnectionProxy::CreateNode(const RSDisplayNodeConfig& di
     }
     option.SetFlags(MessageOption::TF_SYNC);
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_DISPLAY_NODE);
-    int32_t err = SendRequest(code, data, reply, option);
+    int32_t err = SendRequest(code, data, reply, option);  // 发送序列化后的data，最终被stub反序列化，中间过程省略，暂未关注
     if (err != NO_ERROR) {
         success = false;
         return ERR_INVALID_VALUE;

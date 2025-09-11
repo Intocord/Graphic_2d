@@ -39,6 +39,10 @@ RSDisplayNode::SharedPtr RSDisplayNode::Create(
         RSNodeMap::MutableInstance().RegisterNode(node);
     }
 
+    // 从node->rendernode有两种方式，一种是同步创建，一种是异步创建
+    // 默认是 isSync = true，表示同步创建，CreateNode会直接调用RSRenderServiceClient::CreateNode接口创建
+    // 异步创建时，isSync = false，CreateNode不会被调用，而是会发送一个创建命令到RSRenderService
+    // 多数情况是异步创建
     if (LIKELY(!displayNodeConfig.isSync)) {
         std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeCreate>(node->GetId(), displayNodeConfig);
         if (node->GetRSUIContext() != nullptr) {
@@ -53,6 +57,7 @@ RSDisplayNode::SharedPtr RSDisplayNode::Create(
             }
         }
     } else {
+        // 同步创建，底层调用的序列化方法不再是command模板类中的
         if (!node->CreateNode(displayNodeConfig, node->GetId())) {
             ROSEN_LOGE("RSDisplayNode::Create: CreateNode Failed.");
             return nullptr;
@@ -71,6 +76,7 @@ bool RSDisplayNode::CreateNode(const RSDisplayNodeConfig& displayNodeConfig, Nod
 {
     return std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient())->
         CreateNode(displayNodeConfig, nodeId);
+    // 同步方式创建rendernode，调用ohos下面的 RSRenderServiceClient::CreateNode 接口创建
 }
 
 void RSDisplayNode::RegisterNodeMap()

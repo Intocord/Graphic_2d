@@ -394,6 +394,13 @@ void RSRenderServiceConnectionStub::SetQos()
 #endif
 }
 
+// 接受来自proxy的序列化数据，进行反序列化
+// 然后调用具体的接口实现
+// 返回值通过reply返回给proxy
+// code是接口的标识
+// data是序列化的数据
+// reply是返回值的序列化数据
+// option是调用选项，意义暂不确定
 int RSRenderServiceConnectionStub::OnRemoteRequest(
     uint32_t code, MessageParcel& data, MessageParcel& reply, MessageOption& option)
 {
@@ -3543,6 +3550,8 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             }
             break;
         }
+        // RSIRenderServiceConnectionInterfaceCode 是个枚举，定义了一堆 IPC 接口号
+        // 这里的代号表示 创建显示节点
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_DISPLAY_NODE) : {
             uint64_t id{0};
             if (!data.ReadUint64(id)) {
@@ -3562,6 +3571,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             uint64_t screenId{0};
             bool isMirror{false};
             uint32_t mirrorSourceRotation{static_cast<uint32_t>(ScreenRotation::INVALID_SCREEN_ROTATION)};
+            // 将数据从 data “读取”反序列化到对应的变量中
             if (!data.ReadUint64(mirroredId) ||
                 !data.ReadUint64(screenId) ||
                 !data.ReadBool(isMirror) ||
