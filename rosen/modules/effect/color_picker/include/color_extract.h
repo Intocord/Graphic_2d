@@ -22,6 +22,8 @@
 #include <queue>
 #include "pixel_map.h"
 #include "effect_type.h"
+#include "egl_manager.h"
+#include "compute_shader.h"
 
 
 #ifndef COLOREXTRACT_H
@@ -78,6 +80,8 @@ public:
     static constexpr uint8_t RGB888_COLOR_MAX = 255; // Maximum value corresponding to 8-bit color
     static constexpr uint8_t RGB101010_ALPHA_MAX = 3; // Maximum value corresponding to 2-bit alpha
     static constexpr uint32_t RGB101010_COLOR_MAX = 1023; // Maximum value corresponding to 10-bit color
+
+    static constexpr uint32_t MIN_GPU_THRESHOLD_SIZE = 1024 * 1024;
 
     static uint8_t GetARGB32ColorA(unsigned int color);
     static uint8_t GetARGB32ColorR(unsigned int color);
@@ -335,10 +339,14 @@ private:
     void InitColorValBy8888Color(std::shared_ptr<Media::PixelMap> pixmap, uint32_t left, uint32_t top,
         uint32_t right, uint32_t bottom);
     static uint8_t Rgb2Gray(uint32_t color, Media::PixelFormat format = Media::PixelFormat::RGBA_8888);
+
+    bool InitGpuEnvironment();
     uint32_t CalcGrayMsd() const;
+    uint32_t CalcGrayMsdOnGPU() const;
     static float NormalizeRgb(uint32_t val, const uint32_t& colorMax = RGB888_COLOR_MAX);
     static float CalcRelativeLum(uint32_t color, Media::PixelFormat format = Media::PixelFormat::RGBA_8888);
     float CalcContrastToWhite() const;
+    float CalcContrastToWhiteOnGPU() const;
     std::vector<std::pair<uint32_t, uint32_t>> QuantizePixels(int colorNum);
     void SplitBoxes(std::priority_queue<VBox, std::vector<VBox>, std::less<VBox> > &queue, int maxSize);
     std::vector<std::pair<uint32_t, uint32_t>> GenerateAverageColors(std::priority_queue<VBox, \

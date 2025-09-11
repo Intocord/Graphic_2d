@@ -36,6 +36,7 @@ config("graphic_napi_color_picker_config") {
 
   include_dirs = [
     "include",
+    "$graphic_2d_root/rosen/modules/effect/egl/include",
     "$graphic_2d_root/interfaces/kits/napi/graphic/effect/include",
     "$graphic_2d_root/utils/color_manager/export",
     "$graphic_2d_root/utils/log",
@@ -57,6 +58,7 @@ if (is_arkui_x) {
     sources = [
       "src/color_extract.cpp",
       "src/color_picker.cpp",
+      "src/egl_manager.cpp",
     ]
 
     deps = [
@@ -77,6 +79,7 @@ if (is_arkui_x) {
     sources = [
       "src/color_extract.cpp",
       "src/color_picker.cpp",
+      "src/egl_manager.cpp",
     ]
     deps = [ "$graphic_2d_root/utils/color_manager:color_manager" ]
     external_deps = [
