@@ -24,11 +24,12 @@
 namespace OHOS {
 namespace Rosen {
 struct RSB_EXPORT ReplyToRenderInfo : public Parcelable {
+public:
     ReplyToRenderInfo() = default;
     ReplyToRenderInfo(const sptr<IRemoteObject>& renderToServiceConnection,
-        sptr<IRemoteObject>& composerConnection, sptr<RSScreenProperty>& rsScreenProperty,
-        sptr<IRemoteObject>& vsyncConn)
-        : serviceConnection_(renderToServiceConnection), composerConnection_(composerConnection),
+        const sptr<IRemoteObject>& composerConnection, const sptr<RSScreenProperty>& rsScreenProperty,
+        const sptr<IRemoteObject>& vsyncConn)
+        : serviceConnection_(renderToServiceConnection), composeConnection_(composerConnection),
           rsScreenProperty_(rsScreenProperty), vsyncConn_(vsyncConn)
     {}
     ~ReplyToRenderInfo() = default;
@@ -37,18 +38,19 @@ struct RSB_EXPORT ReplyToRenderInfo : public Parcelable {
     static ReplyToRenderInfo* Unmarshalling(Parcel& data);
 
     sptr<IRemoteObject> serviceConnection_ = nullptr;
-    sptr<IRemoteObject> composerConnection_ = nullptr;
-    sptr<IRemoteObject> rsScreenProperty_ = nullptr;
+    sptr<IRemoteObject> composeConnection_ = nullptr;
+    sptr<RSScreenProperty> rsScreenProperty_ = nullptr;
     sptr<IRemoteObject> vsyncConn_ = nullptr;
 };
 
 struct RSB_EXPORT ConnectToServiceInfo : public Parcelable {
+public:
     ConnectToServiceInfo() = default;
     ConnectToServiceInfo(const sptr<IRemoteObject>& serviceToRenderConnection,
         const sptr<IRemoteObject>& clientToRenderConnection, const sptr<IRemoteObject>& vsyncToken) :
-        serviceToRenderConnection_(serviceToRenderConnection), 	clientToRenderConnection_(clientToRenderConnection),
+        serviceToRenderConnection_(serviceToRenderConnection), clientToRenderConnection_(clientToRenderConnection),
         vsyncToken_(vsyncToken)
-	{}
+    {}
     ~ConnectToServiceInfo() = default;
 
     bool Marshalling(Parcel& data) const override;
@@ -56,7 +58,6 @@ struct RSB_EXPORT ConnectToServiceInfo : public Parcelable {
 
     sptr<IRemoteObject> serviceToRenderConnection_ = nullptr;
     sptr<IRemoteObject> clientToRenderConnection_ = nullptr;
-    sptr<IRemoteObject> rsScreenProperty_ = nullptr;
     sptr<IRemoteObject> vsyncToken_ = nullptr;
 };
 } // namespace Rosen
