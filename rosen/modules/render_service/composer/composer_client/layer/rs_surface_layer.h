@@ -16,17 +16,16 @@
  #ifndef COMPOSER_CLIENT_LAYER_RS_SURFACE_LAYER_H
  #define COMPOSER_CLIENT_LAYER_RS_SURFACE_LAYER_H
  
- #include <string>
- #include <memory>
- #include <vector>
- #include <mutex>
- #include "iconsumer_surface.h"
- #include <surface.h>
- #include <sync_fence.h>
- #include "graphic_error.h"
- #include "hdi_display_type.h"
- #include "common/rs_anco_type.h"
- 
+#include <string>
+#include <surface.h>
+#include <sync_fence.h>
+#include "hdi_display_type.h"
+#include "common/rs_anco_type.h"
+#include "iconsumer_surface.h"
+#include "rs_layer.h"
+#include "rs_layer_cmd.h"
+#include "rs_render_layer_cmd_property.h"
+
 namespace OHOS {
 namespace Rosen { 
 class RSLayerTransactionHandler;
@@ -34,210 +33,222 @@ class RSLayerParcel;
 class RSLayerContext;
 class RSRenderLayerCmd;
 
-class RSSurfaceLayer {
+class RSSurfaceLayer : public RSLayer {
 public:
-    RSSurfaceLayer(RSLayerId rsLayerId, std::shared_ptr<RSLayerContext> rsLayerContext = nullptr);
+    RSSurfaceLayer(RSLayerId rsLayerId = 0, std::shared_ptr<RSLayerContext> rsLayerContext = nullptr);
     virtual ~RSSurfaceLayer() = default;
 
-    std::shared_ptr<RSLayerContext> GetRSLayerContext() const;
-    void UpdateRSLayerCmd(const std::shared_ptr<RSRenderLayerCmd> command);
-    void AddRSLayerCmd(const std::shared_ptr<RSLayerCmd> layerCmd);
-    template<typename RSLayerCmdName, typename RSLayerPropertyName, typename T>
-    void SetRSLayerCmd(RSLayerCmdType rsLayerCmdType, T value);
-    void SetRsLayerId(RSLayerId rsLayerId);
-    RSLayerId GetRsLayerId() const;
-    std::shared_ptr<RSLayerTransactionHandler> GetRSLayerTransaction() const;
-    uint32_t GetLayerInfoId() const;
-    void SetLayerInfoId(uint32_t layerInfoId);
-    void SetSurface(const sptr<IConsumerSurface> &surface);
-    void SetBuffer(const sptr<SurfaceBuffer> &sbuffer, const sptr<SyncFence> &acquireFence);
-    void SetPreBuffer(const sptr<SurfaceBuffer> &buffer);
-    void SetZorder(int32_t zOrder);
-    void SetType(const GraphicLayerType& layerType);
-    void SetAlpha(const GraphicLayerAlpha &alpha);
+    std::shared_ptr<RSLayerContext> GetRSLayerContext() const override;
+    void UpdateRSLayerCmd(const std::shared_ptr<RSRenderLayerCmd> command) override;
+    void SetRsLayerId(RSLayerId rsLayerId) override;
+    RSLayerId GetRsLayerId() const override;
+    uint32_t GetLayerInfoId() const override;
+    void SetLayerInfoId(uint32_t layerInfoId) override;
+    void SetSurface(const sptr<IConsumerSurface> &surface) override;
+    void SetBuffer(const sptr<SurfaceBuffer> &sbuffer, const sptr<SyncFence> &acquireFence) override;
+    void SetPreBuffer(const sptr<SurfaceBuffer> &buffer) override;
+    void SetZorder(int32_t zOrder) override;
+    void SetType(const GraphicLayerType& layerType) override;
+    void SetAlpha(const GraphicLayerAlpha &alpha) override;
 
-    GraphicLayerType GetType() const;
+    GraphicLayerType GetType() const override;
 
-    void SetTransform(GraphicTransformType type);
+    void SetTransform(GraphicTransformType type) override;
 
-    void SetCompositionType(GraphicCompositionType type);
+    void SetCompositionType(GraphicCompositionType type) override;
 
-    void SetVisibleRegions(const std::vector<GraphicIRect> &visibleRegions);
+    void SetVisibleRegions(const std::vector<GraphicIRect> &visibleRegions) override;
 
-    void SetDirtyRegions(const std::vector<GraphicIRect> &dirtyRegions);
+    void SetDirtyRegions(const std::vector<GraphicIRect> &dirtyRegions) override;
 
-    void SetBlendType(GraphicBlendType type);
+    void SetBlendType(GraphicBlendType type) override;
 
-    void SetCropRect(const GraphicIRect &crop);
+    void SetCropRect(const GraphicIRect &crop) override;
 
-    void SetPreMulti(bool preMulti);
+    void SetPreMulti(bool preMulti) override;
 
-    void SetLayerSize(const GraphicIRect &layerRect);
+    void SetLayerSize(const GraphicIRect &layerRect) override;
 
-    void SetBoundSize(const GraphicIRect &boundRect);
+    void SetBoundSize(const GraphicIRect &boundRect) override;
 
-    void SetLayerColor(GraphicLayerColor layerColor);
+    void SetLayerColor(GraphicLayerColor layerColor) override;
 
-    void SetBackgroundColor(GraphicLayerColor backgroundColor);
+    void SetBackgroundColor(GraphicLayerColor backgroundColor) override;
 
-    void SetCornerRadiusInfoForDRM(const std::vector<float>& drmCornerRadiusInfo);
+    void SetCornerRadiusInfoForDRM(const std::vector<float>& drmCornerRadiusInfo) override;
 
-    void SetColorTransform(const std::vector<float> &matrix);
+    void SetColorTransform(const std::vector<float> &matrix) override;
 
-    void SetColorDataSpace(GraphicColorDataSpace colorSpace);
+    void SetColorDataSpace(GraphicColorDataSpace colorSpace) override;
 
-    void SetMetaData(const std::vector<GraphicHDRMetaData> &metaData);
+    void SetMetaData(const std::vector<GraphicHDRMetaData> &metaData) override;
 
-    void SetMetaDataSet(const GraphicHDRMetaDataSet &metaDataSet);
+    void SetMetaDataSet(const GraphicHDRMetaDataSet &metaDataSet) override;
 
-    void SetMatrix(GraphicMatrix matrix);
+    void SetMatrix(GraphicMatrix matrix) override;
 
-    void SetGravity(int32_t gravity);
+    void SetGravity(int32_t gravity) override;
 
-    void SetUniRenderFlag(bool isUniRender);
+    void SetUniRenderFlag(bool isUniRender) override;
 
-    void SetTunnelHandleChange(bool change);
+    void SetTunnelHandleChange(bool change) override;
 
-    void SetTunnelHandle(const sptr<SurfaceTunnelHandle> &handle);
+    void SetTunnelHandle(const sptr<SurfaceTunnelHandle> &handle) override;
 
-    void SetTunnelLayerId(const uint64_t &tunnelLayerId);
+    void SetTunnelLayerId(const uint64_t &tunnelLayerId) override;
 
-    uint64_t GetTunnelLayerId() const;
+    uint64_t GetTunnelLayerId() const override;
 
-    void SetTunnelLayerProperty(uint32_t tunnelLayerProperty);
+    void SetTunnelLayerProperty(uint32_t tunnelLayerProperty) override;
 
-    uint32_t GetTunnelLayerProperty() const;
+    uint32_t GetTunnelLayerProperty() const override;
 
-    bool IsSupportedPresentTimestamp() const;
+    bool IsSupportedPresentTimestamp() const override;
 
-    const GraphicPresentTimestamp &GetPresentTimestamp();
+    const GraphicPresentTimestamp &GetPresentTimestamp() override;
 
     /* rs create and set/get layer info end */
 
     /* hdiLayer get layer info begin */
-    sptr<IConsumerSurface> GetSurface() const;
+    sptr<IConsumerSurface> GetSurface() const override;
 
-    sptr<SurfaceBuffer> GetBuffer() const;
+    sptr<SurfaceBuffer> GetBuffer() const override;
 
-    sptr<SurfaceBuffer> GetPreBuffer() const;
+    sptr<SurfaceBuffer> GetPreBuffer() const override;
 
-    uint32_t GetZorder() const;
+    uint32_t GetZorder() const override;
 
-    sptr<SyncFence> GetAcquireFence() const;
+    sptr<SyncFence> GetAcquireFence() const override;
 
-    const GraphicLayerAlpha &GetAlpha();
+    const GraphicLayerAlpha &GetAlpha() override;
 
-    GraphicTransformType GetTransformType() const;
+    GraphicTransformType GetTransformType() const override;
 
-    GraphicCompositionType GetCompositionType() const;
+    GraphicCompositionType GetCompositionType() const override;
 
-    const std::vector<GraphicIRect> &GetVisibleRegions();
+    const std::vector<GraphicIRect> &GetVisibleRegions() override;
 
-    const std::vector<GraphicIRect> &GetDirtyRegions();
+    const std::vector<GraphicIRect> &GetDirtyRegions() override;
 
-    GraphicBlendType GetBlendType() const;
+    GraphicBlendType GetBlendType() const override;
 
-    const GraphicIRect &GetCropRect();
+    const GraphicIRect &GetCropRect() override;
 
-    const GraphicIRect &GetLayerSize();
+    const GraphicIRect &GetLayerSize() override;
 
-    GraphicIRect GetBoundSize() const;
+    GraphicIRect GetBoundSize() const override;
 
-    GraphicMatrix GetMatrix() const;
+    GraphicMatrix GetMatrix() const override;
 
-    int32_t GetGravity() const;
+    int32_t GetGravity() const override;
 
-    bool GetUniRenderFlag() const;
+    bool GetUniRenderFlag() const override;
 
-    bool IsPreMulti() const;
+    bool IsPreMulti() const override;
 
-    void SetWindowsName(std::vector<std::string>& windowsName);
+    void SetWindowsName(std::vector<std::string>& windowsName) override;
 
-    const std::vector<std::string>& GetWindowsName();
+    const std::vector<std::string>& GetWindowsName() override;
 
-    const std::vector<float> &GetColorTransform();
+    const std::vector<float> &GetColorTransform() override;
 
-    GraphicColorDataSpace GetColorDataSpace() const;
+    GraphicColorDataSpace GetColorDataSpace() const override;
 
-    GraphicLayerColor GetLayerColor() const;
+    GraphicLayerColor GetLayerColor() const override;
 
-    GraphicLayerColor GetBackgroundColor() const;
+    GraphicLayerColor GetBackgroundColor() const override;
 
-    const std::vector<float>& GetCornerRadiusInfoForDRM() const;
+    const std::vector<float>& GetCornerRadiusInfoForDRM() const override;
 
-    std::vector<GraphicHDRMetaData> &GetMetaData();
+    std::vector<GraphicHDRMetaData> &GetMetaData() override;
 
-    GraphicHDRMetaDataSet &GetMetaDataSet();
+    GraphicHDRMetaDataSet &GetMetaDataSet() override;
 
-    bool GetTunnelHandleChange() const;
+    bool GetTunnelHandleChange() const override;
 
-    sptr<SurfaceTunnelHandle> GetTunnelHandle() const;
+    sptr<SurfaceTunnelHandle> GetTunnelHandle() const override;
 
-    void SetIsSupportedPresentTimestamp(bool isSupported);
+    void SetIsSupportedPresentTimestamp(bool isSupported) override;
 
-    void SetPresentTimestamp(const GraphicPresentTimestamp &timestamp);
+    void SetPresentTimestamp(const GraphicPresentTimestamp &timestamp) override;
 
-    float GetSdrNit() const;
+    float GetSdrNit() const override;
 
-    float GetDisplayNit() const;
+    float GetDisplayNit() const override;
 
-    float GetBrightnessRatio() const;
+    float GetBrightnessRatio() const override;
 
-    void SetSdrNit(float sdrNit);
+    void SetSdrNit(float sdrNit) override;
 
-    void SetDisplayNit(float displayNit);
+    void SetDisplayNit(float displayNit) override;
 
-    void SetBrightnessRatio(float brightnessRatio);
+    void SetBrightnessRatio(float brightnessRatio) override;
 
-    const std::vector<float>& GetLayerLinearMatrix() const;
+    const std::vector<float>& GetLayerLinearMatrix() const override;
 
-    void SetLayerLinearMatrix(const std::vector<float>& layerLinearMatrix);
+    void SetLayerLinearMatrix(const std::vector<float>& layerLinearMatrix) override;
 
     // source crop tuning
-    int32_t GetLayerSourceTuning() const;
+    int32_t GetLayerSourceTuning() const override;
 
-    void SetLayerSourceTuning(int32_t layerSouce);
+    void SetLayerSourceTuning(int32_t layerSouce) override;
 
-    void SetRotationFixed(bool rotationFixed);
+    void SetRotationFixed(bool rotationFixed) override;
 
-    bool GetRotationFixed() const;
+    bool GetRotationFixed() const override;
 
-    void SetLayerArsr(bool arsrTag);
+    void SetLayerArsr(bool arsrTag) override;
 
-    bool GetLayerArsr() const;
+    bool GetLayerArsr() const override;
 
-    void SetLayerCopybit(bool copybitTag);
+    void SetLayerCopybit(bool copybitTag) override;
 
-    bool GetLayerCopybit() const;
+    bool GetLayerCopybit() const override;
 
-    void SetNeedBilinearInterpolation(bool need);
+    void SetNeedBilinearInterpolation(bool need) override;
 
-    bool GetNeedBilinearInterpolation() const;
+    bool GetNeedBilinearInterpolation() const override;
 
-    void SetIsMaskLayer(bool isMaskLayer);
+    void SetIsMaskLayer(bool isMaskLayer) override;
 
-    bool IsMaskLayer() const;
+    bool IsMaskLayer() const override;
 
-    void CopyLayerInfo(const std::shared_ptr<RSSurfaceLayer> &layerInfo);
+    void CopyLayerInfo(const std::shared_ptr<RSSurfaceLayer> &layerInfo) override;
 
-    void Dump(std::string &result) const;
+    void Dump(std::string &result) const override;
 
-    void DumpCurrentFrameLayer() const;
+    void DumpCurrentFrameLayer() const override;
 
-    RosenError SetLayerMaskInfo(LayerMask mask);
+    RosenError SetLayerMaskInfo(LayerMask mask) override;
 
-    LayerMask GetLayerMaskInfo();
+    LayerMask GetLayerMaskInfo() override;
 
-    uint64_t GetNodeId();
+    uint64_t GetNodeId() override;
 
-    void SetNodeId(uint64_t nodeId);
+    void SetNodeId(uint64_t nodeId) override;
 
-    void SetAncoFlags(const uint32_t ancoFlags);
-    uint32_t GetAncoFlags() const;
-    bool IsAncoNative() const;
-    /* hdiLayer get layer info end */
+    void SetAncoFlags(const uint32_t ancoFlags) override;
+    uint32_t GetAncoFlags() const override;
+    bool IsAncoNative() const override;
+
+    void SetRSLayerContext(std::shared_ptr<RSLayerContext> rsLayerContext) override;
 
 private:
+    template<typename RSLayerCmdName, typename RSLayerPropertyName, typename T>
+    void SetRSLayerCmd(RSLayerCmdType rsLayerCmdType, T value);
+
+    void AddRSLayerCmd(const std::shared_ptr<RSLayerCmd> layerCmd);
+    void AddRsLayerParcel(const std::shared_ptr<RSLayerParcel>& layerParcel, RSLayerId rsLayerId);
+    std::shared_ptr<RSLayerTransactionHandler> GetRSLayerTransaction() const;
+
+    // rs layer pipeline info
+    std::weak_ptr<RSLayerContext> rsLayerContext_;
+    std::map<RSLayerPropertyId, std::shared_ptr<RSLayerCmd>> commands_;
+    std::map<RSLayerCmdType, std::shared_ptr<RSLayerCmd>> rsLayerCmds_;
+    RSLayerId rsLayerId_;
+
+    // rs layer property info
+    uint32_t layerInfoId_ = UINT32_MAX;
     int32_t zOrder_ = 0;
     GraphicLayerType layerType_ = GraphicLayerType::GRAPHIC_LAYER_TYPE_GRAPHIC;
     GraphicIRect layerRect_;
