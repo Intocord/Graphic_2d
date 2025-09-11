@@ -46,7 +46,7 @@ int32_t XMLParserBase::LoadGraphicConfiguration(const std::string& fileDir)
     }
     // load config files
     for (const auto &cfgPath : cfgFiles->paths) {
-        if (cfgPath != nullptr && *cfgPath != '/0') {
+        if (cfgPath != nullptr && *cfgPath != '\0') {
             auto graphicFilePath = std::string(cfgPath);
             auto xmlDocument = xmlReadFile(graphicFilePath.c_str(), nullptr, XML_LOAD_OPTION_DEFAULT);
             if (!xmlDocument) {
