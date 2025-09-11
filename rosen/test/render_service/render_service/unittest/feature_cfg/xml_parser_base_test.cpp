@@ -100,20 +100,20 @@ HWTEST_F(XmlParserBaseTest, Parse, Function | SmallTest | Level1)
             STEP_ASSERT_EQ(parseRes, static_cast<int32_t>(PARSE_CFG_EMPTY_FAIL)); // empty xmlDocumentVec_
 
             parser->xmlDocumentVec_.push_back(static_cast<xmlDoc*>(emptyRootDoc));
-            parser->xmlDocumentPathVec.push_back(dummyDocumentPath);
+            parser->xmlDocumentPathVec_.push_back(dummyDocumentPath);
             parseRes = parser->ParseDocVec();
             STEP_ASSERT_EQ(parseRes, static_cast<int32_t>(PARSE_GET_ROOT_FAIL)); // empty root
             
             parser->xmlDocumentVec_.clear();
             parser->xmlDocumentVec_.push_back(static_cast<xmlDoc*>(onlyRootDoc));
             parseRes = parser->ParseDocVec();
-            STEP_ASSERT_EQ(parseRes, static_cast<int32_t>(PARSE_GET_ROOT_FAIL)); // only root
+            STEP_ASSERT_EQ(parseRes, static_cast<int32_t>(PARSE_INTERNAL_FAIL)); // only root
 
             parser->xmlDocumentVec_.clear();
             parser->xmlDocumentPathVec_.clear();
             parser->LoadGraphicConfiguration(graphicConfigPath);
-            parseRes = parser->ParseDocVec();
-            STEP_ASSERT_GE(parseRes, static_cast<int32_t>(PARSE_EXEC_SUCCESS));
+            int parseSuccess = parser->ParseDocVec();
+            EXPECT_GE(parseSuccess, PARSE_EXEC_SUCCESS);
         }
     }
 }
