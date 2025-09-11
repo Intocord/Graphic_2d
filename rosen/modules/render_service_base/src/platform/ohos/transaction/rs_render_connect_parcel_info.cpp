@@ -23,10 +23,10 @@ bool ReplyToRenderInfo::Marshalling(Parcel& data) const
     if (!message->WriteRemoteObject(serviceConnection_)) {
         return false;
     }
-    if (!message->WriteRemoteObject(compserConnection_)) {
+    if (!message->WriteRemoteObject(composeConnection_)) {
         return false;
     }
-    if (!data->WriteRemoteObject(rsScreenProperty_.GetRefPtr())) {
+    if (!data.WriteParcelable(rsScreenProperty_.GetRefPtr())) {
         return false;
     }
     if (!message->WriteRemoteObject(vsyncConn_)) {
@@ -40,9 +40,9 @@ ReplyToRenderInfo* ReplyToRenderInfo::Unmarshalling(Parcel& data)
     auto result = new ReplyToRenderInfo();
     MessageParcel* message = static_cast<MessageParcel*>(&data);
     result->serviceConnection_ = message->ReadRemoteObject();
-    result->composerConnection_ = message->ReadRemoteObject();
-    result->rsScreenProperty__ = sptr<RSScreenProperty>(data.ReadParcelable<RSScreenProperty>());
-	result->syncConn_ = message->ReadRemoteObject();
+    result->composeConnection_ = message->ReadRemoteObject();
+    result->rsScreenProperty_ = sptr<RSScreenProperty>(data.ReadParcelable<RSScreenProperty>());
+	result->vsyncConn_ = message->ReadRemoteObject();
     return result;
 }
 
