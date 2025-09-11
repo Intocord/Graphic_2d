@@ -42,7 +42,7 @@ ReplyToRenderInfo* ReplyToRenderInfo::Unmarshalling(Parcel& data)
     result->serviceConnection_ = message->ReadRemoteObject();
     result->composeConnection_ = message->ReadRemoteObject();
     result->rsScreenProperty_ = sptr<RSScreenProperty>(data.ReadParcelable<RSScreenProperty>());
-	result->vsyncConn_ = message->ReadRemoteObject();
+    result->vsyncConn_ = message->ReadRemoteObject();
     return result;
 }
 
@@ -67,7 +67,7 @@ ConnectToServiceInfo* ConnectToServiceInfo::Unmarshalling(Parcel& data)
     MessageParcel* message = static_cast<MessageParcel*>(&data);
     result->serviceToRenderConnection_ = message->ReadRemoteObject();
     result->clientToRenderConnection_ = message->ReadRemoteObject();
-	result->vsyncToken_ = message->ReadRemoteObject();
+    result->vsyncToken_ = message->ReadRemoteObject();
     return result;
 }
 } // namespace Rosen
