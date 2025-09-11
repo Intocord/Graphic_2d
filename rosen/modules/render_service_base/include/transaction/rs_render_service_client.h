@@ -20,9 +20,10 @@
 #include <map>
 #include <memory>
 #include <mutex>
-#include <shared_mutex>
 #include <refbase.h>
+#include <shared_mutex>
 #include <surface_type.h>
+
 #ifndef ROSEN_CROSS_PLATFORM
 #include <surface.h>
 #include <utility>
@@ -34,37 +35,42 @@
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
 #include "ipc_callbacks/pointer_render/pointer_luminance_change_callback.h"
 #endif
+#include "info_collection/rs_gpu_dirty_region_collection.h"
+#include "info_collection/rs_hardware_compose_disabled_reason_collection.h"
+#include "info_collection/rs_layer_compose_collection.h"
+#include "rs_hgm_config_data.h"
+#include "rs_irender_client.h"
+#include "rs_occlusion_data.h"
+#include "rs_render_service_client_info.h"
+#include "rs_self_drawing_node_rect_data.h"
+#include "rs_uiextension_data.h"
+#include "variable_frame_rate/rs_variable_frame_rate.h"
+#include "vsync_receiver.h"
+
+#include "ipc_callbacks/rs_iocclusion_change_callback.h"
 #include "ipc_callbacks/rs_surface_buffer_callback.h"
+#include "ipc_callbacks/rs_transaction_data_callback.h"
 #include "ipc_callbacks/screen_change_callback.h"
 #include "ipc_callbacks/screen_switching_notify_callback.h"
 #include "ipc_callbacks/surface_capture_callback.h"
-#include "ipc_callbacks/rs_transaction_data_callback.h"
 #include "memory/rs_memory_graphic.h"
 #include "platform/drawing/rs_surface.h"
 #include "rs_hrp_service.h"
-#include "rs_irender_client.h"
-#include "variable_frame_rate/rs_variable_frame_rate.h"
+#include "platform/ohos/transaction/zidl/rs_iclient_to_render_connection.h"
+#include "platform/ohos/transaction/zidl/rs_iclient_to_service_connection.h"
 #include "screen_manager/rs_screen_capability.h"
 #include "screen_manager/rs_screen_data.h"
 #include "screen_manager/rs_screen_hdr_capability.h"
 #include "screen_manager/rs_screen_mode_info.h"
-#include "screen_manager/screen_types.h"
 #include "screen_manager/rs_virtual_screen_resolution.h"
-#include "vsync_receiver.h"
-#include "ipc_callbacks/rs_iocclusion_change_callback.h"
-#include "rs_hgm_config_data.h"
-#include "rs_occlusion_data.h"
-#include "rs_self_drawing_node_rect_data.h"
-#include "rs_uiextension_data.h"
-#include "info_collection/rs_gpu_dirty_region_collection.h"
-#include "info_collection/rs_hardware_compose_disabled_reason_collection.h"
-#include "info_collection/rs_layer_compose_collection.h"
+#include "screen_manager/screen_types.h"
 #include "utils/scalar.h"
 
 namespace OHOS {
 namespace Rosen {
 // normal callback functor for client users.
-using ScreenChangeCallback = std::function<void(ScreenId, ScreenEvent, ScreenChangeReason)>;
+using ScreenChangeCallback = std::function<void(ScreenId, ScreenEvent, ScreenChangeReason, sptr<IRemoteObject>)>;
+using ScreenChangeCallbackOld = std::function<void(ScreenId, ScreenEvent, ScreenChangeReason)>;
 using ScreenSwitchingNotifyCallback = std::function<void(bool)>;
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
 using PointerLuminanceChangeCallback = std::function<void(int32_t)>;
@@ -74,48 +80,12 @@ using BufferClearCallback = std::function<void()>;
 using OcclusionChangeCallback = std::function<void(std::shared_ptr<RSOcclusionData>)>;
 using SurfaceOcclusionChangeCallback = std::function<void(float)>;
 using HgmConfigChangeCallback = std::function<void(std::shared_ptr<RSHgmConfigData>)>;
-using OnRemoteDiedCallback = std::function<void()>;
 using HgmRefreshRateModeChangeCallback = std::function<void(int32_t)>;
 using HgmRefreshRateUpdateCallback = std::function<void(int32_t)>;
 using FrameRateLinkerExpectedFpsUpdateCallback = std::function<void(int32_t, const std::string&, int32_t)>;
 using UIExtensionCallback = std::function<void(std::shared_ptr<RSUIExtensionData>, uint64_t)>;
 using SelfDrawingNodeRectChangeCallback = std::function<void(std::shared_ptr<RSSelfDrawingNodeRectData>)>;
 using FirstFrameCommitCallback = std::function<void(uint64_t, int64_t)>;
-struct DataBaseRs {
-    int32_t appPid = -1;
-    int32_t eventType = -1;
-    int32_t versionCode = -1;
-    int64_t uniqueId = 0;
-    int64_t inputTime = 0;
-    int64_t beginVsyncTime = 0;
-    int64_t endVsyncTime = 0;
-    bool isDisplayAnimator = false;
-    std::string sceneId;
-    std::string versionName;
-    std::string bundleName;
-    std::string processName;
-    std::string abilityName;
-    std::string pageUrl;
-    std::string sourceType;
-    std::string note;
-};
-
-struct AppInfo {
-    int64_t startTime = 0;
-    int64_t endTime = 0;
-    int32_t pid = 0;
-    std::string versionName;
-    int32_t versionCode = -1;
-    std::string bundleName;
-    std::string processName;
-};
-struct GameStateData {
-    int32_t pid = -1;
-    int32_t uid = 0;
-    int32_t state = 0;
-    int32_t renderTid = -1;
-    std::string bundleName;
-};
 
 class SurfaceCaptureCallback {
 public:
@@ -142,10 +112,15 @@ public:
     RSRenderServiceClient(const RSRenderServiceClient&) = delete;
     void operator=(const RSRenderServiceClient&) = delete;
 
-    void CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData) override;
+    void CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData, ScreenId screenId) override;
     void ExecuteSynchronousTask(const std::shared_ptr<RSSyncTask>& task) override;
 
     bool GetUniRenderEnabled();
+
+    void ConnectToRenderProcess(ScreenId screenId, sptr<IRemoteObject> obj);
+    void DisconnectFromRenderProcess(ScreenId screenId);
+    sptr<IRemoteObject> GetConnectionByScreenId(ScreenId screenId);
+    sptr<IRemoteObject> ForkConnection(sptr<IRemoteObject> obj);
 
     bool CreateNode(const RSSurfaceRenderNodeConfig& config);
     bool CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId);
@@ -527,6 +502,10 @@ private:
     void TriggerOnFinish(const FinishCallbackRet& ret) const;
     void TriggerOnAfterAcquireBuffer(const AfterAcquireBufferRet& ret) const;
     void TriggerTransactionDataCallbackAndErase(uint64_t token, uint64_t timeStamp);
+
+    sptr<RSIClientToServiceConnection> GetClientToServiceConnection();
+    sptr<RSIClientToRenderConnection> GetClientToRenderConnection();
+
     struct RectHash {
         std::size_t operator()(const Drawing::Rect& rect) const {
             std::size_t h1 = std::hash<Drawing::scalar>()(rect.left_);

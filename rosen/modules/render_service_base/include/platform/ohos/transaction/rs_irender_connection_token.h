@@ -13,10 +13,10 @@
  * limitations under the License.
  */
 
-#ifndef ROSEN_RENDER_SERVICE_BASE_TRANSACTION_RS_IRENDER_SERVICE_H
-#define ROSEN_RENDER_SERVICE_BASE_TRANSACTION_RS_IRENDER_SERVICE_H
+#ifndef RENDER_SERVICE_BASE_PLATFORM_OHOS_TRANSACTION_RS_IRENDER_CONNECTION_TOKEN_H
+#define RENDER_SERVICE_BASE_PLATFORM_OHOS_TRANSACTION_RS_IRENDER_CONNECTION_TOKEN_H
 
-#include "rs_irender_service_connection.h"
+#include "zidl/rs_iclient_to_service_connection.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -28,17 +28,7 @@ public:
     virtual ~RSIConnectionToken() noexcept = default;
 };
 
-class RSIRenderService : public IRemoteBroker {
-public:
-    DECLARE_INTERFACE_DESCRIPTOR(u"ohos.rosen.RenderService");
-
-    RSIRenderService() = default;
-    virtual ~RSIRenderService() noexcept = default;
-
-    virtual sptr<RSIRenderServiceConnection> CreateConnection(const sptr<RSIConnectionToken>& token) = 0;
-    virtual bool RemoveConnection(const sptr<RSIConnectionToken>& token) = 0;
-};
 } // namespace Rosen
 } // namespace OHOS
 
-#endif // ROSEN_RENDER_SERVICE_BASE_TRANSACTION_RS_IRENDER_SERVICE_H
+#endif // RENDER_SERVICE_BASE_PLATFORM_OHOS_TRANSACTION_RS_IRENDER_CONNECTION_TOKEN_H
