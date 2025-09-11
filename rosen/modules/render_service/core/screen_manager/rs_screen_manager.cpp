@@ -566,8 +566,8 @@ void RSScreenManager::ProcessPendingConnections()
         pendingConnectedIds.swap(pendingConnectedIds_);
     }
     for (auto id : pendingConnectedIds) {
-        NotifyScreenNodeChange(id, true);
         if (!isHwcDead_) {
+            NotifyScreenNodeChange(id, true);
             TriggerCallbacks(id, ScreenEvent::CONNECTED);
         } else if (id != 0 && MultiScreenParam::IsRsReportHwcDead()) {
             TriggerCallbacks(id, ScreenEvent::CONNECTED, ScreenChangeReason::HWCDEAD);

@@ -89,6 +89,7 @@ ohos_unittest("feature_cfg_test") {
     "c_utils:utils",
     "hilog:libhilog",
     "init:libbegetutil",
+    "config_policy:configpolicy_util",
   ]
 
   part_name = "graphic_2d"
