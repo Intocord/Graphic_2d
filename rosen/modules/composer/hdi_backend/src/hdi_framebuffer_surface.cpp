@@ -57,6 +57,11 @@ SurfaceError HdiFramebufferSurface::CreateSurface(sptr<HdiFramebufferSurface> &f
         return SURFACE_ERROR_NO_CONSUMER;
     }
 
+#ifndef ROSEN_ARKUI_X
+    HLOGE("SetIsPriorityAlloc true");
+    consumerSurface_->SetIsPriorityAlloc(true);
+#endif // !ROSEN_ARKUI_X
+
     sptr<IBufferProducer> producer = consumerSurface_->GetProducer();
     producerSurface_ = Surface::CreateSurfaceAsProducer(producer);
 
