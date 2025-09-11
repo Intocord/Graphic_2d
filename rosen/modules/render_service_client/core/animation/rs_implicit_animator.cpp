@@ -294,8 +294,9 @@ std::vector<std::pair<std::shared_ptr<RSAnimation>, NodeId>> RSImplicitAnimator:
         return {};
     }
     if (isAddImplictAnimation) {
-        if (globalImplicitParams_.empty()) {
-            ROSEN_LOGD("Failed to close interactive implicit animation, globalImplicitParams is empty!");
+        if (globalImplicitParams_.empty() || implicitAnimations_.empty()) {
+            ROSEN_LOGD(
+                "Failed to close interactive implicit animation, globalImplicitParams or implicitAnimations is empty!");
             return {};
         }
 
