@@ -55,7 +55,7 @@
 namespace OHOS::Rosen {
 std::atomic_bool RSProfiler::recordAbortRequested_ = false;
 std::atomic_uint32_t RSProfiler::mode_ = static_cast<uint32_t>(Mode::NONE);
-static thread_local uint32_t subMode_ = static_cast<uint32_t>(SubMode::NONE);
+static thread_local uint32_t g_subMode = static_cast<uint32_t>(SubMode::NONE);
 static std::vector<pid_t> g_pids;
 static pid_t g_pid = 0;
 static NodeId g_parentNode = 0;
@@ -397,12 +397,12 @@ Mode RSProfiler::GetMode()
 
 void RSProfiler::SetSubMode(SubMode subMode)
 {
-    subMode_ = static_cast<uint32_t>(subMode);
+    g_subMode = static_cast<uint32_t>(subMode);
 }
 
 SubMode RSProfiler::GetSubMode()
 {
-    return static_cast<SubMode>(subMode_);
+    return static_cast<SubMode>(g_subMode);
 }
 
 void RSProfiler::SetSubstitutingPid(const std::vector<pid_t>& pids, pid_t pid, NodeId parent)
@@ -652,7 +652,8 @@ NodeId RSProfiler::GetRandomSurfaceNode(const RSContext& context)
     return 0;
 }
 
-void RSProfiler::MarshalNodes(const RSContext& context, std::stringstream& data, uint32_t fileVersion, std::shared_ptr<ProfilerMarshallingJob> job)
+void RSProfiler::MarshalNodes(const RSContext& context, std::stringstream& data, uint32_t fileVersion,
+    std::shared_ptr<ProfilerMarshallingJob> job)
 {
     const auto& map = const_cast<RSContext&>(context).GetMutableNodeMap();
     const uint32_t count = static_cast<uint32_t>(map.GetSize());
