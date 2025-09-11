@@ -354,6 +354,36 @@ HWTEST_F(RSUniRenderThreadTest, ResetClearMemoryTask001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: ResetClearMemoryTask002
+ * @tc.desc: Test ResetClearMemoryTask check new branch added by IfStatusVarDirtyOnly: isTimeToReclaim and isStatus
+ * @tc.type: FUNC
+ * @tc.require: issueICUBUG
+ */
+HWTEST_F(RSUniRenderThreadTest, ResetClearMemoryTask001, TestSize.Level1)
+{
+    RSUniRenderThread& instance = RSUniRenderThread::Instance();
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainTHread, nullptr);
+    
+    uniRenderThread.SetTimeToReclaim(true);
+    mainThread->SetIfStatusBarDirtyOnly(true);
+    uniRenderThread.ResetClearMemoryTask();
+
+    uniRenderThread.SetTimeToReclaim(true);
+    mainThread->SetIfStatusBarDirtyOnly(false);
+    uniRenderThread.ResetClearMemoryTask();
+
+    uniRenderThread.SetTimeToReclaim(false);
+    mainThread->SetIfStatusBarDirtyOnly(true);
+    uniRenderThread.ResetClearMemoryTask();
+
+    uniRenderThread.SetTimeToReclaim(false);
+    mainThread->SetIfStatusBarDirtyOnly(false);
+    uniRenderThread.ResetClearMemoryTask();
+    EXPECT_TRUE(uniRenderThread.clearMemoryFinished_);
+}
+
+/**
  * @tc.name: PurgeCacheBetweenFrames001
  * @tc.desc: Test PurgeCacheBetweenFrames
  * @tc.type: FUNC
@@ -667,6 +697,38 @@ HWTEST_F(RSUniRenderThreadTest, PostReclaimMemoryTaskTest, TestSize.Level1)
     RSUniRenderThread& instance = RSUniRenderThread::Instance();
     ClearMemoryMoment moment = ClearMemoryMoment::RECLAIM_CLEAN;
     bool isReclaim = true;
+    instance.PostReclaimMemoryTask(moment, isReclaim);
+    EXPECT_FALSE(instance.isTimeToReclaim_);
+}
+
+/**
+ * @tc.name: PostReclaimMemoryTaskTest001
+ * @tc.desc: Test PostReclaimMemoryTask check new branch added by IfStatusBarDirtyOnly: isReclaim and AceTestMode;
+ * @tc.type: FUNC
+ * @tc.require: issueICUBUG
+ */
+HWTEST_F(RSUniRenderThreadTest, PostReclaimMemoryTaskTest, TestSize.Level1)
+{
+    RSUniRenderThread& instance = RSUniRenderThread::Instance();
+    ClearMemoryMoment moment = ClearMemoryMoment::RECLAIM_CLEAN;
+    bool isReclaim = true;
+    system::SetParameter("persist.ace.testmode.enabled", "0");
+    instance.PostReclaimMemoryTask(moment, isReclaim);
+
+    isReclaim = false;
+    instance.PostReclaimMemoryTask(moment, isReclaim);
+
+    isReclaim = false;
+    instance.PostReclaimMemoryTask(moment, isReclaim);
+
+    system::SetParameter("persist.ace.testmode.enabled", "1");
+    isReclaim = true;
+    instance.PostReclaimMemoryTask(moment, isReclaim);
+
+    isReclaim = false;
+    instance.PostReclaimMemoryTask(moment, isReclaim);
+
+    isReclaim = false;
     instance.PostReclaimMemoryTask(moment, isReclaim);
     EXPECT_FALSE(instance.isTimeToReclaim_);
 }

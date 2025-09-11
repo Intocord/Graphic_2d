@@ -404,6 +404,11 @@ public:
         return ifStatusBarDirtyOnly_.load();
     }
 
+    void SetIfStatusBarDirtyOnly(bool ifStatusBarDirtyOnly)
+    {
+        ifStatusBarDirtyOnly_.store(ifStatusBarDirtyOnly);
+    }
+
     void StartGPUDraw();
 
     void EndGPUDraw();
@@ -602,7 +607,6 @@ private:
     };
 
     bool IfStatusBarDirtyOnly();
-    
     void UpdateDirectCompositionByAnimate(bool animateNeedRequestNextVsync);
     void HandleTunnelLayerId(const std::shared_ptr<RSSurfaceHandler>& surfaceHandler,
         const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode);
