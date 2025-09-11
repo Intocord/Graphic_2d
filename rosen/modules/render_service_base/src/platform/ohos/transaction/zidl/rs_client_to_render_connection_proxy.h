@@ -224,9 +224,7 @@ private:
     static inline BrokerDelegator<RSClientToRenderConnectionProxy> delegator_;
 
     pid_t pid_ = GetRealPid();
-
-    uint32_t transactionDataIndex_ = 0;	
-	
+    uint32_t transactionDataIndex_ = 0;		
 };
 } // namespace Rosen
 } // namespace OHOS
