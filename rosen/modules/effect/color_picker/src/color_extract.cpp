@@ -45,8 +45,16 @@ ColorExtract::ColorExtract(std::shared_ptr<Media::PixelMap> pixmap)
     } else {
         InitColorValBy8888Color(pixmap, 0, 0, pixmap->GetWidth(), pixmap->GetHeight());
     }
-    grayMsd_ = CalcGrayMsd();
-    contrastToWhite_ = CalcContrastToWhite();
+
+    uint32_t pixelsCount = pixmap->GetWidth() * pixmap->GetHeight();
+    if(pixelsCount < MIN_GPU_THRESHOLD_SIZE || colorValLen_ < pixelsCount || format_ == Media::PixelFormat::RGBA_1010102) {
+        grayMsd_ = CalcGrayMsd();
+        contrastToWhite_ = CalcContrastToWhite();
+    } else {
+        InitGpuEnvironment();
+        grayMsd_ = CalcGrayMsdOnGPU();
+        contrastToWhite_ = CalcContrastToWhiteOnGPU();
+    }
     GetNFeatureColors(specifiedFeatureColorNum_);
 }
 
@@ -290,6 +298,22 @@ uint8_t ColorExtract::Rgb2Gray(uint32_t color, Media::PixelFormat format)
     return static_cast<uint8_t>(r * RED_GRAY_RATIO + g * GREEN_GRAY_RATIO + b * BLUE_GRAY_RATIO);
 }
 
+bool ColorExtract::InitGpuEnvironment()
+{
+    bool success = EglManager::GetInstance().Initialize(1024, 768);
+    if (!success) {
+        EFFECT_LOG_E("failed to init GPU egl environment.");
+        return false;
+    }
+
+    if (!ShaderManager::GetInstance().Initialize()) {
+        EFFECT_LOG_E("Failed to initialize shader manager");
+        return false;
+    }
+
+    return true;
+}
+
 uint32_t ColorExtract::CalcGrayMsd() const
 {
     if (colorValLen_ == 0) {
@@ -307,6 +331,137 @@ uint32_t ColorExtract::CalcGrayMsd() const
     }
     grayVar /= colorValLen_;
     return static_cast<uint32_t>(grayVar);
+}
+
+uint32_t ColorExtract::CalcGrayMsdOnGPU() const
+{
+    if (!ShaderManager::GetInstance().IsInitialized()) {
+        EFFECT_LOG_E("Shader manager not initialized");
+        return CalcGrayMsd();
+    }
+
+    EglManager::GetInstance().MakeCurrent();
+    auto shaderReduceSum = ShaderManager::GetInstance().GetShader(ShaderManager::ShaderType::SHADER_REDUCE_SUM);
+    auto shaderRGB2Gray = ShaderManager::GetInstance().GetShader(ShaderManager::ShaderType::SHADER_RGB_TO_GRAY);
+    auto shaderGrayVarianceSum = ShaderManager::GetInstance().GetShader(ShaderManager::ShaderType::SHADER_GRAY_VARIANCE_SUM);
+
+    int texture_width = pixelmap_->GetWidth();
+    int texture_height = pixelmap_->GetHeight();
+    int totalPixels = texture_width * texture_height;
+    
+    if (totalPixels == 0) {
+        EFFECT_LOG_E("Invalid texture dimensions");
+        return 0;
+    }
+
+    const int workGroupSizeX = 32;
+    const int workGroupSizeY = 32;
+    int numWorkGroupsX = (texture_width + workGroupSizeX - 1) / workGroupSizeX;
+    int numWorkGroupsY = (texture_height + workGroupSizeY - 1) / workGroupSizeY;
+    int totalPartialSums = numWorkGroupsX * numWorkGroupsY;
+
+    GLuint inputTexture;
+    glGenTextures(1, &inputTexture);
+    glBindTexture(GL_TEXTURE_2D, inputTexture);
+    glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA8, texture_width, texture_height);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, texture_width, texture_height, GL_RGBA, GL_UNSIGNED_BYTE, colorVal_.data());
+    glBindTexture(GL_TEXTURE_2D, 0);
+
+    GLuint grayTexture;
+    glGenTextures(1, &grayTexture);
+    glBindTexture(GL_TEXTURE_2D, grayTexture);
+    glTexStorage2D(GL_TEXTURE_2D, 1, GL_R32F, texture_width, texture_height);
+    glBindTexture(GL_TEXTURE_2D, 0);
+
+    shaderRGB2Gray->Use();
+    glBindImageTexture(0, inputTexture, 0, GL_FALSE, 0, GL_READ_ONLY, GL_RGBA8);
+    glBindImageTexture(1, grayTexture, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_R32F);
+    
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, inputTexture);
+    shaderRGB2Gray->SetUniform("u_texture", 0);
+    
+    glDispatchCompute(numWorkGroupsX, numWorkGroupsY, 1);
+    glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
+
+    shaderReduceSum->Use();
+    
+    GLuint partialSumBuffer;
+    glGenBuffers(1, &partialSumBuffer);
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, partialSumBuffer);
+    glBufferData(GL_SHADER_STORAGE_BUFFER, totalPartialSums * sizeof(float), nullptr, GL_STATIC_READ);
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+    
+    glBindImageTexture(0, grayTexture, 0, GL_FALSE, 0, GL_READ_ONLY, GL_R32F);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, partialSumBuffer);
+    
+    // glDispatchCompute(numWorkGroupsX, numWorkGroupsY, 1);
+    shaderReduceSum->Dispatch(numWorkGroupsX, numWorkGroupsY, 1);
+
+    glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, partialSumBuffer);
+    float* partialSums = (float*)glMapBufferRange(GL_SHADER_STORAGE_BUFFER, 0, totalPartialSums * sizeof(float), GL_MAP_READ_BIT);
+
+    if (!partialSums) {
+        EFFECT_LOG_E("Failed to map buffer");
+        glDeleteTextures(1, &inputTexture);
+        glDeleteTextures(1, &grayTexture);
+        glDeleteBuffers(1, &partialSumBuffer);
+        return CalcGrayMsd();
+    }
+
+    float totalSum = 0.0f;
+    for (int i = 0; i < totalPartialSums; i++) {
+        totalSum += partialSums[i];
+    }
+    glUnmapBuffer(GL_SHADER_STORAGE_BUFFER);
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+    float grayAverage = totalSum / totalPixels;
+
+    shaderGrayVarianceSum->Use();
+    GLuint partialVarianceSumBuffer;
+    glGenBuffers(1, &partialVarianceSumBuffer);
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, partialVarianceSumBuffer);
+    glBufferData(GL_SHADER_STORAGE_BUFFER, totalPartialSums * sizeof(float), nullptr, GL_STATIC_READ);
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+    
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, grayTexture);
+    shaderGrayVarianceSum->SetUniform("average", grayAverage);
+    
+    glBindImageTexture(0, grayTexture, 0, GL_FALSE, 0, GL_READ_ONLY, GL_R32F);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, partialVarianceSumBuffer);
+    
+    // glDispatchCompute(workGroupsX, workGroupsY, 1);
+    shaderGrayVarianceSum->Dispatch(numWorkGroupsX, numWorkGroupsY, 1);
+    glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
+    
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, partialVarianceSumBuffer);
+    float* partialVarianceSums = (float*)glMapBufferRange(GL_SHADER_STORAGE_BUFFER, 0, totalPartialSums * sizeof(float), GL_MAP_READ_BIT);
+    
+    if (!partialVarianceSums) {
+        EFFECT_LOG_E("Failed to map variance buffer");
+        glDeleteTextures(1, &inputTexture);
+        glDeleteTextures(1, &grayTexture);
+        glDeleteBuffers(1, &partialSumBuffer);
+        glDeleteBuffers(1, &partialVarianceSumBuffer);
+        return CalcGrayMsd();
+    }
+
+    float variancetotalSum = 0.0f;
+    for (int i = 0; i < totalPartialSums; i++) {
+        variancetotalSum += partialVarianceSums[i];
+    }
+    glUnmapBuffer(GL_SHADER_STORAGE_BUFFER);
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+    float variance = variancetotalSum / totalPixels;
+
+    glDeleteTextures(1, &inputTexture);
+    glDeleteTextures(1, &grayTexture);
+    glDeleteBuffers(1, &partialSumBuffer);
+    glDeleteBuffers(1, &partialVarianceSumBuffer);
+
+    return static_cast<uint32_t>(variance * 255.0f * 255.0f);
 }
 
 float ColorExtract::NormalizeRgb(uint32_t val, const uint32_t& colorMax)
@@ -364,6 +519,107 @@ float ColorExtract::CalcContrastToWhite() const
      // 0.05 is used to ensure denominator is not 0;
     lightDegree = (1 + 0.05) / (luminanceAve + 0.05);
     return lightDegree;
+}
+
+float ColorExtract::CalcContrastToWhiteOnGPU() const
+{
+    if (!ShaderManager::GetInstance().IsInitialized()) {
+        EFFECT_LOG_E("Shader manager not initialized");
+        return CalcContrastToWhite();
+    }
+
+    EglManager::GetInstance().MakeCurrent();
+    auto shaderReduceSum = ShaderManager::GetInstance().GetShader(ShaderManager::ShaderType::SHADER_REDUCE_SUM);
+    auto shaderLuminance = ShaderManager::GetInstance().GetShader(ShaderManager::ShaderType::SHADER_CALCULATE_LUMINANCE);
+
+    if (!shaderReduceSum || !shaderLuminance) {
+        EFFECT_LOG_E("Failed to get required shaders");
+        return CalcContrastToWhite();
+    }
+
+    int texture_width = pixelmap_->GetWidth();
+    int texture_height = pixelmap_->GetHeight();
+    int totalPixels = texture_width * texture_height;
+
+    if (totalPixels == 0) {
+        EFFECT_LOG_E("Invalid texture dimensions");
+        return 0.0f;
+    }
+
+    const int workGroupSizeX = 32;
+    const int workGroupSizeY = 32;
+    int numWorkGroupsX = (texture_width + workGroupSizeX - 1) / workGroupSizeX;
+    int numWorkGroupsY = (texture_height + workGroupSizeY - 1) / workGroupSizeY;
+    int totalPartialSums = numWorkGroupsX * numWorkGroupsY;
+
+    GLuint inputTexture;
+    glGenTextures(1, &inputTexture);
+    glBindTexture(GL_TEXTURE_2D, inputTexture);
+    glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA8, texture_width, texture_height);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, texture_width, texture_height, GL_RGBA, GL_UNSIGNED_BYTE, colorVal_.data());
+    glBindTexture(GL_TEXTURE_2D, 0);
+    
+    GLuint luminanceTexture;
+    glGenTextures(1, &luminanceTexture);
+    glBindTexture(GL_TEXTURE_2D, luminanceTexture);
+    glTexStorage2D(GL_TEXTURE_2D, 1, GL_R32F, texture_width, texture_height);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    
+    shaderLuminance->Use();
+    
+    glBindImageTexture(0, inputTexture, 0, GL_FALSE, 0, GL_READ_ONLY, GL_RGBA8);
+    glBindImageTexture(1, luminanceTexture, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_R32F);
+    
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, inputTexture);
+    shaderLuminance->SetUniform("u_texture", 0);
+    
+    // glDispatchCompute(numWorkGroupsX, numWorkGroupsY, 1);
+    shaderLuminance->Dispatch(numWorkGroupsX, numWorkGroupsY, 1);
+    glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
+
+    shaderReduceSum->Use();
+    
+    GLuint partialSumBuffer;
+    glGenBuffers(1, &partialSumBuffer);
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, partialSumBuffer);
+    glBufferData(GL_SHADER_STORAGE_BUFFER, totalPartialSums * sizeof(float), nullptr, GL_STATIC_READ);
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+    
+    glBindImageTexture(0, luminanceTexture, 0, GL_FALSE, 0, GL_READ_ONLY, GL_R32F);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, partialSumBuffer);
+    
+    // glDispatchCompute(numWorkGroupsX, numWorkGroupsY, 1);
+    shaderReduceSum->Dispatch(numWorkGroupsX, numWorkGroupsY, 1);
+    glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, partialSumBuffer);
+    float* partialSums = (float*)glMapBufferRange(GL_SHADER_STORAGE_BUFFER, 0, totalPartialSums * sizeof(float), GL_MAP_READ_BIT);
+
+    if (!partialSums) {
+        EFFECT_LOG_E("Failed to map sum buffer");
+        glDeleteTextures(1, &inputTexture);
+        glDeleteTextures(1, &luminanceTexture);
+        glDeleteBuffers(1, &partialSumBuffer);
+        return CalcContrastToWhite();
+    }
+
+    float totalSum = 0.0f;
+    for (int i = 0; i < totalPartialSums; i++) {
+        totalSum += partialSums[i];
+    }
+    glUnmapBuffer(GL_SHADER_STORAGE_BUFFER);
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+
+    float averageLuminance = totalSum / totalPixels;
+    float contrastToWhite  = (1 + 0.05) / (averageLuminance + 0.05);
+    
+    glDeleteTextures(1, &inputTexture);
+    glDeleteTextures(1, &luminanceTexture);
+    glDeleteBuffers(1, &partialSumBuffer);
+
+    glBindTexture(GL_TEXTURE_2D, 0);
+
+    return contrastToWhite;
 }
 
 void ColorExtract::GetNFeatureColors(int colorNum)
