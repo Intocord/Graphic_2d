@@ -87,7 +87,7 @@ OH_Drawing_ErrorCode GetFontFullDescriptorPath(const Drawing::FontParser::FontDe
     return TranslateStringToOHDrawingString(fontFullDescriptor.path, value);
 }
 
-OH_Drawing_ErrorCode GetFontFullDescriptorPostSriptName(const Drawing::FontParser::FontDescriptor& fontFullDescriptor,
+OH_Drawing_ErrorCode GetFontFullDescriptorPostScriptName(const Drawing::FontParser::FontDescriptor& fontFullDescriptor,
     OH_Drawing_String& value)
 {
     return TranslateStringToOHDrawingString(fontFullDescriptor.postScriptName, value);
@@ -111,31 +111,31 @@ OH_Drawing_ErrorCode GetFontFullDescriptorSubFamilyName(const Drawing::FontParse
     return TranslateStringToOHDrawingString(fontFullDescriptor.postScriptName, value);
 }
 
-static std::unordered_map<OH_Drawing_FontFullDescriptorAtrributeId, FontFullDescriptorIntGetter>
+static std::unordered_map<OH_Drawing_FontFullDescriptorAttributeId, FontFullDescriptorIntGetter>
     g_fontFullDescriptorIntGetters = {
         { FULL_DESCRIPTOR_ATTR_I_WEIGHT, GetFontFullDescriptorWeight },
         { FULL_DESCRIPTOR_ATTR_I_WIDTH, GetFontFullDescriptorWidth },
         { FULL_DESCRIPTOR_ATTR_I_ITALIC, GetFontFullDescriptorItalic },
     };
 
-static std::unordered_map<OH_Drawing_FontFullDescriptorAtrributeId, FontFullDescriptorBoolGetter>
+static std::unordered_map<OH_Drawing_FontFullDescriptorAttributeId, FontFullDescriptorBoolGetter>
     g_fontFullDescriptorBoolGetters = {
         { FULL_DESCRIPTOR_ATTR_B_MONO, GetFontFullDescriptorMono },
         { FULL_DESCRIPTOR_ATTR_B_SYMBOLIC, GetFontFullDescriptorSymbolic },
     };
 
-static std::unordered_map<OH_Drawing_FontFullDescriptorAtrributeId, FontFullDescriptorStrGetter>
+static std::unordered_map<OH_Drawing_FontFullDescriptorAttributeId, FontFullDescriptorStrGetter>
     g_fontFullDescriptorStrGetters = {
         { FULL_DESCRIPTOR_ATTR_B_MONO, GetFontFullDescriptorPath },
-        { FULL_DESCRIPTOR_ATTR_S_POSTSRIPT_NAME, GetFontFullDescriptorPostSriptName },
+        { FULL_DESCRIPTOR_ATTR_S_POSTSCRIPT_NAME, GetFontFullDescriptorPostScriptName },
         { FULL_DESCRIPTOR_ATTR_S_FULL_NAME, GetFontFullDescriptorFullName },
         { FULL_DESCRIPTOR_ATTR_S_FAMILY_NAME, GetFontFullDescriptorFamilyName },
         { FULL_DESCRIPTOR_ATTR_S_SUB_FAMILY_NAME, GetFontFullDescriptorSubFamilyName },
     };
 } // namespace OHOS::Rosen::Text
 
-OH_Drawing_ErrorCode OH_Drawing_GetFontFullDescriptorAttributeInt(
-    OH_Drawing_FontFullDescriptor* descriptor, OH_Drawing_FontFullDescriptorAtrributeId id, int* value)
+OH_Drawing_ErrorCode OH_Drawing_GetFontFullDescriptorAttributeInt(OH_Drawing_FontFullDescriptor* descriptor,
+    OH_Drawing_FontFullDescriptorAttributeId id, int* value)
 {
     if (descriptor == nullptr || value == nullptr) {
         return OH_DRAWING_ERROR_INVALID_PARAMETER;
@@ -147,8 +147,8 @@ OH_Drawing_ErrorCode OH_Drawing_GetFontFullDescriptorAttributeInt(
     return it->second(*reinterpret_cast<Drawing::FontParser::FontDescriptor*>(descriptor), *value);
 }
 
-OH_Drawing_ErrorCode OH_Drawing_GetFontFullDescriptorAttributeBool(
-    OH_Drawing_FontFullDescriptor* descriptor, OH_Drawing_FontFullDescriptorAtrributeId id, bool* value)
+OH_Drawing_ErrorCode OH_Drawing_GetFontFullDescriptorAttributeBool(OH_Drawing_FontFullDescriptor* descriptor,
+    OH_Drawing_FontFullDescriptorAttributeId id, bool* value)
 {
     if (descriptor == nullptr || value == nullptr) {
         return OH_DRAWING_ERROR_INVALID_PARAMETER;
@@ -160,8 +160,8 @@ OH_Drawing_ErrorCode OH_Drawing_GetFontFullDescriptorAttributeBool(
     return it->second(*reinterpret_cast<Drawing::FontParser::FontDescriptor*>(descriptor), *value);
 }
 
-OH_Drawing_ErrorCode OH_Drawing_GetFontFullDescriptorAttributeStr(
-    OH_Drawing_FontFullDescriptor* descriptor, OH_Drawing_FontFullDescriptorAtrributeId id, OH_Drawing_String** str)
+OH_Drawing_ErrorCode OH_Drawing_GetFontFullDescriptorAttributeStr(OH_Drawing_FontFullDescriptor* descriptor,
+    OH_Drawing_FontFullDescriptorAttributeId id, OH_Drawing_String* str)
 {
     if (descriptor == nullptr || str == nullptr) {
         return OH_DRAWING_ERROR_INVALID_PARAMETER;
@@ -172,5 +172,5 @@ OH_Drawing_ErrorCode OH_Drawing_GetFontFullDescriptorAttributeStr(
         return OH_DRAWING_ERROR_ATTRIBUTE_ID_MISMATCH;
     }
 
-    return it->second(*reinterpret_cast<Drawing::FontParser::FontDescriptor*>(descriptor), **str);
+    return it->second(*reinterpret_cast<Drawing::FontParser::FontDescriptor*>(descriptor), *str);
 }

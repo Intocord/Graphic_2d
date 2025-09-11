@@ -189,8 +189,7 @@ void OH_Drawing_DestroySystemFontFullNames(OH_Drawing_Array* fullNameArray)
     delete fullNameList;
 }
 
-OH_Drawing_FontFullDescriptor* OH_Drawing_GetFontFullDescriptorByIndex(OH_Drawing_Array* descriptor,
-    size_t index)
+OH_Drawing_FontFullDescriptor* OH_Drawing_GetFontFullDescriptorByIndex(OH_Drawing_Array* descriptor, size_t index)
 {
     if (descriptor == nullptr) {
         return nullptr;
