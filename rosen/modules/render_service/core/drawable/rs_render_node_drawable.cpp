@@ -312,8 +312,7 @@ bool RSRenderNodeDrawable::DealWithWhiteListNodes(Drawing::Canvas& canvas)
 {
     auto captureParam = RSUniRenderThread::GetCaptureParam();
     const auto& whiteList = RSUniRenderThread::Instance().GetWhiteList();
-    if (!captureParam.isMirror_ || whiteList.empty() ||
-        RSSpecialLayerManager::CheckIfInWhiteList()) {
+    if (!captureParam.isMirror_ || whiteList.empty() || RSSpecialLayerManager::CheckIfInWhiteList()) {
         return false;
     }
     

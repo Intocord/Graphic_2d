@@ -566,13 +566,13 @@ bool RSSurfaceRenderNodeDrawable::QuickGetDrawState(RSPaintFilterCanvas* rscanva
 NodeId RSSurfaceRenderNodeDrawable::GetWhiteListPersistentId(std::unique_ptr<RSRenderThreadParams>& uniParam)
 {
     if (!uniParam->IsSecurityDisplay()) {
-        return INVALID_NODEID;
+        return INVALID_LEASH_PERSISTENTID;
     }
     auto whiteList = RSUniRenderThread::Instance().GetWhiteList();
     // only use leash persistent id to check white list
     auto persistentId = surfaceParams->GetLeashPersistentId();
     if (whiteList.find(persistentId) == whiteList.end()) {
-        return INVALID_NODEID;
+        return INVALID_LEASH_PERSISTENTID;
     }
     return persistentId;
 }
