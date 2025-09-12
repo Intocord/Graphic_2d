@@ -1635,7 +1635,7 @@ void RSRenderNode::CollectAndUpdateRenderFitRect()
     Drawing::Rect dstRegion;
     if (mat.MapRect(dstRegion, srcRegion)) {
         selfDrawRect_ = selfDrawRect_.JoinRect(
-            RectF(dstRegion.GetLeft(), dstRegion.GetTop(), dstRegion.GetWidth(), dstRegion.GetHeight()));        
+            RectF(dstRegion.GetLeft(), dstRegion.GetTop(), dstRegion.GetWidth(), dstRegion.GetHeight()));
     }
 }
 
