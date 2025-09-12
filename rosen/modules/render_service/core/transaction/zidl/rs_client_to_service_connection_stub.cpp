@@ -938,7 +938,7 @@ int RSClientToServiceConnectionStub::OnRemoteRequest(
                 break;
             }
             uint32_t actualRefreshRate = 0;
-            int32_t resCode = 0;
+            int32_t resCode;
             SetVirtualScreenRefreshRate(id, maxRefreshRate, resCode, actualRefreshRate);
             if (!reply.WriteInt32(resCode)) {
                 RS_LOGE("RSClientToServiceConnectionStub::SET_VIRTUAL_SCREEN_REFRESH_RATE Write result failed!");
