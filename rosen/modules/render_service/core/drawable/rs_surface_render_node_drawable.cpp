@@ -563,6 +563,20 @@ bool RSSurfaceRenderNodeDrawable::QuickGetDrawState(RSPaintFilterCanvas* rscanva
 }
 #endif
 
+NodeId RSSurfaceRenderNodeDrawable::GetWhiteListPersistentId(std::unique_ptr<RSRenderThreadParams>& uniParam)
+{
+    if (!uniParam->IsSecurityDisplay()) {
+        return INVALID_NODEID;
+    }
+    auto whiteList = RSUniRenderThread::Instance().GetWhiteList();
+    // only use leash persistent id to check white list
+    auto persistentId = surfaceParams->GetLeashPersistentId();
+    if (whiteList.find(persistentId) == whiteList.end()) {
+        return INVALID_NODEID;
+    }
+    return persistentId;
+}
+
 void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 {
     SetDrawSkipType(DrawSkipType::NONE);
@@ -619,11 +633,8 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         return;
     }
 
-    // process white list
-    if (uniParam->IsSecurityDisplay()) {
-        auto whiteList = RSUniRenderThread::Instance().GetWhiteList();
-        SetVirtualScreenWhiteListRootId(whiteList, surfaceParams->GetLeashPersistentId());
-    }
+    NodeId persistentId = GetWhiteListPersistentId();
+    AutoSpecialLayerStateRecover whiteListRecover(persistentId);
 
     if (CheckIfSurfaceSkipInMirrorOrScreenshot(*surfaceParams)) {
         // Whitelist not checked
@@ -686,7 +697,6 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
                 name_.c_str(), absDrawRect.left_, absDrawRect.top_,
                 absDrawRect.width_, absDrawRect.height_, surfaceParams->GetId(), surfaceParams->GetGlobalAlpha(),
                 currentFrameDirty.left_, currentFrameDirty.top_, currentFrameDirty.width_, currentFrameDirty.height_);
-            ResetVirtualScreenWhiteListRootId(surfaceParams->GetLeashPersistentId());
             return;
         }
     }
@@ -869,7 +879,6 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         curCanvas_->SetCulledNodes(std::unordered_set<NodeId>());
         curCanvas_->SetCulledEntireSubtree(std::unordered_set<NodeId>());
     }
-    ResetVirtualScreenWhiteListRootId(surfaceParams->GetLeashPersistentId());
 }
 
 void RSSurfaceRenderNodeDrawable::CrossDisplaySurfaceDirtyRegionConversion(
@@ -979,9 +988,9 @@ void RSSurfaceRenderNodeDrawable::OnCapture(Drawing::Canvas& canvas)
     }
 
     rscanvas->SetHighContrast(RSUniRenderThread::Instance().IsHighContrastTextModeOn());
-    // process white list
-    auto whiteList = RSUniRenderThread::Instance().GetWhiteList();
-    SetVirtualScreenWhiteListRootId(whiteList, surfaceParams->GetLeashPersistentId());
+
+    NodeId persistentId = GetWhiteListPersistentId();
+    AutoSpecialLayerStateRecover whiteListRecover(persistentId);
 
     if (CheckIfSurfaceSkipInMirrorOrScreenshot(*surfaceParams)) {
         SetDrawSkipType(DrawSkipType::SURFACE_SKIP_IN_MIRROR);
@@ -1024,7 +1033,6 @@ void RSSurfaceRenderNodeDrawable::OnCapture(Drawing::Canvas& canvas)
     }
 
     CaptureSurface(*rscanvas, *surfaceParams);
-    ResetVirtualScreenWhiteListRootId(surfaceParams->GetLeashPersistentId());
     RSRenderNodeDrawable::SnapshotProcessedNodeCountInc();
 }
 
@@ -1059,34 +1067,13 @@ bool RSSurfaceRenderNodeDrawable::CheckIfSurfaceSkipInMirrorOrScreenshot(const R
     }
     // Check white list.
     const auto& whiteList = RSUniRenderThread::Instance().GetWhiteList();
-    if (!whiteList.empty() && RSUniRenderThread::GetCaptureParam().rootIdInWhiteList_ == INVALID_NODEID) {
+    if (!whiteList.empty() && !RSSpecialLayerManager::CheckIfInWhiteList()) {
         RS_LOGD("RSSurfaceRenderNodeDrawable::CheckIfSurfaceSkipInMirrorOrScreenshot: "
             "(id:[%{public}" PRIu64 "]) isn't in white list", surfaceParams.GetId());
         return true;
     }
 
     return false;
-}
-
-void RSSurfaceRenderNodeDrawable::SetVirtualScreenWhiteListRootId(
-    const std::unordered_set<NodeId>& whiteList, NodeId id)
-{
-    if (whiteList.find(id) == whiteList.end()) {
-        return;
-    }
-    // don't update if it's ancestor has already set
-    if (RSUniRenderThread::GetCaptureParam().rootIdInWhiteList_ != INVALID_NODEID) {
-        return;
-    }
-    RSUniRenderThread::GetCaptureParam().rootIdInWhiteList_ = id;
-}
-
-void RSSurfaceRenderNodeDrawable::ResetVirtualScreenWhiteListRootId(NodeId id)
-{
-    // only reset by the node which sets the flag
-    if (RSUniRenderThread::GetCaptureParam().rootIdInWhiteList_ == id) {
-        RSUniRenderThread::GetCaptureParam().rootIdInWhiteList_ = INVALID_NODEID;
-    }
 }
 
 bool RSSurfaceRenderNodeDrawable::IsVisibleRegionEqualOnPhysicalAndVirtual(RSSurfaceRenderParams& surfaceParams)
