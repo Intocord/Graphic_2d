@@ -1349,6 +1349,8 @@ void RSSurfaceRenderNodeDrawable::DealWithSelfDrawingNodeBuffer(
 #endif
     params.colorFollow = surfaceParams.GetColorFollow(); // force the buffer to follow the colorspace of canvas
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
+    // 魔术鼠标，其实是一种增强版鼠标，我们提供图层，远程镜像屏幕需要具有合成图层的能力，这样子的鼠标不被嵌入到画面中，更加清晰
+    // 不会出现锯齿、移动时不会显得模糊等问题
     if (IsHardwareEnabledTopSurface() && RSUniRenderThread::Instance().GetRSRenderThreadParams()->HasMirrorDisplay()) {
         RSMagicPointerRenderManager::GetInstance().SetCacheImgForPointer(canvas.GetSurface()->GetImageSnapshot());
     }
