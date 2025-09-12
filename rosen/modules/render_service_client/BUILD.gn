@@ -296,7 +296,8 @@ template("render_service_client_source_set") {
         "qos_manager:concurrent_task_client",
       ]
 
-      if (defined(use_video_processing_engine) && use_video_processing_engine) {
+      if (defined(use_video_processing_engine) && use_video_processing_engine &&
+        defined(graphic_2d_use_video_processing_engine) && graphic_2d_use_video_processing_engine) {
         defines += [ "USE_VIDEO_PROCESSING_ENGINE" ]
         external_deps += [
           "video_processing_engine:videoprocessingengine",
