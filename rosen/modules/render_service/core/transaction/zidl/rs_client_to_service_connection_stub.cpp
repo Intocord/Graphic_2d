@@ -1,0 +1,2205 @@
+/*
+ * Copyright (c) 2021-2023 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+# include "transaction/zidl/rs_client_to_service_connection_stub.h"
+
+#include <memory>
+
+#include "ivsync_connection.h"
+#ifdef RES_SCHED_ENABLE
+#include <sched.h>
+
+#include "res_sched_client.h"
+#include "res_type.h"
+#endif
+#include "app_mgr_client.h"
+#include "hgm_frame_rate_manager.h"
+#include "rs_profiler.h"
+#include "rs_trace.h"
+#include "securec.h"
+#include "sys_binder.h"
+
+#include "command/rs_command_factory.h"
+#include "command/rs_command_verify_helper.h"
+#include "common/rs_xcollie.h"
+#include "memory/rs_memory_flow_control.h"
+#include "pipeline/main_thread/rs_main_thread.h"
+#include "pipeline/render_thread/rs_base_render_util.h"
+#include "pipeline/rs_uni_render_judgement.h"
+#include "platform/common/rs_log.h"
+#include "render/rs_typeface_cache.h"
+#include "transaction/rs_ashmem_helper.h"
+#include "transaction/rs_render_service_client_info.h"
+#include "transaction/rs_unmarshal_thread.h"
+
+namespace OHOS {
+namespace Rosen {
+namespace {
+constexpr size_t MAX_DATA_SIZE_FOR_UNMARSHALLING_IN_PLACE = 1024 * 15; // 15kB
+constexpr size_t FILE_DESCRIPTOR_LIMIT = 15;
+constexpr size_t MAX_OBJECTNUM = 512;
+constexpr size_t MAX_DATA_SIZE = 1024 * 1024; // 1MB
+static constexpr int MAX_SECURITY_EXEMPTION_LIST_NUMBER = 1024; // securityExemptionList size not exceed 1024
+const uint32_t MAX_VOTER_SIZE = 100;
+constexpr uint32_t MAX_PID_SIZE_NUMBER = 100000;
+#ifdef RES_SCHED_ENABLE
+const uint32_t RS_IPC_QOS_LEVEL = 7;
+constexpr const char* RS_BUNDLE_NAME = "client_to_service";
+#endif
+static constexpr std::array descriptorCheckList = {
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_FOCUS_APP_INFO),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_DEFAULT_SCREEN_ID),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_ACTIVE_SCREEN_ID),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_ALL_SCREEN_IDS),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_VIRTUAL_SCREEN),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_PHYSICAL_SCREEN_RESOLUTION),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_RESOLUTION),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_SURFACE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_BLACKLIST),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_TYPE_BLACKLIST),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ADD_VIRTUAL_SCREEN_BLACKLIST),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REMOVE_VIRTUAL_SCREEN_BLACKLIST),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_SECURITY_EXEMPTION_LIST),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_SECURITY_MASK),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_MIRROR_SCREEN_VISIBLE_RECT),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REMOVE_VIRTUAL_SCREEN),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_CHANGE_CALLBACK),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_ACTIVE_MODE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_REFRESH_RATE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_REFRESH_RATE_MODE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SYNC_FRAME_RATE_RANGE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::UNREGISTER_FRAME_RATE_LINKER),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_CURRENT_REFRESH_RATE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_CURRENT_REFRESH_RATE_MODE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_REFRESH_RATES),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SHOW_REFRESH_RATE_ENABLED),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SHOW_REFRESH_RATE_ENABLED),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_REALTIME_REFRESH_RATE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::MARK_POWER_OFF_NEED_PROCESS_ONE_FRAME),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REPAINT_EVERYTHING),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::FORCE_REFRESH_ONE_FRAME_WITH_NEXT_VSYNC),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::DISABLE_RENDER_CONTROL_SCREEN),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_DISPLAY_IDENTIFICATION_DATA),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_REFRESH_INFO_TO_SP),
+#ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_POINTER_COLOR_INVERSION_CONFIG),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_POINTER_COLOR_INVERSION_ENABLED),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_POINTER_LUMINANCE_CALLBACK),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::UNREGISTER_POINTER_LUMINANCE_CALLBACK),
+#endif
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_POWER_STATUS),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_BACK_LIGHT),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_ACTIVE_MODE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_MODES),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_CAPABILITY),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_POWER_STATUS),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_BACK_LIGHT),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_DATA),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_VIRTUAL_SCREEN_RESOLUTION),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_BUFFER_AVAILABLE_LISTENER),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_BUFFER_CLEAR_LISTENER),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_GAMUTS),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_METADATAKEYS),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_GAMUT),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_GAMUT),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_GAMUT_MAP),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_CORRECTION),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_MIRROR_SCREEN_CANVAS_ROTATION),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_AUTO_ROTATION),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_MIRROR_SCREEN_SCALE_MODE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_GLOBAL_DARK_COLOR_MODE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_GAMUT_MAP),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_PIXEL_MAP_FROM_SURFACE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_HDR_CAPABILITY),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_PIXEL_FORMAT),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_PIXEL_FORMAT),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_HDR_FORMATS),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_HDR_FORMAT),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_HDR_FORMAT),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_HDR_STATUS),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_COLORSPACES),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_COLORSPACE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_COLORSPACE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_TYPE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_SKIP_FRAME_INTERVAL),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_REFRESH_RATE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_ACTIVE_RECT),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_OFFSET),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_FRAME_GRAVITY),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_OCCLUSION_CHANGE_CALLBACK),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_APP_WINDOW_NUM),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SYSTEM_ANIMATED_SCENES),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_WATERMARK),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SHOW_WATERMARK),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::RESIZE_VIRTUAL_SCREEN),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_MEMORY_GRAPHIC),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_MEMORY_GRAPHICS),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_TOTAL_APP_MEM_SIZE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REPORT_JANK_STATS),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_BITMAP),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_PIXELMAP),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::EXECUTE_SYNCHRONOUS_TASK),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_LIGHT_FACTOR_STATUS),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_PACKAGE_EVENT),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_APP_STRATEGY_CONFIG_CHANGE_EVENT),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_REFRESH_RATE_EVENT),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_WINDOW_EXPECTED_BY_VSYNC_NAME),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_WINDOW_EXPECTED_BY_WINDOW_ID),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_SOFT_VSYNC_EVENT),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_SOFT_VSYNC_RATE_DISCOUNT_EVENT),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REPORT_EVENT_RESPONSE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REPORT_EVENT_COMPLETE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REPORT_EVENT_JANK_FRAME),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REPORT_RS_SCENE_JANK_START),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REPORT_RS_SCENE_JANK_END),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REPORT_EVENT_GAMESTATE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_TOUCH_EVENT),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_DYNAMIC_MODE_EVENT),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_HGMCONFIG_EVENT),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_HARDWARE_ENABLED),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_HIDE_PRIVACY_CONTENT),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_SURFACE_OCCLUSION_CHANGE_CALLBACK),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::UNREGISTER_SURFACE_OCCLUSION_CHANGE_CALLBACK),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_HGM_CFG_CALLBACK),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_ROTATION_CACHE_ENABLED),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_SCREEN_SWITCHED),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_TP_FEATURE_CONFIG),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_USING_STATUS),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REFRESH_RATE_MODE_CHANGE_CALLBACK),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_CURTAIN_SCREEN_USING_STATUS),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::DROP_FRAME_BY_PID),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_TYPEFACE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::UNREGISTER_TYPEFACE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REFRESH_RATE_UPDATE_CALLBACK),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_FIRST_FRAME_COMMIT),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_FRAME_RATE_LINKER_EXPECTED_FPS_CALLBACK),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_ACTIVE_DIRTY_REGION_INFO),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_GLOBAL_DIRTY_REGION_INFO),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_LAYER_COMPOSE_INFO),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_CAST_SCREEN_ENABLE_SKIP_WINDOW),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_UIEXTENSION_CALLBACK),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VMA_CACHE_STATUS),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_ANCO_FORCE_DO_DIRECT),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_STATUS),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NEED_REGISTER_TYPEFACE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_DISPLAY_NODE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_SURFACE_BUFFER_CALLBACK),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::UNREGISTER_SURFACE_BUFFER_CALLBACK),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_LAYER_TOP_FOR_HARDWARE_COMPOSER),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_LAYER_TOP),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_FORCE_REFRESH),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_COLOR_FOLLOW),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_FREE_MULTI_WINDOW_STATUS),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_WINDOW_CONTAINER),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_SELF_DRAWING_NODE_RECT_CHANGE_CALLBACK),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::UNREGISTER_SELF_DRAWING_NODE_RECT_CHANGE_CALLBACK),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_PAGE_NAME),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_TRANSACTION_DATA_CALLBACK),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::AVCODEC_VIDEO_START),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::AVCODEC_VIDEO_STOP),
+#ifdef RS_ENABLE_OVERLAY_DISPLAY
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_OVERLAY_DISPLAY_MODE),
+#endif
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_BEHIND_WINDOW_FILTER_ENABLED),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_BEHIND_WINDOW_FILTER_ENABLED),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_PID_GPU_MEMORY_IN_MB),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CLEAR_UIFIRST_CACHE),
+};
+
+void CopyFileDescriptor(MessageParcel& old, MessageParcel& copied)
+{
+    binder_size_t* object = reinterpret_cast<binder_size_t*>(old.GetObjectOffsets());
+    binder_size_t* copiedObject = reinterpret_cast<binder_size_t*>(copied.GetObjectOffsets());
+
+    size_t objectNum = old.GetOffsetsSize();
+
+    uintptr_t data = old.GetData();
+    uintptr_t copiedData = copied.GetData();
+
+    for (size_t i = 0; i < objectNum; i++) {
+        const flat_binder_object* flat = reinterpret_cast<flat_binder_object*>(data + object[i]);
+        flat_binder_object* copiedFlat = reinterpret_cast<flat_binder_object*>(copiedData + copiedObject[i]);
+
+        if (flat->hdr.type == BINDER_TYPE_FD && flat->handle >= 0) {
+            int32_t val = dup(flat->handle);
+            if (val < 0) {
+                ROSEN_LOGW("CopyFileDescriptor dup failed, fd:%{public}d, handle:%{public}" PRIu32, val,
+                    static_cast<uint32_t>(flat->handle));
+            }
+            copiedFlat->handle = static_cast<uint32_t>(val);
+        }
+    }
+}
+
+std::shared_ptr<MessageParcel> CopyParcelIfNeed(MessageParcel& old, pid_t callingPid)
+{
+    if (RSSystemProperties::GetCacheEnabledForRotation() &&
+        RSMainThread::Instance()->GetDesktopPidForRotationScene() != callingPid) {
+        return nullptr;
+    }
+    auto dataSize = old.GetDataSize();
+    if (dataSize <= MAX_DATA_SIZE_FOR_UNMARSHALLING_IN_PLACE && old.GetOffsetsSize() < FILE_DESCRIPTOR_LIMIT) {
+        return nullptr;
+    }
+    if (dataSize > MAX_DATA_SIZE) {
+        return nullptr;
+    }
+    if (dataSize == 0) {
+        return nullptr;
+    }
+
+    if (old.GetOffsetsSize() > MAX_OBJECTNUM) {
+        ROSEN_LOGW("RSClientToServiceConnectionStub::CopyParcelIfNeed failed, parcel fdCnt: %{public}zu is too large",
+            old.GetOffsetsSize());
+        return nullptr;
+    }
+
+    RS_TRACE_NAME("CopyParcelForUnmarsh: size:" + std::to_string(dataSize));
+    void* base = malloc(dataSize);
+    if (base == nullptr) {
+        RS_LOGE("RSClientToServiceConnectionStub::CopyParcelIfNeed malloc failed");
+        return nullptr;
+    }
+    if (memcpy_s(base, dataSize, reinterpret_cast<void*>(old.GetData()), dataSize) != 0) {
+        RS_LOGE("RSClientToServiceConnectionStub::CopyParcelIfNeed copy parcel data failed");
+        free(base);
+        return nullptr;
+    }
+
+    auto parcelCopied = RS_PROFILER_COPY_PARCEL(old);
+    if (!parcelCopied->ParseFrom(reinterpret_cast<uintptr_t>(base), dataSize)) {
+        RS_LOGE("RSClientToServiceConnectionStub::CopyParcelIfNeed ParseFrom failed");
+        free(base);
+        return nullptr;
+    }
+
+    auto objectNum = old.GetOffsetsSize();
+    if (objectNum != 0) {
+        parcelCopied->InjectOffsets(old.GetObjectOffsets(), objectNum);
+        CopyFileDescriptor(old, *parcelCopied);
+    }
+    int32_t data{0};
+    if (!parcelCopied->ReadInt32(data)) {
+        RS_LOGE("RSClientToServiceConnectionStub::CopyParcelIfNeed parcel data Read failed");
+        return nullptr;
+    }
+    if (data != 0) {
+        RS_LOGE("RSClientToServiceConnectionStub::CopyParcelIfNeed parcel data not match");
+        return nullptr;
+    }
+    return parcelCopied;
+}
+
+bool CheckCreateNodeAndSurface(pid_t pid, RSSurfaceNodeType nodeType, SurfaceWindowType windowType)
+{
+    constexpr int nodeTypeMin = static_cast<int>(RSSurfaceNodeType::DEFAULT);
+    constexpr int nodeTypeMax = static_cast<int>(RSSurfaceNodeType::NODE_MAX);
+
+    int typeNum = static_cast<int>(nodeType);
+    if (typeNum < nodeTypeMin || typeNum > nodeTypeMax) {
+        RS_LOGW("CREATE_NODE_AND_SURFACE invalid RSSurfaceNodeType");
+        return false;
+    }  
+    if (windowType != SurfaceWindowType::DEFAULT_WINDOW && !IS_SCB_WINDOW_TYPE(windowType)) {
+        RS_LOGW("CREATE_NODE_AND_SURFACE invalid SurfaceWindowType");
+        return false;
+    }
+
+    bool isTokenTypeValid = true;
+    bool isNonSystemAppCalling = false;
+    RSInterfaceCodeAccessVerifierBase::GetAccessType(isTokenTypeValid, isNonSystemAppCalling);
+    if (isNonSystemAppCalling) {
+        if (nodeType != RSSurfaceNodeType::DEFAULT &&
+            nodeType != RSSurfaceNodeType::APP_WINDOW_NODE &&
+            nodeType != RSSurfaceNodeType::SELF_DRAWING_NODE &&
+            nodeType != RSSurfaceNodeType::UI_EXTENSION_COMMON_NODE) {
+            RS_LOGW("CREATE_NODE_AND_SURFACE NonSystemAppCalling invalid RSSurfaceNodeType %{public}d, pid %d",
+                typeNum, pid);
+            return false;
+        }
+        if (windowType != SurfaceWindowType::DEFAULT_WINDOW) {
+            RS_LOGW("CREATE_NODE_AND_SURFACE NonSystemAppCalling invalid SurfaceWindowType %{public}d, pid %d",
+                static_cast<int>(windowType), pid);
+            return false;
+        }
+    }
+
+    return true;
+}
+
+std::string GetBundleName(pid_t pid)
+{
+    std::string bundleName;
+    static const auto appMgrClient = std::make_shared<AppExecFwk::AppMgrClient>();
+    if (appMgrClient == nullptr) {
+        RS_LOGE("GetBundleName get appMgrClient fail.");
+        return bundleName;
+    }
+    int32_t uid = 0;
+    appMgrClient->GetBundleNameByPid(pid, bundleName, uid);
+    return bundleName;
+}
+
+bool IsValidCallingPid(pid_t pid, pid_t callingPid)
+{
+    return (callingPid == getpid()) || (callingPid == pid);
+}
+
+static void TypefaceXcollieCallback(void* arg)
+{
+    if (arg) {
+        bool* isTrigger = static_cast<bool*>(arg);
+        *isTrigger = true;
+    }
+}
+}
+
+void RSClientToServiceConnectionStub::SetQos()
+{
+#ifdef RES_SCHED_ENABLE
+    std::string strBundleName = RS_BUNDLE_NAME;
+    std::string strPid = std::to_string(getpid());
+    std::string strTid = std::to_string(gettid());
+    std::string strQos = std::to_string(RS_IPC_QOS_LEVEL);
+    std::unordered_map<std::string, std::string> mapPayload;
+    mapPayload["pid"] = strPid;
+    mapPayload[strTid] = strQos;
+    mapPayload["bundleName"] = strBundleName;
+    OHOS::ResourceSchedule::ResSchedClient::GetInstance().ReportData(
+        OHOS::ResourceSchedule::ResType::RES_TYPE_THREAD_QOS_CHANGE, 0, mapPayload);
+#endif
+}
+
+int RSClientToServiceConnectionStub::OnRemoteRequest(
+    uint32_t code, MessageParcel& data, MessageParcel& reply, MessageOption& option)
+{
+    uint32_t parcelNumber = RS_PROFILER_ON_REMOTE_REQUEST(this, code, data, reply, option);
+
+    AshmemFdContainer::SetIsUnmarshalThread(false);
+    pid_t callingPid = GetCallingPid();
+    RSMarshallingHelper::SetCallingPid(callingPid);
+    auto tid = gettid();
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (tids_.find(tid) == tids_.end()) {
+            SetQos();
+            tids_.insert(tid);
+        }
+    }
+    if (std::find(std::cbegin(descriptorCheckList), std::cend(descriptorCheckList), code) !=
+        std::cend(descriptorCheckList)) {
+        auto token = data.ReadInterfaceToken();
+        if (token != RSIClientToServiceConnection::GetDescriptor()) {
+            if (code == static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_PIXEL_MAP_FROM_SURFACE)) {
+                if (!reply.WriteInt32(0)) {
+                    RS_LOGE("RSClientToServiceConnectionStub::OnRemoteRequest Write failed.");
+                    return ERR_INVALID_REPLY;
+                }
+            }
+            return ERR_INVALID_STATE;
+        }
+    }
+    auto accessible = securityManager_.IsInterfaceCodeAccessible(code);
+    if (!accessible && code != static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::TAKE_SURFACE_CAPTURE) &&
+        code != static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_MEMORY_GRAPHIC) &&
+        code != static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_REFRESH_INFO) &&
+        code != static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_BUFFER_AVAILABLE_LISTENER) &&
+        code != static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_BUFFER_CLEAR_LISTENER)) {
+        RS_LOGE("RSClientToServiceConnectionStub::OnRemoteRequest no permission code:%{public}d", code);
+        return ERR_INVALID_STATE;
+    }
+    int ret = ERR_NONE;
+    switch (code) {
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_UNI_RENDER_ENABLED): {
+            bool enable;
+            if (GetUniRenderEnabled(enable) != ERR_OK || !reply.WriteBool(enable)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_UNI_RENDER_ENABLED read enable failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_DEFAULT_SCREEN_ID): {
+            uint64_t screenId = 0;
+            if (GetDefaultScreenId(screenId) != ERR_OK || !reply.WriteUint64(screenId)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_DEFAULT_SCREEN_ID Write id failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_ACTIVE_SCREEN_ID): {
+            uint64_t screenId = 0;
+            if (GetActiveScreenId(screenId) != ERR_OK || !reply.WriteUint64(screenId)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_ACTIVE_SCREEN_ID Write id failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_ALL_SCREEN_IDS): {
+            std::vector<ScreenId> ids = GetAllScreenIds();
+            if (!reply.WriteUint32(ids.size())) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_ALL_SCREEN_IDS Write idsSize failed!");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            for (uint32_t i = 0; i < ids.size(); i++) {
+                if (!reply.WriteUint64(ids[i])) {
+                    RS_LOGE("RSClientToServiceConnectionStub::GET_ALL_SCREEN_IDS Write ids failed!");
+                    ret = ERR_INVALID_REPLY;
+                    break;
+                }
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_VIRTUAL_SCREEN): {
+            // read the parcel data.
+            std::string name;
+            uint32_t width{0};
+            uint32_t height{0};
+            bool useSurface{false};
+            if (!data.ReadString(name) || !data.ReadUint32(width) ||
+                !data.ReadUint32(height) || !data.ReadBool(useSurface)) {
+                RS_LOGE("RSClientToServiceConnectionStub::CREATE_VIRTUAL_SCREEN read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            sptr<Surface> surface = nullptr;
+            if (useSurface) {
+                auto remoteObject = data.ReadRemoteObject();
+                if (remoteObject != nullptr) {
+                    auto bufferProducer = iface_cast<IBufferProducer>(remoteObject);
+                    surface = Surface::CreateSurfaceAsProducer(bufferProducer);
+                }
+            }
+            ScreenId mirrorId{INVALID_SCREEN_ID};
+            int32_t flags{0};
+            std::vector<NodeId> whiteList;
+            if (!data.ReadUint64(mirrorId) || !data.ReadInt32(flags) || !data.ReadUInt64Vector(&whiteList)) {
+                RS_LOGE("RSClientToServiceConnectionStub::CREATE_VIRTUAL_SCREEN read ScreenId failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            ScreenId id = CreateVirtualScreen(name, width, height, surface, mirrorId, flags, whiteList);
+            if (!reply.WriteUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::CREATE_VIRTUAL_SCREEN Write id failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_SURFACE): {
+            // read the parcel data.
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_VIRTUAL_SCREEN_SURFACE Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            auto remoteObject = data.ReadRemoteObject();
+            if (remoteObject == nullptr) {
+                ret = ERR_NULL_OBJECT;
+                break;
+            }
+            auto bufferProducer = iface_cast<IBufferProducer>(remoteObject);
+            sptr<Surface> surface = Surface::CreateSurfaceAsProducer(bufferProducer);
+            if (surface == nullptr) {
+                ret = ERR_NULL_OBJECT;
+                break;
+            }
+            int32_t status = SetVirtualScreenSurface(id, surface);
+            if (!reply.WriteInt32(status)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_VIRTUAL_SCREEN_SURFACE Write status failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_TYPE_BLACKLIST): {
+            // read the parcel data.
+            ScreenId id{INVALID_SCREEN_ID};
+            std::vector<NodeType> typeBlackListVector;
+            if (!data.ReadUint64(id) || !data.ReadUInt8Vector(&typeBlackListVector)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_VIRTUAL_SCREEN_TYPE_BLACKLIST read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t repCode;
+            SetVirtualScreenTypeBlackList(id, typeBlackListVector, repCode);
+            if (!reply.WriteInt32(repCode)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_VIRTUAL_SCREEN_TYPE_BLACKLIST Write repCode failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ADD_VIRTUAL_SCREEN_BLACKLIST): {
+            // read the parcel data.
+            ScreenId id{INVALID_SCREEN_ID};
+            std::vector<NodeId> blackListVector;
+            if (!data.ReadUint64(id) || !data.ReadUInt64Vector(&blackListVector)) {
+                RS_LOGE("RSClientToServiceConnectionStub::ADD_VIRTUAL_SCREEN_BLACKLIST read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t status = AddVirtualScreenBlackList(id, blackListVector);            
+            if (!reply.WriteInt32(status)) {
+                RS_LOGE("RSClientToServiceConnectionStub::ADD_VIRTUAL_SCREEN_BLACKLIST Write status failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REMOVE_VIRTUAL_SCREEN_BLACKLIST): {
+            // read the parcel data.
+            ScreenId id{INVALID_SCREEN_ID};
+            std::vector<NodeId> blackListVector;
+            if (!data.ReadUint64(id) || !data.ReadUInt64Vector(&blackListVector)) {
+                RS_LOGE("RSClientToServiceConnectionStub::ADD_VIRTUAL_SCREEN_BLACKLIST read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t status = RemoveVirtualScreenBlackList(id, blackListVector, repCode);
+            if (!reply.WriteInt32(status)) {
+                RS_LOGE("RSClientToServiceConnectionStub::REMOVE_VIRTUAL_SCREEN_BLACKLIST Write status failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(
+            RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_SECURITY_EXEMPTION_LIST): {
+            if (!securityManager_.IsInterfaceCodeAccessible(code)) {
+                RS_LOGE("RSClientToServiceConnectionStub::OnRemoteRequest no permission"
+                    "SET_VIRTUAL_SCREEN_SECURITY_EXEMPTION_LIST");
+                return ERR_INVALID_STATE;
+            }
+            // read the parcel data.
+            ScreenId id{INVALID_SCREEN_ID};
+            std::vector<NodeId> securityExemptionList;
+            if (!data.ReadUint64(id) || !data.ReadUInt64Vector(&securityExemptionList)) {
+                RS_LOGE(
+                    "RSClientToServiceConnectionStub::SET_VIRTUAL_SCREEN_SECURITY_EXEMPTION_LIST read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            if (securityExemptionList.size() > MAX_SECURITY_EXEMPTION_LIST_NUMBER) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_VIRTUAL_SCREEN_SECURITY_EXEMPTION_LIST"
+                    " failed: too many lists.");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t status = SetVirtualScreenSecurityExemptionList(id, securityExemptionList);
+            if (!reply.WriteInt32(status)) {
+                RS_LOGE(
+                    "RSClientToServiceConnectionStub::SET_VIRTUAL_SCREEN_SECURITY_EXEMPTION_LIST Write status failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(
+            RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_SECURITY_MASK): {
+            // read the parcel data.
+            ScreenId id{INVALID_SCREEN_ID};
+            bool enable{false};
+            if (!data.ReadUint64(id) || !data.ReadBool(enable)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_SECURITY_MASK read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            std::shared_ptr<Media::PixelMap> securityMask{nullptr};
+            if (enable) {
+                securityMask = std::shared_ptr<Media::PixelMap>(data.ReadParcelable<Media::PixelMap>());
+            }
+            int32_t result = SetScreenSecurityMask(id, std::move(securityMask));
+            if (!reply.WriteInt32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_SECURITY_MASK Write result failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(
+            RSIRenderServiceConnectionInterfaceCode::SET_MIRROR_SCREEN_VISIBLE_RECT): {
+            // read the parcel data.
+            ScreenId id = INVALID_SCREEN_ID;
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_MIRROR_SCREEN_VISIBLE_RECT Read id failed!");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            int32_t x = -1;
+            int32_t y = -1;
+            int32_t w = -1;
+            int32_t h = -1;
+            if (!data.ReadInt32(x) || !data.ReadInt32(y) ||
+                !data.ReadInt32(w) || !data.ReadInt32(h)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_MIRROR_SCREEN_VISIBLE_RECT Read parcel failed!");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            auto mainScreenRect = Rect {
+                .x = x,
+                .y = y,
+                .w = w,
+                .h = h
+            };
+            bool supportRotation{false};
+            if (!data.ReadBool(supportRotation)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_MIRROR_SCREEN_VISIBLE_RECT Read supportRotation failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t status = SetMirrorScreenVisibleRect(id, mainScreenRect, supportRotation);
+            if (!reply.WriteInt32(status)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_MIRROR_SCREEN_VISIBLE_RECT Write status failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_CAST_SCREEN_ENABLE_SKIP_WINDOW): {
+            // read the parcel data.
+            ScreenId id{INVALID_SCREEN_ID};
+            bool enable{false};
+            if (!data.ReadUint64(id) || !data.ReadBool(enable)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_CAST_SCREEN_ENABLE_SKIP_WINDOW Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t result = SetCastScreenEnableSkipWindow(id, enable);
+            if (!reply.WriteInt32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_CAST_SCREEN_ENABLE_SKIP_WINDOW Write result failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }  
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REMOVE_VIRTUAL_SCREEN): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::REMOVE_VIRTUAL_SCREEN Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            RemoveVirtualScreen(id);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_CHANGE_CALLBACK): {
+            auto remoteObject = data.ReadRemoteObject();
+            if (remoteObject == nullptr) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_CHANGE_CALLBACK remoteObject is nullptr");
+                ret = ERR_NULL_OBJECT;
+                break;
+            }
+            sptr<RSIScreenChangeCallback> cb = iface_cast<RSIScreenChangeCallback>(remoteObject);
+            if (cb == nullptr) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_CHANGE_CALLBACK callback is nullptr");
+                ret = ERR_NULL_OBJECT;
+                break;
+            }
+            cb->SetRemotePid(callingPid);
+            RS_LOGI("RSClientToServiceConnectionStub::SET_SCREEN_CHANGE_CALLBACK");
+            int32_t status = SetScreenChangeCallback(cb);
+            if (!reply.WriteInt32(status)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_CHANGE_CALLBACK Write status failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_ACTIVE_MODE): {
+            ScreenId id{INVALID_SCREEN_ID};
+            uint32_t modeId{0};
+            if (!data.ReadUint64(id) || !data.ReadUint32(modeId)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_ACTIVE_MODE Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            SetScreenActiveMode(id, modeId);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_REFRESH_RATE): {
+            ScreenId id{INVALID_SCREEN_ID};
+            int32_t sceneId{0};
+            int32_t rate{0};
+            if (!data.ReadUint64(id) || !data.ReadInt32(sceneId) || !data.ReadInt32(rate)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_REFRESH_RATE Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            SetScreenRefreshRate(id, sceneId, rate);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_REFRESH_RATE_MODE): {
+            int32_t mode{0};
+            if (!data.ReadInt32(mode)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_REFRESH_RATE_MODE Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            SetRefreshRateMode(mode);
+            break;
+        }    
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::UNREGISTER_FRAME_RATE_LINKER): {
+            FrameRateLinkerId id{0};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::UNREGISTER_FRAME_RATE_LINKER Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            if (ExtractPid(id) != callingPid) {
+                RS_LOGW("The UnregisterFrameRateLinker isn't legal, frameRateLinkerId: %{public}" PRIu64
+                    ", callingPid:%{public}d", id, callingPid);
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            UnregisterFrameRateLinker(id);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_CURRENT_REFRESH_RATE): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_CURRENT_REFRESH_RATE Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            uint32_t refreshRate = GetScreenCurrentRefreshRate(id);
+            if (!reply.WriteUint32(refreshRate)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_CURRENT_REFRESH_RATE Write refreshRate failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_CURRENT_REFRESH_RATE_MODE): {
+            int32_t refreshRateMode = GetCurrentRefreshRateMode();
+            if (!reply.WriteInt32(refreshRateMode)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_CURRENT_REFRESH_RATE_MODE Write refreshRateMode failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_REFRESH_RATES): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_SUPPORTED_REFRESH_RATES Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            std::vector<int32_t> rates = GetScreenSupportedRefreshRates(id);
+            if (!reply.WriteUint64(static_cast<uint64_t>(rates.size()))) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_SUPPORTED_REFRESH_RATES Write rates failed!");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            for (auto ratesIter : rates) {
+                if (!reply.WriteInt32(ratesIter)) {
+                    RS_LOGE(
+                        "RSClientToServiceConnectionStub::GET_SCREEN_SUPPORTED_REFRESH_RATES Write ratesIter failed!");
+                    ret = ERR_INVALID_REPLY;
+                    break;
+                }
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_REALTIME_REFRESH_RATE): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_REALTIME_REFRESH_RATE Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            uint32_t refreshRate = GetRealtimeRefreshRate(id);
+            if (!reply.WriteUint32(refreshRate)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_REALTIME_REFRESH_RATE Read refreshRate failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_REFRESH_INFO): {
+            auto token = data.ReadInterfaceToken();
+            if (token != RSIClientToServiceConnection::GetDescriptor()) {
+                ret = ERR_INVALID_STATE;
+                break;
+            }
+            int32_t pid{0};
+            if (!data.ReadInt32(pid)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_REFRESH_INFO Read pid failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            if (!accessible && !IsValidCallingPid(pid, callingPid)) {
+                RS_LOGW("GET_REFRESH_INFO invalid pid[%{public}d]", callingPid);
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            std::string refreshInfo = GetRefreshInfo(pid);
+            if (!reply.WriteString(refreshInfo)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_REFRESH_INFO Write refreshInfo failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint64_t>(RSIRenderServiceConnectionInterfaceCode::GET_REFRESH_INFO_TO_SP): {
+            uint64_t nodeId{0};
+            if (!data.ReadUint64(nodeId)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_REFRESH_INFO_TO_SP Read nodeId failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            std::string refreshInfoToSP = GetRefreshInfoToSP(nodeId);
+            if (!reply.WriteString(refreshInfoToSP)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_REFRESH_INFO_TO_SP Write refreshInfoToSP failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_PHYSICAL_SCREEN_RESOLUTION): {
+            ScreenId id{INVALID_SCREEN_ID};
+            uint32_t width{0};
+            uint32_t height{0};
+            if (!data.ReadUint64(id) || !data.ReadUint32(width) || !data.ReadUint32(height)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_PHYSICAL_SCREEN_RESOLUTION Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t status = SetPhysicalScreenResolution(id, width, height);
+            if (!reply.WriteInt32(status)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_PHYSICAL_SCREEN_RESOLUTION Write status failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_RESOLUTION): {
+            ScreenId id{INVALID_SCREEN_ID};
+            uint32_t width{0};
+            uint32_t height{0};
+            if (!data.ReadUint64(id) || !data.ReadUint32(width) || !data.ReadUint32(height)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_VIRTUAL_SCREEN_RESOLUTION Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t status = SetVirtualScreenResolution(id, width, height);
+            if (!reply.WriteInt32(status)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_VIRTUAL_SCREEN_RESOLUTION Write status failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_DISPLAY_IDENTIFICATION_DATA): {
+            ScreenId id{INVALID_SCREEN_ID};
+            uint8_t outPort{0};
+            std::vector<uint8_t> edidData{};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_DISPLAY_IDENTIFICATION_DATA Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t result = GetDisplayIdentificationData(id, outPort, edidData);
+            if (!reply.WriteUint8(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_DISPLAY_IDENTIFICATION_DATA Write result failed!");
+                ret = IPC_STUB_WRITE_PARCEL_ERR;
+                break;
+            }
+            if (result != SUCCESS) {
+                break;
+            }
+            if (!reply.WriteUint8(outPort) ||
+                !reply.WriteUint32(static_cast<uint32_t>(edidData.size())) ||
+                !reply.WriteBuffer(edidData.data(), edidData.size())) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_DISPLAY_IDENTIFICATION_DATA Write parcel failed!");
+                ret = IPC_STUB_WRITE_PARCEL_ERR;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_SKIP_FRAME_INTERVAL): {
+            ScreenId id{INVALID_SCREEN_ID};
+            uint32_t skipFrameInterval{0};
+            if (!data.ReadUint64(id) || !data.ReadUint32(skipFrameInterval)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_SKIP_FRAME_INTERVAL Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t statusCode{ SUCCESS };
+            if (SetScreenSkipFrameInterval(id, skipFrameInterval, statusCode) != ERR_OK ||
+                !reply.WriteInt32(statusCode)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_SKIP_FRAME_INTERVAL Write result failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_REFRESH_RATE): {
+            ScreenId id = 0;
+            uint32_t maxRefreshRate = 0;
+            if (!data.ReadUint64(id) || !data.ReadUint32(maxRefreshRate)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_VIRTUAL_SCREEN_REFRESH_RATE Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            uint32_t actualRefreshRate = 0;
+            int32_t result = 0;
+            SetVirtualScreenRefreshRate(id, maxRefreshRate, actualRefreshRate, result);
+            if (!reply.WriteInt32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_VIRTUAL_SCREEN_REFRESH_RATE Write result failed!");
+                return ERR_INVALID_REPLY;
+            }
+            if (!reply.WriteUint32(actualRefreshRate)) {
+                RS_LOGE(
+                    "RSClientToServiceConnectionStub::SET_VIRTUAL_SCREEN_REFRESH_RATE Write actualRefreshRate failed!");
+                return ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REPAINT_EVERYTHING): {
+            RepaintEverything();
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::DISABLE_RENDER_CONTROL_SCREEN): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::DISABLE_RENDER_CONTROL_SCREEN Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            DisablePowerOffRenderControl(id);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_POWER_STATUS): {
+            ScreenId id{INVALID_SCREEN_ID};
+            uint32_t status{0};
+            if (!data.ReadUint64(id) || !data.ReadUint32(status)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_POWER_STATUS Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            SetScreenPowerStatus(id, static_cast<ScreenPowerStatus>(status));
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_APPLICATION_AGENT): {
+            pid_t pid = GetCallingPid();
+            RS_PROFILER_PATCH_PID(data, pid);
+            auto remoteObject = data.ReadRemoteObject();
+            if (remoteObject == nullptr) {
+                ret = ERR_NULL_OBJECT;
+                break;
+            }
+            sptr<IApplicationAgent> app = iface_cast<IApplicationAgent>(remoteObject);
+            if (app == nullptr) {
+                ret = ERR_NULL_OBJECT;
+                break;
+            }
+            RegisterApplicationAgent(pid, app);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_VIRTUAL_SCREEN_RESOLUTION): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_VIRTUAL_SCREEN_RESOLUTION Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            RSVirtualScreenResolution virtualScreenResolution = GetVirtualScreenResolution(id);
+            if (!reply.WriteParcelable(&virtualScreenResolution)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_VIRTUAL_SCREEN_RESOLUTION Write virtualScreenResolution "
+                        "failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_ACTIVE_MODE): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_ACTIVE_MODE Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            RSScreenModeInfo screenModeInfo;
+            if (GetScreenActiveMode(id, screenModeInfo) != ERR_OK || !reply.WriteParcelable(&screenModeInfo)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_ACTIVE_MODE Write screenModeInfo failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_MODES): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_SUPPORTED_MODES Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            std::vector<RSScreenModeInfo> screenSupportedModes = GetScreenSupportedModes(id);
+            if (!reply.WriteUint64(static_cast<uint64_t>(screenSupportedModes.size()))) {
+                RS_LOGE(
+                    "RSClientToServiceConnectionStub::GET_SCREEN_SUPPORTED_MODES Write screenSupportedModesSize failed!");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            for (uint32_t modeIndex = 0; modeIndex < screenSupportedModes.size(); modeIndex++) {
+                if (!reply.WriteParcelable(&screenSupportedModes[modeIndex])) {
+                    RS_LOGE(
+                        "RSClientToServiceConnectionStub::GET_SCREEN_SUPPORTED_MODES Write screenSupportedModes failed!");
+                    ret = ERR_INVALID_REPLY;
+                    break;
+                }
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_MEMORY_GRAPHIC): {
+            int32_t pid{0};
+            if (!data.ReadInt32(pid)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_MEMORY_GRAPHIC Read pid failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            RS_PROFILER_PATCH_PID(data, pid);
+            if (!accessible && !IsValidCallingPid(pid, callingPid)) {
+                RS_LOGW("GET_MEMORY_GRAPHIC invalid pid[%{public}d]", callingPid);
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            MemoryGraphic memoryGraphic = GetMemoryGraphic(pid);
+            if (!reply.WriteParcelable(&memoryGraphic)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_MEMORY_GRAPHIC Write memoryGraphic failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_MEMORY_GRAPHICS): {
+            std::vector<MemoryGraphic> memoryGraphics = GetMemoryGraphics();
+            if (!reply.WriteUint64(static_cast<uint64_t>(memoryGraphics.size()))) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_MEMORY_GRAPHIC Write memoryGraphicsSize failed!");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            for (uint32_t index = 0; index < memoryGraphics.size(); index++) {
+                if (!reply.WriteParcelable(&memoryGraphics[index])) {
+                    RS_LOGE("RSClientToServiceConnectionStub::GET_MEMORY_GRAPHIC Write memoryGraphics failed!");
+                    ret = ERR_INVALID_REPLY;
+                    break;
+                }
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_TOTAL_APP_MEM_SIZE): {
+            float cpuMemSize = 0.f;
+            float gpuMemSize = 0.f;
+            if (GetTotalAppMemSize(cpuMemSize, gpuMemSize) != ERR_OK || !reply.WriteFloat(cpuMemSize)
+                || !reply.WriteFloat(gpuMemSize)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_TOTAL_APP_MEM_SIZE Write parcel failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_CAPABILITY): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_CAPABILITY Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            RSScreenCapability screenCapability = GetScreenCapability(id);
+            if (!reply.WriteParcelable(&screenCapability)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_CAPABILITY Write screenCapability failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_POWER_STATUS): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_POWER_STATUS Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            uint32_t powerStatus{static_cast<uint32_t>(INVALID_POWER_STATUS)};
+            if (GetScreenPowerStatus(id, powerStatus) != ERR_OK || !reply.WriteUint32(powerStatus)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_POWER_STATUS Write status failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_DATA): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_DATA Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            RSScreenData screenData = GetScreenData(id);
+            if (!reply.WriteParcelable(&screenData)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_DATA Write screenData failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_BACK_LIGHT): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_BACK_LIGHT Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t backLightLevel{INVALID_BACKLIGHT_VALUE};
+            if (GetScreenBacklight(id, backLightLevel) != ERR_OK || !reply.WriteInt32(backLightLevel)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_BACK_LIGHT Write level failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_BACK_LIGHT): {
+            ScreenId id{INVALID_SCREEN_ID};
+            uint32_t level{0};
+            if (!data.ReadUint64(id) || !data.ReadUint32(level)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_BACK_LIGHT Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            SetScreenBacklight(id, level);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_GAMUTS): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_SUPPORTED_GAMUTS Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            std::vector<uint32_t> modeSend;
+            std::vector<ScreenColorGamut> mode;
+            int32_t result = GetScreenSupportedColorGamuts(id, mode);
+            if (!reply.WriteInt32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_SUPPORTED_GAMUTS Write result failed!");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            if (result != StatusCode::SUCCESS) {
+                ret = ERR_UNKNOWN_REASON;
+                break;
+            }
+            std::copy(mode.begin(), mode.end(), std::back_inserter(modeSend));
+            if (!reply.WriteUInt32Vector(modeSend)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_SUPPORTED_GAMUTS Write modeSend failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_METADATAKEYS): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_SUPPORTED_METADATAKEYS Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            std::vector<uint32_t> keySend;
+            std::vector<ScreenHDRMetadataKey> keys;
+            int32_t result = GetScreenSupportedMetaDataKeys(id, keys);
+            if (!reply.WriteInt32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_SUPPORTED_METADATAKEYS Write result failed!");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            if (result != StatusCode::SUCCESS) {
+                ret = ERR_UNKNOWN_REASON;
+                break;
+            }
+            for (auto i : keys) {
+                keySend.push_back(i);
+            }
+            if (!reply.WriteUInt32Vector(keySend)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_SUPPORTED_METADATAKEYS Write keySend failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_GAMUT): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_GAMUT Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            ScreenColorGamut mode;
+            int32_t result = GetScreenColorGamut(id, mode);
+            if (!reply.WriteInt32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_GAMUT Write result failed!");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            if (result != StatusCode::SUCCESS) {
+                ret = ERR_UNKNOWN_REASON;
+                break;
+            }
+            if (!reply.WriteUint32(mode)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_GAMUT Write mode failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_GAMUT): {
+            ScreenId id{INVALID_SCREEN_ID};
+            int32_t modeIdx{0};
+            if (!data.ReadUint64(id) || !data.ReadInt32(modeIdx)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_GAMUT Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t result = SetScreenColorGamut(id, modeIdx);
+            if (!reply.WriteInt32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_GAMUT Write result failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_GAMUT_MAP): {
+            ScreenId id{INVALID_SCREEN_ID};
+            uint32_t mode{0};
+            if (!data.ReadUint64(id) || !data.ReadUint32(mode)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_GAMUT_MAP Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t result = SetScreenGamutMap(id, static_cast<ScreenGamutMap>(mode));
+            if (!reply.WriteInt32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_GAMUT_MAP Write parcel failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_CORRECTION): {
+            ScreenId id{INVALID_SCREEN_ID};
+            uint32_t screenRotation{0};
+            if (!data.ReadUint64(id) || !data.ReadUint32(screenRotation)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_CORRECTION Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t result = SetScreenCorrection(id, static_cast<ScreenRotation>(screenRotation));
+            if (!reply.WriteInt32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_CORRECTION Write parcel failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(
+            RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_MIRROR_SCREEN_CANVAS_ROTATION): {
+            ScreenId id{INVALID_SCREEN_ID};
+            bool canvasRotation{false};
+            if (!data.ReadUint64(id) || !data.ReadBool(canvasRotation)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_VIRTUAL_MIRROR_SCREEN_CANVAS_ROTATION Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            bool result = SetVirtualMirrorScreenCanvasRotation(id, canvasRotation);
+            if (!reply.WriteBool(result)) {
+                RS_LOGE(
+                    "RSClientToServiceConnectionStub::SET_VIRTUAL_MIRROR_SCREEN_CANVAS_ROTATION Write parcel failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(
+            RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_AUTO_ROTATION): {
+            ScreenId id{INVALID_SCREEN_ID};
+            bool isAutoRotation{false};
+            if (!data.ReadUint64(id) || !data.ReadBool(isAutoRotation)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_VIRTUAL_SCREEN_AUTO_ROTATION Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t result = SetVirtualScreenAutoRotation(id, isAutoRotation);
+            if (!reply.WriteInt32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_VIRTUAL_SCREEN_AUTO_ROTATION Write parcel failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(
+            RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_MIRROR_SCREEN_SCALE_MODE): {
+            ScreenId id{INVALID_SCREEN_ID};
+            uint32_t scaleMode{0};
+            if (!data.ReadUint64(id) || !data.ReadUint32(scaleMode)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_VIRTUAL_MIRROR_SCREEN_SCALE_MODE Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            bool result = SetVirtualMirrorScreenScaleMode(id, static_cast<ScreenScaleMode>(scaleMode));
+            if (!reply.WriteBool(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_VIRTUAL_MIRROR_SCREEN_SCALE_MODE Write parcel failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_GAMUT_MAP): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_GAMUT_MAP Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            ScreenGamutMap mode;
+            int32_t result = GetScreenGamutMap(id, mode);
+            if (!reply.WriteInt32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_GAMUT_MAP Write result failed!");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            if (result != StatusCode::SUCCESS) {
+                ret = ERR_UNKNOWN_REASON;
+                break;
+            }
+            if (!reply.WriteUint32(mode)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_GAMUT_MAP Write mode failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_VSYNC_CONNECTION): {
+            std::string name;
+            if (!data.ReadString(name)) {
+                RS_LOGE("RSClientToServiceConnectionStub::CREATE_VSYNC_CONNECTION read name failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            auto remoteObj = data.ReadRemoteObject();
+            uint64_t id{0};
+            NodeId windowNodeID{0};
+            bool fromXcomponent{false};
+            if (!data.ReadUint64(id) || !data.ReadUint64(windowNodeID)) {
+                RS_LOGE("RSClientToServiceConnectionStub::CREATE_VSYNC_CONNECTION read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            if (remoteObj == nullptr) {
+                ret = ERR_NULL_OBJECT;
+                break;
+            }
+            if (!remoteObj->IsProxyObject()) {
+                ret = ERR_UNKNOWN_OBJECT;
+                break;
+            }
+            auto token = iface_cast<VSyncIConnectionToken>(remoteObj);
+            if (token == nullptr) {
+                ret = ERR_UNKNOWN_OBJECT;
+                break;
+            }
+            sptr<IVSyncConnection> conn = CreateVSyncConnection(name, token, id, windowNodeID, fromXcomponent);          
+            if (conn == nullptr) {
+                ret = ERR_NULL_OBJECT;
+                break;
+            }
+#ifdef ENABLE_IPC_SECURITY_ACCESS_COUNTER
+            securityUtils_.IncreaseAccessCounter(code);
+#endif
+            if (!reply.WriteRemoteObject(conn->AsObject())) {
+                RS_LOGE("RSClientToServiceConnectionStub::CREATE_VSYNC_CONNECTION Write Object failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_HDR_CAPABILITY): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_HDR_CAPABILITY Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            RSScreenHDRCapability screenHDRCapability;
+            int32_t result = GetScreenHDRCapability(id, screenHDRCapability);
+            if (!reply.WriteInt32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_HDR_CAPABILITY Write result failed!");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            if (result != StatusCode::SUCCESS) {
+                ret = ERR_UNKNOWN_REASON;
+                break;
+            }
+            if (!reply.WriteParcelable(&screenHDRCapability)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_HDR_CAPABILITY Write screenHDRCapability failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_PIXEL_FORMAT): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_PIXEL_FORMAT Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            GraphicPixelFormat pixelFormat;
+            int32_t result = GetPixelFormat(id, pixelFormat);
+            if (!reply.WriteInt32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_PIXEL_FORMAT Write result failed!");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            if (result != StatusCode::SUCCESS) {
+                break;
+            }
+            if (!reply.WriteUint32(static_cast<uint32_t>(pixelFormat))) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_PIXEL_FORMAT Write pixelFormat failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_PIXEL_FORMAT): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_PIXEL_FORMAT Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t pixel{0};
+            if (!data.ReadInt32(pixel)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_PIXEL_FORMAT read pixelFormat failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            GraphicPixelFormat pixelFormat = static_cast<GraphicPixelFormat>(pixel);
+            int32_t result = SetPixelFormat(id, pixelFormat);
+            if (!reply.WriteInt32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_PIXEL_FORMAT Write result failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_HDR_FORMATS): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_SUPPORTED_HDR_FORMATS Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            std::vector<uint32_t> hdrFormatsSend;
+            std::vector<ScreenHDRFormat> hdrFormats;
+            int32_t result = GetScreenSupportedHDRFormats(id, hdrFormats);
+            if (!reply.WriteInt32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_SUPPORTED_HDR_FORMATS Write result failed!");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            if (result != StatusCode::SUCCESS) {
+                break;
+            }
+            std::copy(hdrFormats.begin(), hdrFormats.end(), std::back_inserter(hdrFormatsSend));
+            if (!reply.WriteUInt32Vector(hdrFormatsSend)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_SUPPORTED_HDR_FORMATS Write hdrFormatsSend failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_HDR_FORMAT): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_HDR_FORMAT Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            ScreenHDRFormat hdrFormat;
+            int32_t result = GetScreenHDRFormat(id, hdrFormat);
+            if (!reply.WriteInt32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_HDR_FORMAT Write result failed!");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            if (result != StatusCode::SUCCESS) {
+                break;
+            }
+            if (!reply.WriteUint32(hdrFormat)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_HDR_FORMAT Write hdrFormat failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_HDR_FORMAT): {
+            ScreenId id{INVALID_SCREEN_ID};
+            int32_t modeIdx{0};
+            if (!data.ReadUint64(id) || !data.ReadInt32(modeIdx)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_HDR_FORMAT Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t result = SetScreenHDRFormat(id, modeIdx);
+            if (!reply.WriteInt32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_HDR_FORMAT Write result failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_HDR_STATUS): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_HDR_STATUS Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            HdrStatus hdrStatus;
+            int32_t resCode;
+            ret = GetScreenHDRStatus(id, hdrStatus, resCode);
+            if (ret != ERR_OK) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_HDR_STATUS Business error(%{public}d)!", ret);
+                resCode = ret;
+            }
+            if (!reply.WriteInt32(resCode)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_HDR_STATUS Write resCode failed!");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            if (resCode != StatusCode::SUCCESS) {
+                break;
+            }
+            if (!reply.WriteUint32(hdrStatus)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_HDR_STATUS Write hdrStatus failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_COLORSPACES): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_SUPPORTED_COLORSPACES Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            std::vector<uint32_t> colorSpacesSend;
+            std::vector<GraphicCM_ColorSpaceType> colorSpaces;
+            int32_t result = GetScreenSupportedColorSpaces(id, colorSpaces);            
+            if (!reply.WriteInt32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_SUPPORTED_COLORSPACES Write result failed!");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            if (result != StatusCode::SUCCESS) {
+                break;
+            }
+            std::copy(colorSpaces.begin(), colorSpaces.end(), std::back_inserter(colorSpacesSend));
+            if (!reply.WriteUInt32Vector(colorSpacesSend)) {
+                RS_LOGE(
+                    "RSClientToServiceConnectionStub::GET_SCREEN_SUPPORTED_COLORSPACES Write colorSpacesSend failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_COLORSPACE): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_COLORSPACE Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            GraphicCM_ColorSpaceType colorSpace;
+            int32_t result = GetScreenColorSpace(id, colorSpace);            
+            if (!reply.WriteInt32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_COLORSPACE Write result failed!");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            if (result != StatusCode::SUCCESS) {
+                break;
+            }
+            if (!reply.WriteUint32(colorSpace)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_COLORSPACE Write colorSpace failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_COLORSPACE): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_COLORSPACE Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t color{0};
+            if (!data.ReadInt32(color)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_COLORSPACE read colorSpace failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            GraphicCM_ColorSpaceType colorSpace = static_cast<GraphicCM_ColorSpaceType>(color);
+            int32_t result = SetScreenColorSpace(id, colorSpace);
+            if (!reply.WriteInt32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_COLORSPACE Write result failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_TYPE): {
+            ScreenId id{INVALID_SCREEN_ID};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_TYPE Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            RSScreenType type;
+            int32_t result = GetScreenType(id, type);
+            if (!reply.WriteInt32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_TYPE Write result failed!");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            if (result != StatusCode::SUCCESS) {
+                ret = ERR_UNKNOWN_REASON;
+                break;
+            }
+            if (!reply.WriteUint32(type)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_SCREEN_TYPE Write type failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NEED_REGISTER_TYPEFACE): {
+            bool result = false;
+            uint64_t uniqueId{0};
+            uint32_t hash{0};
+            if (!data.ReadUint64(uniqueId) || !data.ReadUint32(hash)) {
+                RS_LOGE("RSClientToServiceConnectionStub::NEED_REGISTER_TYPEFACE read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            RS_PROFILER_PATCH_TYPEFACE_GLOBALID(data, uniqueId);
+            if (IsValidCallingPid(ExtractPid(uniqueId), callingPid)) {
+                result = !RSTypefaceCache::Instance().HasTypeface(uniqueId, hash);
+            } else {
+                RS_LOGE("RSClientToServiceConnectionStub::OnRemoteRequest callingPid[%{public}d] "
+                        "no permission NEED_REGISTER_TYPEFACE", callingPid);
+            }
+            if (!reply.WriteBool(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::NEED_REGISTER_TYPEFACE Write result failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_ACTIVE_RECT): {
+            ScreenId id{INVALID_SCREEN_ID};
+            int32_t x{0};
+            int32_t y{0};
+            int32_t w{0};
+            int32_t h{0};
+            if (!data.ReadUint64(id) || !data.ReadInt32(x) || !data.ReadInt32(y) ||
+                !data.ReadInt32(w) || !data.ReadInt32(h)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_ACTIVE_RECT Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            Rect activeRect {
+                .x = x,
+                .y = y,
+                .w = w,
+                .h = h
+            };
+            uint32_t result = SetScreenActiveRect(id, activeRect);
+            if (!reply.WriteUint32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_ACTIVE_RECT Write result failed!");
+                return ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_OFFSET): {
+            ScreenId id = INVALID_SCREEN_ID;
+            int32_t offsetX = 0;
+            int32_t offsetY = 0;
+            if (!data.ReadUint64(id) || !data.ReadInt32(offsetX) || !data.ReadInt32(offsetY)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_OFFSET Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            SetScreenOffset(id, offsetX, offsetY);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_FRAME_GRAVITY): {
+            ScreenId id = INVALID_SCREEN_ID;
+            int32_t gravity = 0;
+            if (!data.ReadUint64(id) || !data.ReadInt32(gravity)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_SCREEN_FRAME_GRAVITY Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            SetScreenFrameGravity(id, gravity);
+            break;
+        }        
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_REFRESH_RATE_EVENT) : {
+            std::string eventName;
+            bool eventStatus{false};
+            uint32_t minRefreshRate{0};
+            uint32_t maxRefreshRate{0};
+            std::string description;
+            if (!data.ReadString(eventName) || !data.ReadBool(eventStatus) || !data.ReadUint32(minRefreshRate) ||
+                !data.ReadUint32(maxRefreshRate) || !data.ReadString(description)) {
+                RS_LOGE("RSClientToServiceConnectionStub::NOTIFY_REFRESH_RATE_EVENT Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            EventInfo eventInfo = {
+                eventName, eventStatus, minRefreshRate, maxRefreshRate, description
+            };
+            NotifyRefreshRateEvent(eventInfo);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_WINDOW_EXPECTED_BY_WINDOW_ID) : {
+            std::unordered_map<uint64_t, EventInfo> eventInfos;
+            
+            uint32_t mapSize{0};
+            if (!data.ReadUint32(mapSize)) {
+                RS_LOGE("RSClientToServiceConnectionStub::NOTIFY_WINDOW_EXPECTED_BY_WINDOW_ID Read mapSize failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            if (mapSize > MAX_VOTER_SIZE) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            bool shouldBreak = false;
+            for (uint32_t i = 0; i < mapSize; ++i) {
+                uint64_t windowId{0};
+                if (!data.ReadUint64(windowId)) {
+                    RS_LOGE("RSClientToServiceConnectionStub::NOTIFY_WINDOW_EXPECTED_BY_WINDOW_ID Read parcel failed!");
+                    ret = ERR_INVALID_DATA;
+                    shouldBreak = true;
+                    break;
+                }
+                EventInfo eventInfo;
+                if (!EventInfo::Deserialize(data, eventInfo)) {
+                    RS_LOGE("RSClientToServiceConnectionStub::NOTIFY_WINDOW_EXPECTED_BY_WINDOW_ID Read parcel failed!");
+                    ret = ERR_INVALID_DATA;
+                    shouldBreak = true;
+                    break;
+                }
+                eventInfos[windowId] = eventInfo;
+            }
+            if (!shouldBreak) {
+                SetWindowExpectedRefreshRate(eventInfos);
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_WINDOW_EXPECTED_BY_VSYNC_NAME) : {
+            std::unordered_map<std::string, EventInfo> eventInfos;
+
+            uint32_t mapSize{0};
+            if (!data.ReadUint32(mapSize)) {
+                RS_LOGE("RSClientToServiceConnectionStub::NOTIFY_WINDOW_EXPECTED_BY_VSYNC_NAME Read mapSize failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            if (mapSize > MAX_VOTER_SIZE) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            bool shouldBreak = false;
+            for (uint32_t i = 0; i < mapSize; ++i) {
+                std::string vsyncName;
+                if (!data.ReadString(vsyncName)) {
+                    RS_LOGE("RSClientToServiceConnectionStub::NOTIFY_WINDOW_EXPECTED_BY_VSYNC_NAME Read parcel failed!");
+                    ret = ERR_INVALID_DATA;
+                    shouldBreak = true;
+                    break;
+                }
+                EventInfo eventInfo;
+                if (!EventInfo::Deserialize(data, eventInfo)) {
+                    RS_LOGE("RSClientToServiceConnectionStub::NOTIFY_WINDOW_EXPECTED_BY_VSYNC_NAME Read parcel failed!");
+                    ret = ERR_INVALID_DATA;
+                    shouldBreak = true;
+                    break;
+                }
+                eventInfos[vsyncName] = eventInfo;
+            }
+            if (!shouldBreak) {
+                SetWindowExpectedRefreshRate(eventInfos);
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SYNC_FRAME_RATE_RANGE): {
+            FrameRateLinkerId id{0};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SYNC_FRAME_RATE_RANGE Read id failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            if (ExtractPid(id) != callingPid) {
+                RS_LOGW("The SyncFrameRateRange isn't legal, frameRateLinkerId: %{public}" PRIu64
+                    ", callingPid:%{public}d", id, callingPid);
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            uint32_t min{0};
+            uint32_t max{0};
+            uint32_t preferred{0};
+            uint32_t type{0};
+            int32_t animatorExpectedFrameRate{0};
+            if (!data.ReadUint32(min) || !data.ReadUint32(max) || !data.ReadUint32(preferred) ||
+                !data.ReadUint32(type) || !data.ReadInt32(animatorExpectedFrameRate)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SYNC_FRAME_RATE_RANGE Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            SyncFrameRateRange(id, {min, max, preferred, type}, animatorExpectedFrameRate);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_SOFT_VSYNC_EVENT) : {
+            uint32_t pid{0};
+            uint32_t rateDiscount{0};
+            if (!data.ReadUint32(pid) || !data.ReadUint32(rateDiscount)) {
+                RS_LOGE("RSClientToServiceConnectionStub::NOTIFY_SOFT_VSYNC_EVENT Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            NotifySoftVsyncEvent(pid, rateDiscount);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_SOFT_VSYNC_RATE_DISCOUNT_EVENT) : {
+            uint32_t pid{0};
+            std::string name;
+            uint32_t rateDiscount{0};
+            if (!data.ReadUint32(pid) || !data.ReadString(name) || !data.ReadUint32(rateDiscount)) {
+                RS_LOGE("RSClientToServiceConnectionStub::NOTIFY_SOFT_VSYNC_RATE_DISCOUNT_EVENT Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            bool result = NotifySoftVsyncRateDiscountEvent(pid, name, rateDiscount);
+            if (!reply.WriteBool(result)) {
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_DYNAMIC_MODE_EVENT) : {
+            bool enableDynamicMode{false};
+            if (!data.ReadBool(enableDynamicMode)) {
+                RS_LOGE("RSClientToServiceConnectionStub::NOTIFY_DYNAMIC_MODE_EVENT Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            NotifyDynamicModeEvent(enableDynamicMode);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_TOUCH_EVENT) : {
+            int32_t touchStatus{0};
+            int32_t touchCnt{0};
+            if (!data.ReadInt32(touchStatus) || !data.ReadInt32(touchCnt)) {
+                RS_LOGE("RSClientToServiceConnectionStub::NOTIFY_TOUCH_EVENT Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            if (NotifyTouchEvent(touchStatus, touchCnt) != ERR_OK) {
+                RS_LOGE("RSClientToServiceConnectionStub::NotifyTouchEvent failed!");
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_LAYER_COMPOSE_INFO) : {
+            const auto& LayerComposeInfo = GetLayerComposeInfo();
+            if (!reply.WriteInt32(LayerComposeInfo.uniformRenderFrameNumber) ||
+                !reply.WriteInt32(LayerComposeInfo.offlineComposeFrameNumber) ||
+                !reply.WriteInt32(LayerComposeInfo.redrawFrameNumber)) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_LAYER_COMPOSE_INFO Write LayerComposeInfo failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::
+            GET_HARDWARE_COMPOSE_DISABLED_REASON_INFO) : {
+            const auto& hwcDisabledReasonInfos = GetHwcDisabledReasonInfo();
+            if (!reply.WriteInt32(hwcDisabledReasonInfos.size())) {
+                RS_LOGE("RSClientToServiceConnectionStub::GET_HARDWARE_COMPOSE_DISABLED_REASON_INFO Write "
+                        "hwcDisabledReasonInfos failed!");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            for (const auto& hwcDisabledReasonInfo : hwcDisabledReasonInfos) {
+                for (const auto& disabledReasonCount : hwcDisabledReasonInfo.disabledReasonStatistics) {
+                    if (!reply.WriteInt32(disabledReasonCount)) {
+                        RS_LOGE("RSClientToServiceConnectionStub::GET_HARDWARE_COMPOSE_DISABLED_REASON_INFO Write "
+                                "disabledReasonCount failed!");
+                        ret = ERR_INVALID_REPLY;
+                        break;
+                    }
+                }
+                if (ret == ERR_INVALID_REPLY) {
+                    break;
+                }
+                if (!reply.WriteInt32(hwcDisabledReasonInfo.pidOfBelongsApp) ||
+                    !reply.WriteString(hwcDisabledReasonInfo.nodeName)) {
+                    RS_LOGE("RSClientToServiceConnectionStub::GET_HARDWARE_COMPOSE_DISABLED_REASON_INFO Write "
+                            "hwcDisabledReasonInfo failed!");
+                    ret = ERR_INVALID_REPLY;
+                    break;
+                }
+            }
+            break;
+        }
+#ifdef TP_FEATURE_ENABLE
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_TP_FEATURE_CONFIG) : {
+            int32_t feature{0};
+            if (!data.ReadInt32(feature)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_TP_FEATURE_CONFIG Read feature failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            auto config = data.ReadCString();
+            if (config == nullptr) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_TP_FEATURE_CONFIG Read config failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            uint8_t tpFeatureConfigType{0};
+            if (!data.ReadUint8(tpFeatureConfigType)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_TP_FEATURE_CONFIG Read tpFeatureConfigType failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            SetTpFeatureConfig(feature, config, static_cast<TpFeatureConfigType>(tpFeatureConfigType));
+            break;
+        }
+#endif
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_USING_STATUS) : {
+            bool isVirtualScreenUsingStatus{false};
+            if (!data.ReadBool(isVirtualScreenUsingStatus)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_VIRTUAL_SCREEN_USING_STATUS Read "
+                        "isVirtualScreenUsingStatus failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            SetVirtualScreenUsingStatus(isVirtualScreenUsingStatus);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_STATUS) : {
+            if (!securityManager_.IsInterfaceCodeAccessible(code)) {
+                RS_LOGE("RSClientToServiceConnectionStub::OnRemoteRequest no permission SET_VIRTUAL_SCREEN_STATUS");
+                return ERR_INVALID_STATE;
+            }
+            ScreenId id{INVALID_SCREEN_ID};
+            uint32_t screenStatus{0};
+            if (!data.ReadUint64(id) || !data.ReadUint32(screenStatus)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_VIRTUAL_SCREEN_STATUS Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            bool success;
+            SetVirtualScreenStatus(id, static_cast<VirtualScreenStatus>(screenStatus), success);
+            if (!reply.WriteBool(success)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_VIRTUAL_SCREEN_STATUS Write result failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_PAGE_NAME) : {
+            std::string packageName;
+            std::string pageName;
+            bool isEnter{false};
+            if (!data.ReadString(packageName) || !data.ReadString(pageName) || !data.ReadBool(isEnter)) {
+                RS_LOGE("NOTIFY_PAGE_NAME read data err.");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            NotifyPageName(packageName, pageName, isEnter);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_LAYER_TOP_FOR_HARDWARE_COMPOSER) : {
+            NodeId nodeId = {};
+            bool isTop{false};
+            uint32_t topLayerZOrder = 0;
+            if (!data.ReadUint64(nodeId) || !data.ReadBool(isTop) || !data.ReadUint32(topLayerZOrder)) {
+                RS_LOGE("RSRenderServiceConntionStub::SET_LAYER_TOP_FOR_HARDWARE_COMPOSER Read parcel failed");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            SetLayerTopForHWC(nodeId, isTop, topLayerZOrder);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_LAYER_TOP) : {
+            std::string nodeIdStr;
+            bool isTop{false};
+            if (!data.ReadString(nodeIdStr) ||
+                !data.ReadBool(isTop)) {
+                RS_LOGE("RSClientToServiceConnectionStub::SET_LAYER_TOP Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            SetLayerTop(nodeIdStr, isTop);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_SCREEN_SWITCHED) : {
+            NotifyScreenSwitched();
+            break;
+        }
+#ifdef RS_ENABLE_OVERLAY_DISPLAY
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_OVERLAY_DISPLAY_MODE) : {
+            RS_LOGI("RSRenderServicrConnectionStub::OnRemoteRequest SET_OVERLAY_DISPLAY_MODE");
+            int32_t mode{0};
+            if (!data.ReadInt32(mode)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t result = SetOverlayDisplayMode(mode);
+            reply.WriteInt32(result);
+            break;
+        }
+#endif
+        case static_cast<uint32_t>(
+            RSIRenderServiceConnectionInterfaceCode::REGISTER_SELF_DRAWING_NODE_RECT_CHANGE_CALLBACK): {
+            uint32_t size;
+            if (!data.ReadUint32(size)) {
+                ROSEN_LOGE(
+                    "RSRenderServiceConnectionStub::REGISTER_SELF_DRAWING_NODE_RECT_CHANGE_CALLBACK Read size failed");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            RectConstraint constraint;
+            if (size > MAX_PID_SIZE_NUMBER) {
+                ROSEN_LOGE("RSRenderServiceConnectionStub::REGISTER_SELF_DRAWING_NODE_RECT_CHANGE_CALLBACK "
+                           "size number is too large.");
+                break;
+            }
+            for (uint32_t i = 0; i < size; ++i) {
+                pid_t pid;
+                if (!data.ReadInt32(pid)) {
+                    ROSEN_LOGE("RSRenderServiceConnectionStub::REGISTER_SELF_DRAWING_NODE_RECT_CHANGE_CALLBACK Read "
+                               "pid failed");
+                    ret = ERR_INVALID_REPLY;
+                    break;
+                }
+                constraint.pids.insert(pid);
+            }
+            if (!data.ReadInt32(constraint.range.lowLimit.width) || !data.ReadInt32(constraint.range.lowLimit.height) ||
+                !data.ReadInt32(constraint.range.highLimit.width) ||
+                !data.ReadInt32(constraint.range.highLimit.height)) {
+                ROSEN_LOGE("RSRenderServiceConnectionStub::REGISTER_SELF_DRAWING_NODE_RECT_CHANGE_CALLBACK Read "
+                           "rectRange failed");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            auto remoteObject = data.ReadRemoteObject();
+            if (remoteObject == nullptr) {
+                ret = ERR_NULL_OBJECT;
+                break;
+            }
+            sptr<RSISelfDrawingNodeRectChangeCallback> callback =
+                iface_cast<RSISelfDrawingNodeRectChangeCallback>(remoteObject);
+            if (callback == nullptr) {
+                ret = ERR_NULL_OBJECT;
+                break;
+            }
+            int32_t status = RegisterSelfDrawingNodeRectChangeCallback(constraint, callback);
+            if (!reply.WriteInt32(status)) {
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(
+            RSIRenderServiceConnectionInterfaceCode::UNREGISTER_SELF_DRAWING_NODE_RECT_CHANGE_CALLBACK): {
+            int32_t status = UnRegisterSelfDrawingNodeRectChangeCallback();
+            if (!reply.WriteInt32(status)) {
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(
+            RSIRenderServiceConnectionInterfaceCode::REGISTER_TRANSACTION_DATA_CALLBACK): {
+            uint64_t token = data.ReadUint64();
+            uint64_t timeStamp = data.ReadUint64();
+            auto remoteObject = data.ReadRemoteObject();
+            if (remoteObject == nullptr) {
+                ret = ERR_NULL_OBJECT;
+                RS_LOGE("RSRenderServiceConnectionStub::OnRemoteRequest remoteObject == nullptr");
+                break;
+            }
+            sptr<RSITransactionDataCallback> callback =
+                iface_cast<RSITransactionDataCallback>(remoteObject);
+            if (callback == nullptr) {
+                ret = ERR_NULL_OBJECT;
+                RS_LOGE("RSRenderServiceConnectionStub::OnRemoteRequest callback == nullptr");
+                break;
+            }
+            RS_LOGD("RSRenderServiceConnectionStub: already decode unicode, timeStamp: %{public}"
+                PRIu64 " token: %{public}" PRIu64, timeStamp, token);
+            RegisterTransactionDataCallback(token, timeStamp, callback);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::AVCODEC_VIDEO_START): {
+            uint64_t uniqueId{0};
+            std::string surfaceName;
+            uint32_t fps{0};
+            uint64_t reportTime{0};
+            if (!data.ReadUint64(uniqueId) || !data.ReadString(surfaceName)
+                || !data.ReadUint32(fps) || !data.ReadUint64(reportTime)) {
+                RS_LOGE("RenderServiceConnectionStub::AVCODEC_VIDEO_START : read data err!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t result = AvcodecVideoStart(uniqueId, surfaceName, fps, reportTime);
+            if (!reply.WriteInt32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::AVCODEC_VIDEO_START Write status failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::AVCODEC_VIDEO_STOP): {
+            uint64_t uniqueId{0};
+            std::string surfaceName;
+            uint32_t fps{0};
+            if (!data.ReadUint64(uniqueId) || !data.ReadString(surfaceName) || !data.ReadUint32(fps)) {
+                RS_LOGE("RSClientToServiceConnectionStub::AVCODEC_VIDEO_STOP : read data err!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t result = AvcodecVideoStop(uniqueId, surfaceName, fps);
+            if (!reply.WriteInt32(result)) {
+                RS_LOGE("RSClientToServiceConnectionStub::AVCODEC_VIDEO_STOP Write status failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(
+            RSIRenderServiceConnectionInterfaceCode::REGISTER_FRAME_RATE_LINKER_EXPECTED_FPS_CALLBACK) : {
+            sptr<RSIFrameRateLinkerExpectedFpsUpdateCallback> callback = nullptr;
+            sptr<IRemoteObject> remoteObject = nullptr;
+            int32_t dstPid{0};
+            bool readRemoteObject{false};
+            if (!data.ReadInt32(dstPid) || !data.ReadBool(readRemoteObject)) {
+                RS_LOGE("RSRenderServiceConnectionStub::REGISTER_FRAME_RATE_LINKER_EXPECTED_FPS_CALLBACK Read parcel "
+                        "failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            if (readRemoteObject) {
+                remoteObject = data.ReadRemoteObject();
+            }
+            if (remoteObject != nullptr) {
+                callback = iface_cast<RSIFrameRateLinkerExpectedFpsUpdateCallback>(remoteObject);
+            }
+            int32_t status = RegisterFrameRateLinkerExpectedFpsUpdateCallback(dstPid, callback);
+            if (!reply.WriteInt32(status)) {
+                RS_LOGE("RSRenderServiceConnectionStub::REGISTER_FRAME_RATE_LINKER_EXPECTED_FPS_CALLBACK Write status "
+                        "failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::RESIZE_VIRTUAL_SCREEN): {
+            ScreenId id{INVALID_SCREEN_ID};
+            uint32_t width{0};
+            uint32_t height{0};
+            if (!data.ReadUint64(id) || !data.ReadUint32(width) || !data.ReadUint32(height)) {
+                RS_LOGE("RSClientToServiceConnectionStub::RESIZE_VIRTUAL_SCREEN Read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t status = ResizeVirtualScreen(id, width, height);
+            if (!reply.WriteInt32(status)) {
+                RS_LOGE("RSClientToServiceConnectionStub::RESIZE_VIRTUAL_SCREEN Write status failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        default: {
+            return IPCObjectStub::OnRemoteRequest(code, data, reply, option);
+        }
+    }
+
+    return ret;
+}
+
+const RSInterfaceCodeSecurityManager RSClientToServiceConnectionStub::securityManager_ = \
+    RSInterfaceCodeSecurityManager::CreateInstance<RSIRenderServiceConnectionInterfaceCodeAccessVerifier>();
+} // namespace Rosen
+} // namespace OHOS
