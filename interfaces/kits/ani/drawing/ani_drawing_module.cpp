@@ -28,8 +28,13 @@
 #include "sampling_options_ani/ani_sampling_options.h"
 #include "typeface_ani/ani_typeface.h"
 #include "typeface_arguments_ani/ani_typeface_arguments.h"
+#include "rect_utils_ani/ani_rect_utils.h"
+#include "shader_effect_ani/ani_shader_effect.h"
+#include "text_blob_ani/ani_text_blob.h"
+#include "shadow_layer_ani/ani_shadow_layer.h"
+#include "tool_ani/ani_tool.h"
 
-const char* ANI_CLASS_CLEANER_NAME = "L@ohos/graphics/drawing/drawing/Cleaner;";
+const char* ANI_CLASS_CLEANER_NAME = "@ohos.graphics.drawing.drawing.Cleaner";
 
 template <typename T>
 void SafeDelete(ani_long& ptr)
@@ -75,7 +80,12 @@ static void Clean(ani_env* env, ani_object object)
         {"RoundRect", SafeDelete<OHOS::Rosen::Drawing::AniRoundRect>},
         {"SamplingOptions", SafeDelete<OHOS::Rosen::Drawing::AniSamplingOptions>},
         {"Typeface", SafeDelete<OHOS::Rosen::Drawing::AniTypeface>},
-        {"TypefaceArguments", SafeDelete<OHOS::Rosen::Drawing::AniTypefaceArguments>}};
+        {"TypefaceArguments", SafeDelete<OHOS::Rosen::Drawing::AniTypefaceArguments>},
+        {"ShaderEffect", SafeDelete<OHOS::Rosen::Drawing::AniShaderEffect>},
+        {"TextBlob", SafeDelete<OHOS::Rosen::Drawing::AniTextBlob>},
+        {"ShadowLayer", SafeDelete<OHOS::Rosen::Drawing::AniShadowLayer>},
+        {"Tool", SafeDelete<OHOS::Rosen::Drawing::AniTool>},
+    };
 
     auto it = deleteMap.find(className);
     if (it != deleteMap.end()) {
@@ -130,7 +140,13 @@ ANI_EXPORT ani_status ANI_Constructor(ani_vm* vm, uint32_t* result)
         OHOS::Rosen::Drawing::AniPathIterator::AniInit(env) != ANI_OK ||
         OHOS::Rosen::Drawing::AniRegion::AniInit(env) != ANI_OK ||
         OHOS::Rosen::Drawing::AniRoundRect::AniInit(env) != ANI_OK ||
-        OHOS::Rosen::Drawing::AniTypefaceArguments::AniInit(env) != ANI_OK) {
+        OHOS::Rosen::Drawing::AniTypefaceArguments::AniInit(env) != ANI_OK ||
+        OHOS::Rosen::Drawing::AniRectUtils::AniInit(env) != ANI_OK ||
+        OHOS::Rosen::Drawing::AniShaderEffect::AniInit(env) != ANI_OK ||
+        OHOS::Rosen::Drawing::AniTextBlob::AniInit(env) != ANI_OK ||
+        OHOS::Rosen::Drawing::AniShadowLayer::AniInit(env) != ANI_OK ||
+        OHOS::Rosen::Drawing::AniTool::AniInit(env) != ANI_OK 
+        ) {
         ROSEN_LOGE("[ANI_Constructor] Init failed");
         return ANI_ERROR;
     }

@@ -13,37 +13,66 @@
  * limitations under the License.
  */
 #include "ani_pen.h"
+#include "path_ani/ani_path.h"
 #include "color_filter_ani/ani_color_filter.h"
 #include "interop_js/arkts_esvalue.h"
 #include "interop_js/arkts_interop_js_api.h"
 #include "interop_js/hybridgref_ani.h"
 #include "interop_js/hybridgref_napi.h"
 #include "drawing/pen_napi/js_pen.h"
+#include "shadow_layer_ani/ani_shadow_layer.h"
+#include "shader_effect_ani/ani_shader_effect.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {
-const char* ANI_CLASS_PEN_NAME = "L@ohos/graphics/drawing/drawing/Pen;";
+const char* ANI_CLASS_PEN_NAME = "C{@ohos.graphics.drawing.drawing.Pen}";
 
 ani_status AniPen::AniInit(ani_env *env)
 {
     ani_class cls = nullptr;
-    ani_status ret = env->FindClass(ANI_CLASS_PEN_NAME, &cls);
+    ani_status ret = env->FindClass("@ohos.graphics.drawing.drawing.Pen", &cls);
     if (ret != ANI_OK) {
         ROSEN_LOGE("[ANI] can't find class: %{public}s", ANI_CLASS_PEN_NAME);
         return ANI_NOT_FOUND;
     }
 
     std::array methods = {
-        ani_native_function { "constructorNative", ":V", reinterpret_cast<void*>(Constructor) },
-        ani_native_function { "constructorNative", "L@ohos/graphics/drawing/drawing/Pen;:V",
+        ani_native_function { "constructorNative", ":", reinterpret_cast<void*>(Constructor) },
+        ani_native_function { "constructorNative", "C{@ohos.graphics.drawing.drawing.Pen}:",
             reinterpret_cast<void*>(ConstructorWithPen) },
-        ani_native_function { "getAlpha", ":I", reinterpret_cast<void*>(GetAlpha) },
-        ani_native_function { "reset", ":V", reinterpret_cast<void*>(Reset) },
-        ani_native_function { "setAlpha", "I:V", reinterpret_cast<void*>(SetAlpha) },
-        ani_native_function { "setBlendMode", "L@ohos/graphics/drawing/drawing/BlendMode;:V",
+        ani_native_function { "getAlpha", ":i", reinterpret_cast<void*>(GetAlpha) },
+        ani_native_function { "reset", ":", reinterpret_cast<void*>(Reset) },
+        ani_native_function { "setAlpha", "i:", reinterpret_cast<void*>(SetAlpha) },
+        ani_native_function { "setBlendMode", "C{@ohos.graphics.drawing.drawing.BlendMode}:",
             reinterpret_cast<void*>(SetBlendMode) },
-        ani_native_function { "setColorFilter", "L@ohos/graphics/drawing/drawing/ColorFilter;:V",
+        ani_native_function { "setColorFilter", "C{@ohos.graphics.drawing.drawing.ColorFilter}:",
             reinterpret_cast<void*>(SetColorFilter) },
+        ani_native_function { "getColorFilter", ":C{@ohos.graphics.drawing.drawing.ColorFilter}",
+            reinterpret_cast<void*>(GetColorFilter) },
+        ani_native_function { "getHexColor", ":i", reinterpret_cast<void*>(GetHexColor) },
+        ani_native_function { "setColor", "i:", reinterpret_cast<void*>(SetColor) },
+        ani_native_function { "setColor", "C{@ohos.graphics.common2D.common2D.Color}:",
+            reinterpret_cast<void*>(SetColorWithColor) },
+        ani_native_function { "setColor", "iiii:", reinterpret_cast<void*>(SetColorWithNumber) },
+        // ani_native_function { "setDither", "Z:V", reinterpret_cast<void*>(SetDither) },
+        ani_native_function { "setAntiAlias", "z:", reinterpret_cast<void*>(SetAntiAlias) },
+        ani_native_function { "setStrokeWidth", "d:", reinterpret_cast<void*>(SetStrokeWidth) },
+        ani_native_function { "setCapStyle", "C{@ohos.graphics.drawing.drawing.CapStyle}:", reinterpret_cast<void*>(SetCapStyle) },
+        ani_native_function { "getFillPath", "C{@ohos.graphics.drawing.drawing.Path}"
+            "C{@ohos.graphics.drawing.drawing.Path}:z", reinterpret_cast<void*>(GetFillPath) },
+        ani_native_function { "setMiterLimit", "d:", reinterpret_cast<void*>(SetMiterLimit) },
+        ani_native_function { "getCapStyle", ":C{@ohos.graphics.drawing.drawing.CapStyle}", reinterpret_cast<void*>(GetCapStyle) },
+        // ani_native_function { "setMaskFilter", nullptr, reinterpret_cast<void*>(SetMaskFilter) },
+        ani_native_function { "isAntiAlias", ":z", reinterpret_cast<void*>(IsAntiAlias) },
+        ani_native_function { "getColor", ":C{@ohos.graphics.common2D.common2D.Color}", reinterpret_cast<void*>(GetColor) },
+        ani_native_function { "setJoinStyle", "C{@ohos.graphics.drawing.drawing.JoinStyle}:", reinterpret_cast<void*>(SetJoinStyle) },
+        ani_native_function { "getJoinStyle", ":C{@ohos.graphics.drawing.drawing.JoinStyle}", reinterpret_cast<void*>(GetJoinStyle) },
+        ani_native_function { "getWidth", ":d", reinterpret_cast<void*>(GetWidth) },
+        ani_native_function { "getMiterLimit", ":d", reinterpret_cast<void*>(GetMiterLimit) },
+        // ani_native_function { "setPathEffect", nullptr, reinterpret_cast<void*>(SetPathEffect) },
+        // ani_native_function { "setImageFilter", nullptr, reinterpret_cast<void*>(SetImageFilter) },
+        ani_native_function { "setShadowLayer", "C{@ohos.graphics.drawing.drawing.ShadowLayer}:", reinterpret_cast<void*>(SetShadowLayer) },
+        ani_native_function { "setShaderEffect", "C{@ohos.graphics.drawing.drawing.ShaderEffect}:", reinterpret_cast<void*>(SetShaderEffect) },
     };
 
     ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
@@ -65,6 +94,34 @@ ani_status AniPen::AniInit(ani_env *env)
 
     return ANI_OK;
 }
+
+// static std::string GetCapStyleItemName(Pen::CapStyle capStyle)
+// {
+//     switch (capStyle) {
+//         case Pen::CapStyle::FLAT_CAP:
+//             return "FLAT_CAP";
+//         case Pen::CapStyle::SQUARE_CAP:
+//             return "SQUARE_CAP";
+//         case Pen::CapStyle::ROUND_CAP:
+//             return "ROUND_CAP";
+//         default:
+//             return "FLAT_CAP";
+//     }
+// }
+
+// static std::string GetJoinStyleItemName(Pen::JoinStyle joinStyle)
+// {
+//     switch (joinStyle) {
+//         case Pen::JoinStyle::MITER_JOIN:
+//             return "MITER_JOIN";
+//         case Pen::JoinStyle::ROUND_JOIN:
+//             return "ROUND_JOIN";
+//         case Pen::JoinStyle::BEVEL_JOIN:
+//             return "BEVEL_JOIN";
+//         default:
+//             return "MITER_JOIN";
+//     }
+// }
 
 void AniPen::Constructor(ani_env* env, ani_object obj)
 {
@@ -168,6 +225,346 @@ void AniPen::SetColorFilter(ani_env* env, ani_object obj, ani_object objColorFil
     Filter filter = aniPen->GetPen()->GetFilter();
     filter.SetColorFilter(aniColorFilter->GetColorFilter());
     aniPen->GetPen()->SetFilter(filter);
+}
+
+ani_object AniPen::GetColorFilter(ani_env* env, ani_object obj)
+{
+    auto aniPen = GetNativeFromObj<AniPen>(env, obj);
+    if (aniPen == nullptr || aniPen->GetPen() == nullptr) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "AniPen::GetColorFilter aniPen is nullptr.");
+        return CreateAniUndefined(env);
+    }
+    if (!aniPen->GetPen()->HasFilter()) {
+        return CreateAniUndefined(env);
+    }
+    AniColorFilter* aniColorFilter = new AniColorFilter(aniPen->GetPen()->GetFilter().GetColorFilter());
+    ani_object aniObj = CreateAniObject(env, "@ohos.graphics.drawing.drawing.ColorFilter", nullptr);
+    if (ANI_OK != env->Object_SetFieldByName_Long(aniObj,
+        NATIVE_OBJ, reinterpret_cast<ani_long>(aniColorFilter))) {
+        ROSEN_LOGE(" AniPen::GetColorFilter failed cause by Object_SetFieldByName_Long");
+        delete aniColorFilter;
+        return CreateAniUndefined(env);
+    }
+    return aniObj;
+}
+
+ani_int AniPen::GetHexColor(ani_env* env, ani_object obj)
+{
+    auto aniPen = GetNativeFromObj<AniPen>(env, obj);
+    if (aniPen == nullptr || aniPen->GetPen() == nullptr) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "AniPen::GetHexColor aniPen is nullptr.");
+        return -1;
+    }
+    return aniPen->GetPen()->GetColor().CastToColorQuad();
+}
+
+void AniPen::SetColor(ani_env* env, ani_object obj, ani_int color)
+{
+    auto aniPen = GetNativeFromObj<AniPen>(env, obj);
+    if (aniPen == nullptr || aniPen->GetPen() == nullptr) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "AniPen::SetColor aniPen is nullptr.");
+        return;
+    }
+    ColorQuad colorQuad = static_cast<ColorQuad>(color);
+    Drawing::Color drawingColor;
+    drawingColor.SetColorQuad(colorQuad);
+    aniPen->GetPen()->SetColor(drawingColor);
+}
+
+void AniPen::SetColorWithColor(ani_env* env, ani_object obj,  ani_object colorObj)
+{
+    auto aniPen = GetNativeFromObj<AniPen>(env, obj);
+    if (aniPen == nullptr || aniPen->GetPen() == nullptr) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "AniPen::SetColor aniPen is nullptr.");
+        return;
+    }
+    ColorQuad color;
+    if (!GetColorQuadFromColorObj(env, colorObj, color)) {
+        ROSEN_LOGE("AniPen::SetColor failed cause by colorObj");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+            "Parameter verification failed. The range of color channels must be [0, 255].");
+        return;
+    }
+    Drawing::Color drawingColor;
+    drawingColor.SetColorQuad(color);
+    aniPen->GetPen()->SetColor(drawingColor);
+}
+
+void AniPen::SetColorWithNumber(ani_env* env, ani_object obj, ani_int alpha,
+    ani_int red, ani_int green, ani_int blue)
+{
+    auto aniPen = GetNativeFromObj<AniPen>(env, obj);
+    if (aniPen == nullptr || aniPen->GetPen() == nullptr) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "AniPen::SetColor aniPen is nullptr.");
+        return;
+    }
+
+    if (CheckDoubleOutOfRange(alpha, 0, Color::RGB_MAX)) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "alpha out of range.");
+        return;
+    }
+
+    if (CheckDoubleOutOfRange(red, 0, Color::RGB_MAX)) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "red out of range.");
+        return;
+    }
+
+    if (CheckDoubleOutOfRange(green, 0, Color::RGB_MAX)) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "green out of range.");
+        return;
+    }
+
+    if (CheckDoubleOutOfRange(blue, 0, Color::RGB_MAX)) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "blue out of range.");
+        return;
+    }
+    Drawing::Color drawingColor = Color::ColorQuadSetARGB(alpha, red, green, blue);
+    aniPen->GetPen()->SetColor(drawingColor);
+}
+
+// void AniPen::SetDither(ani_env* env, ani_object obj, ani_boolean dither)
+// {
+//     bool isDither =  dither;
+// }
+
+void AniPen::SetAntiAlias(ani_env* env, ani_object obj, ani_boolean antiAlias)
+{
+    auto aniPen = GetNativeFromObj<AniPen>(env, obj);
+    if (aniPen == nullptr || aniPen->GetPen() == nullptr) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "AniPen::SetAntiAlias aniPen is nullptr.");
+        return;
+    }
+    aniPen->GetPen()->SetAntiAlias(antiAlias);
+}
+
+void AniPen::SetStrokeWidth(ani_env* env, ani_object obj, ani_double width)
+{
+    auto aniPen = GetNativeFromObj<AniPen>(env, obj);
+    if (aniPen == nullptr || aniPen->GetPen() == nullptr) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "AniPen::SetStrokeWidth aniPen is nullptr.");
+        return;
+    }
+    aniPen->GetPen()->SetWidth(static_cast<float>(width));
+}
+
+void AniPen::SetCapStyle(ani_env* env, ani_object obj, ani_enum_item aniCapstyle)
+{
+    auto aniPen = GetNativeFromObj<AniPen>(env, obj);
+    if (aniPen == nullptr || aniPen->GetPen() == nullptr) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "AniPen::SetCapStyle aniPen is nullptr.");
+        return;
+    }
+    ani_int capStyle;
+    if (ANI_OK != env->EnumItem_GetValue_Int(aniCapstyle, &capStyle)) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "AniPen::SetCapStyle get CapStyle enum failed.");
+        return;
+    }
+    aniPen->GetPen()->SetCapStyle(static_cast<Pen::CapStyle>(capStyle));
+}
+
+ani_boolean AniPen::GetFillPath(ani_env* env, ani_object obj, ani_object src, ani_object dst)
+{
+    auto aniPen = GetNativeFromObj<AniPen>(env, obj);
+    if (aniPen == nullptr || aniPen->GetPen() == nullptr) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "AniPen::GetFillPath aniPen is nullptr.");
+        return false;
+    }
+    auto aniSrcPath = GetNativeFromObj<AniPath>(env, src);
+    if (aniSrcPath == nullptr) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "AniPen::GetFillPath aniSrcPath is nullptr.");
+        return false;
+    }
+    if (aniSrcPath->GetPath() == nullptr) {
+        ROSEN_LOGE("AniPen::GetFillPath src path is nullptr");
+        return false;
+    }
+    auto aniDstPath = GetNativeFromObj<AniPath>(env, dst);
+    if (aniDstPath == nullptr) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "AniPen::GetFillPath aniDstPath is nullptr.");
+        return false;
+    }
+    if (aniDstPath->GetPath() == nullptr) {
+        ROSEN_LOGE("AniPen::GetFillPath dst path is nullptr");
+        return false;
+    }
+    return aniPen->GetPen()->GetFillPath(*aniSrcPath->GetPath(), *aniDstPath->GetPath(), nullptr, Matrix());
+}
+
+void AniPen::SetMiterLimit(ani_env* env, ani_object obj, ani_double miter)
+{
+    auto aniPen = GetNativeFromObj<AniPen>(env, obj);
+    if (aniPen == nullptr || aniPen->GetPen() == nullptr) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "AniPen::SetMiterLimit aniPen is nullptr.");
+        return;
+    }
+    aniPen->GetPen()->SetMiterLimit(miter);
+}
+
+ani_enum_item AniPen::GetCapStyle(ani_env* env, ani_object obj)
+{
+    ani_enum_item value = nullptr;
+    auto aniPen = GetNativeFromObj<AniPen>(env, obj);
+    if (aniPen == nullptr || aniPen->GetPen() == nullptr) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "AniPen::SetMiterLimit aniPen is nullptr.");
+        return value;
+    }
+    // hmx todo 
+    ani_enum enumType;
+    if (ANI_OK != env->FindEnum("@ohos.graphics.drawing.drawing.CapStyle", &enumType)) {
+        ROSEN_LOGE("AniPen::GetCapStyle failed cause by FindEnum");
+        return value;
+    }
+    // std::string itemName = GetCapStyleItemName(aniPen->GetPen()->GetCapStyle());
+    // if (ANI_OK != env->Enum_GetEnumItemByName(enumType, itemName.c_str(), &value)) {
+    //     ROSEN_LOGE("AniPen::GetCapStyle failed cause by Enum_GetEnumItemByName");
+    //     return value;
+    // }
+    env->Enum_GetEnumItemByIndex(enumType, static_cast<ani_size>(aniPen->GetPen()->GetCapStyle()), &value);
+    return value;
+}
+
+ani_boolean AniPen::IsAntiAlias(ani_env* env, ani_object obj)
+{
+    auto aniPen = GetNativeFromObj<AniPen>(env, obj);
+    if (aniPen == nullptr || aniPen->GetPen() == nullptr) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "AniPen::IsAntiAlias aniPen is nullptr.");
+        return false;
+    }
+    return aniPen->GetPen()->IsAntiAlias();
+}
+
+ani_object AniPen::GetColor(ani_env* env, ani_object obj)
+{
+    auto aniPen = GetNativeFromObj<AniPen>(env, obj);
+    if (aniPen == nullptr || aniPen->GetPen() == nullptr) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "AniPen::GetColor aniPen is nullptr.");
+        return CreateAniUndefined(env);
+    }
+    Color color = aniPen->GetPen()->GetColor();
+    ani_object colorObj = nullptr;
+    CreateColorObj(env, color, colorObj);
+    return colorObj;
+}
+
+void AniPen::SetJoinStyle(ani_env* env, ani_object obj, ani_enum_item aniJoinStyle)
+{
+    auto aniPen = GetNativeFromObj<AniPen>(env, obj);
+    if (aniPen == nullptr || aniPen->GetPen() == nullptr) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "AniPen::SetJoinStyle aniPen is nullptr.");
+        return;
+    }
+    ani_int joinStyle;
+    if (ANI_OK != env->EnumItem_GetValue_Int(aniJoinStyle, &joinStyle)) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "AniPen::SetJoinStyle get JoinStyle enum failed.");
+        return;
+    }
+    aniPen->GetPen()->SetJoinStyle(static_cast<Pen::JoinStyle>(joinStyle));
+}
+
+ani_enum_item AniPen::GetJoinStyle(ani_env* env, ani_object obj)
+{
+    ani_enum_item value = nullptr;
+    auto aniPen = GetNativeFromObj<AniPen>(env, obj);
+    if (aniPen == nullptr || aniPen->GetPen() == nullptr) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "AniPen::GetJoinStyle aniPen is nullptr.");
+        return value;
+    }
+    // hmx todo
+    ani_enum enumType;
+    if (ANI_OK != env->FindEnum("@ohos.graphics.drawing.drawing.JoinStyle", &enumType)) {
+        ROSEN_LOGE(" AniPen::GetJoinStyle failed cause by FindEnum");
+        return value;
+    }
+    // std::string itemName = GetJoinStyleItemName(aniPen->GetPen()->GetJoinStyle());
+    // if (ANI_OK != env->Enum_GetEnumItemByName(enumType, itemName.c_str(), &value)) {
+    //     ROSEN_LOGE(" AniPen::GetJoinStyle failed cause by Enum_GetEnumItemByName");
+    //     return value;
+    // }
+    env->Enum_GetEnumItemByIndex(enumType, static_cast<ani_size>(aniPen->GetPen()->GetJoinStyle()), &value);
+    return value;
+}
+
+ani_double AniPen::GetWidth(ani_env* env, ani_object obj)
+{
+    auto aniPen = GetNativeFromObj<AniPen>(env, obj);
+    if (aniPen == nullptr || aniPen->GetPen() == nullptr) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "AniPen::GetWidth aniPen is nullptr.");
+        return -1;
+    }
+    return aniPen->GetPen()->GetWidth();
+}
+
+ani_double AniPen::GetMiterLimit(ani_env* env, ani_object obj)
+{
+    auto aniPen = GetNativeFromObj<AniPen>(env, obj);
+    if (aniPen == nullptr || aniPen->GetPen() == nullptr) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "AniPen::GetMiterLimit aniPen is nullptr.");
+        return -1;
+    }
+    return aniPen->GetPen()->GetMiterLimit();
+}
+
+// void AniPen::SetPathEffect(ani_env* env, ani_object obj, ani_object aniPathEffectObj)
+// {
+//     auto aniPen = GetNativeFromObj<AniPen>(env, obj);
+//     if (aniPen == nullptr) {
+//         AniThrowError(env, "Invalid params. "); // message length must be a multiple of 4, for example 16, 20, etc
+//         return;
+//     }
+//     auto aniPathEffect = GetNativeFromObj<AniPathEffect>(env, aniPathEffectObj);
+//     if (aniPathEffect == nullptr) {
+//         AniThrowError(env, "Invalid params. "); // message length must be a multiple of 4, for example 16, 20, etc
+//         return;
+//     }
+//     aniPen->GetPen().SetPathEffect(aniPathEffect->GetPathEffect());
+// }
+
+// void AniPen::SetImageFilter(ani_env* env, ani_object obj, ani_object aniImageFilterObj)
+// {
+//     auto aniPen = GetNativeFromObj<AniPen>(env, obj);
+//     if (aniPen == nullptr) {
+//         AniThrowError(env, "Invalid params. "); // message length must be a multiple of 4, for example 16, 20, etc
+//         return;
+//     }
+//     auto aniImageFilter = GetNativeFromObj<AniImageFilter>(env, aniImageFilterObj);
+//     Filter filter = aniPen->GetPen().GetFilter();
+//     filter.SetImageFilter(aniImageFilter != nullptr ? aniImageFilter->GetImageFilter() : nullptr);
+//     aniPen->GetPen().SetFilter(filter);
+// }
+
+// void AniPen::SetMaskFilter(ani_env* env, ani_object obj, ani_object aniMaskFilterObj)
+// {
+//     auto aniPen = GetNativeFromObj<AniPen>(env, obj);
+//     if (aniPen == nullptr) {
+//         AniThrowError(env, "Invalid params. "); // message length must be a multiple of 4, for example 16, 20, etc
+//         return;
+//     }
+//     auto aniMaskFilter = GetNativeFromObj<AniMaskFilter>(env, aniMaskFilterObj);
+//     Filter filter = aniPen->GetPen().GetFilter();
+//     filter.SetMaskFilter(aniMaskFilter != nullptr ? aniMaskFilter->GetMaskFilter() : nullptr);
+//     aniPen->GetPen().SetFilter(filter);
+// }
+
+void AniPen::SetShadowLayer(ani_env* env, ani_object obj, ani_object aniShadowLayerObj)
+{
+    auto aniPen = GetNativeFromObj<AniPen>(env, obj);
+    if (aniPen == nullptr || aniPen->GetPen() == nullptr) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "AniPen::SetShadowLayer aniPen is nullptr.");
+        return;
+    }
+    auto aniShadowLayer = GetNativeFromObj<AniShadowLayer>(env, aniShadowLayerObj);
+    aniPen->GetPen()->SetLooper(aniShadowLayer ? aniShadowLayer->GetBlurDrawLooper() : nullptr);
+}
+
+void AniPen::SetShaderEffect(ani_env* env, ani_object obj, ani_object aniShaderEffectObj)
+{
+    auto aniPen = GetNativeFromObj<AniPen>(env, obj);
+    if (aniPen == nullptr || aniPen->GetPen() == nullptr) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "AniPen::SetShaderEffect aniPen is nullptr.");
+        return;
+    }
+    auto aniShaderEffect = GetNativeFromObj<AniShaderEffect>(env, aniShaderEffectObj);
+    aniPen->GetPen()->SetShaderEffect(aniShaderEffect ? aniShaderEffect->GetShaderEffect() : nullptr);
 }
 
 ani_object AniPen::PenTransferStatic(ani_env* env, [[maybe_unused]]ani_object obj, ani_object output, ani_object input)

@@ -37,8 +37,8 @@ public:
 
     enum class CapStyle {
         FLAT_CAP,
-        ROUND_CAP,
         SQUARE_CAP,
+        ROUND_CAP,
         DEFAULT_CAP = FLAT_CAP
     };
 

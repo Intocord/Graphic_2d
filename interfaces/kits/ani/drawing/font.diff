@@ -1,0 +1,184 @@
+diff --git a/interfaces/kits/ani/drawing/BUILD.gn b/interfaces/kits/ani/drawing/BUILD.gn
+index 44456aa64d..9ae997410b 100644
+--- a/interfaces/kits/ani/drawing/BUILD.gn
++++ b/interfaces/kits/ani/drawing/BUILD.gn
+@@ -13,6 +13,7 @@
+ 
+ import("//build/config/components/ets_frontend/ets2abc_config.gni")
+ import("//build/ohos.gni")
++import("//foundation/graphic/graphic_2d/frameworks/text/config.gni")
+ import("//foundation/graphic/graphic_2d/graphic_config.gni")
+ 
+ group("ani_drawing") {
+@@ -39,6 +40,7 @@ config("graphic_ani_drawing_config") {
+   defines = []
+   include_dirs = [
+     ".",
++    "$graphic_2d_root/frameworks/text/adapter/skia",
+     "$graphic_2d_root/rosen/modules/2d_graphics/include",
+     "$graphic_2d_root/rosen/modules/2d_graphics/src",
+     "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter",
+@@ -172,6 +174,8 @@ ohos_shared_library("drawing_ani") {
+ 
+   deps = [
+     "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
++    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
++    "$rosen_text_root:rosen_text",
+   ]
+ 
+   external_deps = [
+diff --git a/interfaces/kits/ani/drawing/ani_drawing_utils.cpp b/interfaces/kits/ani/drawing/ani_drawing_utils.cpp
+index 5f90fe5495..0697d0459c 100644
+--- a/interfaces/kits/ani/drawing/ani_drawing_utils.cpp
++++ b/interfaces/kits/ani/drawing/ani_drawing_utils.cpp
+@@ -14,6 +14,9 @@
+  */
+ 
+ #include "ani_drawing_utils.h"
++#include "typeface_ani/ani_typeface.h"
++#include "rosen_text/font_collection.h"
++#include "txt/platform.h"
+ 
+ namespace OHOS {
+ namespace Rosen {
+@@ -228,6 +231,42 @@ ani_status CreatePointObj(ani_env* env, const Drawing::Point& point, ani_object&
+     return ANI_OK;
+ }
+ 
++bool GetPoint3FromPoint3dObj(ani_env* env, ani_object obj, Drawing::Point3& point3d)
++{
++    ani_class point3dClass;
++    env->FindClass("L@ohos/graphics/common2D/common2D/Point3d;", &point3dClass);
++    ani_boolean isPoint3dClass;
++    env->Object_InstanceOf(obj, point3dClass, &isPoint3dClass);
++    if (!isPoint3dClass) {
++        ROSEN_LOGE("Get point3d object failed");
++        return false;
++    }
++
++    ani_double x = 0;
++    ani_status ret = env->Object_GetPropertyByName_Double(obj, "x", &x);
++    if (ret != ANI_OK) {
++        ROSEN_LOGE("Param x is invalid, ret %{public}d", ret);
++        return false;
++    }
++
++    ani_double y = 0;
++    ret = env->Object_GetPropertyByName_Double(obj, "y", &y);
++    if (ret != ANI_OK) {
++        ROSEN_LOGE("Param y is invalid, ret %{public}d", ret);
++        return false;
++    }
++
++    ani_double z = 0;
++    ret = env->Object_GetPropertyByName_Double(obj, "z", &z);
++    if (ret != ANI_OK) {
++        ROSEN_LOGE("Param z is invalid, ret %{public}d", ret);
++        return false;
++    }
++
++    point3d = Point3(x, y, z);
++    return true;
++}
++
+ ani_object CreateAniUndefined(ani_env* env)
+ {
+     ani_ref aniRef;
+@@ -261,6 +300,59 @@ ani_object CreateAniObject(ani_env* env, const char* className, const char* meth
+ 
+     return aniObject;
+ }
++
++std::shared_ptr<Font> GetThemeFont(std::shared_ptr<Font> font)
++{
++    std::shared_ptr<FontMgr> fontMgr = GetFontMgr(font);
++    if (fontMgr == nullptr) {
++        return nullptr;
++    }
++    std::shared_ptr<Typeface> themeTypeface =
++        std::shared_ptr<Typeface>(fontMgr->MatchFamilyStyle(SPText::OHOS_THEME_FONT, FontStyle()));
++    if (themeTypeface == nullptr) {
++        return nullptr;
++    }
++    std::shared_ptr<Font> themeFont = std::make_shared<Font>(*font);
++    themeFont->SetTypeface(themeTypeface);
++    return themeFont;
++}
++
++std::shared_ptr<Font> MatchThemeFont(std::shared_ptr<Font> font, int32_t unicode)
++{
++    std::shared_ptr<FontMgr> fontMgr = GetFontMgr(font);
++    if (fontMgr == nullptr) {
++        return nullptr;
++    }
++    auto themeFamilies = SPText::DefaultFamilyNameMgr::GetInstance().GetThemeFontFamilies();
++    std::shared_ptr<Drawing::Font> themeFont = std::make_shared<Drawing::Font>(*font);
++    for (const auto& family : themeFamilies) {
++        std::shared_ptr<Drawing::Typeface> themeTypeface =
++            std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(family.c_str(), FontStyle()));
++        themeFont->SetTypeface(themeTypeface);
++        if (themeFont->UnicharToGlyph(unicode)) {
++            return themeFont;
++        }
++    }
++    return nullptr;
++}
++
++std::shared_ptr<FontMgr> GetFontMgr(std::shared_ptr<Font> font)
++{
++    if (!font->IsThemeFontFollowed() || font->GetTypeface() != AniTypeface::GetZhCnTypeface()) {
++        return nullptr;
++    }
++
++    std::shared_ptr<FontCollection> fontCollection = FontCollection::Create();
++    if (fontCollection == nullptr) {
++        return nullptr;
++    }
++    std::shared_ptr<FontMgr> fontMgr = fontCollection->GetFontMgr();
++    if (fontMgr == nullptr) {
++        return nullptr;
++    }
++    return fontMgr;
++}
++
+ } // namespace Drawing
+ } // namespace Rosen
+ } // namespace OHOS
+\ No newline at end of file
+diff --git a/interfaces/kits/ani/drawing/ani_drawing_utils.h b/interfaces/kits/ani/drawing/ani_drawing_utils.h
+index a432325729..6e7ce786ec 100644
+--- a/interfaces/kits/ani/drawing/ani_drawing_utils.h
++++ b/interfaces/kits/ani/drawing/ani_drawing_utils.h
+@@ -22,6 +22,10 @@
+ #include <memory>
+ #include <string>
+ #include "effect/color_filter.h"
++#include "text/font.h"
++#include "text/font_mgr.h"
++#include "text/font_metrics.h"
++#include "text/font_types.h"
+ #include "utils/point.h"
+ #include "utils/rect.h"
+ 
+@@ -155,6 +172,8 @@ ani_status GetPointFromPointObj(ani_env* env, ani_object obj, Drawing::Point& po
+ 
+ ani_status CreatePointObj(ani_env* env, const Drawing::Point& point, ani_object& obj);
+ 
++bool GetPoint3FromPoint3dObj(ani_env* env, ani_object obj, Drawing::Point3& point3d);
++
+ inline bool CheckDoubleOutOfRange(ani_double val, double lowerBound, double upperBound)
+ {
+     return val < lowerBound || val > upperBound;
+@@ -165,6 +184,12 @@ inline bool CheckInt32OutOfRange(ani_int val, int32_t lowerBound, int32_t upperB
+     return val < lowerBound || val > upperBound;
+ }
+ 
++std::shared_ptr<Font> GetThemeFont(std::shared_ptr<Font> font);
++
++std::shared_ptr<Font> MatchThemeFont(std::shared_ptr<Font> font, int32_t unicode);
++
++std::shared_ptr<FontMgr> GetFontMgr(std::shared_ptr<Font> font);
++
+ } // namespace Drawing
+ } // namespace Rosen
+ } // namespace OHOS

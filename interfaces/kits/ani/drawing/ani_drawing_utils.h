@@ -24,6 +24,18 @@
 #include "effect/color_filter.h"
 #include "utils/point.h"
 #include "utils/rect.h"
+#include "draw/pen.h"
+#include "text/font.h"
+#include "text/font_mgr.h"
+#include "text/font_metrics.h"
+#include "text/font_types.h"
+#include "utils/point.h"
+
+// zj
+#include "text/font.h"
+#include "text/font_mgr.h"
+#include "text/font_metrics.h"
+#include "text/font_types.h"
 
 #ifdef ROSEN_OHOS
 
@@ -48,7 +60,7 @@
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
-
+constexpr int MAX_ELEMENTSIZE = 3000 * 3000;
 enum class DrawingErrorCode : int32_t {
     OK = 0,
     ERROR_NO_PERMISSION = 201, // the value do not change. It is defined on all system
@@ -81,6 +93,30 @@ inline std::string CreateStdString(ani_env* env, ani_string aniStr)
     env->String_GetUTF8(aniStr, buffer.get(), aniStrSize + 1, &byteSize);
     buffer[byteSize] = '\0';
     return std::string(buffer.get());
+}
+
+inline ani_status CreateStdStringUtf16(ani_env* env, const ani_string& str, std::u16string& utf16Str)
+{
+    ani_size strSize;
+    ani_status status = env->String_GetUTF16Size(str, &strSize);
+    if (status != ANI_OK) {
+        ROSEN_LOGE("Failed to get utf16 str size");
+        return status;
+    }
+
+    strSize++;
+    std::vector<uint16_t> buffer(strSize);
+    uint16_t* utf16Buffer = buffer.data();
+
+    ani_size bytesWritten = 0;
+    status = env->String_GetUTF16(str, utf16Buffer, strSize, &bytesWritten);
+    if (status != ANI_OK) {
+        ROSEN_LOGE("Failed to get utf16 str");
+        return status;
+    }
+    utf16Buffer[bytesWritten] = '\0';
+    utf16Str = std::u16string(reinterpret_cast<const char16_t*>(utf16Buffer), strSize - 1);
+    return ANI_OK;
 }
 
 template<typename T>
@@ -165,6 +201,48 @@ inline bool CheckInt32OutOfRange(ani_int val, int32_t lowerBound, int32_t upperB
     return val < lowerBound || val > upperBound;
 }
 
+inline ani_object GetAniColorFromColor(ani_env* env, Color& color)
+{
+    ani_object aniObj = CreateAniObject(env, "L@ohos/graphics/common2D/common2D/ColorInternal;", ":V");
+    env->Object_SetPropertyByName_Int(aniObj, "alpha", color.GetAlpha());
+    env->Object_SetPropertyByName_Int(aniObj, "red", color.GetRed());
+    env->Object_SetPropertyByName_Int(aniObj, "green", color.GetGreen());
+    env->Object_SetPropertyByName_Int(aniObj, "blue", color.GetBlue());
+    return aniObj;
+}
+
+inline ani_object GetAniPointFromPoint(ani_env* env, Point& point)
+{
+    ani_object aniObj = CreateAniObject(env, "L@ohos/graphics/common2D/common2D/Point;", nullptr);
+    env->Object_SetPropertyByName_Double(aniObj, "x", point.GetX());
+    env->Object_SetPropertyByName_Double(aniObj, "y", point.GetY());
+    return aniObj;
+}
+
+inline void LtrbConvertToAniRect(ani_env* env, ani_object obj, double left, double top, double right, double bottom)
+{
+    env->Object_SetPropertyByName_Double(obj, "left", left);
+    env->Object_SetPropertyByName_Double(obj, "top", top);
+    env->Object_SetPropertyByName_Double(obj, "right", right);
+    env->Object_SetPropertyByName_Double(obj, "bottom", bottom);
+}
+
+inline void DrawingRectConvertToAniRect(ani_env* env, ani_object obj, const Drawing::Rect& rect)
+{
+    LtrbConvertToAniRect(env, obj, rect.GetLeft(), rect.GetTop(), rect.GetRight(), rect.GetBottom());
+}
+
+
+// std::shared_ptr<Font> GetThemeFont(ani_env* env, std::shared_ptr<Font> font);
+// std::shared_ptr<Font> MatchThemeFont(std::shared_ptr<Font> font, int32_t unicode);
+// std::shared_ptr<FontMgr> GetFontMgr(std::shared_ptr<Font> font);
+// zj
+bool GetPoint3FromPoint3dObj(ani_env* env, ani_object obj, Drawing::Point3& point3d);
+std::shared_ptr<Font> GetThemeFont(std::shared_ptr<Font> font);
+
+std::shared_ptr<Font> MatchThemeFont(std::shared_ptr<Font> font, int32_t unicode);
+
+std::shared_ptr<FontMgr> GetFontMgr(std::shared_ptr<Font> font);
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

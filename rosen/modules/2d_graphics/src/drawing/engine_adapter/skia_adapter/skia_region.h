@@ -48,6 +48,7 @@ public:
     bool IsRect() const override;
     bool IsRegionContained(const Region& other) const override;
     bool Op(const Region& region, RegionOp op) override;
+    bool Op(const RectI& rectI, const Region& region, RegionOp op) override;
     bool QuickReject(const RectI& rectI) const override;
     bool QuickReject(const Region& region) const override;
     void Translate(int32_t x, int32_t y) override;

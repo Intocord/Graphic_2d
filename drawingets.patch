@@ -1,0 +1,41 @@
+diff --git a/rosen/modules/2d_graphics/include/utils/region.h b/rosen/modules/2d_graphics/include/utils/region.h
+index c0a9204707..e953c2a917 100644
+--- a/rosen/modules/2d_graphics/include/utils/region.h
++++ b/rosen/modules/2d_graphics/include/utils/region.h
+@@ -56,6 +56,13 @@ public:
+      */
+     virtual bool SetRect(const RectI& rectI);
+ 
++    /**
++     * @brief Constructs a copy of an existing region.
++     * @param region Region to copy by value.
++     * @return Return true if constructed region is not empty.
++     */
++    virtual bool SetRegion(const Region& region);
++
+     /**
+      * @brief Constructs Region to match outline of path within clip.
+      * @param path Providing outline.
+@@ -105,6 +112,8 @@ public:
+      */
+     virtual bool Op(const Region& region, RegionOp op);
+ 
++    virtual bool Op(const RectI& rectI, const Region& region, RegionOp op);
++
+      /**
+      * @brief Determines whether rect and region does not intersect.
+      * @param rectI RectI to intersect.
+@@ -112,6 +121,13 @@ public:
+      */
+     virtual bool QuickReject(const RectI& rectI) const;
+ 
++    /**
++     * @brief Determines whether two regions does not intersect.
++     * @param region Region to intersect.
++     * @return Returns true if two regions are not intersect.
++     */
++    virtual bool QuickReject(const Region& region) const;
++
+     inline void Dump(std::string& out) const;
+ 
+     std::shared_ptr<Data> Serialize() const;

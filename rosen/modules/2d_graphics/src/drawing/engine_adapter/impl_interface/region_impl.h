@@ -44,6 +44,7 @@ public:
     virtual bool IsRect() const = 0;
     virtual bool IsRegionContained(const Region& other) const = 0;
     virtual bool Op(const Region& region, const RegionOp op) = 0;
+    virtual bool Op(const RectI& rectI, const Region& region, RegionOp op) = 0;
     virtual bool QuickReject(const RectI& rectI) const = 0;
     virtual bool QuickReject(const Region& region) const = 0;
     virtual void Translate(int32_t x, int32_t y) = 0;

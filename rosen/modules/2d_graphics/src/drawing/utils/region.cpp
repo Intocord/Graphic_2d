@@ -103,6 +103,11 @@ bool Region::Op(const Region& region, RegionOp op)
     return impl_->Op(region, op);
 }
 
+bool Region::Op(const RectI& rectI, const Region& region, RegionOp op)
+{
+    return impl_->Op(rectI, region, op);
+}
+
 bool Region::QuickReject(const RectI& rectI) const
 {
     return impl_->QuickReject(rectI);

@@ -147,6 +147,17 @@ bool SkiaRegion::Op(const Region& region, RegionOp op)
     return skRegion_->op(*skRegion, static_cast<SkRegion::Op>(op));
 }
 
+bool SkiaRegion::Op(const RectI& rectI, const Region& region, RegionOp op)
+{
+    auto skRegion = region.GetImpl<SkiaRegion>()->GetSkRegion();
+    if (skRegion == nullptr) {
+        LOGD("SkiaRegion::Op, skRegion is nullptr");
+        return false;
+    }
+    auto skIRect = SkIRect::MakeLTRB(rectI.GetLeft(), rectI.GetTop(), rectI.GetRight(), rectI.GetBottom());
+    return skRegion_->op(skIRect, *skRegion, static_cast<SkRegion::Op>(op));
+}
+
 bool SkiaRegion::QuickReject(const RectI& rectI) const
 {
     auto skIRect = SkIRect::MakeLTRB(rectI.GetLeft(), rectI.GetTop(), rectI.GetRight(), rectI.GetBottom());

@@ -130,6 +130,8 @@ public:
      */
     virtual bool Op(const Region& region, RegionOp op);
 
+    virtual bool Op(const RectI& rectI, const Region& region, RegionOp op);
+
      /**
      * @brief Determines whether rect and region does not intersect.
      * @param rectI RectI to intersect.

@@ -20,6 +20,7 @@
 #include "interop_js/hybridgref_ani.h"
 #include "interop_js/hybridgref_napi.h"
 #include "drawing/font_napi/js_typeface.h"
+#include "tool_ani/ani_tool.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {
@@ -46,6 +47,8 @@ ani_status AniTypeface::AniInit(ani_env *env)
         ani_native_function { "makeFromFileWithArguments", "Lstd/core/String;"
             "L@ohos/graphics/drawing/drawing/TypefaceArguments;:L@ohos/graphics/drawing/drawing/Typeface;",
             reinterpret_cast<void*>(MakeFromFileWithArguments) },
+        ani_native_function { "makeFromRawFile", nullptr,
+            reinterpret_cast<void*>(MakeFromRawFile) },
         ani_native_function { "typefaceTransferStaticNative", nullptr,
             reinterpret_cast<void*>(TypefaceTransferStatic) },
         ani_native_function { "getTypefaceAddr", nullptr, reinterpret_cast<void*>(GetTypefaceAddr) },
@@ -143,6 +146,47 @@ std::shared_ptr<Typeface> AniTypeface::GetZhCnTypeface()
 {
     static std::shared_ptr<Typeface> zhCnTypeface = LoadZhCnTypeface();
     return zhCnTypeface;
+}
+
+ani_object AniTypeface::MakeFromRawFile(ani_env* env, ani_object obj, ani_object aniResourceObj)
+{
+#ifdef ROSEN_OHOS
+    std::unique_ptr<uint8_t[]> rawFileArrayBuffer;
+    size_t rawFileArrayBufferSize = 0;
+
+    AniResourceInfo resourceInfo;
+    if (!AniTool::GetResourceInfo(env, aniResourceObj, resourceInfo) ||
+        !AniTool::GetResourceRawFileDataBuffer(std::move(rawFileArrayBuffer), rawFileArrayBufferSize, resourceInfo)) {
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+            "AniTypeface::MakeFromRawFile get rawfilebuffer failed.");
+        return CreateAniUndefined(env);
+    }
+    auto memoryStream = std::make_unique<MemoryStream>((rawFileArrayBuffer.get()), rawFileArrayBufferSize, true);
+    auto rawTypeface = Typeface::MakeFromStream(std::move(memoryStream));
+    if (rawTypeface == nullptr) {
+        ROSEN_LOGE("AniTypeface::MakeFromRawFile Create rawTypeface failed!");
+        return CreateAniUndefined(env);
+    }
+    AniTypeface* aniTypeface = new AniTypeface(rawTypeface);
+    if (Drawing::Typeface::GetTypefaceRegisterCallBack() != nullptr) {
+        bool ret = Drawing::Typeface::GetTypefaceRegisterCallBack()(rawTypeface);
+        if (!ret) {
+            delete aniTypeface;
+            ROSEN_LOGE("AniTypeface::MakeFromRawFile MakeRegister Typeface failed!");
+            return CreateAniUndefined(env);
+        }
+    }
+    ani_object aniObj = CreateAniObjectStatic(env, "L@ohos/graphics/drawing/drawing/Typeface;", aniTypeface);
+    ani_boolean isUndefined;
+    env->Reference_IsUndefined(aniObj, &isUndefined);
+    if (isUndefined) {
+        delete aniTypeface;
+        ROSEN_LOGE("AniTypeface::MakeFromRawFile failed cause aniObj is undefined");
+    }
+    return aniObj;
+#else
+    return CreateAniUndefined(env);
+#endif
 }
 
 ani_object AniTypeface::TypefaceTransferStatic(ani_env* env, [[maybe_unused]]ani_object obj, ani_object input)
