@@ -51,8 +51,7 @@ int32_t XMLParserBase::LoadGraphicConfiguration(const std::string& fileDir)
             auto xmlDocument = xmlReadFile(graphicFilePath.c_str(), nullptr, XML_LOAD_OPTION_DEFAULT);
             if (!xmlDocument) {
                 RS_LOGE("XMLParserBase load failed with graphic config: %{public}s", graphicFilePath.c_str());
-            }
-            else {
+            } else {
                 RS_LOGI("XMLParserBase load graphic config: %{public}s", graphicFilePath.c_str());
                 xmlDocumentPathVec_.push_back(graphicFilePath);
                 xmlDocumentVec_.push_back(xmlDocument);
@@ -75,7 +74,7 @@ int32_t XMLParserBase::ParseDocVec()
         xmlNode *root = xmlDocGetRootElement(xmlDocument);
         if (root == nullptr) {
             RS_LOGE("XMLParserBase xmlDocGetRootElement failed with: %{public}s",
-            xmlDocumentPathVec_[xmlVisitCnt].c_str());
+                xmlDocumentPathVec_[xmlVisitCnt].c_str());
             return PARSE_GET_ROOT_FAIL;
         }
         if (!ParseInternal(*root)) {
