@@ -27,13 +27,16 @@ namespace OHOS {
 namespace Rosen {
 class XmlParserBaseTest : public testing::Test {
 public:
-    XmlParserBaseTest() {
+    XmlParserBaseTest()
+    {
         emptyRootDoc = xmlNewDoc((const xmlChar*)"1.0");
         onlyRootDoc = xmlNewDoc((const xmlChar*)"1.0");
         xmlNodePtr root = xmlNewNode(NULL, (const xmlChar*)"root");
         xmlDocSetRootElement(onlyRootDoc, root);
     }
-    ~XmlParserBaseTest() {
+    
+    ~XmlParserBaseTest()
+    {
         xmlFreeDoc(emptyRootDoc);
         xmlFreeDoc(onlyRootDoc);
     }
