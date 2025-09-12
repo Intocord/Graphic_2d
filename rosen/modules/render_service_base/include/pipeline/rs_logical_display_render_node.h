@@ -151,6 +151,10 @@ public:
     void SetCompositeType(CompositeType type);
     CompositeType GetCompositeType() const;
 
+    void UpdateDimensions();
+    uint32_t GetWidth() const;
+    uint32_t GetHeight() const;
+
     Occlusion::Region GetTopSurfaceOpaqueRegion() const;
 
     void RecordTopSurfaceOpaqueRects(Occlusion::Rect rect)
@@ -193,6 +197,9 @@ private:
     bool curRotationStatus_ = false;
     bool lastRotationChanged_ = false;
     float lastRotation_ = 0.f;
+
+    uint32_t width_ = 0;
+    uint32_t height_ = 0;
 
     int32_t currentScbPid_ = -1;
     int32_t lastScbPid_ = -1;
