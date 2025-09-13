@@ -57,12 +57,8 @@ void GraphicFeatureParamManager::FeatureParamParseEntry()
         return;
     }
 
-    if (featureParser_->ParseSysDoc() != PARSE_EXEC_SUCCESS) {
-        RS_LOGD("GraphicFeatureParamManager failed to parse sys xml configuration");
-    }
-
-    if (featureParser_->ParseProdDoc() != PARSE_EXEC_SUCCESS) {
-        RS_LOGD("GraphicFeatureParamManager failed to parse prod xml configuration");
+    if (featureParser_->ParseDocVec() != PARSE_EXEC_SUCCESS) {
+        RS_LOGD("GraphicFeatureParamManager failed to parse xml configuration");
     }
 }
 

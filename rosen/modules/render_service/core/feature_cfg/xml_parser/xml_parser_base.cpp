@@ -14,99 +14,75 @@
  */
 #include "xml_parser_base.h"
 
+#include "config_policy_utils.h"
+
 #include <algorithm>
 #include "graphic_feature_param_manager.h"
 
 namespace OHOS::Rosen {
 namespace {
 constexpr uint32_t XML_STRING_MAX_LENGTH = 20;
+constexpr int32_t XML_LOAD_OPTION_DEFAULT = 0;
 }
 
 void XMLParserBase::Destroy()
 {
     RS_LOGD("XMLParserBase Destroying the parser");
-    if (xmlSysDocument_ != nullptr) {
-        xmlFreeDoc(xmlSysDocument_);
-        xmlSysDocument_ = nullptr;
+    for (const auto &xmlDocument : xmlDocumentVec_) {
+        xmlFreeDoc(xmlDocument);
     }
-    if (xmlProdDocument_ != nullptr) {
-        xmlFreeDoc(xmlProdDocument_);
-        xmlProdDocument_ = nullptr;
-    }
-}
-
-int32_t XMLParserBase::LoadSysConfiguration(const std::string& fileDir)
-{
-    for (const std::string& configPath : sysPaths_) {
-        std::string graphicFilePath = configPath + fileDir;
-        xmlSysDocument_ = xmlReadFile(graphicFilePath.c_str(), nullptr, 0);
-        if (xmlSysDocument_ != nullptr) {
-            RS_LOGD("XMLParserBase success to get sys graphic config: %{public}s", graphicFilePath.c_str());
-            break;
-        }
-    }
-    if (!xmlSysDocument_) {
-        RS_LOGE("XMLParserBase read system file failed");
-        return PARSE_SYS_FILE_LOAD_FAIL;
-    }
-    return PARSE_EXEC_SUCCESS;
-}
-
-void XMLParserBase::LoadProdConfiguration(const std::string& fileDir)
-{
-    std::string graphicFilePath = prodPath_ + fileDir;
-    xmlProdDocument_ = xmlReadFile(graphicFilePath.c_str(), nullptr, 0);
-    if (!xmlProdDocument_) {
-        RS_LOGD("XMLParserBase not have prod graphic config: %{public}s", graphicFilePath.c_str());
-    }
+    xmlDocumentVec_.clear();
+    xmlDocumentPathVec_.clear();
 }
 
 int32_t XMLParserBase::LoadGraphicConfiguration(const std::string& fileDir)
 {
-    RS_LOGI("XMLParserBase opening xml file");
-    // System base config file read
-    if (LoadSysConfiguration(fileDir) != PARSE_EXEC_SUCCESS) {
-        return PARSE_SYS_FILE_LOAD_FAIL;
+    RS_LOGI("XMLParserBase opening xml files");
+    // index config files
+    CfgFiles *cfgFiles = GetCfgFiles(fileDir.c_str());
+    if (cfgFiles == nullptr) {
+        RS_LOGE("XMLParserBase GetCfgFiles failed");
+        return PARSE_CFG_INDEX_FAIL;
     }
-    // For different feature settings in variant products
-    LoadProdConfiguration(fileDir);
+    // load config files
+    for (const auto &cfgPath : cfgFiles->paths) {
+        if (cfgPath != nullptr && *cfgPath != '\0') {
+            auto graphicFilePath = std::string(cfgPath);
+            auto xmlDocument = xmlReadFile(graphicFilePath.c_str(), nullptr, XML_LOAD_OPTION_DEFAULT);
+            if (!xmlDocument) {
+                RS_LOGE("XMLParserBase load failed with graphic config: %{public}s", graphicFilePath.c_str());
+            } else {
+                RS_LOGI("XMLParserBase load graphic config: %{public}s", graphicFilePath.c_str());
+                xmlDocumentPathVec_.push_back(graphicFilePath);
+                xmlDocumentVec_.push_back(xmlDocument);
+            }
+        }
+    }
+    FreeCfgFiles(cfgFiles);
     return PARSE_EXEC_SUCCESS;
 }
 
-int32_t XMLParserBase::ParseSysDoc()
-{
-    RS_LOGI("XMLParserBase Parse SysDoc Start");
-    if (!xmlSysDocument_) {
-        RS_LOGE("XMLParserBase xmlSysDocument_ is empty, should do LoadGraphicConfiguration first");
-        return PARSE_SYS_FILE_LOAD_FAIL;
-    }
-    xmlNode *root = xmlDocGetRootElement(xmlSysDocument_);
-    if (root == nullptr) {
-        RS_LOGE("XMLParserBase xmlDocGetRootElement failed");
-        return PARSE_GET_ROOT_FAIL;
-    }
-
-    if (ParseInternal(*root) == false) {
-        return PARSE_INTERNAL_FAIL;
-    }
-    return PARSE_EXEC_SUCCESS;
-}
-
-int32_t XMLParserBase::ParseProdDoc()
+int32_t XMLParserBase::ParseDocVec()
 {
     RS_LOGI("XMLParserBase Parse ProdDoc Start");
-    if (!xmlProdDocument_) {
-        RS_LOGD("XMLParserBase xmlProdDocument_ is empty, check if need product config first");
-        return PARSE_PROD_FILE_LOAD_FAIL;
+    if (!xmlDocumentVec_.empty()) {
+        RS_LOGE("XMLParserBase xmlDocumentVec_ is empty, check if need product config first");
+        return PARSE_CFG_EMPTY_FAIL;
     }
-    xmlNode *root = xmlDocGetRootElement(xmlProdDocument_);
-    if (root == nullptr) {
-        RS_LOGE("XMLParserBase xmlDocGetRootElement failed");
-        return PARSE_GET_ROOT_FAIL;
-    }
-
-    if (ParseInternal(*root) == false) {
-        return PARSE_INTERNAL_FAIL;
+    uint8_t xmlVisitCnt = 0;
+    for (const auto &xmlDocument : xmlDocumentVec_) {
+        xmlNode *root = xmlDocGetRootElement(xmlDocument);
+        if (root == nullptr) {
+            RS_LOGE("XMLParserBase xmlDocGetRootElement failed with: %{public}s",
+                xmlDocumentPathVec_[xmlVisitCnt].c_str());
+            return PARSE_GET_ROOT_FAIL;
+        }
+        if (!ParseInternal(*root)) {
+            RS_LOGE("XMLParserBase ParseInternal failed with: %{public}s", xmlDocumentPathVec_[xmlVisitCnt].c_str());
+            return PARSE_INTERNAL_FAIL;
+        }
+        RS_LOGI("XMLParserBase parse success with: %{public}s", xmlDocumentPathVec_[xmlVisitCnt].c_str());
+        ++xmlVisitCnt;
     }
     return PARSE_EXEC_SUCCESS;
 }

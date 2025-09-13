@@ -50,8 +50,7 @@ public:
     };
 
     int32_t LoadGraphicConfiguration(const std::string& fileDir);
-    int32_t ParseSysDoc();
-    int32_t ParseProdDoc();
+    int32_t ParseDocVec();
     bool ParseFeatureSwitch(std::string val);
     std::string ParseFeatureMultiParam(std::string type, std::string val);
 
@@ -60,15 +59,9 @@ public:
     static bool IsNumber(const std::string& str);
 
 private:
-    int32_t LoadSysConfiguration(const std::string& fileDir);
-    void LoadProdConfiguration(const std::string& fileDir);
     bool ParseInternal(xmlNode &node);
-    xmlDoc *xmlSysDocument_ = nullptr;
-    xmlDoc *xmlProdDocument_ = nullptr;
-    std::vector<std::string> sysPaths_ = {"/system/variant/phone/base/", "/system/variant/tablet/base/",
-        "/system/variant/pc/base/", "/system/variant/watch/base/", "/system/variant/tv/base/",
-        "/system/variant/car/base/", "/system/variant/smarthomehost/base/"};
-    std::string prodPath_ = "/sys_prod/";
+    std::vector<xmlDoc*> xmlDocumentVec_ = {};
+    std::vector<std::string> xmlDocumentPathVec_ = {};
 };
 } // namespace OHOS::Rosen
 #endif // XML_PARSER_BASE_H
