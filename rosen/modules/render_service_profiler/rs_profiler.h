@@ -100,6 +100,7 @@
 #define RS_PROFILER_ANIMATION_DURATION_STOP(id, timestamp_ns) RSProfiler::AddAnimationFinish(id, timestamp_ns)
 #define RS_PROFILER_SURFACE_ON_DRAW_MATCH_OPTIMIZE(useNodeMatchOptimize) \
     RSProfiler::SurfaceOnDrawMatchOptimize(useNodeMatchOptimize)
+#define RS_PROFILER_TAKE_SURFACE_CAPTURE(area) RSProfiler::AddTakeSurfaceCapture(area)
 #else
 #define RS_PROFILER_INIT(renderSevice)
 #define RS_PROFILER_ON_FRAME_BEGIN(syncTime)
@@ -159,7 +160,7 @@
 #define RS_PROFILER_ANIMATION_NODE(type, pixels)
 #define RS_PROFILER_ANIMATION_DURATION_START(id, timestamp_ns)
 #define RS_PROFILER_ANIMATION_DURATION_STOP(id, timestamp_ns)
-
+#define RS_PROFILER_TAKE_SURFACE_CAPTURE(area)
 #endif
 
 #ifdef RS_PROFILER_ENABLED
@@ -251,13 +252,27 @@ enum RSPROFILER_METRIC_ENUM {
     RSPROFILER_METRIC_ANIMATION_NODE_TYPE_SURFACE_NODE = 23,
     RSPROFILER_METRIC_ANIMATION_NODE_TYPE_CANVAS_DRAWING_NODE = 24,
     RSPROFILER_METRIC_ANIMATION_NODE_TYPE_PROXY_NODE = 25,
+    RSPROFILER_METRIC_SURF_CAPTURE_CNT = 26,
+    RSPROFILER_METRIC_SURF_CAPTURE_SIZE = 27,
+    RSPROFILER_METRIC_TOTAL_PIXELMAP_COUNT = 28,
+    RSPROFILER_METRIC_TOTAL_PIXELMAP_SIZE = 29,
+    RSPROFILER_METRIC_DMA_PIXELMAP_COUNT = 30,
+    RSPROFILER_METRIC_DMA_PIXELMAP_SIZE = 31,
+    RSPROFILER_METRIC_DDGR_CACHE_COUNT = 32,
+    RSPROFILER_METRIC_DDGR_CACHE_BYTE_SIZE = 33,
+    RSPROFILER_METRIC_DDGR_CACHE_ADDED = 34,
+    RSPROFILER_METRIC_DDGR_CACHE_FREED = 35,
+    RSPROFILER_METRIC_DDGR_CACHE_HIT = 36,
+    RSPROFILER_METRIC_DDGR_CACHE_MISS = 37,
+    RSPROFILER_METRIC_DDGR_NONBITMAP = 38,
+    RSPROFILER_METRIC_DDGR_BITMAP = 39,
     RSPROFILER_METRIC_COUNT
 };
 
 class RSProfilerCustomMetricsParam {
 public:
     uint32_t kind;
-    int32_t value;
+    int64_t value;
     float fvalue;
     std::string type;
     std::string name;
@@ -304,6 +319,20 @@ public:
         param.emplace_back(
             RSPROFILER_METRIC_ANIMATION_NODE_TYPE_CANVAS_DRAWING_NODE, "val", "Animation canvas drawing node");
         param.emplace_back(RSPROFILER_METRIC_ANIMATION_NODE_TYPE_PROXY_NODE, "val", "Animation proxy node");
+        param.emplace_back(RSPROFILER_METRIC_SURF_CAPTURE_CNT, "val", "Surface Capture Count");
+        param.emplace_back(RSPROFILER_METRIC_SURF_CAPTURE_SIZE, "fval", "Surface Capture Size");
+        param.emplace_back(RSPROFILER_METRIC_TOTAL_PIXELMAP_COUNT, "val", "Total PixelMap Count");
+        param.emplace_back(RSPROFILER_METRIC_TOTAL_PIXELMAP_SIZE, "val", "Total PixelMap Size");
+        param.emplace_back(RSPROFILER_METRIC_DMA_PIXELMAP_COUNT, "val", "DMA PixelMap Count");
+        param.emplace_back(RSPROFILER_METRIC_DMA_PIXELMAP_SIZE, "val", "DMA PixelMap Size");
+        param.emplace_back(RSPROFILER_METRIC_DDGR_CACHE_COUNT, "val", "DDGR Cache Count");
+        param.emplace_back(RSPROFILER_METRIC_DDGR_CACHE_BYTE_SIZE, "val", "DDGR Cache Byte Size");
+        param.emplace_back(RSPROFILER_METRIC_DDGR_CACHE_ADDED, "val", "DDGR Cache Added Count");
+        param.emplace_back(RSPROFILER_METRIC_DDGR_CACHE_FREED, "val", "DDGR Cache Freed Count");
+        param.emplace_back(RSPROFILER_METRIC_DDGR_CACHE_HIT, "val", "DDGR Cache Hit Count");
+        param.emplace_back(RSPROFILER_METRIC_DDGR_CACHE_MISS, "val", "DDGR Cache Miss Count");
+        param.emplace_back(RSPROFILER_METRIC_DDGR_NONBITMAP, "val", "DDGR Cache Non-bitmap");
+        param.emplace_back(RSPROFILER_METRIC_DDGR_BITMAP, "val", "DDGR Cache Bitmap");
     }
 
     size_t GetCount()
@@ -319,6 +348,14 @@ public:
                 record.fvalue = 0;
             }
         }
+    }
+
+    void SetInt64(uint32_t kind, int64_t value)
+    {
+        if (kind >= param.size()) {
+            return;
+        }
+        param[kind].value = value;
     }
 
     void AddInt(uint32_t kind, int32_t addon)
@@ -466,6 +503,7 @@ public:
     RSB_EXPORT static void AddHPSBlursMetrics(uint32_t areaBlurs);
     RSB_EXPORT static void AddKawaseBlursMetrics(uint32_t areaBlurs);
     RSB_EXPORT static void AddMESABlursMetrics(uint32_t areaBlurs);
+    RSB_EXPORT static void AddTakeSurfaceCapture(uint32_t areaBlurs);
     RSB_EXPORT static void LogShaderCall(const std::string& shaderType, const std::shared_ptr<Drawing::Image>& srcImage,
         const Drawing::Rect& dstRect, const std::shared_ptr<Drawing::Image>& outImage);
 

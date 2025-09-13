@@ -1080,12 +1080,21 @@ void RSProfiler::HiddenSpaceTurnOff()
 
 void RSProfiler::SaveRdc(const ArgList& args)
 {
-    g_rdcSent = false;
-    RSSystemProperties::SetSaveRDC(true);
-    RSSystemProperties::SetInstantRecording(true);
-
-    AwakeRenderServiceThread();
-    Respond("Recording current frame cmds (for .rdc) into : /data/default.drawing");
+    auto gpuContext = RSUniRenderThread::Instance().GetRenderEngine()->GetRenderContext()->GetSharedDrGPUContext();
+    std::string sout = gpuContext->GetStateStr(0);
+    if (sout.length()) {
+        RSProfiler::SendMessageBase("ddgr_image_cache: ");
+        std::string sprn;
+        for (int i = 0; i < sout.length(); i++) {
+            if (sout[i] == '~') {
+                RSProfiler::SendMessageBase(sprn);
+                sprn = "";
+                continue;
+            }
+            sprn += sout[i];
+        }
+        RSProfiler::SendMessageBase(sprn);
+    }
 }
 
 void RSProfiler::ProcessSendingRdc()
@@ -1139,6 +1148,21 @@ void RSProfiler::WriteRSMetricsToRecordFile(double timeSinceRecordStart, double 
     customMetrics.MultiplyFloat(RSPROFILER_METRIC_BLUR_AREA_OPERATIONS, displayAreaToPercent);
     customMetrics.MultiplyFloat(RSPROFILER_METRIC_BLUR_AREA_SHADER_CALLS, displayAreaToPercent);
     customMetrics.MultiplyFloat(RSPROFILER_METRIC_ANIMATION_NODE_SIZE, displayAreaToPercent);
+    customMetrics.MultiplyFloat(RSPROFILER_METRIC_SURF_CAPTURE_SIZE, displayAreaToPercent);
+    GetCustomMetrics().SetInt64(
+        RSPROFILER_METRIC_TOTAL_PIXELMAP_COUNT, MemoryTrack::Instance().GetTotalPixelmapCount());
+    GetCustomMetrics().SetInt64(RSPROFILER_METRIC_TOTAL_PIXELMAP_SIZE, MemoryTrack::Instance().GetTotalPixelmapSize());
+    GetCustomMetrics().SetInt64(RSPROFILER_METRIC_DMA_PIXELMAP_COUNT, MemoryTrack::Instance().GetDmaPixelmapCount());
+    GetCustomMetrics().SetInt64(RSPROFILER_METRIC_DMA_PIXELMAP_SIZE, MemoryTrack::Instance().GetDmaPixelmapSize());
+    auto gpuContext = RSUniRenderThread::Instance().GetRenderEngine()->GetRenderContext()->GetSharedDrGPUContext();
+    GetCustomMetrics().SetInt64(RSPROFILER_METRIC_DDGR_CACHE_COUNT, gpuContext->GetMetric(0));
+    GetCustomMetrics().SetInt64(RSPROFILER_METRIC_DDGR_CACHE_BYTE_SIZE, gpuContext->GetMetric(1));
+    GetCustomMetrics().SetInt64(RSPROFILER_METRIC_DDGR_CACHE_ADDED, gpuContext->GetMetric(2));
+    GetCustomMetrics().SetInt64(RSPROFILER_METRIC_DDGR_CACHE_FREED, gpuContext->GetMetric(3));
+    GetCustomMetrics().SetInt64(RSPROFILER_METRIC_DDGR_CACHE_HIT, gpuContext->GetMetric(4));
+    GetCustomMetrics().SetInt64(RSPROFILER_METRIC_DDGR_CACHE_MISS, gpuContext->GetMetric(5));
+    GetCustomMetrics().SetInt64(RSPROFILER_METRIC_DDGR_NONBITMAP, gpuContext->GetMetric(6));
+    GetCustomMetrics().SetInt64(RSPROFILER_METRIC_DDGR_BITMAP, gpuContext->GetMetric(7));
 
     for (size_t i = 0; i < customMetrics.GetCount(); i++) {
         RsMetricSet(std::to_string(i + 1) + "m", customMetrics.Get(i));
@@ -1743,6 +1767,11 @@ void RSProfiler::RecordStart(const ArgList& args)
     SetMode(Mode::WRITE);
 
     SendMessage("Record: Started");
+
+    auto gpuContext = RSUniRenderThread::Instance().GetRenderEngine()->GetRenderContext()->GetSharedDrGPUContext();
+    for (int i = 0; i < 16; i++) {
+        gpuContext->GetMetric(i);
+    }
 
     if (IsBetaRecordStarted()) {
         return;

@@ -96,6 +96,11 @@ public:
     void RemovePidRecord(const pid_t pid);
     float GetAppMemorySizeInMB();
     const std::unordered_map<NodeId, MemoryInfo>& GetMemNodeMap() { return memNodeMap_; }
+    uint64_t GetTotalPixelmapCount();
+    uint64_t GetTotalPixelmapSize();
+    uint64_t GetDmaPixelmapCount();
+    uint64_t GetDmaPixelmapSize();
+    uint64_t ConvertNodeId2PixelMapId(NodeId nodeId);
 #ifdef RS_MEMORY_INFO_MANAGER
     void SetGlobalRootNodeStatusChangeFlag(bool flag);
     bool GetGlobalRootNodeStatusChangeFlag();
@@ -133,6 +138,12 @@ private:
     std::unordered_map<pid_t, std::vector<MemoryNodeOfPid>> memNodeOfPidMap_;
     // RS Node Size [pid, RenderNodeMemSize, DrawableNodeMemSize]
     std::unordered_map<pid_t, std::pair<size_t, size_t>> nodeMemOfPid_;
+
+    // track most important stats
+    uint64_t totalPixelmapCount = 0;
+    uint64_t totalPixelmapSize = 0;
+    uint64_t dmaPixelmapCount = 0;
+    uint64_t dmaPixelmapSize = 0;
 
 #ifdef RS_MEMORY_INFO_MANAGER
     std::atomic<bool> globalRootNodeStatusChangeFlag{false};

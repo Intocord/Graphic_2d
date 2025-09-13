@@ -350,8 +350,11 @@ public:
     void FlushGpuMemoryInWaitQueue();
 
     void SetEarlyZEnabled(bool flag);
-    
+
     void GetHpsEffectSupport(std::vector<const char*>& instanceExtensions);
+
+    uint64_t GetMetric(int type);
+    std::string GetStateStr(int type);
 
     void SuppressGpuCacheBelowCertainRatio(const std::function<bool(void)>& nextFrameHasArrived);
 

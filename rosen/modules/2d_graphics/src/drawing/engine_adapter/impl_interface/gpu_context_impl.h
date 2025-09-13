@@ -137,6 +137,15 @@ public:
     virtual void GetHpsEffectSupport(std::vector<const char*>& instanceExtensions) = 0;
 
     virtual void SetEarlyZEnabled(bool flag) = 0;
+
+    virtual uint64_t GetMetric(int type)
+    {
+        return 0;
+    }
+    virtual std::string GetStateStr(int type)
+    {
+        return "";
+    }
 };
 } // namespace Drawing
 } // namespace Rosen
