@@ -108,6 +108,8 @@ void RSLogicalDisplayRenderNode::UpdateRenderParams()
     auto screenNode = GetParent().lock();
     auto screenDrawable = screenNode ? screenNode->GetRenderDrawable() : nullptr;
     logicalDisplayRenderParam->SetAncestorScreenDrawable(screenDrawable);
+    logicalDisplayRenderParam->width_ = width_;
+    logicalDisplayRenderParam->height_ = height_;
     auto& boundGeo = GetRenderProperties().GetBoundsGeometry();
     if (boundGeo) {
         logicalDisplayRenderParam->offsetX_ = boundGeo->GetX();
@@ -412,6 +414,33 @@ CompositeType RSLogicalDisplayRenderNode::GetCompositeType() const
 void RSLogicalDisplayRenderNode::SetCompositeType(CompositeType type)
 {
     compositeType_ = type;
+}
+
+void RSLogicalDisplayRenderNode::UpdateDimensions()
+{
+    if (IsRotationChanged()) {
+        // when display node rotating, use dimension before rotate.
+        return;
+    }
+
+    auto& boundGeo = GetRenderProperties().GetBoundsGeometry();
+    width_ = boundGeo->GetWidth();
+    height_ = boundGeo->GetHeight();
+    auto rotation = GetRotation();
+    if (rotation == ScreenRotation::ROTATION_90 ||
+        rotation == ScreenRotation::ROTATION_270) {
+        std::swap(width_, height_);
+    }
+}
+
+uint32_t RSLogicalDisplayRenderNode::GetWidth() const
+{
+    return width_;
+}
+
+uint32_t RSLogicalDisplayRenderNode::GetHeight() const
+{
+    return height_;
 }
 
 } // namespace OHOS::Rosen
