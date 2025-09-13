@@ -1354,6 +1354,8 @@ void RSSurfaceRenderNodeDrawable::DealWithSelfDrawingNodeBuffer(
 #endif
     params.colorFollow = surfaceParams.GetColorFollow(); // force the buffer to follow the colorspace of canvas
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
+    // 魔术鼠标，其实是一种增强版鼠标，我们提供图层，远程镜像屏幕需要具有合成图层的能力，这样子的鼠标不被嵌入到画面中，更加清晰
+    // 不会出现锯齿、移动时不会显得模糊等问题
     if (IsHardwareEnabledTopSurface() && RSUniRenderThread::Instance().GetRSRenderThreadParams()->HasMirrorDisplay()) {
         RSMagicPointerRenderManager::GetInstance().SetCacheImgForPointer(canvas.GetSurface()->GetImageSnapshot());
     }
@@ -1456,11 +1458,16 @@ void RSSurfaceRenderNodeDrawable::DrawSelfDrawingNodeBuffer(
         RecordTimestamp(surfaceParams.GetId(), params.buffer->GetSeqNum());
     }
     auto bgColor = surfaceParams.GetBackgroundColor();
+    // 判断当前 surface 是否启用了 硬件加速（GPU / HWC 等硬件渲染通道）
+    // Solid Layer 是一种特殊层：一般是全屏或局部纯色层，用硬件合成（HWC）直接处理，不需要复杂的 buffer 绘制
+    // 代码含义：当前图层是支持硬件加速的纯色图层时，背景色要用 Solid Layer 的颜色
     if (surfaceParams.GetHardwareEnabled() && surfaceParams.GetIsHwcEnabledBySolidLayer()) {
         bgColor = surfaceParams.GetSolidLayerColor();
         RS_LOGD("solidLayer enabled, %{public}s, brush set color: %{public}08x", __func__, bgColor.AsArgbInt());
     }
     auto renderEngine = RSUniRenderThread::Instance().GetRenderEngine();
+
+    // 非视频节点且背景色不透明时，会先绘制背景色
     if ((surfaceParams.GetSelfDrawingNodeType() != SelfDrawingNodeType::VIDEO) &&
         (bgColor != RgbPalette::Transparent())) {
         Drawing::Brush brush;
@@ -1481,6 +1488,8 @@ void RSSurfaceRenderNodeDrawable::DrawSelfDrawingNodeBuffer(
             canvas.DetachBrush();
             renderEngine->DrawSurfaceNodeWithParams(canvas, *this, params);
         }
+    // 视频节点或者透明背景直接交给 renderEngine->DrawSurfaceNodeWithParams 绘制 buffer
+    // 无线镜像的鼠标就是透明背景，走这个else分支
     } else {
         renderEngine->DrawSurfaceNodeWithParams(canvas, *this, params);
     }

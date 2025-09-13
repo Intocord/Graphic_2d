@@ -908,6 +908,7 @@ void RSLogicalDisplayRenderNodeDrawable::DrawMirrorScreen(
     bool mirroredScreenIsPause =
         CreateOrGetScreenManager()->GetVirtualScreenStatus(mirroredParams->GetScreenId()) == VIRTUAL_SCREEN_PAUSE;
     // if specialLayer is visible and no CacheImg
+    // 总体上，走拷贝的频率大于重绘，因为缓存图就是为了复用，能避免再次执行完整渲染管线，减少GPU负担
     if ((mirroredParams->IsSecurityDisplay() != params.IsSecurityDisplay() && specialLayerType == HAS_SPECIAL_LAYER)
         || !cacheImage || params.GetVirtualScreenMuteStatus() || mirroredScreenIsPause) {
         MirrorRedrawDFX(true, params.GetScreenId());
@@ -916,6 +917,7 @@ void RSLogicalDisplayRenderNodeDrawable::DrawMirrorScreen(
     } else {
         MirrorRedrawDFX(false, params.GetScreenId());
         virtualProcesser->SetDrawVirtualMirrorCopy(true);
+        // 走拷贝，不一定就是使用缓存图cacheimage
         DrawMirrorCopy(params, virtualProcesser, *uniParam);
     }
     uniParam->SetScreenInfo(screenInfo); // reset screenInfo
@@ -983,21 +985,32 @@ void RSLogicalDisplayRenderNodeDrawable::DrawMirrorCopy(RSLogicalDisplayRenderPa
     std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> hwcNodes;
     std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> hwcTopNodes;
     RSUniRenderUtil::CollectHardwareEnabledNodesByDisplayNodeId(hwcNodes, hwcTopNodes, mirroredDrawable->GetId());
+
+    // 不难想象，画面的叠加是自下而上的，所以这里先画底层的HWC节点
     RSUniRenderUtil::AdjustZOrderAndDrawSurfaceNode(hwcNodes, *curCanvas_, *mirroredScreenParams);
     curCanvas_->Restore();
 
+    // 可以用cacheimage就用，如果不行就从 mirroredScreenDrawable 的 surface 里绘制
+    // 这种surface绘制比复用cacheimage要消耗更多的性能，但是比起完整的渲染管线要好多了
+    // 因为 mirroredScreenDrawable 的 surface 是已经渲染好的结果
     if (cacheImage && RSSystemProperties::GetDrawMirrorCacheImageEnabled()) {
         RS_TRACE_NAME("DrawMirrorCopy with cacheImage");
         if (!enableVisibleRect_) {
+            // 使用cacheimage（最优路径），里面已经在画了
             virtualProcesser->ProcessCacheImage(*cacheImage);
         } else {
             RSUniRenderUtil::ProcessCacheImageRect(*curCanvas_, *cacheImage, curVisibleRect_,
                 Drawing::Rect(0, 0, curVisibleRect_.GetWidth(), curVisibleRect_.GetHeight()));
         }
     } else {
+        // 使用 surface（次优路径）
         RS_TRACE_NAME("DrawMirrorCopy with displaySurface");
         virtualProcesser->ProcessScreenSurfaceForRenderThread(*mirroredScreenDrawable);
     }
+    // 如果发生了意外，两者都没有，就只能无显示了（最差路径）（白屏/黑屏？）
+    // 但是这种情况不应该发生，因为在上游的drawmirrorscreen方法中已经提前判断了
+    // 至少目前没有这种意外发生
+
     curCanvas_->Save();
     if (slrManager) {
         auto scaleNum = slrManager->GetScaleNum();
@@ -1006,8 +1019,11 @@ void RSLogicalDisplayRenderNodeDrawable::DrawMirrorCopy(RSLogicalDisplayRenderPa
         auto scaleNum = mirroredScreenParams->GetScreenInfo().samplingScale;
         curCanvas_->Scale(scaleNum, scaleNum);
     }
+
+    // 这里要把顶层HWC节点画上去，函数名里面有“AndDraw”，已经在绘制了
     RSUniRenderUtil::AdjustZOrderAndDrawSurfaceNode(hwcTopNodes, *curCanvas_, *mirroredScreenParams);
     curCanvas_->Restore();
+
 #ifdef RS_PROFILER_ENABLED
     RSCaptureRecorder::GetInstance().EndInstantCapture(SkpCaptureType::IMG_CACHED);
 #endif

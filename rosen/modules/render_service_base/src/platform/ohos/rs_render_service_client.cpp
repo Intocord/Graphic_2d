@@ -571,7 +571,9 @@ ScreenId RSRenderServiceClient::CreateVirtualScreen(
         RS_LOGE("RSRenderServiceClient::%{public}s renderService is null!", __func__);
         return INVALID_SCREEN_ID;
     }
-
+    
+    // 创建虚拟屏的时候，也是先通过proxy序列化
+    // graphic_graphic_2d\rosen\modules\render_service_base\src\platform\ohos\rs_render_service_connection_proxy.cpp
     return renderService->CreateVirtualScreen(name, width, height, surface, mirrorId, flags, whiteList);
 }
 

@@ -397,6 +397,13 @@ void RSRenderServiceConnectionStub::SetQos()
 #endif
 }
 
+// 接受来自proxy的序列化数据，进行反序列化
+// 然后调用具体的接口实现
+// 返回值通过reply返回给proxy
+// code是接口的标识
+// data是序列化的数据
+// reply是返回值的序列化数据
+// option是调用选项，意义暂不确定
 int RSRenderServiceConnectionStub::OnRemoteRequest(
     uint32_t code, MessageParcel& data, MessageParcel& reply, MessageOption& option)
 {
@@ -666,6 +673,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             }
             break;
         }
+        // 指令代号 CREATE_VIRTUAL_SCREEN
+        // 表示创建一个虚拟屏幕
+        // 需要传入屏幕名称，宽度，高度，是否使用surface等信息
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_VIRTUAL_SCREEN): {
             // read the parcel data.
             std::string name;
@@ -694,6 +704,10 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
+            // 创建虚拟屏幕，返回屏幕id
+            // rosen\modules\render_service\core\pipeline\main_thread\rs_render_service_connection.cpp
+            // 为什么调用的是RSRenderServiceConnectionStub::CreateVirtualScreen
+            // 因为RSRenderServiceConnectionStub继承自RSRenderServiceConnection
             ScreenId id = CreateVirtualScreen(name, width, height, surface, mirrorId, flags, whiteList);
             if (!reply.WriteUint64(id)) {
                 RS_LOGE("RSRenderServiceConnectionStub::CREATE_VIRTUAL_SCREEN Write id failed!");
@@ -3630,6 +3644,8 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             }
             break;
         }
+        // RSIRenderServiceConnectionInterfaceCode 是个枚举，定义了一堆 IPC 接口号
+        // 这里的代号表示 创建显示节点
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_DISPLAY_NODE) : {
             uint64_t id{0};
             if (!data.ReadUint64(id)) {
@@ -3649,6 +3665,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             uint64_t screenId{0};
             bool isMirror{false};
             uint32_t mirrorSourceRotation{static_cast<uint32_t>(ScreenRotation::INVALID_SCREEN_ROTATION)};
+            // 将数据从 data “读取”反序列化到对应的变量中
             if (!data.ReadUint64(mirroredId) ||
                 !data.ReadUint64(screenId) ||
                 !data.ReadBool(isMirror) ||
@@ -3665,6 +3682,8 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 .mirrorSourceRotation = mirrorSourceRotation,
             };
             bool success;
+            // 服务端最终利用反序列化得到的信息创建rendernode，调用的是
+            // rosen\modules\render_service\core\pipeline\main_thread\rs_render_service_connection.cpp
             if (CreateNode(config, id, success) != ERR_OK || reply.WriteBool(success)) {
                 RS_LOGE("RSRenderServiceConnectionStub::CREATE_DISPLAY_NODE Write success failed!");
                 ret = ERR_INVALID_REPLY;

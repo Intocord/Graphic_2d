@@ -176,6 +176,7 @@ void RSUniRenderVirtualProcessor::CancelCurrentFrame()
     }
 }
 
+// 这个函数的意义是
 bool RSUniRenderVirtualProcessor::UpdateMirrorInfo(DrawableV2::RSLogicalDisplayRenderNodeDrawable& displayDrawable)
 {
     if (!RSProcessor::UpdateMirrorInfo(displayDrawable)) {
@@ -215,6 +216,8 @@ bool RSUniRenderVirtualProcessor::UpdateMirrorInfo(DrawableV2::RSLogicalDisplayR
     return true;
 }
 
+// 只有 RSLogicalDisplayRenderNodeDrawable::DrawMirrorScreen 会调用这个函数
+// 每一帧都会调用
 void RSUniRenderVirtualProcessor::CanvasInit(DrawableV2::RSLogicalDisplayRenderNodeDrawable& displayDrawable)
 {
     // Save the initial canvas state
@@ -227,6 +230,10 @@ void RSUniRenderVirtualProcessor::CanvasInit(DrawableV2::RSLogicalDisplayRenderN
             virtualScreenWidth_, virtualScreenHeight_, mirroredScreenWidth_, mirroredScreenHeight_, screenRotation_,
             screenCorrection_, canvasRotation_, scaleMode_, autoBufferRotation_, mirrorSourceRotation_);
     }
+    // mirrorSourceRotation_只会被DMS修改，是他们的专用变量
+    // canvasRotation_是一个开关，如果为真，即开启，表示服务端需要保证屏幕显示的画面始终为水平，怎么实现是服务端的事
+    // screenRotation_上游的很多人都会设置，表示希望屏幕旋转到哪个角度
+    // autoBufferRotation_也是一个开关，如果为真，表示服务端需要保证buffer的宽高和屏幕旋转后的一致
     if (mirrorSourceRotation_ != ScreenRotation::INVALID_SCREEN_ROTATION) {
         displayDrawable.SetOriginScreenRotation(mirrorSourceRotation_);
     } else if (displayDrawable.IsFirstTimeToProcessor() || canvasRotation_ || autoBufferRotation_) {
@@ -521,6 +528,9 @@ void RSUniRenderVirtualProcessor::ProcessScreenSurfaceForRenderThread(
         params.srcRect = visibleRect_;
         params.dstRect = Drawing::Rect(0, 0, visibleRect_.GetWidth(), visibleRect_.GetHeight());
     }
+    // 把已有 surface buffer 绘制到 canvas 上的地方
+    // 相比 cacheImage，这里不会直接用 GPU 纹理拷贝，而是可能走渲染引擎的 draw pipeline
+    // 但仍然不是完整 RenderNode 重绘，性能比走重绘要低
     renderEngine_->DrawScreenNodeWithParams(*canvas_, *surfaceHandler, params);
     canvas_->Restore();
 }

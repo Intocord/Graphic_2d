@@ -408,6 +408,8 @@ ErrCode RSRenderServiceConnection::GetUniRenderEnabled(bool& enable)
     return  ERR_OK;
 }
 
+// 这个 RSRenderServiceConnection::CreateNode 函数要放在 RenderService 服务端 的上下文里理解
+// 名字虽然叫 CreateNode，但它做的事情不只是“造对象”，而是 在服务端注册一个新的 DisplayNode 并挂到正确的 ScreenNode 树结构里
 ErrCode RSRenderServiceConnection::CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId,
     bool& success)
 {
@@ -437,6 +439,9 @@ ErrCode RSRenderServiceConnection::CreateNode(const RSDisplayNodeConfig& display
 
         DisplayNodeCommandHelper::SetDisplayMode(context, nodeId, displayNodeConfig);
     };
+    // 任务投递到主线程执行
+    // 注意这里是 同步任务（PostSyncTask），不是异步
+    // 也就是说函数返回前，registerNode 已经跑完了，node 已经挂进树里了
     mainThread_->PostSyncTask(registerNode);
     success = true;
     return ERR_OK;
@@ -822,6 +827,7 @@ ScreenId RSRenderServiceConnection::CreateVirtualScreen(
     if (!screenManager_) {
         return StatusCode::SCREEN_NOT_FOUND;
     }
+    // 经由 screenmanager 创建虚拟屏幕
     auto newVirtualScreenId = screenManager_->CreateVirtualScreen(
         name, width, height, surface, mirrorId, flags, whiteList);
     virtualScreenIds_.insert(newVirtualScreenId);
