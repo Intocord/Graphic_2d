@@ -66,7 +66,7 @@ int32_t XMLParserBase::ParseDocVec()
 {
     RS_LOGI("XMLParserBase Parse ProdDoc Start");
     if (!xmlDocumentVec_.empty()) {
-        RS_LOGD("XMLParserBase xmlDocumentVec_ is empty, check if need product config first");
+        RS_LOGE("XMLParserBase xmlDocumentVec_ is empty, check if need product config first");
         return PARSE_CFG_EMPTY_FAIL;
     }
     uint8_t xmlVisitCnt = 0;
