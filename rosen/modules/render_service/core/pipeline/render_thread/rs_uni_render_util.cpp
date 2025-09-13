@@ -1502,6 +1502,8 @@ void RSUniRenderUtil::CollectHardwareEnabledNodesByDisplayNodeId(
     }
 }
 
+// 顶层 HWC 节点（RSSurfaceRenderNodeDrawable）绘制的核心逻辑
+// 它主要做两件事：按 ZOrder 排序和逐个绘制节点
 void RSUniRenderUtil::AdjustZOrderAndDrawSurfaceNode(
     std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>& drawables,
     Drawing::Canvas& canvas, RSScreenRenderParams& params)
@@ -1516,6 +1518,8 @@ void RSUniRenderUtil::AdjustZOrderAndDrawSurfaceNode(
     }
 
     // sort the surfaceNodes by ZOrder
+    // 保证顶层节点按 zOrder 正确渲染顺序，避免遮挡错误
+    // 用 stable_sort 保证同层级节点顺序不变
     std::stable_sort(drawables.begin(), drawables.end(), [](const auto& first, const auto& second) -> bool {
         auto firstDrawable = std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(first);
         auto secondDrawable = std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(second);
@@ -1533,8 +1537,12 @@ void RSUniRenderUtil::AdjustZOrderAndDrawSurfaceNode(
         RS_LOGE("RSScreenRenderNodeDrawable::AdjustZOrderAndDrawSurfaceNode, rscanvas is nullptr");
         return;
     }
+
+    // 遍历绘制每个 HWC 节点
     // draw hardware-composition nodes
     for (auto& drawable : drawables) {
+        // 每次绘制前保存 canvas 状态，循环结束自动 restore
+        // 避免每个节点的矩阵或裁剪影响到下一个节点
         Drawing::AutoCanvasRestore acr(canvas, true);
         if (!drawable || !drawable->GetRenderParams()) {
             RS_LOGE("RSScreenRenderNodeDrawable::AdjustZOrderAndDrawSurfaceNode surfaceParams is nullptr");
@@ -1549,9 +1557,13 @@ void RSUniRenderUtil::AdjustZOrderAndDrawSurfaceNode(
             auto dstRect = Drawing::RectI(rect.x, rect.y, rect.x + rect.w, rect.y + rect.h);
             const auto& visibleRect = RSUniRenderThread::Instance().GetVisibleRect();
             // samplingScale is 1.f if subsampling is off
+            // samplingScale 是一个浮点数，表示当前屏幕或虚拟屏在采样/下采样情况下的缩放因子
+            // 为什么要有 samplingScale 这个参数？
+            // 虚拟屏幕或镜像屏通常不会每次都渲染满分辨率的 buffer：比如虚拟屏的逻辑分辨率比物理显示小，采样因子就小于 1
             float samplingScale = params.GetScreenInfo().samplingScale;
             if (dstRect.Intersect(visibleRect) && ROSEN_NE(samplingScale, 0.f)) {
                 // correct position, devided by samplingScale when subsampling is on
+                // 目前代码中，samplingScale 和矩阵偏移紧耦合，它还要用于计算最终的绘制位置
                 matrix.PostTranslate(-visibleRect.GetLeft() / samplingScale, -visibleRect.GetTop() / samplingScale);
             } else {
                 continue;

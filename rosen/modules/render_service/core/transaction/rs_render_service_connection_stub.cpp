@@ -670,6 +670,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             }
             break;
         }
+        // 指令代号 CREATE_VIRTUAL_SCREEN
+        // 表示创建一个虚拟屏幕
+        // 需要传入屏幕名称，宽度，高度，是否使用surface等信息
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_VIRTUAL_SCREEN): {
             // read the parcel data.
             std::string name;
@@ -698,6 +701,10 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
+            // 创建虚拟屏幕，返回屏幕id
+            // rosen\modules\render_service\core\pipeline\main_thread\rs_render_service_connection.cpp
+            // 为什么调用的是RSRenderServiceConnectionStub::CreateVirtualScreen
+            // 因为RSRenderServiceConnectionStub继承自RSRenderServiceConnection
             ScreenId id = CreateVirtualScreen(name, width, height, surface, mirrorId, flags, whiteList);
             if (!reply.WriteUint64(id)) {
                 RS_LOGE("RSRenderServiceConnectionStub::CREATE_VIRTUAL_SCREEN Write id failed!");
@@ -3588,6 +3595,8 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 .mirrorSourceRotation = mirrorSourceRotation,
             };
             bool success;
+            // 服务端最终利用反序列化得到的信息创建rendernode，调用的是
+            // rosen\modules\render_service\core\pipeline\main_thread\rs_render_service_connection.cpp
             if (CreateNode(config, id, success) != ERR_OK || reply.WriteBool(success)) {
                 RS_LOGE("RSRenderServiceConnectionStub::CREATE_DISPLAY_NODE Write success failed!");
                 ret = ERR_INVALID_REPLY;

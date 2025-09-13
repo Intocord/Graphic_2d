@@ -56,6 +56,7 @@ void RSUniRenderEngine::DrawSurfaceNodeWithParams(RSPaintFilterCanvas& canvas,
         if (hdrHeteroRet) {
             std::shared_ptr<RSSurfaceHandler> hdrSurfaceHandler = RSHeteroHDRManager::Instance().GetHDRSurfaceHandler();
             RegisterDeleteBufferListener(hdrSurfaceHandler->GetConsumer());
+            // 无线镜像光标走的是这个DrawImage，这里的 DrawImage 其实是 GPU 绘制
             DrawImage(canvas, params);
             RSHeteroHDRManager::Instance().ReleaseBuffer();
         } else {

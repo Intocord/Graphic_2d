@@ -677,6 +677,9 @@ ScreenId RSRenderServiceConnectionProxy::CreateVirtualScreen(
         return INVALID_SCREEN_ID;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_VIRTUAL_SCREEN);
+    // 这个SendRequest将被stub端的CreateVirtualScreen处理
+    // graphic_graphic_2d\rosen\modules\render_service\core\transaction\rs_render_service_connection_stub.cpp
+    // 在stub里面搜索指令代号： CREATE_VIRTUAL_SCREEN
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::%{public}s: Send Request err.", __func__);

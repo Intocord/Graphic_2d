@@ -216,7 +216,7 @@ bool RSUniRenderVirtualProcessor::UpdateMirrorInfo(DrawableV2::RSLogicalDisplayR
     return true;
 }
 
-// 只有RSLogicalDisplayRenderNodeDrawable::DrawMirrorScreen调用这个函数
+// 只有 RSLogicalDisplayRenderNodeDrawable::DrawMirrorScreen 会调用这个函数
 // 每一帧都会调用
 void RSUniRenderVirtualProcessor::CanvasInit(DrawableV2::RSLogicalDisplayRenderNodeDrawable& displayDrawable)
 {
@@ -528,6 +528,9 @@ void RSUniRenderVirtualProcessor::ProcessScreenSurfaceForRenderThread(
         params.srcRect = visibleRect_;
         params.dstRect = Drawing::Rect(0, 0, visibleRect_.GetWidth(), visibleRect_.GetHeight());
     }
+    // 把已有 surface buffer 绘制到 canvas 上的地方
+    // 相比 cacheImage，这里不会直接用 GPU 纹理拷贝，而是可能走渲染引擎的 draw pipeline
+    // 但仍然不是完整 RenderNode 重绘，性能比走重绘要低
     renderEngine_->DrawScreenNodeWithParams(*canvas_, *surfaceHandler, params);
     canvas_->Restore();
 }

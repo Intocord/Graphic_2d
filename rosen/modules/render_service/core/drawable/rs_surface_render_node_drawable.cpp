@@ -1453,6 +1453,9 @@ void RSSurfaceRenderNodeDrawable::DrawSelfDrawingNodeBuffer(
         RecordTimestamp(surfaceParams.GetId(), params.buffer->GetSeqNum());
     }
     auto bgColor = surfaceParams.GetBackgroundColor();
+    // 判断当前 surface 是否启用了 硬件加速（GPU / HWC 等硬件渲染通道）
+    // Solid Layer 是一种特殊层：一般是全屏或局部纯色层，用硬件合成（HWC）直接处理，不需要复杂的 buffer 绘制
+    // 代码含义：当前图层是支持硬件加速的纯色图层时，背景色要用 Solid Layer 的颜色
     if (surfaceParams.GetHardwareEnabled() && surfaceParams.GetIsHwcEnabledBySolidLayer()) {
         bgColor = surfaceParams.GetSolidLayerColor();
         RS_LOGD("solidLayer enabled, %{public}s, brush set color: %{public}08x", __func__, bgColor.AsArgbInt());
