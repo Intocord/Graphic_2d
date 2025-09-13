@@ -248,6 +248,76 @@ void ContentTransitionTestFive(std::shared_ptr<ContentTransitionModifier> conten
     sleep(3);
 }
 
+void ContentTransitionTestSix(std::shared_ptr<ContentTransitionModifier> contentTransitionModifier,
+    std::shared_ptr<RSUIDirector> rsUiDirector, std::shared_ptr<RSTransactionHandler> transaction,
+    std::shared_ptr<RSModifierManager> rsModifierManager)
+{
+    // duration 0ms
+    std::cout << "Content Transition case six:duration 0ms" << std::endl;
+    auto protocol = RSAnimationTimingProtocol(0);
+    contentTransitionModifier->SetContentTransitionParam(ContentTransitionType::OPACITY, protocol);
+
+    // change content to type one with animation
+    contentTransitionModifier->SetContentIndex(ContentIndex::TYPE_ONE);
+    rsModifierManager->AddModifier(contentTransitionModifier);
+    rsUiDirector->FlushModifier();
+    transaction->FlushImplicitTransaction();
+    sleep(3);
+    // change content to type two with animation
+    contentTransitionModifier->SetContentIndex(ContentIndex::TYPE_TWO);
+    rsModifierManager->AddModifier(contentTransitionModifier);
+    rsUiDirector->FlushModifier();
+    transaction->FlushImplicitTransaction();
+    sleep(3);
+}
+
+void ContentTransitionTestSeven(std::shared_ptr<ContentTransitionModifier> contentTransitionModifier,
+    std::shared_ptr<RSUIDirector> rsUiDirector, std::shared_ptr<RSTransactionHandler> transaction,
+    std::shared_ptr<RSModifierManager> rsModifierManager)
+{
+    // duration -1ms
+    std::cout << "Content Transition case seven:duration -1ms" << std::endl;
+    auto protocol = RSAnimationTimingProtocol(-1);
+    contentTransitionModifier->SetContentTransitionParam(ContentTransitionType::OPACITY, protocol);
+
+    // change content to type one with animation
+    contentTransitionModifier->SetContentIndex(ContentIndex::TYPE_ONE);
+    rsModifierManager->AddModifier(contentTransitionModifier);
+    rsUiDirector->FlushModifier();
+    transaction->FlushImplicitTransaction();
+    sleep(3);
+    // change content to type two with animation
+    contentTransitionModifier->SetContentIndex(ContentIndex::TYPE_TWO);
+    rsModifierManager->AddModifier(contentTransitionModifier);
+    rsUiDirector->FlushModifier();
+    transaction->FlushImplicitTransaction();
+    sleep(3);
+}
+
+void ContentTransitionTestEight(std::shared_ptr<ContentTransitionModifier> contentTransitionModifier,
+    std::shared_ptr<RSUIDirector> rsUiDirector, std::shared_ptr<RSTransactionHandler> transaction,
+    std::shared_ptr<RSModifierManager> rsModifierManager)
+{
+    // linear curve
+    std::cout << "Content Transition case eight:linear curve" << std::endl;
+    auto protocol = RSAnimationTimingProtocol(800);
+    auto curve = RSAnimationTimingCurve::LINEAR;
+    contentTransitionModifier->SetContentTransitionParam(ContentTransitionType::OPACITY, protocol);
+
+    // change content to type one with animation
+    contentTransitionModifier->SetContentIndex(ContentIndex::TYPE_ONE);
+    rsModifierManager->AddModifier(contentTransitionModifier);
+    rsUiDirector->FlushModifier();
+    transaction->FlushImplicitTransaction();
+    sleep(3);
+    // change content to type two with animation
+    contentTransitionModifier->SetContentIndex(ContentIndex::TYPE_TWO);
+    rsModifierManager->AddModifier(contentTransitionModifier);
+    rsUiDirector->FlushModifier();
+    transaction->FlushImplicitTransaction();
+    sleep(3);
+}
+
 bool StartTest()
 {
     // create rsUIContext
@@ -308,7 +378,16 @@ bool StartTest()
     ContentTransitionTestFour(contentTransitionModifier, rsUiDirector, transaction, rsModifierManager);
     // TEST_CASE_5:
     ContentTransitionTestFive(contentTransitionModifier, rsUiDirector, transaction, rsModifierManager);
+    // TEST_CASE_6:
+    ContentTransitionTestSix(contentTransitionModifier, rsUiDirector, transaction, rsModifierManager);
+    // TEST_CASE_7:
+    ContentTransitionTestSeven(contentTransitionModifier, rsUiDirector, transaction, rsModifierManager);
+    // TEST_CASE_8:
+    ContentTransitionTestEight(contentTransitionModifier, rsUiDirector, transaction, rsModifierManager);
     sleep(3);
+
+    surfaceNode->SetVisible(false);
+    transaction->FlushImplicitTransaction();
 
     return true;
 }
