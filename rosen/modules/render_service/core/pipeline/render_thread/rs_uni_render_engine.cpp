@@ -50,13 +50,19 @@ void RSUniRenderEngine::DrawSurfaceNodeWithParams(RSPaintFilterCanvas& canvas,
     PostProcessFunc postProcess)
 {
     canvas.Save();
+
+    // 这个函数会检查当前场景是否需要走 异构 HDR 渲染
+    // “异构”一般指 不同处理单元协同，例如：GPU 负责常规图层，硬件解码器 / HWC 专门负责 HDR 视频图层，最终再合成
     bool hdrHeteroRet = RSHeteroHDRManager::Instance().UpdateHDRHeteroParams(canvas, surfaceDrawable, params);
     canvas.ConcatMatrix(params.matrix);
+
+    // 如果不使用CPU绘制（即使用GPU绘制）
     if (!params.useCPU) {
+        // 如果 hdrHeteroRet == true：说明当前图层（比如视频、投屏内容）需要 HDR 特殊处理，不能直接用普通 buffer
+        // 渲染路径就切换到 HDR 专用 surfaceHandler
         if (hdrHeteroRet) {
             std::shared_ptr<RSSurfaceHandler> hdrSurfaceHandler = RSHeteroHDRManager::Instance().GetHDRSurfaceHandler();
             RegisterDeleteBufferListener(hdrSurfaceHandler->GetConsumer());
-            // 无线镜像光标走的是这个DrawImage，这里的 DrawImage 其实是 GPU 绘制
             DrawImage(canvas, params);
             RSHeteroHDRManager::Instance().ReleaseBuffer();
         } else {
@@ -68,6 +74,7 @@ void RSUniRenderEngine::DrawSurfaceNodeWithParams(RSPaintFilterCanvas& canvas,
                 RSTvMetadataManager::Instance().RecordTvMetadata(surfaceRenderParams, params.buffer);
             }
 #endif
+            // 无线镜像光标走的是这个DrawImage，GPU 绘制
             DrawImage(canvas, params);
         }
     } else {

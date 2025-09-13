@@ -652,8 +652,8 @@ std::shared_ptr<Drawing::Image> RSBaseRenderEngine::CreateImageFromBuffer(RSPain
 // 决定了 buffer 图像如何被采样、色彩如何被转换、最终如何画到画布上
 void RSBaseRenderEngine::DrawImage(RSPaintFilterCanvas& canvas, BufferDrawParam& params)
 {
+    // trace + log，方便调试 GPU 合成流程
     RS_TRACE_NAME_FMT("RSBaseRenderEngine::DrawImage(GPU) targetColorGamut=%d", params.targetColorGamut);
-
     RS_LOGD_IF(DEBUG_COMPOSER, "RSBaseRenderEngine::DrawImage: Starting to draw image with gamut:%{public}d, "
         "src:[%{public}.2f,%{public}.2f,%{public}.2f,%{public}.2f],"
         "dst:[%{public}.2f,%{public}.2f,%{public}.2f,%{public}.2f], "

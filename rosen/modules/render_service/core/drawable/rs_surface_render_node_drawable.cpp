@@ -1461,6 +1461,8 @@ void RSSurfaceRenderNodeDrawable::DrawSelfDrawingNodeBuffer(
         RS_LOGD("solidLayer enabled, %{public}s, brush set color: %{public}08x", __func__, bgColor.AsArgbInt());
     }
     auto renderEngine = RSUniRenderThread::Instance().GetRenderEngine();
+
+    // 非视频节点且背景色不透明时，会先绘制背景色
     if ((surfaceParams.GetSelfDrawingNodeType() != SelfDrawingNodeType::VIDEO) &&
         (bgColor != RgbPalette::Transparent())) {
         Drawing::Brush brush;
@@ -1481,6 +1483,8 @@ void RSSurfaceRenderNodeDrawable::DrawSelfDrawingNodeBuffer(
             canvas.DetachBrush();
             renderEngine->DrawSurfaceNodeWithParams(canvas, *this, params);
         }
+    // 视频节点或者透明背景直接交给 renderEngine->DrawSurfaceNodeWithParams 绘制 buffer
+    // 无线镜像的鼠标就是透明背景，走这个else分支
     } else {
         renderEngine->DrawSurfaceNodeWithParams(canvas, *this, params);
     }
