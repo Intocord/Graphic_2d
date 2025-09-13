@@ -109,6 +109,8 @@ public:
 
     void Dump(std::string& out) const;
 
+    scalar GetInflationRadius();
+
 private:
     bool antiAlias_ = false;
     bool blenderEnabled_ = true;

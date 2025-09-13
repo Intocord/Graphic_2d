@@ -20,6 +20,7 @@
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
+static const float HALF_RATIO = 0.5f;
 Paint::Paint() noexcept
     : filter_() {}
 
@@ -361,6 +362,24 @@ void Paint::Dump(std::string& out) const
     out += ']';
 }
 
+scalar Paint::GetInflationRadius()
+{
+    if (width_ < 0 ) { // fill
+        return 0;
+    } else if (width_ == 0) {
+        return SCALAR_ONE; // Make sure the hairline is stroked correctly.
+    }
+
+    // Since the brush is stroked, the join and cap style need to be considered.
+    scalar inflationRadiusRatio = SCALAR_ONE;
+    if (join_ == Pen::JoinStyle::MITER_JOIN) {
+        inflationRadiusRatio = std::max(inflationRadiusRatio, miterLimit_);
+    }
+    if (cap_ == Pen::CapStyle::SQUARE_CAP) {
+        inflationRadiusRatio = std::max(inflationRadiusRatio, SCALAR_SQRT2);
+    }
+    return width_ * HALF_RATIO * inflationRadiusRatio;
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
