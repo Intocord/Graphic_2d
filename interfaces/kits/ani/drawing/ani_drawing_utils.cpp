@@ -128,15 +128,15 @@ bool GetColorQuadFromColorObj(ani_env* env, ani_object obj, Drawing::ColorQuad &
 
 bool GetColorQuadFromParam(ani_env* env, ani_object obj, Drawing::ColorQuad &color)
 {
-    ani_class doubleClass;
-    env->FindClass("Lstd/core/Double;", &doubleClass);
+    ani_class intClass;
+    env->FindClass("Lstd/core/Int;", &intClass);
     
     ani_boolean isNumber;
-    env->Object_InstanceOf(obj, doubleClass, &isNumber);
+    env->Object_InstanceOf(obj, intClass, &isNumber);
     if (isNumber) {
-        ani_double aniColor;
-        if (ANI_OK != env->Object_CallMethodByName_Double(obj, "unboxed", nullptr, &aniColor)) {
-            ROSEN_LOGE("GetColorQuadFromParam failed by double vaule");
+        ani_int aniColor;
+        if (ANI_OK != env->Object_CallMethodByName_Int(obj, "unboxed", nullptr, &aniColor)) {
+            ROSEN_LOGE("GetColorQuadFromParam failed by int vaule");
             return false;
         }
         color = static_cast<ColorQuad>(aniColor);
