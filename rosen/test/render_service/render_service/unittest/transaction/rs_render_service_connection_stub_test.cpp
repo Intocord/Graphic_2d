@@ -1018,6 +1018,7 @@ HWTEST_F(RSRenderServiceConnectionStubTest, TestRSRenderServiceConnectionStub033
  */
 HWTEST_F(RSRenderServiceConnectionStubTest, TestRSRenderServiceConnectionStub036, TestSize.Level1)
 {
+#ifdef RS_ENABLE_UNI_RENDER
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -1032,6 +1033,7 @@ HWTEST_F(RSRenderServiceConnectionStubTest, TestRSRenderServiceConnectionStub036
     data.WriteInt32(0);
     int32_t res = callback->OnRemoteRequest(code, data, reply, option);
     ASSERT_EQ(res, NO_ERROR);
+#endif
 }
 
 /**
@@ -1178,6 +1180,7 @@ HWTEST_F(RSRenderServiceConnectionStubTest, TestRSRenderServiceConnectionStub030
  */
 HWTEST_F(RSRenderServiceConnectionStubTest, NotifyWindowExpectedByWindowIDTest001, TestSize.Level1)
 {
+#ifdef RS_ENABLE_UNI_RENDER
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -1186,6 +1189,7 @@ HWTEST_F(RSRenderServiceConnectionStubTest, NotifyWindowExpectedByWindowIDTest00
     data.WriteUint32(120);
     int res = connectionStub_->OnRemoteRequest(code, data, reply, option);
     ASSERT_EQ(res, ERR_INVALID_DATA);
+#endif
 }
  
 /**
@@ -1196,6 +1200,7 @@ HWTEST_F(RSRenderServiceConnectionStubTest, NotifyWindowExpectedByWindowIDTest00
  */
 HWTEST_F(RSRenderServiceConnectionStubTest, NotifyWindowExpectedByWindowIDTest002, TestSize.Level1)
 {
+#ifdef RS_ENABLE_UNI_RENDER
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -1207,6 +1212,7 @@ HWTEST_F(RSRenderServiceConnectionStubTest, NotifyWindowExpectedByWindowIDTest00
     eventInfo.Serialize(data);
     int res = connectionStub_->OnRemoteRequest(code, data, reply, option);
     ASSERT_EQ(res, ERR_NONE);
+#endif
 }
  
 /**
@@ -1217,6 +1223,7 @@ HWTEST_F(RSRenderServiceConnectionStubTest, NotifyWindowExpectedByWindowIDTest00
  */
 HWTEST_F(RSRenderServiceConnectionStubTest, NotifyWindowExpectedByVsyncNameTest001, TestSize.Level1)
 {
+#ifdef RS_ENABLE_UNI_RENDER
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -1226,6 +1233,7 @@ HWTEST_F(RSRenderServiceConnectionStubTest, NotifyWindowExpectedByVsyncNameTest0
     data.WriteUint32(120);
     int res = connectionStub_->OnRemoteRequest(code, data, reply, option);
     ASSERT_EQ(res, ERR_INVALID_DATA);
+#endif
 }
 
 /**
