@@ -6254,6 +6254,27 @@ HWTEST_F(RSMainThreadTest, HandleTunnelLayerId004, TestSize.Level1)
 }
 
 /**
+ * @tc.name: HandleTunnelLayerId005
+ * @tc.desc: HandleTunnelLayerId005
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMainThreadTest, HandleTunnelLayerId005, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(0, mainThread->context_);
+    auto surfaceHandler = surfaceNode->surfaceHandler_;
+    ASSERT_NE(surfaceHandler, nullptr);
+
+    surfaceHandler->sourceType_ = 6;
+    ASSERT_EQ(surfaceHandler->GetSourceType(), 6);
+
+    mainThread->HandleTunnelLayerId(surfaceHandler, surfaceNode);
+}
+
+/**
  * @tc.name: DoDirectComposition003
  * @tc.desc: Test DoDirectComposition
  * @tc.type: FUNC

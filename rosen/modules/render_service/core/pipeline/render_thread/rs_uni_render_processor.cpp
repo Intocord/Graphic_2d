@@ -499,12 +499,18 @@ void RSUniRenderProcessor::ProcessRcdSurface(RSRcdSurfaceRenderNode& node)
 
 void RSUniRenderProcessor::HandleTunnelLayerParameters(RSSurfaceRenderParams& params, LayerInfoPtr& layer)
 {
-    if (!layer || !params.GetTunnelLayerId()) {
+    uint32_t property = 0;
+    if (!layer || !layer->GetSurface() || !params.GetTunnelLayerId()) {
         return;
     }
+    OHSurfaceSource sourceType = layer->GetSurface()->GetSurfaceSourceType();
+    if (sourceType == OHSurfaceSource::OH_SURFACE_SOURCE_WLT) {
+        property = TunnelLayerProperty::TUNNEL_PROP_BUFFER_ADDR;
+    } else {
+        property = TunnelLayerProperty::TUNNEL_PROP_BUFFER_ADDR | TunnelLayerProperty::TUNNEL_PROP_DEVICE_COMMIT;
+    }
     layer->SetTunnelLayerId(params.GetTunnelLayerId());
-    layer->SetTunnelLayerProperty(TunnelLayerProperty::TUNNEL_PROP_BUFFER_ADDR |
-        TunnelLayerProperty::TUNNEL_PROP_DEVICE_COMMIT);
+    layer->SetTunnelLayerProperty(property);
 }
 
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
