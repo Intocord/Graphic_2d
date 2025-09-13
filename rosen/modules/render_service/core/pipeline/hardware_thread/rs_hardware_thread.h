@@ -62,6 +62,7 @@ public:
     void PreAllocateProtectedBuffer(sptr<SurfaceBuffer> buffer, uint64_t screenId);
     void ChangeLayersForActiveRectOutside(std::vector<LayerInfoPtr>& layers, ScreenId screenId);
     void DumpVkImageInfo(std::string &dumpString);
+    bool IsScreenSupportBt2020(uint64_t screenId) const;
 
     int64_t GetDelayTime()
     {
@@ -98,14 +99,16 @@ private:
     sptr<VSyncSystemAbilityListener> saStatusChangeListener_ = nullptr;
 #endif
 #ifdef USE_VIDEO_PROCESSING_ENGINE
-    static GraphicColorGamut ComputeTargetColorGamut(const std::vector<LayerInfoPtr>& layers);
+    static GraphicColorGamut ComputeTargetColorGamut(const std::vector<LayerInfoPtr>& layers,
+        bool isPanelSupportBt2020);
     static GraphicPixelFormat ComputeTargetPixelFormat(const std::vector<LayerInfoPtr>& layers);
     static bool IsAllRedraw(const std::vector<LayerInfoPtr>& layers);
     static bool ConvertColorGamutToSpaceType(const GraphicColorGamut& colorGamut,
         HDI::Display::Graphic::Common::V1_0::CM_ColorSpaceType& colorSpaceInfo);
 #endif
 
-    static GraphicColorGamut ComputeTargetColorGamut(const sptr<SurfaceBuffer> &buffer);
+    static GraphicColorGamut ComputeTargetColorGamut(const sptr<SurfaceBuffer> &buffer,
+        bool isPanelSupportBt2020);
     static GraphicPixelFormat ComputeTargetPixelFormat(const sptr<SurfaceBuffer> &buffer);
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;

@@ -1396,8 +1396,8 @@ GraphicColorGamut RSSurfaceRenderNode::GetColorSpace() const
     int bt2020Num = 0;
     int p3Num = 0;
     if (RsCommonHook::Instance().IsAdaptiveColorGamutEnabled()) {
-        bt2020Num = gamutCollector_.bt2020Num_;
-        p3Num = gamutCollector_.p3Num_;
+        bt2020Num = gamutCollector_.GetBt2020Num();
+        p3Num = gamutCollector_.GetP3Num();
     }
     GraphicColorGamut selfGamut = GamutCollector::MapGamutToStandard(colorSpace_);
     GamutCollector::IncreaseInner(selfGamut, bt2020Num, p3Num);
@@ -3705,102 +3705,6 @@ bool RSSurfaceRenderNode::isForcedClipHole() const
         return false;
     }
     return (tvPlayerBundleName == bundleName_);
-}
-
-void RSSurfaceRenderNode::GamutCollector::IncreaseInner(GraphicColorGamut gamut, int& bt2020, int& p3)
-{
-    if (gamut == GRAPHIC_COLOR_GAMUT_DISPLAY_P3) {
-        ++p3;
-    } else if (gamut == GRAPHIC_COLOR_GAMUT_BT2020) {
-        ++bt2020;
-    }
-}
-
-void RSSurfaceRenderNode::GamutCollector::DecreaseInner(GraphicColorGamut gamut, int& bt2020, int& p3)
-{
-    if (gamut == GRAPHIC_COLOR_GAMUT_DISPLAY_P3) {
-        --p3;
-    } else if (gamut == GRAPHIC_COLOR_GAMUT_BT2020) {
-        --bt2020;
-    }
-}
-
-void RSSurfaceRenderNode::GamutCollector::IncreaseGamutCount(GraphicColorGamut gamut)
-{
-    IncreaseInner(gamut, bt2020Num_, p3Num_);
-}
-
-void RSSurfaceRenderNode::GamutCollector::DecreaseGamutCount(GraphicColorGamut gamut)
-{
-    DecreaseInner(gamut, bt2020Num_, p3Num_);
-}
-
-void RSSurfaceRenderNode::GamutCollector::IncreaseSurfaceGamutCount(GraphicColorGamut gamut)
-{
-    IncreaseInner(gamut, firstLevelNodeBt2020SurfaceNum_, firstLevelNodeP3SurfaceNum_);
-}
-
-void RSSurfaceRenderNode::GamutCollector::DecreaseSurfaceGamutCount(GraphicColorGamut gamut)
-{
-    DecreaseInner(gamut, firstLevelNodeBt2020SurfaceNum_, firstLevelNodeP3SurfaceNum_);
-}
-
-void RSSurfaceRenderNode::GamutCollector::IncreaseResourceGamutCount(GraphicColorGamut gamut)
-{
-    IncreaseInner(gamut, firstLevelNodeBt2020SurfaceNum_, firstLevelNodeP3SurfaceNum_);
-}
-
-void RSSurfaceRenderNode::GamutCollector::DecreaseResourceGamutCount(GraphicColorGamut gamut)
-{
-    DecreaseInner(gamut, firstLevelNodeBt2020SurfaceNum_, firstLevelNodeP3SurfaceNum_);
-}
-
-GraphicColorGamut RSSurfaceRenderNode::GamutCollector::GetCurGamut() const
-{
-    return DetermineGamutStandard(bt2020Num_, p3Num_);
-}
-
-GraphicColorGamut RSSurfaceRenderNode::GamutCollector::GetFirstLevelNodeGamut() const
-{
-    if (!RSSystemProperties::GetWideColorSpaceEnabled()) {
-        return GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
-    }
-    int bt2020Num = firstLevelNodeBt2020SurfaceNum_;
-    int p3Num = firstLevelNodeP3SurfaceNum_;
-    if (RsCommonHook::Instance().IsAdaptiveColorGamutEnabled()) {
-        bt2020Num += firstLevelNodeBt2020ResourceNum_;
-        p3Num += firstLevelNodeP3ResourceNum_;
-    }
-    GraphicColorGamut finalGamut = DetermineGamutStandard(bt2020Num, p3Num);
-    return finalGamut;
-}
-
-GraphicColorGamut RSSurfaceRenderNode::GamutCollector::MapGamutToStandard(GraphicColorGamut gamut)
-{
-    switch (gamut) {
-        case GRAPHIC_COLOR_GAMUT_ADOBE_RGB:
-        case GRAPHIC_COLOR_GAMUT_DCI_P3:
-        case GRAPHIC_COLOR_GAMUT_DISPLAY_P3:
-            return GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
-        case GRAPHIC_COLOR_GAMUT_BT2020:
-        case GRAPHIC_COLOR_GAMUT_BT2100_PQ:
-        case GRAPHIC_COLOR_GAMUT_BT2100_HLG:
-        case GRAPHIC_COLOR_GAMUT_DISPLAY_BT2020:
-            return GRAPHIC_COLOR_GAMUT_BT2020;
-        default:
-            return GRAPHIC_COLOR_GAMUT_SRGB;
-    }
-}
-
-GraphicColorGamut RSSurfaceRenderNode::GamutCollector::DetermineGamutStandard(int bt2020Num, int p3Num)
-{
-    if (bt2020Num > 0) {
-        return GRAPHIC_COLOR_GAMUT_BT2020;
-    } else if (p3Num > 0) {
-        return GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
-    } else {
-        return GRAPHIC_COLOR_GAMUT_SRGB;
-    }
 }
 } // namespace Rosen
 } // namespace OHOS

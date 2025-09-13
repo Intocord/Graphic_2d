@@ -869,13 +869,16 @@ HWTEST_F(RSHardwareThreadTest, ComputeTargetColorGamut001, TestSize.Level1)
     sptr<SyncFence> requestFence = SyncFence::INVALID_FENCE;
     GSError ret = sProducer->RequestBuffer(buffer, requestFence, requestConfig);
     EXPECT_EQ(ret, GSERROR_OK);
+    GraphicColorGamut colorGamut = hardwareThread.ComputeTargetColorGamut(buffer, false);
     GraphicColorGamut colorGamut = hardwareThread.ComputeTargetColorGamut(buffer);
     EXPECT_EQ(colorGamut, GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
 
     requestConfig.colorGamut = GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
     ret = sProducer->RequestBuffer(buffer, requestFence, requestConfig);
     EXPECT_EQ(ret, GSERROR_OK);
-    colorGamut = hardwareThread.ComputeTargetColorGamut(buffer);
+    colorGamut = hardwareThread.ComputeTargetColorGamut(buffer, false);
+    EXPECT_EQ(colorGamut, GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
+    colorGamut = hardwareThread.ComputeTargetColorGamut(buffer, true);
     EXPECT_EQ(colorGamut, GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
 }
 
@@ -886,7 +889,10 @@ HWTEST_F(RSHardwareThreadTest, ComputeTargetColorGamut001, TestSize.Level1)
  * EnvConditions: N/A
  * CaseDescription: 1. preSetup: create bufferqueue(1 buffer)
  *                  2. operation: RequestBuffer, SetColorSpaceInfo and ComputeTargetColorGamut
- *                  3. result: return colorGamut which is GRAPHIC_COLOR_GAMUT_SRGB
+ *                  3. result: return colorGamut GRAPHIC_COLOR_GAMUT_DISPLAY_P3 if screen does not
+ *                      support BT2020 or screen supports BT2020 but requestConfig.colorGamut is set to
+ *                      GRAPHIC_COLOR_GAMUT_DISPLAY_P3, return colorGamut GRAPHIC_COLOR_GAMUT_BT2020 if screen
+ *                      supports BT2020 and requestConfig.colorGamut is set to GRAPHIC_COLOR_GAMUT_BT2020
  */
 HWTEST_F(RSHardwareThreadTest, ComputeTargetColorGamut002, TestSize.Level1)
 {
@@ -906,8 +912,30 @@ HWTEST_F(RSHardwareThreadTest, ComputeTargetColorGamut002, TestSize.Level1)
     };
     auto retSet = MetadataHelper::SetColorSpaceInfo(buffer, infoSet);
     EXPECT_EQ(retSet, GSERROR_OK);
-    GraphicColorGamut colorGamut = hardwareThread.ComputeTargetColorGamut(buffer);
+    GraphicColorGamut colorGamut = hardwareThread.ComputeTargetColorGamut(buffer, false);
     EXPECT_EQ(colorGamut, GRAPHIC_COLOR_GAMUT_SRGB);
+
+    infoSet.primaries = COLORPRIMARIES_P3_D65;
+    retSet = MetadataHelper::SetColorSpaceInfo(buffer, infoSet);
+    EXPECT_EQ(ret, GSERROR_OK);
+    colorGamut = hardwareThread.ComputeTargetColorGamut(buffer, false);
+    EXPECT_EQ(colorGamut, GRAPHIC_COLOR_DISPLAY_P3);
+
+    retSet = MetadataHelper::SetColorSpaceInfo(buffer, infoSet);
+    EXPECT_EQ(ret, GSERROR_OK);
+    colorGamut = hardwareThread.ComputeTargetColorGamut(buffer, true);
+    EXPECT_EQ(colorGamut, GRAPHIC_COLOR_DISPLAY_P3);
+
+    infoSet.primaries = COLORPRIMARIES_BT2020;
+    retSet = MetadataHelper::SetColorSpaceInfo(buffer, infoSet);
+    EXPECT_EQ(ret, GSERROR_OK);
+    colorGamut = hardwareThread.ComputeTargetColorGamut(buffer, false);
+    EXPECT_EQ(colorGamut, GRAPHIC_COLOR_DISPLAY_P3);
+
+    retSet = MetadataHelper::SetColorSpaceInfo(buffer, infoSet);
+    EXPECT_EQ(ret, GSERROR_OK);
+    colorGamut = hardwareThread.ComputeTargetColorGamut(buffer, true);
+    EXPECT_EQ(colorGamut, COLORPRIMARIES_BT2020);
 }
 
 /*

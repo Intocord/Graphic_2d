@@ -661,8 +661,9 @@ void RSHardwareThread::PreAllocateProtectedBuffer(sptr<SurfaceBuffer> buffer, ui
             frameBufferSurfaceOhosMap_[surfaceId] = rsSurface;
         }
     }
+
     // SetColorSpace
-    rsSurface->SetColorSpace(ComputeTargetColorGamut(buffer));
+    rsSurface->SetColorSpace(ComputeTargetColorGamut(buffer, IsScreenSupportBt2020(screenId)));
 
     // SetSurfacePixelFormat
     rsSurface->SetSurfacePixelFormat(ComputeTargetPixelFormat(buffer));
@@ -676,7 +677,8 @@ void RSHardwareThread::PreAllocateProtectedBuffer(sptr<SurfaceBuffer> buffer, ui
 #endif
 }
 
-GraphicColorGamut RSHardwareThread::ComputeTargetColorGamut(const sptr<SurfaceBuffer> &buffer)
+GraphicColorGamut RSHardwareThread::ComputeTargetColorGamut(const sptr<SurfaceBuffer> &buffer,
+    bool isPanelSupportBt2020)
 {
     GraphicColorGamut colorGamut = GRAPHIC_COLOR_GAMUT_SRGB;
 #ifdef USE_VIDEO_PROCESSING_ENGINE
@@ -685,11 +687,19 @@ GraphicColorGamut RSHardwareThread::ComputeTargetColorGamut(const sptr<SurfaceBu
     if (MetadataHelper::GetColorSpaceInfo(buffer, colorSpaceInfo) != GSERROR_OK) {
         RS_LOGD("PreAllocateProtectedBuffer Get color space failed");
     }
+
     if (colorSpaceInfo.primaries != COLORPRIMARIES_SRGB) {
+        if (isPanelSupportBt2020) {
+            colorGamut = colorSpaceInfo.primaries == COLORPRIMARIES_BT2020 ?
+                GRAPHIC_COLOR_GAMUT_BT2020 : GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
+        } else {
+            colorGamut = GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
+        }
         RS_LOGD("PreAllocateProtectedBuffer fail, primaries is %{public}d", colorSpaceInfo.primaries);
-        colorGamut = GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
     }
 #endif
+    RS_LOGE("tm ComTargetColorGamut PreAllocateProtectedBuffer primaries is %{public}d", colorGamut);
+    RS_LOGE("PreAllocateProtectedBuffer isPanelSupportBt2020=%{public}d", isPanelSupportBt2020);
     return colorGamut;
 }
 
@@ -919,7 +929,8 @@ void RSHardwareThread::Redraw(const sptr<Surface>& surface, const std::vector<La
     auto screenInfo = screenManager->QueryScreenInfo(screenId);
     std::shared_ptr<Drawing::ColorSpace> drawingColorSpace = nullptr;
 #ifdef USE_VIDEO_PROCESSING_ENGINE
-    GraphicColorGamut colorGamut = ComputeTargetColorGamut(layers);
+
+    GraphicColorGamut colorGamut = ComputeTargetColorGamut(layers, IsScreenSupportBt2020(screenId));
     GraphicPixelFormat pixelFormat = ComputeTargetPixelFormat(layers);
     RS_LOGD("Redraw computed target color gamut: %{public}d,"
         "pixel format: %{public}d, frame width: %{public}d, frame height: %{public}d",
@@ -1042,8 +1053,28 @@ void RSHardwareThread::DumpEventQueue()
     }
 }
 
+bool RSHardwareThread::IsScreenSupportBt2020(uint64_t screenId) const
+{
+    auto screenManager = CreateOrGetScreenManager();
+    if (screenManager == nullptr) {
+        RS_LOGE("IsScreenSupportBt2020 screenManager is null");
+        return false;
+    }
+    std::vector<ScreenColorGamut> modes{};
+    int32_t ret = screenManager->GetScreenSupportedColorGamuts(screenId, modes);
+    for (auto gamut : modes) {
+        RS_LOGE("IsScreenSupportBt2020 Screen Id=%{public}d", static_cast<int>(screenId));
+        RS_LOGE("IsScreenSupportBt2020 ScreenSupportedColorGamut=%{public}d", gamut);
+        if (gamut == COLOR_GAMUT_BT2020 || gamut == COLOR_GAMUT_DISPLAY_BT2020) {
+            return true;
+        }
+    }
+    return false;
+}
+
 #ifdef USE_VIDEO_PROCESSING_ENGINE
-GraphicColorGamut RSHardwareThread::ComputeTargetColorGamut(const std::vector<LayerInfoPtr>& layers)
+GraphicColorGamut RSHardwareThread::ComputeTargetColorGamut(const std::vector<LayerInfoPtr>& layers,
+    bool isPanelSupportBt2020)
 {
     using namespace HDI::Display::Graphic::Common::V1_0;
     GraphicColorGamut colorGamut = GRAPHIC_COLOR_GAMUT_SRGB;
@@ -1067,11 +1098,16 @@ GraphicColorGamut RSHardwareThread::ComputeTargetColorGamut(const std::vector<La
         if (colorSpaceInfo.primaries != COLORPRIMARIES_SRGB) {
             RS_LOGD("ComputeTargetColorData fail, primaries is %{public}d",
                 colorSpaceInfo.primaries);
-            colorGamut = GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
-            break;
+            if (isPanelSupportBt2020) {
+                colorGamut = colorSpaceInfo.primaries == COLORPRIMARIES_BT2020 ?
+                    GRAPHIC_COLOR_GAMUT_BT2020 : GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
+            } else {
+                colorGamut = GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
+            }
         }
     }
-
+    RS_LOGE("Redraw layer isPanelSupportBt2020=%{public}d", isPanelSupportBt2020);
+    RS_LOGE("tm ComputeTargetColorGamut layers, colorGamut=%{public}d", colorGamut);
     return colorGamut;
 }
 
