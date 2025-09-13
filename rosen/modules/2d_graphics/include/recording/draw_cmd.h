@@ -187,6 +187,8 @@ public:
     virtual void Dump(std::string& out) const override;
     virtual void DumpItems(std::string& out) const {}
 protected:
+    Rect UpdateDrawRegionByPaint(const Rect& rect);
+
     Paint paint_;
 };
 
