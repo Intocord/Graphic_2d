@@ -204,6 +204,7 @@ public:
         const std::vector<TextStyle>& textStyes) = 0;
     virtual bool IsLayoutDone() = 0;
     virtual void SetLayoutState(size_t state) = 0;
+    virtual std::string GetDumpInfo() const = 0;
 };
 } // namespace SPText
 } // namespace Rosen

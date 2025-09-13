@@ -511,6 +511,15 @@ Drawing::RectI Typography::GeneratePaintRegion(double x, double y) const
 
     return paragraph_->GeneratePaintRegion(x, y);
 }
+
+std::string Typography::GetDumpInfo() const
+{
+    std::shared_lock<std::shared_mutex> readLock(mutex_);
+    if (paragraph_ == nullptr) {
+        return {};
+    }
+    return paragraph_->GetDumpInfo();
+}
 } // namespace AdapterTxt
 } // namespace Rosen
 } // namespace OHOS
