@@ -172,8 +172,14 @@ HWTEST_F(GpuContextTest, BuildFromGLTest001, TestSize.Level1)
     gpuContext->PerformDeferredCleanup(msNotUsed);
     int32_t maxResource = 100;
     size_t maxResourceBytes = 1000;
+    int purgeableMaxCount = 1000;
     gpuContext->GetResourceCacheLimits(&maxResource, &maxResourceBytes);
     gpuContext->SetResourceCacheLimits(maxResource, maxResourceBytes);
+    gpuContext->SetPurgeableResourceLimit(purgeableMaxCount);
+
+    std::unique_ptr<GPUContext> gpuContext2 = std::make_unique<GPUContext>();
+    ASSERT_TRUE(gpuContext != nullptr);
+    gpuContext->SetPurgeableResourceLimit(purgeableMaxCount);
 }
 
 /**
