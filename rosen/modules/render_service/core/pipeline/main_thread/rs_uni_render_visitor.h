@@ -321,6 +321,9 @@ private:
 
     void TryNotifyUIBufferAvailable();
 
+    bool IsHwcNodeHardwareForcedDisabled(bool hasUniRenderHdrSurface,
+        const std::shared_ptr<RSSurfaceRenderNode>& hwcNodePtr) const;
+
     void CollectSelfDrawingNodeRectInfo(RSSurfaceRenderNode& node);
 
     // Used to collect prepared subtree into the control-level occlusion culling handler.
