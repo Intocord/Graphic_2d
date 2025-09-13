@@ -46,6 +46,7 @@ const std::shared_ptr<RSImplicitAnimator> RSUIContext::GetRSImplicitAnimator()
         auto rsImplicitAnimator = std::make_shared<RSImplicitAnimator>();
         rsImplicitAnimator->SetRSUIContext(weak_from_this());
         rsImplicitAnimators_.emplace(gettid(), rsImplicitAnimator);
+        RSThreadReleaseNotifier::Instance->RegisterRSUIContext(token_);
         return rsImplicitAnimator;
     }
 }
@@ -56,6 +57,16 @@ const std::shared_ptr<RSModifierManager> RSUIContext::GetRSModifierManager()
         rsModifierManager_ = std::make_shared<RSModifierManager>();
     }
     return rsModifierManager_;
+}
+
+std::shared_ptr<RSImplicitAnimator> RSUIContext::ReleaseRSImplicitAnimator()
+{
+    std::lock_guard<std::mutex> lock(implicitAnimatorMutex_);
+    auto it = rsImplicitAnimators_.find(gettid());
+    if (it != rsImplicitAnimators_.end()) {
+        rsImplicitAnimators_.erase(it->second);
+        return it->second;
+    }
 }
 
 bool RSUIContext::AnimationCallback(AnimationId animationId, AnimationCallbackEvent event)
