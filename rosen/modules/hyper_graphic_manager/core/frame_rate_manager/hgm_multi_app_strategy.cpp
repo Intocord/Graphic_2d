@@ -59,7 +59,7 @@ HgmErrCode HgmMultiAppStrategy::HandlePkgsEvent(const std::vector<std::string>& 
         HGM_LOGI("pkg update:%{public}s", param.c_str());
         auto [pkgName, pid, appType] = AnalyzePkgParam(param);
 
-        // DISPLAY ENGINE
+        // DISPLAY ENGINE1
         RsCommonHook::Instance().SetCurrentPkgName(pkgName);
         if (CheckImageEnhanceList(pkgName)) {
             imageEnhancePidList.insert(pid);
