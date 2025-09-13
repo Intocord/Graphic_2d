@@ -15,6 +15,7 @@ import("//build/ohos.gni")
 import("graphic_config.gni")
 
 group("default") {
+    
   public_deps = [ ":graphic.rc" ]
 
   if (graphic_2d_feature_bootanimation_enable) {
