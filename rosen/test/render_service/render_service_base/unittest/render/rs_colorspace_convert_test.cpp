@@ -341,6 +341,7 @@ HWTEST_F(RSColorspaceConvertTest, SetColorSpaceConverterDisplayParameter001, Tes
     ASSERT_TRUE(ret == false);
 }
 
+
 /**
  * @tc.name: SetColorSpaceConverterDisplayParameter002
  * @tc.desc: test surfaceBuffer == nullptr
