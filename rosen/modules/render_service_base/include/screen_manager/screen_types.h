@@ -115,6 +115,12 @@ typedef enum : uint32_t {
 } ScreenPowerStatus;
 
 typedef enum : uint32_t {
+    DEAFULT_REASON = 0,
+    SAME_DISPLAY_TO_SINGLE_DISPLAY,
+    INVALID_REASON
+} ScreenPowerOnReason;
+
+typedef enum : uint32_t {
     DISP_INTF_HDMI = 0,
     DISP_INTF_LCD,
     DISP_INTF_BT1120,
