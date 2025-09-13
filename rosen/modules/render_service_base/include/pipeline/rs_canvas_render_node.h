@@ -79,7 +79,7 @@ public:
     void SetLinkedRootNodeId(NodeId rootNodeId);
     RSB_EXPORT NodeId GetLinkedRootNodeId() const;
 
-    void UpdateScreenHDRNodeList(bool flag, NodeId screenNodeId) const;
+    void UpdateDisplayHDRNodeList(bool isInsert, NodeId displayNodeId) const;
 
 protected:
     explicit RSCanvasRenderNode(NodeId id,
@@ -88,6 +88,7 @@ protected:
 private:
     void ApplyDrawCmdModifier(ModifierNG::RSModifierContext& context, ModifierNG::RSModifierType type);
     void InternalDrawContent(RSPaintFilterCanvas& canvas, bool needApplyMatrix);
+    void UpdateHDRNodeOnTreeState(NodeId displayNodeId);
 
     void PropertyDrawableRender(RSPaintFilterCanvas& canvas, bool includeProperty);
     void DrawShadow(ModifierNG::RSModifierContext& context, RSPaintFilterCanvas& canvas);
@@ -102,6 +103,7 @@ private:
     bool hasHdrPresent_ = false;
     uint32_t colorGamut_ = 0;
     GraphicColorGamut graphicColorGamut_ = GRAPHIC_COLOR_GAMUT_SRGB;
+    NodeId preDisplayNodeId_ = INVALID_NODEID;
 
     // [Attention] Only used in PC window resize scene now
     NodeId linkedRootNodeId_ = INVALID_NODEID;
