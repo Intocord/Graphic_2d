@@ -2094,7 +2094,7 @@ void RSUniRenderVisitor::UpdateHwcNodeInfoForAppNode(RSSurfaceRenderNode& node)
     }
 }
 
-void RSUniRenderVisitor::ProcessAncoNode(std::shared_ptr<RSSurfaceRenderNode>& hwcNodePtr, bool& ancoHasGpu)
+void RSUniRenderVisitor::ProcessAncoNode(const std::shared_ptr<RSSurfaceRenderNode>& hwcNodePtr, bool& ancoHasGpu)
 {
     if (hwcNodePtr == nullptr) {
         return;
@@ -2116,22 +2116,33 @@ void RSUniRenderVisitor::ProcessAncoNode(std::shared_ptr<RSSurfaceRenderNode>& h
         RS_OPTIONAL_TRACE_NAME_FMT("ProcessAncoNode: name:%s id:%" PRIu64 " hardware forced disabled",
             hwcNodePtr->GetName().c_str(), hwcNodePtr->GetId());
     }
-    ancoHasGpu = (ancoHasGpu || hwcNodePtr->IsHardwareForcedDisabled());
+    ancoHasGpu = ancoHasGpu || hwcNodePtr->IsHardwareForcedDisabled();
+    if (ancoHasGpu && !hwcNodePtr->IsHardwareForcedDisabled()) {
+        RS_OPTIONAL_TRACE_FMT("ProcessAncoNode: name:%s id:%" PRIu64 " disabled by anco has gpu",
+                hwcNodePtr->GetName().c_str(), hwcNodePtr->GetId());
+        hwcNodePtr->SetHardwareForcedDisabledState(true);
+    }
 }
 
 void RSUniRenderVisitor::UpdateAncoNodeHWCDisabledState(
     std::unordered_set<std::shared_ptr<RSSurfaceRenderNode>>& ancoNodes)
 {
     bool ancoHasGpu = false;
-    for (auto hwcNodePtr : ancoNodes) {
-        ProcessAncoNode(hwcNodePtr, ancoHasGpu);
-    }
-    if (ancoHasGpu) {
-        for (const auto& hwcNodePtr : ancoNodes) {
-            RS_OPTIONAL_TRACE_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by anco has gpu",
-                hwcNodePtr->GetName().c_str(), hwcNodePtr->GetId());
-            hwcNodePtr->SetHardwareForcedDisabledState(true);
+    std::vector<std::shared_ptr<RSSurfaceRenderNode>> ancoNodesArr;
+ 
+    for (const auto& hwcNodePtr : ancoNodes) {
+        if (hwcNodePtr != nullptr && hwcNodePtr->GetRSSurfaceHandler() != nullptr) {
+            ancoNodesArr.push_back(hwcNodePtr);
         }
+    }
+    std::sort(ancoNodesArr.begin(), ancoNodesArr.end(),
+        [](auto ancoNodeA, auto ancoNodeB) {
+            auto ancoHandlerA = ancoNodeA->GetRSSurfaceHandler();
+            auto ancoHandlerB = ancoNodeB->GetRSSurfaceHandler();
+            return ancoHandlerA->GetGlobalZOrder() < ancoHandlerB->GetGlobalZOrder();
+        });
+    for (const auto& hwcNodePtr : ancoNodesArr) {
+        ProcessAncoNode(hwcNodePtr, ancoHasGpu);
     }
 }
 
