@@ -80,6 +80,34 @@ typedef enum {
 } OH_Drawing_SystemFontType;
 
 /**
+ * @brief An enumeration of font full descriptor attribute.
+ *
+ * @since 22
+ */
+typedef enum {
+    /** The file path of the font */ 
+    FULL_DESCRIPTOR_ATTR_S_PATH = 0,
+    /** A name that uniquely identifies the font */
+    FULL_DESCRIPTOR_ATTR_S_POSTSCRIPT_NAME = 1,
+    /** The full name of the font */
+    FULL_DESCRIPTOR_ATTR_S_FULL_NAME = 2,
+    /** The family name of the font */
+    FULL_DESCRIPTOR_ATTR_S_FAMILY_NAME = 3,
+    /** The subfont family of the font */
+    FULL_DESCRIPTOR_ATTR_S_SUB_FAMILY_NAME = 4,
+    /** The weight of the font */
+    FULL_DESCRIPTOR_ATTR_I_WEIGHT = 5,
+    /** The width of the font */
+    FULL_DESCRIPTOR_ATTR_I_WIDTH = 6,
+    /** Whether the font is tilted */
+    FULL_DESCRIPTOR_ATTR_I_ITALIC = 7,
+    /** Whether the font is monospaced */
+    FULL_DESCRIPTOR_ATTR_B_MONO = 8,
+    /** whether symbolic fonts are supported */
+    FULL_DESCRIPTOR_ATTR_B_SYMBOLIC = 9,
+} OH_Drawing_FontFullDescriptorAttributeId;
+
+/**
  * @brief Obtain all system font descriptive symbols that match the specified font descriptor. Where the 'path' and
  * 'size' fields are not considered as valid matching values, It takes effect when the remaining fields are not
  * default values, If all the fields of the parameters <b>OH_Drawing_FontDescriptor</b> are default, obtain all system
@@ -154,6 +182,82 @@ const OH_Drawing_String* OH_Drawing_GetSystemFontFullNameByIndex(OH_Drawing_Arra
  * @version 1.0
  */
 void OH_Drawing_DestroySystemFontFullNames(OH_Drawing_Array*);
+
+typedef struct OH_Drawing_FontFullDescriptor OH_Drawing_FontFullDescriptor;
+
+/**
+ * @brief Obtains an array of font full descriptors from font file path.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param path Indicates the pointer to the path to set.
+ * @return Returns a pointer to <b>OH_Drawing_Array</b> structure containing font full descriptors. 
+ *         Returns <b>NULL</b> if no fonts are found, invalid path, no permission, or non-font file.
+ * @since 22
+ */
+OH_Drawing_Array* OH_Drawing_GetFontFullDescriptorsFromPath(char* path);
+
+/**
+ * @brief Retrieves a font full descriptor from an array by index.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param fullNameArray Pointer to the array of font descriptors <b>OH_Drawing_Array</b>.
+ * @param index Zero-based index position of the descriptor to retrieve.
+ * @return Returns a pointer to <b>OH_Drawing_FontFullDescriptor</b> at the specified index. 
+ *         Returns <b>NULL</b> if the index is out of bounds or the array is invalid.
+ * @since 22
+ */
+OH_Drawing_FontFullDescriptor* OH_Drawing_GetFontFullDescriptorByIndex(OH_Drawing_Array* fullNameArray, size_t index);
+
+/**
+ * @brief Retrieves an integer attribute value from a font full descriptor.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param descriptor Pointer to the font descriptor <b>OH_Drawing_FontFullDescriptor</b>.
+ * @param id Attribute identifier from <b>OH_Drawing_FontFullDescriptorAttributeId</b> enumeration.
+ * @param value Output parameter to receive the requested integer attribute value.
+ * @return Returns <b>OH_Drawing_ErrorCode</b> indicating operation status:
+ *         - <b>OH_DRAWING_SUCCESS</b> (0) if successful
+ *         - <b>OH_DRAWING_ERROR_PARAMETER_OUT_OF_RANGE</b> (26200001) if attribute ID is invalid
+ *         - <b>OH_DRAWING_ERROR_ATTRIBUTE_ID_MISMATCH</b> (26200003) if parameter type mismatch occurs
+ * @since 22
+ */
+OH_Drawing_ErrorCode OH_Drawing_GetFontFullDescriptorAttributeInt(OH_Drawing_FontFullDescriptor* descriptor,
+    OH_Drawing_FontFullDescriptorAttributeId id, int* value);
+
+/**
+ * @brief Retrieves a boolean attribute value from a font full descriptor.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param descriptor Pointer to the font descriptor <b>OH_Drawing_FontFullDescriptor</b>.
+ * @param id Attribute identifier from <b>OH_Drawing_FontFullDescriptorAttributeId</b> enumeration.
+ * @param value Output parameter to receive the requested boolean attribute value.
+ * @return Returns <b>OH_Drawing_ErrorCode</b> indicating operation status:
+ *         - <b>OH_DRAWING_SUCCESS</b> (0) if successful
+ *         - <b>OH_DRAWING_ERROR_PARAMETER_OUT_OF_RANGE</b> (26200001) if attribute ID is invalid
+ *         - <b>OH_DRAWING_ERROR_ATTRIBUTE_ID_MISMATCH</b> (26200003) if parameter type mismatch occurs
+ * @since 22
+ */
+OH_Drawing_ErrorCode OH_Drawing_GetFontFullDescriptorAttributeBool(OH_Drawing_FontFullDescriptor* descriptor,
+    OH_Drawing_FontFullDescriptorAttributeId id, bool* value);
+
+/**
+ * @brief Retrieves a string attribute value from a font full descriptor.
+ *
+ * @note The caller is responsible for manually releasing the internal <b>strData</b> member of the 
+ *       <b>OH_Drawing_String</b> structure when it is no longer needed.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param descriptor Pointer to the font descriptor <b>OH_Drawing_FontFullDescriptor</b>.
+ * @param id Attribute identifier from <b>OH_Drawing_FontFullDescriptorAttributeId</b> enumeration.
+ * @param str Output parameter to receive pointer to the requested string attribute value.
+ * @return Returns <b>OH_Drawing_ErrorCode</b> indicating operation status:
+ *         - <b>OH_DRAWING_SUCCESS</b> (0) if successful
+ *         - <b>OH_DRAWING_ERROR_PARAMETER_OUT_OF_RANGE</b> (26200001) if attribute ID is invalid
+ *         - <b>OH_DRAWING_ERROR_ATTRIBUTE_ID_MISMATCH</b> (26200003) if parameter type mismatch occurs
+ * @since 22
+ */
+OH_Drawing_ErrorCode OH_Drawing_GetFontFullDescriptorAttributeString(OH_Drawing_FontFullDescriptor* descriptor,
+    OH_Drawing_FontFullDescriptorAttributeId id, OH_Drawing_String* str);
 
 #ifdef __cplusplus
 }
