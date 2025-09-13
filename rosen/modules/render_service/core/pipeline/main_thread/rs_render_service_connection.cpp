@@ -1244,6 +1244,7 @@ ErrCode RSRenderServiceConnection::GetRefreshInfoToSP(NodeId id, std::string& en
         RSHardwareThread::Instance().ScheduleTask(dumpTask).wait();
 #endif
     } else {
+        RS_LOGI("GetRefreshInfoToSP UniRenderEnabledType is UNI_RENDER_DISABLED");
         mainThread_->ScheduleTask(dumpTask).wait();
     }
     enable = dumpString;
