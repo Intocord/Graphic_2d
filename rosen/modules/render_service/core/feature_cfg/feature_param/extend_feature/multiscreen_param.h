@@ -46,7 +46,7 @@ private:
     inline static bool isRsReportHwcDead_ = false;
     inline static bool isRsSetScreenPowerStatus_ = true;
     inline static bool isMirrorDisplayCloseP3_ = true;
-    inline static Drawing::MipmapMode mipMapModeValue_ = Drawing::MipmapMode::NEAREST;
+    inline static Drawing::MipmapMode mipMapModeValue_ = Drawing::MipmapMode::NONE;
  
     friend class MultiScreenParamParse;
 };
