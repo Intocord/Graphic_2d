@@ -1,3 +1,4 @@
+
 /*
  * Copyright (c) 2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -126,6 +127,7 @@ HWTEST_F(EglBlobTest, EglBlobInit004, Level1)
     EGLsizeiANDROID keysize = -1;
     EGLsizeiANDROID valuesize = -1;
     void *value2 = malloc(4);
+    *static_cast<int *>(value2) = 0;
     BlobCache::SetBlobFunc(key, keysize, value, valuesize);
     BlobCache::GetBlobFunc(key, keysize, value2, valuesize);
     int c = *static_cast<int *>(value2);
