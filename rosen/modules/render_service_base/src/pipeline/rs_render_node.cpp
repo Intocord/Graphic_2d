@@ -1539,10 +1539,11 @@ void RSRenderNode::UpdateDisplaySyncRange()
 }
 
 std::tuple<bool, bool, bool> RSRenderNode::Animate(
-    int64_t timestamp, int64_t& minLeftDelayTime, int64_t period, bool isDisplaySyncEnabled)
+    int64_t timestamp, int64_t& minLeftDelayTime, int64_t period)
 {
     RS_PROFILER_ANIMATION_NODE(GetType(), selfDrawRect_.GetWidth() * selfDrawRect_.GetWidth());
-    if (displaySync_ && displaySync_->OnFrameSkip(timestamp, period, isDisplaySyncEnabled)) {
+    // Reuse lastframe's animation result due to frame skip.
+    if (displaySync_ && displaySync_->OnFrameSkip(timestamp, period, true)) {
         minLeftDelayTime = 0;
         return displaySync_->GetAnimateResult();
     }
