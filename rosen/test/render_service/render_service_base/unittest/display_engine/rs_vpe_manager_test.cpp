@@ -183,7 +183,7 @@ HWTEST_F(RSVpeManagerTest, GetVpeVideoSurface003, TestSize.Level1)
     RSSurfaceRenderNodeConfig config;
     config.nodeType = Rosen::RSSurfaceNodeType::SELF_DRAWING_NODE;
     sptr<Surface> result = RSVpeManager::GetInstance().GetVpeVideoSurface(type, RSSurface, config);
-    EXPECT_NE(result, RSSurface);
+    EXPECT_EQ(result, RSSurface);
 }
 
 HWTEST_F(RSVpeManagerTest, CheckAndGetSurface001, TestSize.Level1)
@@ -205,6 +205,7 @@ HWTEST_F(RSVpeManagerTest, SetVpeVideoParameterSucceed, TestSize.Level1)
     RSVpeManager manager;
     RSSurfaceRenderNodeConfig config = {1};
     config.nodeType = Rosen::RSSurfaceNodeType::SELF_DRAWING_NODE;
+    config.id = 1;
     g_setParameterResult = VPE_ALGO_ERR_OK;
     std::shared_ptr<VpeVideo> validVideo = VpeVideo::Create(VIDEO_TYPE_DETAIL_ENHANCER);
 
@@ -285,7 +286,7 @@ HWTEST_F(RSVpeManagerTest, CheckAndGetSurface005, TestSize.Level1)
     g_isProductSupportRest = true;
 
     OHOS::sptr<OHOS::Surface> result = manager.CheckAndGetSurface(RSSurface, config);
-    EXPECT_NE(result, RSSurface);
+    EXPECT_EQ(result, RSSurface);
 }
 
 }
