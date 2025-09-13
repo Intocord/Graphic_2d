@@ -27,7 +27,7 @@
 
 namespace OHOS::Rosen {
 
-static constexpr float INACTIVITY_THRESHOLD_SECONDS = 0.5f;
+static constexpr float INACTIVITY_THRESHOLD_SECONDS = 0.0f;
 static DeviceInfo g_deviceInfo;
 static std::mutex g_deviceInfoMutex;
 static std::atomic_bool g_started = false;
@@ -97,7 +97,7 @@ void RSProfiler::BetaRecordOnFrameBegin()
     if (IsBetaRecordStarted() && IsBetaRecordEnabled()) {
         g_mutexBetaRecording.lock();
         g_mutexBetaRecordingLocked = true;
-        if (!IsNoneMode() && IsSecureScreen()) {
+        if (!IsNoneMode() && (IsSecureScreen() || IsPowerOffScreen())) {
             // don't record secure screens
             std::vector<std::string> argList;
             argList.push_back("REMOVELAST");
@@ -125,7 +125,7 @@ void RSProfiler::StartBetaRecord()
 
         LaunchBetaRecordMetricsUpdateThread();
 
-        if (!IsSecureScreen()) {
+        if (!IsSecureScreen() && !IsPowerOffScreen()) {
             // Start recording for the first file
             RecordStart(ArgList());
         }
@@ -169,8 +169,8 @@ void RSProfiler::SaveBetaRecord()
     bool saveMustBeDone = recordLength > recordMaxLengthSeconds;
 
     if (IsNoneMode()) {
-        if (!IsSecureScreen() && !g_animationCount && g_inactiveTimestamp + INACTIVITY_THRESHOLD_SECONDS < Now() &&
-            RSUniRenderThread::Instance().IsTaskQueueEmpty() && !IsRenderFrameWorking()) {
+        if (!g_animationCount && g_inactiveTimestamp + INACTIVITY_THRESHOLD_SECONDS < Now() && !IsSecureScreen() &&
+            !IsPowerOffScreen()) {
             // rendering thread doesn't work
             constexpr int minMemoryNecessary = 32'000'000;
             auto ptr = new (std::nothrow) uint8_t[minMemoryNecessary];
