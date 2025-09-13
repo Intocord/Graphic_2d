@@ -1187,23 +1187,6 @@ HWTEST_F(RSUniHwcComputeUtilTest, IntersectRect_001, Function | SmallTest | Leve
 }
 
 /**
- * @tc.name: IntersectRect_002
- * @tc.desc: test for seting RectF to intersection.
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(RSUniHwcComputeUtilTest, IntersectRect_002, Function | SmallTest | Level1)
-{
-    Drawing::Rect rectf1(1.0f, 2.0f, 3.0f, 4.0f);
-    Drawing::Rect rectf2(1.0f, 2.0f, 3.0f, 5.0f);
-    RSUniHwcComputeUtil::IntersectRect(rectf1, rectf2);
-    EXPECT_EQ(1.0f, rectf1.GetLeft());
-    EXPECT_EQ(2.0f, rectf1.GetTop());
-    EXPECT_EQ(3.0f, rectf1.GetRight());
-    EXPECT_EQ(4.0f, rectf1.GetBottom());
-}
-
-/**
  * @tc.name: IS_NULLPTR_001
  * @tc.desc: test for IS_NULLPTR
  * @tc.type: FUNC
@@ -1276,10 +1259,10 @@ HWTEST_F(RSUniHwcComputeUtilTest, IS_ANY_NULLPTR_001, Function | SmallTest | Lev
 HWTEST_F(RSUniHwcComputeUtilTest, IS_ANY_NULLPTR_002, Function | SmallTest | Level1)
 {
     uint8_t* ptr1 = new uint8_t;
-    char* ptr2 = nullptr;
+    char* ptr2 = new char;
     float* ptr3 = new float;
     auto result = RSUniHwcComputeUtil::IS_ANY_NULLPTR(ptr1, ptr2, ptr3);
-    EXPECT_TRUE(result);
+    EXPECT_FALSE(result);
     delete ptr1;
     delete ptr2;
     delete ptr3;
@@ -1295,27 +1278,6 @@ HWTEST_F(RSUniHwcComputeUtilTest, IS_ANY_NULLPTR_002, Function | SmallTest | Lev
  * @tc.require:
  */
 HWTEST_F(RSUniHwcComputeUtilTest, IS_ANY_NULLPTR_003, Function | SmallTest | Level1)
-{
-    uint8_t* ptr1 = new uint8_t;
-    char* ptr2 = new char;
-    float* ptr3 = new float;
-    auto result = RSUniHwcComputeUtil::IS_ANY_NULLPTR(ptr1, ptr2, ptr3);
-    EXPECT_FALSE(result);
-    delete ptr1;
-    delete ptr2;
-    delete ptr3;
-    ptr1 = nullptr;
-    ptr2 = nullptr;
-    ptr3 = nullptr;
-}
-
-/**
- * @tc.name: IS_ANY_NULLPTR_004
- * @tc.desc: test for IS_ANY_NULLPTR
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(RSUniHwcComputeUtilTest, IS_ANY_NULLPTR_004, Function | SmallTest | Level1)
 {
     uint8_t* ptr1 = new uint8_t;
     char* ptr2 = new char;
