@@ -259,7 +259,7 @@ void RSRenderNode::AddChild(SharedPtr child, int index)
         if (child->GetType() == RSRenderNodeType::SURFACE_NODE) {
             auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(child);
             HILOG_COMM_INFO("RSRenderNode:: add child surfaceNode[id:%{public}" PRIu64 " name:%{public}s]"
-            " parent'S isOnTheTree_:%{public}d", surfaceNode->GetId(), surfaceNode->GetNodeName().c_str(),
+            " parent'S isOnTheTree_:%{public}d", surfaceNode->GetId(), surfaceNode->GetName().c_str(),
             isOnTheTree_);
         }
     }
@@ -953,6 +953,12 @@ void RSRenderNode::DumpTree(int32_t depth, std::string& out) const
             }
         }
         out += ", AbsRotation: " + std::to_string(surfaceNode->GetAbsRotation());
+        if (surfaceNode->GetFixRotationByUser()) {
+            out += ", FixRotationByUser: true";
+            if (surfaceNode->IsInFixedRotation()) {
+                out += ", IsInFixedRotation: true";
+            }
+        }
 #endif
     }
     if (sharedTransitionParam_) {
