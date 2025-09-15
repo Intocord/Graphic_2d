@@ -435,6 +435,13 @@ void DrawWithPaintOpItem::Dump(std::string& out) const
     out += ']';
 }
 
+Rect DrawWithPaintOpItem::UpdateDrawRegionByPaint(const Rect& rect)
+{
+    scalar inflationRadius = paint_.GetInflationRadius();
+    return { rect.GetLeft() - inflationRadius, rect.GetTop() - inflationRadius, rect.GetRight() + inflationRadius,
+        rect.GetBottom() + inflationRadius };
+}
+
 /* DrawPointOpItem */
 UNMARSHALLING_REGISTER(DrawPoint, DrawOpItem::POINT_OPITEM,
     DrawPointOpItem::Unmarshalling, sizeof(DrawPointOpItem::ConstructorHandle));
@@ -566,7 +573,7 @@ Rect DrawRectOpItem::GetOpItemCmdlistDrawRegion()
         LOGD("GetOpItemCmdlistDrawRegion rect opItem's bounds is empty");
         return { 0, 0, 0, 0 };
     }
-    return rect_;
+    return UpdateDrawRegionByPaint(rect_);
 }
 
 /* DrawRoundRectOpItem */
@@ -824,7 +831,7 @@ Rect DrawPathOpItem::GetOpItemCmdlistDrawRegion()
         LOGD("GetOpItemCmdlistDrawRegion path opItem's bounds is empty");
         return { 0, 0, 0, 0 };
     }
-    return bounds;
+    return UpdateDrawRegionByPaint(bounds);
 }
 
 /* DrawBackgroundOpItem */
@@ -2000,7 +2007,7 @@ Rect DrawTextBlobOpItem::GetOpItemCmdlistDrawRegion()
 
     Rect res = *bounds;
     res.Offset(x_, y_);
-    return res;
+    return UpdateDrawRegionByPaint(res);
 }
 
 /* DrawSymbolOpItem */
