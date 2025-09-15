@@ -22,8 +22,8 @@ using namespace testing::ext;
 
 namespace OHOS {
 namespace Rosen {
-
-class RSTransitionEffectTest : public testing::Test {
+using namespace ANIMATIONTEST;
+class RSTransitionTest : public RSAnimationBaseTest {
 public:
     static void SetUpTestCase();
     static void TearDownTestCase();
