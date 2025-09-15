@@ -23,21 +23,24 @@ namespace OHOS::Rosen {
 namespace Drawing {
 class AniRegion final {
 public:
-    AniRegion() = default;
-    explicit AniRegion(const Region& region) : region_(region) {}
-    ~AniRegion() = default;
+    explicit AniRegion(std::shared_ptr<Region> region = nullptr) : region_(region) {}
+    ~AniRegion();
 
     static ani_status AniInit(ani_env *env);
 
     static void Constructor(ani_env* env, ani_object obj);
     static void ConstructorWithRegion(ani_env* env, ani_object obj, ani_object aniRegionObj);
-    static void ConstructorWithRect(ani_env* env, ani_object obj, ani_double left, ani_double top, ani_double right,
-        ani_double bottom);
+    static void ConstructorWithRect(ani_env* env, ani_object obj, ani_int left, ani_int top, ani_int right,
+        ani_int bottom);
 
-    Region& GetRegion();
+    std::shared_ptr<Region> GetRegion();
 
 private:
-    Region region_;
+    static ani_object RegionTransferStatic(
+        ani_env* env, [[maybe_unused]]ani_object obj, ani_object output, ani_object input);
+    static ani_long GetRegionAddr(ani_env* env, [[maybe_unused]]ani_object obj, ani_object input);
+    std::shared_ptr<Region>* GetRegionPtrAddr();
+    std::shared_ptr<Region> region_ = nullptr;
 };
 } // namespace Drawing
 } // namespace OHOS::Rosen
