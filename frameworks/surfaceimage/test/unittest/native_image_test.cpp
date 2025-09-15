@@ -1486,4 +1486,176 @@ HWTEST_F(NativeImageTest, OH_ConsumerSurface_SetDefaultSize001, Function | Mediu
     ASSERT_EQ(OH_ConsumerSurface_SetDefaultSize(consumerSurface, width, height), GSERROR_OK);
     OH_NativeImage_Destroy(&consumerSurface);
 }
+
+/*
+ * Function: OH_NativeImage_Create_With_SingleBufferMode001
+ * Type: Function
+ * Rank: Important(1)
+ * EnvConditions: N/A
+ * CaseDescription: 1. call OH_NativeImage_Create_With_SingleBufferMode with textureId in multi buffer mode
+ *                  2. call OH_NativeImage_Create_With_SingleBufferMode without textureId in multi buffer mode
+ *                  3. check nativeImage, and nativeImage is not nullptr
+ * @tc.require: issueI5KG61
+ */
+HWTEST_F(NativeImageTest, OH_NativeImage_Create_With_SingleBufferMode001, Function | MediumTest | Level1)
+{
+    // create with textureId
+    uint32_t textureId = 1;
+    uint32_t textureTarget = 1;
+    bool singleBufferMode = false;
+    OH_NativeImage* nativeImage =
+        OH_NativeImage_Create_With_SingleBufferMode(textureId, textureTarget, singleBufferMode);
+    ASSERT_NE(nativeImage, nullptr);
+    OH_NativeImage_Destroy(&nativeImage);
+    // create without textureId
+    nativeImage = OH_NativeImage_Create_With_SingleBufferMode(singleBufferMode);
+    ASSERT_NE(nativeImage, nullptr);
+    OH_NativeImage_Destroy(&nativeImage);
+}
+
+/*
+ * Function: OH_NativeImage_Create_With_SingleBufferMode002
+ * Type: Function
+ * Rank: Important(1)
+ * EnvConditions: N/A
+ * CaseDescription: 1. call OH_NativeImage_Create_With_SingleBufferMode with textureId in single buffer mode
+ *                  2. call OH_NativeImage_Create_With_SingleBufferMode without textureId in single buffer mode
+ *                  3. check nativeImage, and nativeImage is not nullptr
+ * @tc.require: issueI5KG61
+ */
+HWTEST_F(NativeImageTest, OH_NativeImage_Create_With_SingleBufferMode002, Function | MediumTest | Level1)
+{
+    // create with textureId
+    uint32_t textureId = 1;
+    uint32_t textureTarget = 1;
+    bool singleBufferMode = true;
+    OH_NativeImage* nativeImage =
+        OH_NativeImage_Create_With_SingleBufferMode(textureId, textureTarget, singleBufferMode);
+    ASSERT_NE(nativeImage, nullptr);
+    OH_NativeImage_Destroy(&nativeImage);
+    // create without textureId
+    nativeImage = OH_NativeImage_Create_With_SingleBufferMode(singleBufferMode);
+    ASSERT_NE(nativeImage, nullptr);
+    OH_NativeImage_Destroy(&nativeImage);
+}
+
+/*
+ * Function: OH_NativeImage_ReleaseTextImage001
+ * Type: Function
+ * Rank: Important(1)
+ * EnvConditions: N/A
+ * CaseDescription: 1. call OH_NativeImage_Create_With_SingleBufferMode with textureId in single buffer mode
+ *                  2. call OH_NativeImage_ReleaseTextImage to release surface texture
+ *                  3. check nativeImage, and nativeImage is not nullptr, and release surface texture success
+ * @tc.require: issueI5KG61
+ */
+HWTEST_F(NativeImageTest, OH_NativeImage_ReleaseTextImage001, Function | MediumTest | Level1)
+{
+    // create with textureId
+    uint32_t textureId = 1;
+    uint32_t textureTarget = 1;
+    bool singleBufferMode = true;
+    OH_NativeImage* nativeImage =
+        OH_NativeImage_Create_With_SingleBufferMode(textureId, textureTarget, singleBufferMode);
+    ASSERT_NE(nativeImage, nullptr);
+
+    int32_t ret = OH_NativeImage_ReleaseTextImage(nativeImage);
+    ASSERT_EQ(ret, GSERROR_OK);
+    OH_NativeImage_Destroy(&nativeImage);
+}
+
+/*
+ * Function: OH_NativeImage_ReleaseTextImage002
+ * Type: Function
+ * Rank: Important(1)
+ * EnvConditions: N/A
+ * CaseDescription: 1. call OH_NativeImage_Create_With_SingleBufferMode with textureId in single buffer mode
+ *                  2. call OH_NativeImage_ReleaseTextImage to release surface texture
+ *                  2. call OH_NativeImage_ReleaseTextImage to release surface texture again
+ *                  3. check nativeImage, and nativeImage is not nullptr, release surface texture success then fail
+ * @tc.require: issueI5KG61
+ */
+HWTEST_F(NativeImageTest, OH_NativeImage_ReleaseTextImage002, Function | MediumTest | Level1)
+{
+    // create with textureId
+    uint32_t textureId = 1;
+    uint32_t textureTarget = 1;
+    bool singleBufferMode = true;
+    OH_NativeImage* nativeImage =
+        OH_NativeImage_Create_With_SingleBufferMode(textureId, textureTarget, singleBufferMode);
+    ASSERT_NE(nativeImage, nullptr);
+
+    int32_t ret = OH_NativeImage_ReleaseTextImage(nativeImage);
+    ASSERT_EQ(ret, GSERROR_OK);
+
+    ret = OH_NativeImage_ReleaseTextImage(nativeImage);
+    ASSERT_EQ(ret, SURFACE_ERROR_INVALID_PARAM);
+    OH_NativeImage_Destroy(&nativeImage);
+}
+
+/*
+ * Function: OH_NativeImage_ReleaseTextImage002
+ * Type: Function
+ * Rank: Important(1)
+ * EnvConditions: N/A
+ * CaseDescription: 1. call OH_NativeImage_Create_With_SingleBufferMode with textureId in single buffer mode
+ *                  2. call OH_NativeImage_ReleaseTextImage to release surface texture
+ *                  2. call OH_NativeImage_ReleaseTextImage to release surface texture again
+ *                  3. check nativeImage, and nativeImage is not nullptr, release surface texture success then fail
+ * @tc.require: issueI5KG61
+ */
+HWTEST_F(NativeImageTest, OH_NativeImage_ReleaseTextImage003, Function | MediumTest | Level1)
+{
+    InitEglContext();
+    OH_NativeImage* nativeImage = OH_NativeImage_Create_With_SingleBufferMode(true);
+    ASSERT_NE(nativeImage, nullptr);
+    OHNativeWindow* nativeWindow = OH_NativeImage_AcquireNativeWindow(nativeImage);
+    ASSERT_NE(nativeWindow, nullptr);
+
+    OH_OnFrameAvailableListener listener;
+    listener.context = this;
+    listener.onFrameAvailable = NativeImageTest::OnFrameAvailable;
+    ret = OH_NativeImage_SetOnFrameAvailableListener(nativeImage, listener);
+    ASSERT_EQ(ret, GSERROR_OK);
+
+    int32_t code = SET_BUFFER_GEOMETRY;
+    int32_t width = 0x100;
+    int32_t height = 0x100;
+    int32_t ret = NativeWindowHandleOpt(nativeWindow, code, width, height);
+    ASSERT_EQ(ret, GSERROR_OK);
+
+    NativeWindowBuffer* nativeWindowBuffer = nullptr;
+    int fenceFd = -1;
+    ret = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow, &nativeWindowBuffer, &fenceFd);
+    ASSERT_EQ(ret, GSERROR_OK);
+
+    struct Region *region = new Region();
+    struct Region::Rect *rect = new Region::Rect();
+    rect->x = 0x100;
+    rect->y = 0x100;
+    rect->w = 0x100;
+    rect->h = 0x100;
+    region->rects = rect;
+    ret = OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow, nativeWindowBuffer, fenceFd, *region);
+    ASSERT_EQ(ret, GSERROR_OK);
+
+    ret = OH_NativeImage_UpdateSurfaceImage(nullptr);
+    ASSERT_EQ(ret, SURFACE_ERROR_OK);
+
+    // 单buffer不release，直接request buffer，预期失败
+    ret = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow, &nativeWindowBuffer, &fenceFd);
+    ASSERT_NE(ret, GSERROR_OK);
+
+    ret = OH_NativeImage_ReleaseTextImage(nativeImage);
+    ASSERT_EQ(ret, GSERROR_OK);
+
+    ret = OH_NativeWindow_NativeWindowRequestBuffer(nativeWindow, &nativeWindowBuffer, &fenceFd);
+    ASSERT_NE(ret, GSERROR_OK);
+
+    ret = OH_NativeWindow_NativeWindowFlushBuffer(nativeWindow, nativeWindowBuffer, fenceFd, *region);
+    ASSERT_EQ(ret, GSERROR_OK);
+    delete rect;
+    delete region;
+    OH_NativeImage_Destroy(&nativeImage);
+}
 }
