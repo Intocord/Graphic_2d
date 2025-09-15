@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <chrono>
 #include <sstream>
+#include <sys/prctl.h>
 #include <sys/time.h>
 #include <unistd.h>
 #include "cJSON.h"
@@ -1235,6 +1236,7 @@ void RSJankStats::AvcodecVideoStop(const std::vector<uint64_t>& uniqueIdList,
         uint64_t avgFps = (duration > 0) ? (it->second.decodeCount * DELAY_TIME_MS / duration) : 0;
         uint64_t happenTime = it->second.startTime;
         std::thread thread([uniqueId, duration, avgFps, happenTime]() {
+            prctl(PR_SET_NAME, "rs_notify_xperf");
             RS_TRACE_NAME_FMT("RSJankStats::AvcodecVideoStop RS_NOTIFY_XPERF_VIDEO_FRAME_STATS_MSG"
                 "uniqueId: %" PRIu64 ", duration: %" PRIu64 ", avgFps: %" PRIu64 ", happenTime: %" PRIu64 "",
                 uniqueId, duration, avgFps, happenTime);
@@ -1270,6 +1272,7 @@ void RSJankStats::AvcodecVideoExpectionStop(const uint64_t uniqueId)
     uint64_t avgFps = (duration > 0) ? (it->second.decodeCount * DELAY_TIME_MS / duration) : 0;
     uint64_t happenTime = it->second.startTime;
     std::thread thread([uniqueId, duration, avgFps, happenTime]() {
+        prctl(PR_SET_NAME, "rs_notify_xperf");
         RS_TRACE_NAME_FMT("RSJankStats::AvcodecVideoExpectionStop RS_NOTIFY_XPERF_VIDEO_EXPECTION_STOP_MSG"
             "uniqueId: %" PRIu64 ", duration: %" PRIu64 ", avgFps: %" PRIu64 ", happenTime: %" PRIu64 "",
             uniqueId, duration, avgFps, happenTime);
@@ -1339,17 +1342,19 @@ void RSJankStats::AvcodecVideoCollect(const uint64_t uniqueId, const uint32_t se
         }
         if (frameTime > it->second.reportTime) {
             it->second.previousNotifyTime = now;
-            std::thread thread([uniqueId, frameTime]() {
+            std::thread thread([uniqueId, frameTime, now]() {
+                prctl(PR_SET_NAME, "rs_notify_xperf");
                 RS_TRACE_NAME_FMT("RSJankStats::AvcodecVideoCollect RS_NOTIFY_XPERF_VIDEO_JANK_FRAME_MSG"
-                    "uniqueId: %" PRIu64 ", frameTime: %" PRIu64 "", uniqueId, frameTime);
+                    "uniqueId: %" PRIu64 ", frameTime: %" PRIu64 ", now: %" PRIu64 "", uniqueId, frameTime, now);
                 int32_t domainId = 5;
                 int32_t eventId = 0;
                 std::stringstream s;
                 // RS_NOTIFY_XPERF_VIDEO_JANK_FRAME_MSG
                 s << "#UNIQUEID:" << uniqueId <<
-                    "#FAULT_ID:" << 0 <<
+                    "#FAULT_ID:" << domainId <<
                     "#FAULT_CODE:" << 0 <<
-                    "#MAX_FRAME_TIME:" << frameTime;
+                    "#MAX_FRAME_TIME:" << frameTime <<
+                    "#HAPPEN_TIME:" << now;
 #ifdef NOT_BUILD_FOR_OHOS_SDK
                 OHOS::HiviewDFX::XperfServiceClient::GetInstance().NotifyToXperf(domainId, eventId, s.str());
 #endif
