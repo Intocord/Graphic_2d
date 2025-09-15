@@ -45,7 +45,6 @@ static napi_property_descriptor properties[] = {
     DECLARE_NAPI_FUNCTION("getMetrics", JsFont::GetMetrics),
     DECLARE_NAPI_FUNCTION("getWidths", JsFont::GetWidths),
     DECLARE_NAPI_FUNCTION("measureSingleCharacter", JsFont::MeasureSingleCharacter),
-    DECLARE_NAPI_FUNCTION("measureSingleCharacterWithFeatures", JsFont::MeasureSingleCharacterWithFeatures),
     DECLARE_NAPI_FUNCTION("measureText", JsFont::MeasureText),
     DECLARE_NAPI_FUNCTION("setScaleX", JsFont::SetScaleX),
     DECLARE_NAPI_FUNCTION("setSkewX", JsFont::SetSkewX),
@@ -68,6 +67,7 @@ static napi_property_descriptor properties[] = {
     DECLARE_NAPI_FUNCTION("getTextPath", JsFont::CreatePathForText),
     DECLARE_NAPI_FUNCTION("setThemeFontFollowed", JsFont::SetThemeFontFollowed),
     DECLARE_NAPI_FUNCTION("isThemeFontFollowed", JsFont::IsThemeFontFollowed),
+    DECLARE_NAPI_STATIC_FUNCTION("__createTransfer__", JsFont::FontTransferDynamic),
 };
 
 bool JsFont::CreateConstructor(napi_env env)
@@ -295,12 +295,6 @@ napi_value JsFont::MeasureSingleCharacter(napi_env env, napi_callback_info info)
 {
     JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
     return (me != nullptr) ? me->OnMeasureSingleCharacter(env, info) : nullptr;
-}
-
-napi_value JsFont::MeasureSingleCharacterWithFeatures(napi_env env, napi_callback_info info)
-{
-    JsFont* me = CheckParamsAndGetThis<JsFont>(env, info);
-    return (me != nullptr) ? me->OnMeasureSingleCharacterWithFeatures(env, info) : nullptr;
 }
 
 napi_value JsFont::MeasureText(napi_env env, napi_callback_info info)
@@ -741,53 +735,6 @@ napi_value JsFont::OnMeasureSingleCharacter(napi_env env, napi_callback_info inf
     return GetDoubleAndConvertToJsValue(env, realFont->MeasureSingleCharacter(unicode));
 }
 
-napi_value JsFont::OnMeasureSingleCharacterWithFeatures(napi_env env, napi_callback_info info)
-{
-    if (m_font == nullptr) {
-        ROSEN_LOGE("JsFont::OnMeasureSingleCharacterWithFeatures font is nullptr");
-        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
-    }
-
-    napi_value argv[ARGC_TWO] = {nullptr};
-    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_TWO);
-
-    size_t len = 0;
-    if (napi_get_value_string_utf8(env, argv[ARGC_ZERO], nullptr, 0, &len) != napi_ok) {
-        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect parameter0 type.");
-    }
-    if (len == 0 || len > 4) { // 4 is the maximum length of a character encoded in UTF8.
-        return NapiThrowError(env, DrawingErrorCode::ERROR_PARAM_VERIFICATION_FAILED,
-            "Parameter verification failed. Input parameter0 should be single character.");
-    }
-    std::vector<char> strBuffer(len + 1);
-    if (napi_get_value_string_utf8(env, argv[ARGC_ZERO], strBuffer.data(), len + 1, &len) != napi_ok) {
-        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect parameter0 type.");
-    }
-
-    strBuffer[len] = 0;
-    const char* currentPtr = strBuffer.data();
-    const char* endPtr = strBuffer.data() + len;
-    int32_t unicode = SkUTF::NextUTF8(&currentPtr, endPtr);
-    size_t byteLen = currentPtr - strBuffer.data();
-    if (byteLen != len) {
-        return NapiThrowError(env, DrawingErrorCode::ERROR_PARAM_VERIFICATION_FAILED,
-            "Parameter verification failed. Input parameter0 should be single character.");
-    }
-
-    std::shared_ptr<Font> themeFont = MatchThemeFont(m_font, unicode);
-    std::shared_ptr<Font> realFont = themeFont == nullptr ? m_font : themeFont;
-
-    napi_value array = argv[ARGC_ONE];
-    uint32_t size = 0;
-    if (napi_get_array_length(env, array, &size) != napi_ok) {
-        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid src array");
-    }
-    std::shared_ptr<DrawingFontFeatures> featuresPtr = std::make_shared<DrawingFontFeatures>();
-    MakeFontFeaturesFromJsArray(env, featuresPtr, size, array);
-    return GetDoubleAndConvertToJsValue(env, realFont->MeasureSingleCharacterWithFeatures(strBuffer.data(),
-        unicode, featuresPtr));
-}
-
 napi_value JsFont::OnMeasureText(napi_env env, napi_callback_info info)
 {
     if (m_font == nullptr) {
@@ -1041,23 +988,13 @@ napi_value JsFont::OnCreatePathForGlyph(napi_env env, napi_callback_info info)
     uint32_t id = 0;
     GET_UINT32_PARAM(ARGC_ZERO, id);
 
-    Path* path = new Path();
-    if (path == nullptr) {
-        ROSEN_LOGE("JsFont::OnCreatePathForGlyph Failed to create Path");
-        return nullptr;
-    }
+    std::shared_ptr<Path> path = std::make_shared<Path>();
     std::shared_ptr<Font> themeFont = GetThemeFont(m_font);
     std::shared_ptr<Font> realFont = themeFont == nullptr ? m_font : themeFont;
-    if  (!realFont->GetPathForGlyph(static_cast<uint16_t>(id), path)) {
-        delete path;
+    if  (!realFont->GetPathForGlyph(static_cast<uint16_t>(id), path.get())) {
         return nullptr;
     }
     return JsPath::CreateJsPath(env, path);
-}
-
-std::shared_ptr<Font> JsFont::GetFont()
-{
-    return m_font;
 }
 
 void JsFont::SetFont(std::shared_ptr<Font> font)
@@ -1094,10 +1031,10 @@ napi_value JsFont::OnCreatePathForText(napi_env env, napi_callback_info info)
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Failed to convert the fourth parameter");
     }
 
-    Path* path = new Path();
+    std::shared_ptr<Path> path = std::make_shared<Path>();
     std::shared_ptr<Font> themeFont = GetThemeFont(m_font);
     std::shared_ptr<Font> realFont = themeFont == nullptr ? m_font : themeFont;
-    realFont->GetTextPath(text.c_str(), byteLength, TextEncoding::UTF8, x, y, path);
+    realFont->GetTextPath(text.c_str(), byteLength, TextEncoding::UTF8, x, y, path.get());
     return JsPath::CreateJsPath(env, path);
 }
 
@@ -1127,6 +1064,42 @@ napi_value JsFont::OnIsThemeFontFollowed(napi_env env, napi_callback_info info)
 
     bool followed = m_font->IsThemeFontFollowed();
     return CreateJsValue(env, followed);
+}
+
+napi_value JsFont::FontTransferDynamic(napi_env env, napi_callback_info info)
+{
+    size_t argc = 1;
+    napi_value argv;
+    if (napi_get_cb_info(env, info, &argc, &argv, nullptr, nullptr) != napi_ok || argc != 1) {
+        return nullptr;
+    }
+
+    napi_valuetype valueType = napi_undefined;
+    napi_typeof(env, argv, &valueType);
+    if (valueType != napi_number) {
+        return nullptr;
+    }
+
+    int64_t addr = 0;
+    napi_get_value_int64(env, argv, &addr);
+    std::shared_ptr<Font> font = *reinterpret_cast<std::shared_ptr<Font>*>(addr);
+    if (font == nullptr) {
+        return nullptr;
+    }
+
+    napi_value jsThis = CreateFont(env, info);
+    if (jsThis == nullptr) {
+        return nullptr;
+    }
+   
+    JsFont* jsFont = new JsFont(font);
+    napi_status status = napi_wrap_async_finalizer(env, jsThis, jsFont, JsFont::Destructor, nullptr, nullptr, 0);
+    if (status != napi_ok) {
+        delete jsFont;
+        ROSEN_LOGE("Failed to wrap native instance");
+        return nullptr;
+    }
+    return jsThis;
 }
 } // namespace Drawing
 } // namespace OHOS::Rosen

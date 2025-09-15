@@ -51,7 +51,6 @@ public:
     static napi_value IsEmbeddedBitmaps(napi_env env, napi_callback_info info);
     static napi_value IsForceAutoHinting(napi_env env, napi_callback_info info);
     static napi_value MeasureSingleCharacter(napi_env env, napi_callback_info info);
-    static napi_value MeasureSingleCharacterWithFeatures(napi_env env, napi_callback_info info);
     static napi_value MeasureText(napi_env env, napi_callback_info info);
     static napi_value SetScaleX(napi_env env, napi_callback_info info);
     static napi_value SetSkewX(napi_env env, napi_callback_info info);
@@ -71,8 +70,12 @@ public:
     static napi_value CreatePathForText(napi_env env, napi_callback_info info);
     static napi_value SetThemeFontFollowed(napi_env env, napi_callback_info info);
     static napi_value IsThemeFontFollowed(napi_env env, napi_callback_info info);
+    static napi_value FontTransferDynamic(napi_env env, napi_callback_info info);
 
-    std::shared_ptr<Font> GetFont();
+    std::shared_ptr<Font> GetFont()
+    {
+        return m_font;
+    }
     void SetFont(std::shared_ptr<Font> font);
 
 private:
@@ -92,7 +95,6 @@ private:
     napi_value OnIsEmbeddedBitmaps(napi_env env, napi_callback_info info);
     napi_value OnIsForceAutoHinting(napi_env env, napi_callback_info info);
     napi_value OnMeasureSingleCharacter(napi_env env, napi_callback_info info);
-    napi_value OnMeasureSingleCharacterWithFeatures(napi_env env, napi_callback_info info);
     napi_value OnMeasureText(napi_env env, napi_callback_info info);
     napi_value OnSetScaleX(napi_env env, napi_callback_info info);
     napi_value OnSetSkewX(napi_env env, napi_callback_info info);

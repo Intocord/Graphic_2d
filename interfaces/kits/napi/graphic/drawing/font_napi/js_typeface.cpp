@@ -19,7 +19,7 @@
 #include "native_value.h"
 
 #include "js_drawing_utils.h"
-#if defined(ROSEN_OHOS) || defined(ROSEN_ARKUI_X)
+#ifdef ROSEN_OHOS
 #include "tool_napi/js_tool.h"
 #endif
 
@@ -37,6 +37,7 @@ napi_value JsTypeface::Init(napi_env env, napi_value exportObj)
         DECLARE_NAPI_STATIC_FUNCTION("makeFromFileWithArguments", JsTypeface::MakeFromFileWithArguments),
         DECLARE_NAPI_STATIC_FUNCTION("makeFromRawFile", JsTypeface::MakeFromRawFile),
         DECLARE_NAPI_STATIC_FUNCTION("makeFromRawFileWithArguments", JsTypeface::MakeFromRawFileWithArguments),
+        DECLARE_NAPI_STATIC_FUNCTION("__createTransfer__", JsTypeface::TypefaceTransferDynamic),
     };
 
     napi_value constructor = nullptr;
@@ -139,11 +140,6 @@ std::shared_ptr<Typeface> JsTypeface::GetZhCnTypeface()
 {
     static std::shared_ptr<Typeface> zhCnTypeface = LoadZhCnTypeface();
     return zhCnTypeface;
-}
-
-std::shared_ptr<Typeface> JsTypeface::GetTypeface()
-{
-    return m_typeface;
 }
 
 napi_value JsTypeface::GetFamilyName(napi_env env, napi_callback_info info)
@@ -299,7 +295,7 @@ napi_value JsTypeface::MakeFromFileWithArguments(napi_env env, napi_callback_inf
 
 napi_value JsTypeface::MakeFromRawFile(napi_env env, napi_callback_info info)
 {
-#if defined(ROSEN_OHOS) || defined(ROSEN_ARKUI_X)
+#ifdef ROSEN_OHOS
     size_t argc = ARGC_ONE;
     napi_value argv[ARGC_ONE] = {nullptr};
     CHECK_PARAM_NUMBER_WITH_OPTIONAL_PARAMS(argv, argc, ARGC_ONE, ARGC_ONE);
@@ -343,7 +339,7 @@ napi_value JsTypeface::MakeFromRawFile(napi_env env, napi_callback_info info)
 
 napi_value JsTypeface::MakeFromRawFileWithArguments(napi_env env, napi_callback_info info)
 {
-#if defined(ROSEN_OHOS) || defined(ROSEN_ARKUI_X)
+#ifdef ROSEN_OHOS
     napi_value argv[ARGC_TWO] = {nullptr};
     CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_TWO);
 
@@ -385,6 +381,29 @@ napi_value JsTypeface::MakeFromRawFileWithArguments(napi_env env, napi_callback_
 #else
     return nullptr;
 #endif
+}
+
+napi_value JsTypeface::TypefaceTransferDynamic(napi_env env, napi_callback_info info)
+{
+    size_t argc = 1;
+    napi_value argv;
+    if (napi_get_cb_info(env, info, &argc, &argv, nullptr, nullptr) != napi_ok || argc != 1) {
+        return nullptr;
+    }
+
+    napi_valuetype valueType = napi_undefined;
+    napi_typeof(env, argv, &valueType);
+    if (valueType != napi_number) {
+        return nullptr;
+    }
+
+    int64_t addr = 0;
+    napi_get_value_int64(env, argv, &addr);
+    std::shared_ptr<Typeface> typeface = *reinterpret_cast<std::shared_ptr<Typeface>*>(addr);
+    if (typeface == nullptr) {
+        return nullptr;
+    }
+    return CreateJsTypeface(env, typeface);
 }
 } // namespace Drawing
 } // namespace OHOS::Rosen

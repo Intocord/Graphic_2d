@@ -18,7 +18,7 @@
 
 #include <native_engine/native_engine.h>
 #include <native_engine/native_value.h>
-#if defined(ROSEN_OHOS) || defined(ROSEN_ARKUI_X)
+#ifdef ROSEN_OHOS
 #include "pixel_map.h"
 #endif
 
@@ -79,7 +79,6 @@ public:
     static napi_value DrawShadow(napi_env env, napi_callback_info info);
     static napi_value DrawRegion(napi_env env, napi_callback_info info);
     static napi_value DrawSingleCharacter(napi_env env, napi_callback_info info);
-    static napi_value DrawSingleCharacterWithFeatures(napi_env env, napi_callback_info info);
     static napi_value DrawText(napi_env env, napi_callback_info info);
     static napi_value DrawBackground(napi_env env, napi_callback_info info);
     static napi_value DrawRoundRect(napi_env env, napi_callback_info info);
@@ -104,8 +103,23 @@ public:
     static napi_value GetLocalClipBounds(napi_env env, napi_callback_info info);
     static napi_value QuickRejectPath(napi_env env, napi_callback_info info);
     static napi_value QuickRejectRect(napi_env env, napi_callback_info info);
+    static napi_value CanvasTransferDynamic(napi_env env, napi_callback_info info);
 
     Canvas* GetCanvas();
+    Canvas* GetCanvasPtr()
+    {
+        return m_canvas;
+    }
+    bool GetOwned()
+    {
+        return owned_;
+    }
+#ifdef ROSEN_OHOS
+    std::shared_ptr<Media::PixelMap> GetPixelMap()
+    {
+        return mPixelMap_;
+    }
+#endif
     DRAWING_API void ResetCanvas();
     DRAWING_API void ClipCanvas(float width, float height);
     DRAWING_API void SaveCanvas();
@@ -137,7 +151,6 @@ private:
     napi_value OnDrawShadow(napi_env env, napi_callback_info info);
     napi_value OnDrawRegion(napi_env env, napi_callback_info info);
     napi_value OnDrawSingleCharacter(napi_env env, napi_callback_info info);
-    napi_value OnDrawSingleCharacterWithFeatures(napi_env env, napi_callback_info info);
     napi_value OnDrawText(napi_env env, napi_callback_info info);
     napi_value OnGetSaveCount(napi_env env, napi_callback_info info);
     napi_value OnGetWidth(napi_env env, napi_callback_info info);
@@ -165,7 +178,7 @@ private:
     static thread_local napi_ref constructor_;
     Canvas* m_canvas = nullptr;
     bool owned_ = false;
-#if defined(ROSEN_OHOS) || defined(ROSEN_ARKUI_X)
+#ifdef ROSEN_OHOS
     std::shared_ptr<Media::PixelMap> mPixelMap_ = nullptr;
 #endif
 };

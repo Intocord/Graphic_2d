@@ -20,14 +20,14 @@
 #include <native_engine/native_engine.h>
 #include <native_engine/native_value.h>
 
-#if defined(ROSEN_OHOS) || defined(ROSEN_ARKUI_X)
+#ifdef ROSEN_OHOS
 #include "resource_manager.h"
 #endif
 
 namespace OHOS::Rosen {
 namespace Drawing {
 
-#if defined(ROSEN_OHOS) || defined(ROSEN_ARKUI_X)
+#ifdef ROSEN_OHOS
 struct ResourceInfo {
     int32_t resId = 0;
     int32_t type = 0;
@@ -53,7 +53,7 @@ public:
 
     static napi_value makeColorFromResourceColor(napi_env env, napi_callback_info info);
 
-#if defined(ROSEN_OHOS) || defined(ROSEN_ARKUI_X)
+#ifdef ROSEN_OHOS
     static size_t GetParamLen(napi_env env, napi_value param);
     static std::shared_ptr<Global::Resource::ResourceManager> GetResourceManager();
     static bool GetResourceInfo(napi_env env, napi_value value, ResourceInfo& info);
