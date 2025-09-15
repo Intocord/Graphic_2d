@@ -22,7 +22,6 @@ using namespace testing::ext;
 
 namespace OHOS {
 namespace Rosen {
-
 class RSTransitionEffectTest : public testing::Test {
 public:
     static void SetUpTestCase();
