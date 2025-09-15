@@ -93,6 +93,25 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, CreateSurfaceRenderNodeDrawable, TestS
 }
 
 /**
+ * @tc.name: GetWhiteListPersistentId001
+ * @tc.desc: Test OnDraw
+ * @tc.type: FUNC
+ * @tc.require: #I9NVOG
+ */
+HWTEST_F(RSSurfaceRenderNodeDrawableTest, GetWhiteListPersistentId001, TestSize.Level2)
+{
+    ASSERT_NE(surfaceDrawable_, nullptr);
+    ASSERT_NE(drawable_->renderParams_, nullptr);
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(surfaceDrawable_->renderParams_.get());
+    ASSERT_NE(surfaceParams, nullptr);
+    surfaceParams->leashPersistentId_ = surfaceDrawable_->nodeId_;
+
+    std::unordered_set<NodeId> whiteList = {surfaceDrawable_->nodeId_};
+    RSUniRenderThread::Instance().SetWhiteList(whiteList);
+    ASSERT_NE(drawable_->GetWhiteListPersistentId(), INVALID_LEASH_PERSISTENTID);
+}
+
+/**
  * @tc.name: OnDraw001
  * @tc.desc: Test OnDraw
  * @tc.type: FUNC
@@ -1183,72 +1202,6 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, CheckIfSurfaceSkipInMirrorOrScreenshot
     RSUniRenderThread::GetCaptureParam().isSingleSurface_ = false;
     ASSERT_FALSE(surfaceDrawable_->CheckIfSurfaceSkipInMirrorOrScreenshot(*surfaceParams));
     RSUniRenderThread::Instance().Sync(std::make_unique<RSRenderThreadParams>());
-}
-
-/**
- * @tc.name: SetVirtualScreenWhiteListRootId001
- * @tc.desc: Test SetVirtualScreenWhiteListRootId while node's id not in white list
- * @tc.type: FUNC
- * @tc.require: issueIANDBE
- */
-HWTEST_F(RSSurfaceRenderNodeDrawableTest, SetVirtualScreenWhiteListRootId001, TestSize.Level2)
-{
-    ASSERT_NE(renderNode_, nullptr);
-    std::unordered_set<NodeId> whiteList = {renderNode_->GetId() + 1};
-    
-    ASSERT_NE(surfaceDrawable_, nullptr);
-    surfaceDrawable_->SetVirtualScreenWhiteListRootId(whiteList, renderNode_->GetId());
-    ASSERT_EQ(RSUniRenderThread::GetCaptureParam().rootIdInWhiteList_, INVALID_NODEID);
-}
-
-/**
- * @tc.name: SetVirtualScreenWhiteListRootId002
- * @tc.desc: Test SetVirtualScreenWhiteListRootId while node's id in white list
- * @tc.type: FUNC
- * @tc.require: issueIANDBE
- */
-HWTEST_F(RSSurfaceRenderNodeDrawableTest, SetVirtualScreenWhiteListRootId002, TestSize.Level2)
-{
-    ASSERT_NE(renderNode_, nullptr);
-    std::unordered_set<NodeId> whiteList = {renderNode_->GetId()};
-    
-    ASSERT_NE(surfaceDrawable_, nullptr);
-    surfaceDrawable_->SetVirtualScreenWhiteListRootId(whiteList, renderNode_->GetId());
-    ASSERT_EQ(RSUniRenderThread::GetCaptureParam().rootIdInWhiteList_, renderNode_->GetId());
-}
-
-/**
- * @tc.name: SetVirtualScreenWhiteListRootId003
- * @tc.desc: Test SetVirtualScreenWhiteListRootId while rootIdInWhiteList has been set
- * @tc.type: FUNC
- * @tc.require: issueIANDBE
- */
-HWTEST_F(RSSurfaceRenderNodeDrawableTest, SetVirtualScreenWhiteListRootId003, TestSize.Level2)
-{
-    ASSERT_NE(renderNode_, nullptr);
-    std::unordered_set<NodeId> whiteList = {renderNode_->GetId(), renderNode_->GetId() +1};
-    
-    ASSERT_NE(surfaceDrawable_, nullptr);
-    surfaceDrawable_->SetVirtualScreenWhiteListRootId(whiteList, renderNode_->GetId());
-    surfaceDrawable_->SetVirtualScreenWhiteListRootId(whiteList, renderNode_->GetId() + 1);
-    ASSERT_EQ(RSUniRenderThread::GetCaptureParam().rootIdInWhiteList_, renderNode_->GetId());
-}
-
-/**
- * @tc.name: ResetVirtualScreenWhiteListRootId001
- * @tc.desc: Test ResetVirtualScreenWhiteListRootId while id equals rootIdInWhiteList_
- * @tc.type: FUNC
- * @tc.require: issueIANDBE
- */
-HWTEST_F(RSSurfaceRenderNodeDrawableTest, ResetVirtualScreenWhiteListRootId001, TestSize.Level2)
-{
-    ASSERT_NE(renderNode_, nullptr);
-    std::unordered_set<NodeId> whiteList = {renderNode_->GetId()};
-    
-    ASSERT_NE(surfaceDrawable_, nullptr);
-    surfaceDrawable_->SetVirtualScreenWhiteListRootId(whiteList, renderNode_->GetId());
-    surfaceDrawable_->ResetVirtualScreenWhiteListRootId(renderNode_->GetId());
-    ASSERT_EQ(RSUniRenderThread::GetCaptureParam().rootIdInWhiteList_, INVALID_NODEID);
 }
 
 /**
