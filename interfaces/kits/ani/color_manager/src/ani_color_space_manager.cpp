@@ -24,50 +24,26 @@ namespace ColorManager {
 static const std::string COLOR_SPACE_MANAGER_CLS_NAME =
     "L@ohos/graphics/colorSpaceManager/colorSpaceManager/ColorSpaceManagerInner;";
 static const std::string DOUBLE_CLS_NAME = "Lstd/core/Double;";
-static const ani_double INVALID_PARAMETER = 401;
-static const ani_double ABNORMAL_PARAMETER = 18600001;
+static const std::string ERROR_CLS_NAME = "Lescompat/Error;";
 
-ani_enum AniColorSpaceManager::gEnumType;
-std::unordered_map<OHOS::ColorManager::ColorSpaceName, ani_enum_item> AniColorSpaceManager::NATIVE_TO_ENUM_MAP;
-
-static ani_error CreateAniError(ani_env* env, std::string&& errMsg, ani_double code)
+static ani_error CreateAniError(ani_env *env, std::string&& errMsg)
 {
-    if (!env) {
-        return nullptr;
-    }
-    ani_class errClass;
-    if (ANI_OK != env->FindClass("L@ohos/base/BusinessError;", &errClass)) {
-        ACMLOGE("AniError, find class failed");
+    ani_class cls {};
+    static const char* className = ERROR_CLS_NAME.c_str();
+    if (ANI_OK != env->FindClass(className, &cls)) {
+        ACMLOGE("Not found class '%{public}s'.", className);
         return nullptr;
     }
     ani_method ctor;
-    if (ANI_OK != env->Class_FindMethod(errClass, "<ctor>", ":V", &ctor)) {
-        ACMLOGE("AniError, Cannot find constructor for class.");
+    if (ANI_OK != env->Class_FindMethod(cls, "<ctor>", "Lstd/core/String;:V", &ctor)) {
+        ACMLOGE("Not found ctor '%{public}s'.", className);
         return nullptr;
     }
-    ani_string errMessage;
-    if (ANI_OK != env->String_NewUTF8(errMsg.c_str(), errMsg.size(), &errMessage)) {
-        ACMLOGE("AniError, Convert string to ani string failed.");
-        return nullptr;
-    }
-    ani_object errObj;
-    if (ANI_OK != env->Object_New(errClass, ctor, &errObj)) {
-        ACMLOGE("AniError, Cannot create ani error object.");
-        return nullptr;
-    }
-    if (ANI_OK != env->Object_SetFieldByName_Double(errObj, "code", code)) {
-        ACMLOGE("AniError, set error code failed");
-        return nullptr;
-    }
-    if (ANI_OK != env->Object_SetFieldByName_Double(errObj, "code_", code)) {
-        ACMLOGE("AniError, set error code_ failed");
-        return nullptr;
-    }
-    if (ANI_OK != env->Object_SetPropertyByName_Ref(errObj, "message", errMessage)) {
-        ACMLOGE("AniError, set error message failed");
-        return nullptr;
-    }
-    return static_cast<ani_error>(errObj);
+    ani_string error_msg;
+    env->String_NewUTF8(errMsg.c_str(), 17U, &error_msg);
+    ani_object errorObject;
+    env->Object_New(cls, ctor, &errorObject, error_msg);
+    return static_cast<ani_error>(errorObject);
 }
 
 static ani_object DoubleToObject(ani_env *env, double value)
@@ -98,7 +74,7 @@ bool CheckColorSpaceTypeRange(ani_env *env, const ApiColorSpaceType csType)
     if (csType >= ApiColorSpaceType::TYPE_END) {
         ACMLOGE("[ANI]ColorSpaceType is invalid: %{public}u", csType);
         ani_error aniErr = CreateAniError(env,
-            "BusinessError 401: Parameter error, csType value is out of range.", INVALID_PARAMETER);
+            "BusinessError 401: Parameter error, csType value is out of range.");
         env->ThrowError(aniErr);
         return false;
     }
@@ -107,7 +83,7 @@ bool CheckColorSpaceTypeRange(ani_env *env, const ApiColorSpaceType csType)
         std::string errMsg = "Parameter value is abnormal. Cannot create color"
             " manager object using ApiColorSpaceType " +
             std::to_string(static_cast<int32_t>(ApiColorSpaceType::CUSTOM));
-        ani_error aniErr = CreateAniError(env, errMsg.c_str(), ABNORMAL_PARAMETER);
+        ani_error aniErr = CreateAniError(env, errMsg.c_str());
         env->ThrowError(aniErr);
         return false;
     }
@@ -122,6 +98,33 @@ AniColorSpaceManager* AniColorSpaceManager::unwrap(ani_env *env, ani_object obje
         return nullptr;
     }
     return reinterpret_cast<AniColorSpaceManager *>(nativePtrLong);
+}
+
+ani_object AniColorSpaceManager::Wrap(ani_env *env, AniColorSpaceManager *nativeHandle)
+{
+    if (env == nullptr || nativeHandle == nullptr) {
+        ACMLOGE("%{public}s [ANI]env or nativeHandle is nullptr", __func__);
+        return nullptr;
+    }
+
+    ani_class cls;
+    if (ANI_OK != env->FindClass(COLOR_SPACE_MANAGER_CLS_NAME.c_str(), &cls)) {
+        ACMLOGE("%{public}s Failed to find class: %{public}s", __func__, COLOR_SPACE_MANAGER_CLS_NAME.c_str());
+        return nullptr;
+    }
+
+    ani_method ctor;
+    if (ANI_OK != env->Class_FindMethod(cls, "<ctor>", "J:V", &ctor)) {
+        ACMLOGE("%{public}s Failed to find method!", __func__);
+        return nullptr;
+    }
+
+    ani_object result = nullptr;
+    if (ANI_OK != env->Object_New(cls, ctor, &result, reinterpret_cast<ani_long>(nativeHandle))) {
+        ACMLOGE("%{public}s Failed to create object!", __func__);
+        return nullptr;
+    }
+    return result;
 }
 
 ani_object AniColorSpaceManager::CreateByColorSpace(ani_env* env, ani_enum_item enumObj)
@@ -169,8 +172,7 @@ ani_object AniColorSpaceManager::CreateByColorSpacePrimaries(ani_env* env, ani_o
     if (!ParseColorSpacePrimaries(env, aniPrimaries, primaries)) {
         ACMLOGE("[ANI]ParseColorSpacePrimaries failed");
         ani_error aniErr = CreateAniError(env,
-            "BusinessError 401: Parameter error, the first parameter cannot be convert to ColorSpacePrimaries.",
-            INVALID_PARAMETER);
+            "BusinessError 401: Parameter error, the first parameter cannot be convert to ColorSpacePrimaries.");
         env->ThrowError(aniErr);
         return result;
     }
@@ -274,20 +276,27 @@ ani_enum_item AniColorSpaceManager::OnGetColorSpaceName(ani_env *env, ani_object
     if (colorSpaceToken_ == nullptr) {
         ACMLOGE("[ANI]colorSpaceToken_ is nullptr");
         ani_error aniErr = CreateAniError(env,
-            "Parameter check fails. Native color space object is nullptr.", INVALID_PARAMETER);
+            "Parameter check fails. Native color space object is nullptr.");
         env->ThrowError(aniErr);
         return value;
     }
     ColorSpaceName csName = colorSpaceToken_->GetColorSpaceName();
-    auto iter = AniColorSpaceManager::NATIVE_TO_ENUM_MAP.find(csName);
-    if (iter != AniColorSpaceManager::NATIVE_TO_ENUM_MAP.end()) {
-        ACMLOGI("[ANI]get color space name %{public}u", csName);
-        return iter->second;
+    auto iter = NATIVE_TO_JS_COLOR_SPACE_TYPE_MAP.find(csName);
+    if (iter != NATIVE_TO_JS_COLOR_SPACE_TYPE_MAP.end()) {
+        ACMLOGI("[ANI]get color space name %{public}u, api type %{public}u", csName, iter->second);
+        ani_enum enumType;
+        std::string inputEnumNameStr = JS_TO_STRING_MAP.find(iter->second)->second;
+        if (ANI_OK != env->FindEnum("L@ohos/graphics/colorSpaceManager/colorSpaceManager/ColorSpace;", &enumType)) {
+            ACMLOGE("[ANI]Find Enum Faild");
+            return value;
+        }
+        env->Enum_GetEnumItemByName(enumType, inputEnumNameStr.c_str(), &value);
+        return value;
     }
     ACMLOGE("[ANI]get color space name %{public}u, but not in api type", csName);
     std::string errMsg = "BusinessError 401: Parameter error, the type of colorspace " +
         std::to_string(static_cast<int32_t>(csName)) + "must be in supported type list.";
-    ani_error aniErr = CreateAniError(env, errMsg.c_str(), INVALID_PARAMETER);
+    ani_error aniErr = CreateAniError(env, errMsg.c_str());
     env->ThrowError(aniErr);
     return value;
 }
@@ -298,7 +307,7 @@ ani_ref AniColorSpaceManager::OnGetWhitePoint(ani_env *env, ani_object obj)
     if (colorSpaceToken_ == nullptr) {
         ACMLOGE("[ANI]colorSpaceToken_ is nullptr");
         ani_error aniErr = CreateAniError(env,
-            "Parameter check fails. Native color space object is nullptr.", INVALID_PARAMETER);
+            "Parameter check fails. Native color space object is nullptr.");
         env->ThrowError(aniErr);
         return arrayValue;
     }
@@ -308,12 +317,10 @@ ani_ref AniColorSpaceManager::OnGetWhitePoint(ani_env *env, ani_object obj)
     ani_class arrayCls = nullptr;
     if (ANI_OK != env->FindClass("Lescompat/Array;", &arrayCls)) {
         ACMLOGE("[ANI]FindClass Lescompat/Array; Failed");
-        return arrayValue;
     }
     ani_method arrayCtor;
     if (ANI_OK != env->Class_FindMethod(arrayCls, "<ctor>", "I:V", &arrayCtor)) {
         ACMLOGE("[ANI]Class_FindMethod <ctor> Failed");
-        return arrayValue;
     }
 
     ani_object arrayObj;
@@ -342,7 +349,7 @@ ani_double AniColorSpaceManager::OnGetGamma(ani_env *env, ani_object obj)
         ACMLOGE("[ANI]colorSpaceToken_ is nullptr");
         
         ani_error aniErr = CreateAniError(env,
-            "Parameter check fails. Native color space object is nullptr.", INVALID_PARAMETER);
+            "Parameter check fails. Native color space object is nullptr.");
         env->ThrowError(aniErr);
         return value;
     }
@@ -354,42 +361,42 @@ bool AniColorSpaceManager::ParseColorSpacePrimaries(ani_env *env, ani_object obj
 {
     double val;
     if (ANI_OK != env->Object_GetPropertyByName_Double(obj, "redX", &val)) {
-        ACMLOGE("[ANI]ParseColorSpacePrimaries redX failed");
+        ACMLOGE("[ANI]ParseColorSpacePrimaries redX falied");
         return false;
     }
     primaries.rX = static_cast<float>(val);
     if (ANI_OK != env->Object_GetPropertyByName_Double(obj, "redY", &val)) {
-        ACMLOGE("[ANI]ParseColorSpacePrimaries redY failed");
+        ACMLOGE("[ANI]ParseColorSpacePrimaries redY falied");
         return false;
     }
     primaries.rY = static_cast<float>(val);
     if (ANI_OK != env->Object_GetPropertyByName_Double(obj, "greenX", &val)) {
-        ACMLOGE("[ANI]ParseColorSpacePrimaries greenX failed");
+        ACMLOGE("[ANI]ParseColorSpacePrimaries greenX falied");
         return false;
     }
     primaries.gX = static_cast<float>(val);
     if (ANI_OK != env->Object_GetPropertyByName_Double(obj, "greenY", &val)) {
-        ACMLOGE("[ANI]ParseColorSpacePrimaries greenY failed");
+        ACMLOGE("[ANI]ParseColorSpacePrimaries greenY falied");
         return false;
     }
     primaries.gY = static_cast<float>(val);
     if (ANI_OK != env->Object_GetPropertyByName_Double(obj, "blueX", &val)) {
-        ACMLOGE("[ANI]ParseColorSpacePrimaries blueX failed");
+        ACMLOGE("[ANI]ParseColorSpacePrimaries blueX falied");
         return false;
     }
     primaries.bX = static_cast<float>(val);
     if (ANI_OK != env->Object_GetPropertyByName_Double(obj, "blueY", &val)) {
-        ACMLOGE("[ANI]ParseColorSpacePrimaries blueY failed");
+        ACMLOGE("[ANI]ParseColorSpacePrimaries blueY falied");
         return false;
     }
     primaries.bY = static_cast<float>(val);
     if (ANI_OK != env->Object_GetPropertyByName_Double(obj, "whitePointX", &val)) {
-        ACMLOGE("[ANI]ParseColorSpacePrimaries whitePointX failed");
+        ACMLOGE("[ANI]ParseColorSpacePrimaries whitePointX falied");
         return false;
     }
     primaries.wX = static_cast<float>(val);
     if (ANI_OK != env->Object_GetPropertyByName_Double(obj, "whitePointY", &val)) {
-        ACMLOGE("[ANI]ParseColorSpacePrimaries whitePointY failed");
+        ACMLOGE("[ANI]ParseColorSpacePrimaries whitePointY falied");
         return false;
     }
     primaries.wY = static_cast<float>(val);
