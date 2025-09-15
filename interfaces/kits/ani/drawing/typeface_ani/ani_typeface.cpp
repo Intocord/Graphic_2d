@@ -15,6 +15,11 @@
 
 #include "ani_typeface.h"
 #include "typeface_arguments_ani/ani_typeface_arguments.h"
+#include "interop_js/arkts_esvalue.h"
+#include "interop_js/arkts_interop_js_api.h"
+#include "interop_js/hybridgref_ani.h"
+#include "interop_js/hybridgref_napi.h"
+#include "drawing/font_napi/js_typeface.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {
@@ -30,22 +35,45 @@ ani_status AniTypeface::AniInit(ani_env *env)
     }
 
     std::array methods = {
+        ani_native_function { "constructorNative", ":V", reinterpret_cast<void*>(Constructor) },
         ani_native_function { "getFamilyName", ":Lstd/core/String;",
             reinterpret_cast<void*>(GetFamilyName) },
+    };
+
+    std::array statitMethods = {
         ani_native_function { "makeFromFile", "Lstd/core/String;:L@ohos/graphics/drawing/drawing/Typeface;",
             reinterpret_cast<void*>(MakeFromFile) },
         ani_native_function { "makeFromFileWithArguments", "Lstd/core/String;"
             "L@ohos/graphics/drawing/drawing/TypefaceArguments;:L@ohos/graphics/drawing/drawing/Typeface;",
             reinterpret_cast<void*>(MakeFromFileWithArguments) },
+        ani_native_function { "typefaceTransferStaticNative", nullptr,
+            reinterpret_cast<void*>(TypefaceTransferStatic) },
+        ani_native_function { "getTypefaceAddr", nullptr, reinterpret_cast<void*>(GetTypefaceAddr) },
     };
 
     ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
     if (ret != ANI_OK) {
-        ROSEN_LOGE("[ANI] bind methods fail: %{public}s", ANI_CLASS_TYPEFACE_NAME);
+        ROSEN_LOGE("[ANI] bind methods fail: %{public}s ret: %{public}d", ANI_CLASS_TYPEFACE_NAME, ret);
+        return ANI_NOT_FOUND;
+    }
+
+    ret = env->Class_BindStaticNativeMethods(cls, statitMethods.data(), statitMethods.size());
+    if (ret != ANI_OK) {
+        ROSEN_LOGE("[ANI] bind static methods fail: %{public}s ret: %{public}d", ANI_CLASS_TYPEFACE_NAME, ret);
         return ANI_NOT_FOUND;
     }
 
     return ANI_OK;
+}
+
+void AniTypeface::Constructor(ani_env* env, ani_object obj)
+{
+    AniTypeface* aniTypeface = new AniTypeface(GetZhCnTypeface());
+    if (ANI_OK != env->Object_SetFieldByName_Long(obj, NATIVE_OBJ, reinterpret_cast<ani_long>(aniTypeface))) {
+        ROSEN_LOGE("AniTypeface::Constructor failed create aniTypeface");
+        delete aniTypeface;
+        return;
+    }
 }
 
 ani_string AniTypeface::GetFamilyName(ani_env* env, ani_object obj)
@@ -70,6 +98,12 @@ ani_object AniTypeface::MakeFromFile(ani_env* env, ani_object obj, ani_string an
     std::shared_ptr<Typeface> typeface = Typeface::MakeFromFile(filePath.c_str());
     AniTypeface* aniTypeface = new AniTypeface(typeface);
     ani_object aniObj = CreateAniObjectStatic(env, "L@ohos/graphics/drawing/drawing/Typeface;", aniTypeface);
+    ani_boolean isUndefined;
+    env->Reference_IsUndefined(aniObj, &isUndefined);
+    if (isUndefined) {
+        delete aniTypeface;
+        ROSEN_LOGE("AniTypeface::MakeFromFile failed cause aniObj is undefined");
+    }
     return aniObj;
 }
 
@@ -87,7 +121,72 @@ ani_object AniTypeface::MakeFromFileWithArguments(ani_env* env, ani_object obj, 
     std::shared_ptr<Typeface> typeface = Typeface::MakeFromFile(filePath.c_str(), fontArguments);
     AniTypeface* aniTypeface = new AniTypeface(typeface);
     ani_object aniObj = CreateAniObjectStatic(env, "L@ohos/graphics/drawing/drawing/Typeface;", aniTypeface);
+    ani_boolean isUndefined;
+    env->Reference_IsUndefined(aniObj, &isUndefined);
+    if (isUndefined) {
+        delete aniTypeface;
+        ROSEN_LOGE("AniTypeface::MakeFromFileWithArguments failed cause aniObj is undefined");
+    }
     return aniObj;
+}
+
+std::shared_ptr<Typeface> LoadZhCnTypeface()
+{
+    std::shared_ptr<Typeface> typeface = Typeface::MakeFromFile(AniTypeface::ZH_CN_TTF);
+    if (typeface == nullptr) {
+        typeface = Typeface::MakeDefault();
+    }
+    return typeface;
+}
+
+std::shared_ptr<Typeface> AniTypeface::GetZhCnTypeface()
+{
+    static std::shared_ptr<Typeface> zhCnTypeface = LoadZhCnTypeface();
+    return zhCnTypeface;
+}
+
+ani_object AniTypeface::TypefaceTransferStatic(ani_env* env, [[maybe_unused]]ani_object obj, ani_object input)
+{
+    void* unwrapResult = nullptr;
+    bool success = arkts_esvalue_unwrap(env, input, &unwrapResult);
+    if (!success) {
+        ROSEN_LOGE("AniTypeface::TypefaceTransferStatic failed to unwrap");
+        return nullptr;
+    }
+    if (unwrapResult == nullptr) {
+        ROSEN_LOGE("AniTypeface::TypefaceTransferStatic unwrapResult is null");
+        return nullptr;
+    }
+    auto jsTypeface = reinterpret_cast<JsTypeface*>(unwrapResult);
+    if (jsTypeface->GetTypeface() == nullptr) {
+        ROSEN_LOGE("AniTypeface::TypefaceTransferStatic jsTypeface is null");
+        return nullptr;
+    }
+
+    auto aniTypeface = new AniTypeface(jsTypeface->GetTypeface());
+    ani_object aniTypefaceObj = CreateAniObject(env, "L@ohos/graphics/drawing/drawing/Typeface;", nullptr);
+    if (ANI_OK != env->Object_SetFieldByName_Long(aniTypefaceObj,
+        NATIVE_OBJ, reinterpret_cast<ani_long>(aniTypeface))) {
+        ROSEN_LOGE("AniTypeface::TypefaceTransferStatic failed create aniTypeface");
+        delete aniTypeface;
+        return nullptr;
+    }
+    return aniTypefaceObj;
+}
+
+ani_long AniTypeface::GetTypefaceAddr(ani_env* env, [[maybe_unused]]ani_object obj, ani_object input)
+{
+    auto aniTypeface = GetNativeFromObj<AniTypeface>(env, input);
+    if (aniTypeface == nullptr || aniTypeface->GetTypeface() == nullptr) {
+        ROSEN_LOGE("AniTypeface::GetTypefaceAddr aniTypeface is null");
+        return 0;
+    }
+    return reinterpret_cast<ani_long>(aniTypeface->GetTypefacePtrAddr());
+}
+
+std::shared_ptr<Typeface>* AniTypeface::GetTypefacePtrAddr()
+{
+    return &typeface_;
 }
 
 std::shared_ptr<Typeface> AniTypeface::GetTypeface()

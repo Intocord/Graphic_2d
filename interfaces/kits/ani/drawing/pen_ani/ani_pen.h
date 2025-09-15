@@ -23,25 +23,28 @@ namespace OHOS::Rosen {
 namespace Drawing {
 class AniPen final {
 public:
-    AniPen() = default;
-    explicit AniPen(const Pen& pen) : pen_(pen) {}
-    ~AniPen() = default;
+    explicit AniPen(std::shared_ptr<Pen> pen = nullptr) : pen_(pen) {}
+    ~AniPen();
 
     static ani_status AniInit(ani_env *env);
 
     static void Constructor(ani_env* env, ani_object obj);
     static void ConstructorWithPen(ani_env* env, ani_object obj, ani_object aniPenObj);
 
-    static ani_double GetAlpha(ani_env* env, ani_object obj);
-    static void SetAlpha(ani_env* env, ani_object obj, ani_double alpha);
+    static ani_int GetAlpha(ani_env* env, ani_object obj);
+    static void SetAlpha(ani_env* env, ani_object obj, ani_int alpha);
     static void SetColorFilter(ani_env* env, ani_object obj, ani_object objColorFilter);
     static void SetBlendMode(ani_env* env, ani_object obj, ani_enum_item aniBlendMode);
     static void Reset(ani_env*  env, ani_object obj);
 
-    Pen& GetPen();
+    std::shared_ptr<Pen> GetPen();
 
 private:
-    Pen pen_;
+    static ani_object PenTransferStatic(
+        ani_env* env, [[maybe_unused]]ani_object obj, ani_object output, ani_object input);
+    static ani_long GetPenAddr(ani_env* env, [[maybe_unused]]ani_object obj, ani_object input);
+    std::shared_ptr<Pen>* GetPenPtrAddr();
+    std::shared_ptr<Pen> pen_ = nullptr;
 };
 } // namespace Drawing
 } // namespace OHOS::Rosen

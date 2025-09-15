@@ -159,7 +159,7 @@ size_t JsTool::GetParamLen(napi_env env, napi_value param)
 std::shared_ptr<Global::Resource::ResourceManager> JsTool::GetResourceManager()
 {
 #ifdef ROSEN_OHOS
-    std::shared_ptr<AbilityRuntime::ApplicationContext> context =
+    std::shared_ptr<AbilityRuntime::ApplicationContext> context =	
         AbilityRuntime::ApplicationContext::GetApplicationContext();
 #else
     std::shared_ptr<AbilityRuntime::Platform::ApplicationContext> context =

@@ -50,7 +50,7 @@ namespace drawing {
    * Enumerate blending modes for colors.
    * Blend is a operation that use 4 components(red, green, blue, alpha) to generate
    * a new color from two colors(source, destination).
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Graphics.Drawing
    * @since 11
    */
@@ -234,7 +234,7 @@ namespace drawing {
 
   /**
    * Enumerates of operations when two paths are combined.
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Graphics.Drawing
    * @since 12
    */
@@ -277,7 +277,7 @@ namespace drawing {
 
   /**
    * Enumerates storage filter mode.
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Graphics.Drawing
    * @since 12
    */
@@ -337,6 +337,39 @@ namespace drawing {
      * @since 12
      */
     native constructorNative(filterMode: FilterMode): void;
+
+    static samplingOptionsTransferStatic(input: Any): Object {
+      let samplingOptions: SamplingOptions = new SamplingOptions();
+      return SamplingOptions.samplingOptionsTransferStaticNative(samplingOptions, ESValue.wrap(input));
+    }
+
+    private static native samplingOptionsTransferStaticNative(samplingOptions: SamplingOptions, input: ESValue): Object;
+
+    static samplingOptionsTransferDynamic(input: Object): Any {
+      let samplingOptions = input as SamplingOptions;
+      if (!samplingOptions) {
+        return null;
+      }
+      let addr = SamplingOptions.getSamplingOptionsAddr(samplingOptions);
+      if (addr == 0) {
+        return null;
+      }
+      let module = ESValue.load("@ohos.graphics.drawing");
+      let hasProperty: boolean = module.hasProperty("SamplingOptions");
+      if (!hasProperty) {
+        return null;
+      }
+      let cls = module.getProperty("SamplingOptions");
+      hasProperty = cls.hasProperty("__createTransfer__");
+      if (hasProperty) {
+        let initFunc = cls.getProperty("__createTransfer__");
+        let obj = initFunc.invoke(ESObject.wrap(addr));
+        return obj.unwrap();
+      }
+      return null;
+    }
+
+    private static native getSamplingOptionsAddr(input: SamplingOptions): long;
   }
 
   export class Canvas {
@@ -364,6 +397,42 @@ namespace drawing {
      */
     native constructorNative(pixelmap: image.PixelMap): void;
 
+    static canvasTransferStatic(input: Any): Object {
+        return Canvas.canvasTransferStaticNative(ESValue.wrap(input));
+    }
+
+    private static native canvasTransferStaticNative(input: ESValue): Object;
+
+    static canvasTransferDynamic(input: Object): Any {
+      let canvas = input as Canvas;
+      if (!canvas) {
+        return null;
+      }
+      let canvasAddr = Canvas.getCanvasAddr(canvas);
+      if (canvasAddr == 0) {
+        return null;
+      }
+      let pixelMapAddr = Canvas.getPixelMapAddr(canvas);
+      let owned = Canvas.getOwned(canvas);
+      let module = ESValue.load("@ohos.graphics.drawing");
+      let hasProperty: boolean = module.hasProperty("Canvas");
+      if (!hasProperty) {
+        return null;
+      }
+      let cls = module.getProperty("Canvas");
+      hasProperty = cls.hasProperty("__createTransfer__");
+      if (hasProperty) {
+        let initFunc = cls.getProperty("__createTransfer__");
+        let obj = initFunc.invoke(ESObject.wrap(canvasAddr), ESObject.wrap(pixelMapAddr), owned);
+        return obj.unwrap();
+      }
+      return null;
+    }
+
+    private static native getCanvasAddr(input: Canvas): long;
+    private static native getPixelMapAddr(input: Canvas): long;
+    private static native getOwned(input: Canvas): boolean;
+
     /**
      * If rectangle is stroked, use pen to stroke width describes the line thickness,
      * else use brush to fill the rectangle.
@@ -378,16 +447,16 @@ namespace drawing {
     /**
      * If rectangle is stroked, use pen to stroke width describes the line thickness,
      * else use brush to fill the rectangle.
-     * @param { number } left - Indicates the left position of the rectangle.
-     * @param { number } top - Indicates the top position of the rectangle.
-     * @param { number } right - Indicates the right position of the rectangle.
-     * @param { number } bottom - Indicates the bottom position of the rectangle.
+     * @param { double } left - Indicates the left position of the rectangle.
+     * @param { double } top - Indicates the top position of the rectangle.
+     * @param { double } right - Indicates the right position of the rectangle.
+     * @param { double } bottom - Indicates the bottom position of the rectangle.
      * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
      * <br>2. Incorrect parameter types.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native drawRect(left: number, top: number, right: number, bottom: number): void;
+    native drawRect(left: double, top: double, right: double, bottom: double): void;
 
     /**
      * Draws the specified source image onto the canvas,
@@ -405,19 +474,19 @@ namespace drawing {
     /**
      * Draws the pixelmap base on the mesh which is evenly distributed across the pixelmap.
      * @param { image.PixelMap } pixelmap - The pixelmap to draw using the mesh.
-     * @param { number } meshWidth - The number of columns in the mesh.
-     * @param { number } meshHeight - The number of rows in the mesh.
-     * @param { Array<number> } vertices - Array of vertices, specifying where the mesh should be drawn.
-     * @param { number } vertOffset - Number of vert elements to skip before drawing.
-     * @param { Array<number> } colors - Array of colors, specifying a color at each vertex.
-     * @param { number } colorOffset - Number of color elements to skip before drawing.
+     * @param { int } meshWidth - The number of columns in the mesh.
+     * @param { int } meshHeight - The number of rows in the mesh.
+     * @param { Array<double> } vertices - Array of vertices, specifying where the mesh should be drawn.
+     * @param { int } vertOffset - Number of vert elements to skip before drawing.
+     * @param { Array<int> } colors - Array of colors, specifying a color at each vertex.
+     * @param { int } colorOffset - Number of color elements to skip before drawing.
      * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
      * <br>2. Incorrect parameter types.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native drawPixelMapMesh(pixelmap: image.PixelMap, meshWidth: number, meshHeight: number,
-      vertices: Array<number>, vertOffset: number, colors: Array<number>, colorOffset: number): void;
+    native drawPixelMapMesh(pixelmap: image.PixelMap, meshWidth: int, meshHeight: int,
+      vertices: Array<double>, vertOffset: int, colors: Array<int>, colorOffset: int): void;
 
     /**
      * Set pen to a canvas.
@@ -455,23 +524,23 @@ namespace drawing {
 
     /**
      * Saves the current canvas status (canvas matrix) to the top of the stack.
-     * @returns { number } Return the number of saved states.
+     * @returns { int } Return the number of saved states.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native save(): number;
+    native save(): int;
 
     /**
      * Saves matrix and clip, and allocates a bitmap for subsequent drawing.
      * Calling restore discards changes to matrix and clip, and draws the bitmap.
      * @param { common2D.Rect | null} rect - Optional layer size. The default value is null.
      * @param { Brush | null} brush - Optional brush effect used to draw the layer. The default value is null.
-     * @returns { number } Return the number of saved states before this call.
+     * @returns { long } Return the number of saved states before this call.
      * @throws { BusinessError } 401 - Parameter error. Possible causes: Mandatory parameters are left unspecified.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native saveLayer(rect?: common2D.Rect | null, brush?: Brush | null): number;
+    native saveLayer(rect?: common2D.Rect | null, brush?: Brush | null): long;
 
     /**
      * Restores the canvas status (canvas matrix) saved on the top of the stack.
@@ -482,29 +551,29 @@ namespace drawing {
 
     /**
      * Gets the number of the canvas status (canvas matrix) saved in the stack.
-     * @returns { number } Return represent depth of save state stack.
+     * @returns { int } Return represent depth of save state stack.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native getSaveCount(): number;
+    native getSaveCount(): int;
 
     /**
      * Rotates by degrees, positive degrees rotates clockwise.
-     * @param { number } degrees - Indicates the amount to rotate, in degrees.
-     * @param { number } sx - Indicates the x-axis value of the point to rotate about.
-     * @param { number } sy - Indicates the y-axis value of the point to rotate about.
+     * @param { double } degrees - Indicates the amount to rotate, in degrees.
+     * @param { double } sx - Indicates the x-axis value of the point to rotate about.
+     * @param { double } sy - Indicates the y-axis value of the point to rotate about.
      * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
      * <br>2. Incorrect parameter types.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native rotate(degrees: number, sx: number, sy: number) : void;
+    native rotate(degrees: double, sx: double, sy: double) : void;
   }
 
   /**
    * Enumerates clip operations.
    *
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Graphics.Drawing
    * @since 12
    */
@@ -546,6 +615,38 @@ namespace drawing {
       }
     }
 
+    static colorFilterTransferStatic(input: Any): Object {
+      return ColorFilter.colorFilterTransferStaticNative(ESValue.wrap(input));
+    }
+
+    private static native colorFilterTransferStaticNative(input: ESValue): Object;
+
+    static colorFilterTransferDynamic(input: Object): Any {
+      let colorFilter = input as ColorFilter;
+      if (!colorFilter) {
+        return null;
+      }
+      let addr = ColorFilter.getColorFilterAddr(colorFilter);
+      if (addr == 0) {
+        return null;
+      }
+      let module = ESValue.load("@ohos.graphics.drawing");
+      let hasProperty: boolean = module.hasProperty("ColorFilter");
+      if (!hasProperty) {
+        return null;
+      }
+      let cls = module.getProperty("ColorFilter");
+      hasProperty = cls.hasProperty("__createTransfer__");
+      if (hasProperty) {
+        let initFunc = cls.getProperty("__createTransfer__");
+        let obj = initFunc.invoke(ESObject.wrap(addr));
+        return obj.unwrap();
+      }
+      return null;
+    }
+
+    private static native getColorFilterAddr(input: ColorFilter): long;
+
     /**
      * Creates a ColorFilter object with a given color and blend mode.
      * @param { common2D.Color } color - Color in ARGB format. The value of each color channel is an integer ranging from 0 to 255.
@@ -561,7 +662,7 @@ namespace drawing {
 
     /**
      * Makes a color filter with the give n ARGB color of hexadecimal format and blend mode.
-     * @param { common2D.Color | number } color - Number must be ARGB color of hexadecimal format.
+     * @param { common2D.Color | int } color - Number must be ARGB color of hexadecimal format.
      * @param { BlendMode } mode - BlendMode.
      * @returns { ColorFilter } Colorfilter object.
      * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
@@ -570,7 +671,7 @@ namespace drawing {
      * @syscap SystemCapability.Graphics.Drawing
      * @since 18
      */
-    static native createBlendModeColorFilter(color: common2D.Color | number, mode: BlendMode): ColorFilter;
+    static native createBlendModeColorFilter(color: common2D.Color | int, mode: BlendMode): ColorFilter;
   }
 
   /**
@@ -615,24 +716,57 @@ namespace drawing {
      */
     native constructorNative(pen: Pen): void;
 
+    static penTransferStatic(input: Any): Object {
+      let pen: Pen = new Pen();
+      return Pen.penTransferStaticNative(pen, ESValue.wrap(input));
+    }
+
+    private static native penTransferStaticNative(pen: Pen, input: ESValue): Object;
+
+    static penTransferDynamic(input: Object): Any {
+      let pen = input as Pen;
+      if (!pen) {
+        return null;
+      }
+      let addr = Pen.getPenAddr(pen);
+      if (addr == 0) {
+        return null;
+      }
+      let module = ESValue.load("@ohos.graphics.drawing");
+      let hasProperty: boolean = module.hasProperty("Pen");
+      if (!hasProperty) {
+        return null;
+      }
+      let cls = module.getProperty("Pen");
+      hasProperty = cls.hasProperty("__createTransfer__");
+      if (hasProperty) {
+        let initFunc = cls.getProperty("__createTransfer__");
+        let obj = initFunc.invoke(ESObject.wrap(addr));
+        return obj.unwrap();
+      }
+      return null;
+    }
+
+    private static native getPenAddr(input: Pen): long;
+
     /**
     * Replaces alpha, leaving RGB
     *
-    * @param { number } alpha - Alpha channel of color. The range of alpha must be [0, 255].
+    * @param { int } alpha - Alpha channel of color. The range of alpha must be [0, 255].
     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
     * <br>2. Incorrect parameter types; 3. Parameter verification failed.
     * @syscap SystemCapability.Graphics.Drawing
     * @since 11
     */
-    native setAlpha(alpha: number): void;
+    native setAlpha(alpha: int): void;
 
     /**
      * Obtains the alpha of a pen. The alpha is used by the pen to outline a shape.
-     * @returns { number } Returns a 8-bit variable that describes the alpha.
+     * @returns { int } Returns a 8-bit variable that describes the alpha.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native getAlpha(): number;
+    native getAlpha(): int;
 
     /**
     * Sets ColorFilter to pen
@@ -706,23 +840,56 @@ namespace drawing {
      */
     native constructorNative(brush: Brush): void;
 
+    static brushTransferStatic(input: Any): Object {
+      let brush: Brush = new Brush();
+      return Brush.brushTransferStaticNative(brush, ESValue.wrap(input));
+    }
+
+    private static native brushTransferStaticNative(brush: Brush, input: ESValue): Object;
+
+    static brushTransferDynamic(input: Object): Any {
+      let brush = input as Brush;
+      if (!brush) {
+        return null;
+      }
+      let addr = Brush.getBrushAddr(brush);
+      if (addr == 0) {
+        return null;
+      }
+      let module = ESValue.load("@ohos.graphics.drawing");
+      let hasProperty: boolean = module.hasProperty("Brush");
+      if (!hasProperty) {
+        return null;
+      }
+      let cls = module.getProperty("Brush");
+      hasProperty = cls.hasProperty("__createTransfer__");
+      if (hasProperty) {
+        let initFunc = cls.getProperty("__createTransfer__");
+        let obj = initFunc.invoke(ESObject.wrap(addr));
+        return obj.unwrap();
+      }
+      return null;
+    }
+
+    private static native getBrushAddr(input: Brush): long;
+
     /**
      * Replaces alpha, leaving RGB
-     * @param { number } alpha - Alpha channel of color. The range of alpha must be [0, 255].
+     * @param { int } alpha - Alpha channel of color. The range of alpha must be [0, 255].
      * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
      * <br>2. Incorrect parameter types; 3. Parameter verification failed.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 11
      */
-    native setAlpha(alpha: number): void;
+    native setAlpha(alpha: int): void;
 
     /**
      * Obtains the alpha of a brush. The alpha is used by the brush to fill in a shape.
-     * @returns { number } Returns a 8-bit variable that describes the alpha.
+     * @returns { int } Returns a 8-bit variable that describes the alpha.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native getAlpha(): number;
+    native getAlpha(): int;
 
     /**
      * Sets ColorFilter to brush
@@ -774,6 +941,50 @@ namespace drawing {
         this.registerCleaner(this.nativeObj);
       }
     }
+
+    constructor() {
+      this.constructorNative();
+      this.registerCleaner(this.nativeObj);
+    };
+
+    /**
+     * Constructor for the Typeface.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 20
+     */
+    native constructorNative(): void;
+
+    static typefaceTransferStatic(input: Any): Object {
+      return Typeface.typefaceTransferStaticNative(ESValue.wrap(input));
+    }
+
+    private static native typefaceTransferStaticNative(input: ESValue): Object;
+
+    static typefaceTransferDynamic(input: Object): Any {
+      let typeface = input as Typeface;
+      if (!typeface) {
+        return null;
+      }
+      let addr = Typeface.getTypefaceAddr(typeface);
+      if (addr == 0) {
+        return null;
+      }
+      let module = ESValue.load("@ohos.graphics.drawing");
+      let hasProperty: boolean = module.hasProperty("Typeface");
+      if (!hasProperty) {
+        return null;
+      }
+      let cls = module.getProperty("Typeface");
+      hasProperty = cls.hasProperty("__createTransfer__");
+      if (hasProperty) {
+        let initFunc = cls.getProperty("__createTransfer__");
+        let obj = initFunc.invoke(ESObject.wrap(addr));
+        return obj.unwrap();
+      }
+      return null;
+    }
+
+    private static native getTypefaceAddr(input: Typeface): long;
 
     /**
      * Get the family name for this typeface.
@@ -835,23 +1046,56 @@ namespace drawing {
      */
     native constructorNative(): void;
 
+    static fontTransferStatic(input: Any): Object {
+      let font: Font = new Font();
+      return Font.fontTransferStaticNative(font, ESValue.wrap(input));
+    }
+
+    private static native fontTransferStaticNative(font: Font, input: ESValue): Object;
+
+    static fontTransferDynamic(input: Object): Any {
+      let font = input as Font;
+      if (!font) {
+        return null;
+      }
+      let addr = Font.getFontAddr(font);
+      if (addr == 0) {
+        return null;
+      }
+      let module = ESValue.load("@ohos.graphics.drawing");
+      let hasProperty: boolean = module.hasProperty("Font");
+      if (!hasProperty) {
+        return null;
+      }
+      let cls = module.getProperty("Font");
+      hasProperty = cls.hasProperty("__createTransfer__");
+      if (hasProperty) {
+        let initFunc = cls.getProperty("__createTransfer__");
+        let obj = initFunc.invoke(ESObject.wrap(addr));
+        return obj.unwrap();
+      }
+      return null;
+    }
+
+    private static native getFontAddr(input: Font): long;
+
     /**
      * Sets text size in points. Has no effect if textSize is not greater than or equal to zero.
-     * @param { number } textSize - Typographic height of text. The height of the text must be greater than 0.
+     * @param { double } textSize - Typographic height of text. The height of the text must be greater than 0.
      * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
      * <br>2. Incorrect parameter types; 3. Parameter verification failed.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 11
      */
-    native setSize(textSize: number): void;
+    native setSize(textSize: double): void;
 
     /**
      * Obtains the text size.
-     * @returns { number } Text size.
+     * @returns { double } Text size.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 11
      */
-    native getSize(): number;
+    native getSize(): double;
 
     /**
      * Sets Typeface to font.
@@ -889,43 +1133,43 @@ namespace drawing {
   export interface FontMetrics {
     /**
      * Maximum range above the glyph bounding box.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 11
      */
-    top: number;
+    top: double;
 
     /**
      * Distance Retained Above Baseline.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 11
      */
-    ascent: number;
+    ascent: double;
 
     /**
      * The distance that remains below the baseline.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 11
      */
-    descent: number;
+    descent: double;
 
     /**
      * Maximum range below the glyph bounding box.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 11
      */
-    bottom: number;
+    bottom: double;
 
     /**
      * Line Spacing.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 11
      */
-    leading: number;
+    leading: double;
   }
 
   /**
@@ -937,43 +1181,57 @@ namespace drawing {
   export class FontMetricsInner implements FontMetrics {
     /**
      * Maximum range above the glyph bounding box.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 11
      */
-    top: number = 0;
+    top: double = 0;
 
     /**
      * Distance Retained Above Baseline.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 11
      */
-    ascent: number = 0;
+    ascent: double = 0;
 
     /**
      * The distance that remains below the baseline.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 11
      */
-    descent: number = 0;
+    descent: double = 0;
 
     /**
      * Maximum range below the glyph bounding box.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 11
      */
-    bottom: number = 0;
+    bottom: double = 0;
 
     /**
      * Line Spacing.
-     * @type { number }
+     * @type { double }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 11
      */
-    leading: number = 0;
+    leading: double = 0;
+    constructor() {}
+    constructor(
+      top: double,
+      ascent: double,
+      descent: double,
+      bottom: double,
+      leading: double,
+    ) {
+      this.top = top;
+      this.ascent = ascent;
+      this.descent = descent;
+      this.bottom = bottom;
+      this.leading = leading;
+    }
   }
 
   /**
@@ -997,16 +1255,48 @@ namespace drawing {
         this.registerCleaner(this.nativeObj);
       }
     }
+    
+    static latticeTransferStatic(input: Any): Object {
+      return Lattice.latticeTransferStaticNative(ESValue.wrap(input));
+    }
+
+    private static native latticeTransferStaticNative(input: ESValue): Object;
+    
+    static latticeTransferDynamic(input: Object): Any {
+      let lattice = input as Lattice;
+      if (!lattice) {
+        return null;
+      }
+      let addr = Lattice.getLatticeAddr(lattice);
+      if (addr == 0) {
+        return null;
+      }
+      let module = ESValue.load("@ohos.graphics.drawing");
+      let hasProperty: boolean = module.hasProperty("Lattice");
+      if (!hasProperty) {
+        return null;
+      }
+      let cls = module.getProperty("Lattice");
+      hasProperty = cls.hasProperty("__createTransfer__");
+      if (hasProperty) {
+        let initFunc = cls.getProperty("__createTransfer__");
+        let obj = initFunc.invoke(ESObject.wrap(addr));
+        return obj.unwrap();
+      }
+      return null;
+    }
+
+    private static native getLatticeAddr(input: Lattice): long;
 
     /**
      * Divide an image into a rectangular grid. Grid entries on even columns and even rows are fixed;
      * these entries are always drawn at their original size if the destination is large enough. If the destination
      * side is too small to hold the fixed entries, all fixed entries are scaled down to fit.
      * The grid entries not on even columns and rows are scaled to fit the remaining space, if any.
-     * @param { Array<number> } xDivs - X coordinate of values used to divide the image.
-     * @param { Array<number> } yDivs - Y coordinate of values used to divide the image.
-     * @param { number } fXCount - Number of x coordinates. Must be >= 0.
-     * @param { number } fYCount - Number of y coordinates. Must be >= 0.
+     * @param { Array<int> } xDivs - X coordinate of values used to divide the image.
+     * @param { Array<int> } yDivs - Y coordinate of values used to divide the image.
+     * @param { int } fXCount - Number of x coordinates. Must be >= 0.
+     * @param { int } fYCount - Number of y coordinates. Must be >= 0.
      * @param { common2D.Rect | null } fBounds - Source bounds to draw from. The default value is null.
      * @param { Array<RectType> | null } fRectTypes - Array of fill types. The default value is null.
      * @param { Array<common2D.Color> | null } fColors - Array of colors. The default value is null.
@@ -1017,8 +1307,8 @@ namespace drawing {
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    static native createImageLattice(xDivs: Array<number>, yDivs: Array<number>, fXCount: number, fYCount: number,
-      fBounds?: common2D.Rect | null, fRectTypes?: Array<RectType> | null, fColors?: Array<common2D.Color> | Array<number> | null): Lattice;
+    static native createImageLattice(xDivs: Array<int>, yDivs: Array<int>, fXCount: int, fYCount: int,
+      fBounds?: common2D.Rect | null, fRectTypes?: Array<RectType> | null, fColors?: Array<common2D.Color> | Array<int> | null): Lattice;
   }
 
   /**
@@ -1063,6 +1353,38 @@ namespace drawing {
      */
     native constructorNative(matrix: Matrix): void;
 
+    static matrixTransferStatic(input: Any): Object {
+      let matrix: Matrix = new Matrix();
+      return Matrix.matrixTransferStaticNative(matrix, ESValue.wrap(input));
+    }
+
+    private static native matrixTransferStaticNative(matrix: Matrix, input: ESValue): Object;
+
+    static matrixTransferDynamic(input: Object): Any {
+      let matrix = input as Matrix;
+      if (!matrix) {
+        return null;
+      }
+      let addr = Matrix.getMatrixAddr(matrix);
+      if (addr == 0) {
+        return null;
+      }
+      let module = ESValue.load("@ohos.graphics.drawing");
+      let hasProperty: boolean = module.hasProperty("Matrix");
+      if (!hasProperty) {
+        return null;
+      }
+      let cls = module.getProperty("Matrix");
+      hasProperty = cls.hasProperty("__createTransfer__");
+      if (hasProperty) {
+        let initFunc = cls.getProperty("__createTransfer__");
+        let obj = initFunc.invoke(ESObject.wrap(addr));
+        return obj.unwrap();
+      }
+      return null;
+    }
+    private static native getMatrixAddr(input: Matrix): long;
+
     /**
      * Resets this matrix to an identity matrix.
      * @syscap SystemCapability.Graphics.Drawing
@@ -1072,27 +1394,27 @@ namespace drawing {
 
     /**
      * Sets this matrix as an identity matrix and translates it by a given distance (dx, dy).
-     * @param { number } dx - Horizontal distance to translate. A positive number indicates a translation towards the positive direction of the X axis,
+     * @param { double } dx - Horizontal distance to translate. A positive number indicates a translation towards the positive direction of the X axis,
      * and a negative number indicates a translation towards the negative direction of the X axis. The value is a floating point number.
-     * @param { number } dy - Vertical distance to translate. A positive number indicates a translation towards the positive direction of the Y axis,
+     * @param { double } dy - Vertical distance to translate. A positive number indicates a translation towards the positive direction of the Y axis,
      * and a negative number indicates a translation towards the negative direction of the Y axis. The value is a floating point number.
      * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
      * <br>2. Incorrect parameter types.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native setTranslation(dx: number, dy: number): void;
+    native setTranslation(dx: double, dy: double): void;
 
     /**
      * Obtains the value of a given index in this matrix. The index ranges from 0 to 8.
-     * @param { number } index - Index. The value is an integer ranging from 0 to 8.
-     * @returns { number } Returns value corresponding to index.Returns 0 if out of range.
+     * @param { int } index - Index. The value is an integer ranging from 0 to 8.
+     * @returns { double } Returns value corresponding to index.Returns 0 if out of range.
      * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
      * <br>2. Incorrect parameter types; 3. Parameter verification failed.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native getValue(index: number): number;
+    native getValue(index: int): double;
   }
 
   /**
@@ -1166,23 +1488,56 @@ namespace drawing {
      */
     native constructorNative(path: Path): void;
 
+    static pathTransferStatic(input: Any): Object {
+      let path: Path = new Path();
+      return Path.pathTransferStaticNative(path, ESValue.wrap(input));
+    }
+
+    private static native pathTransferStaticNative(output: Path, input: ESValue): Object;
+
+    static pathTransferDynamic(input: Object): Any {
+      let path = input as Path;
+      if (!path) {
+        return null;
+      }
+      let addr = Path.getPathAddr(path);
+      if (addr == 0) {
+        return null;
+      }
+      let module = ESValue.load("@ohos.graphics.drawing");
+      let hasProperty: boolean = module.hasProperty("Path");
+      if (!hasProperty) {
+        return null;
+      }
+      let cls = module.getProperty("Path");
+      hasProperty = cls.hasProperty("__createTransfer__");
+      if (hasProperty) {
+        let initFunc = cls.getProperty("__createTransfer__");
+        let obj = initFunc.invoke(ESObject.wrap(addr));
+        return obj.unwrap();
+      }
+      return null;
+    }
+
+    private static native getPathAddr(input: Path): long;
+
     /**
      * Draws an arc to this path using angle arc mode. This mode first defines a rectangle and takes its inscribed ellipse.
      * Then, it specifies a start angle and a sweep angle. The arc is the portion of the ellipse's circumference defined by the start angle
      * and the sweep angle. By default, a line segment from the last point of the path to the start point of the arc is also added.
-     * @param { number } x1 - X coordinate of the upper left corner of the rectangle. The value is a floating point number.
-     * @param { number } y1 - Y coordinate of the upper left corner of the rectangle. The value is a floating point number.
-     * @param { number } x2 - X coordinate of the lower right corner of the rectangle. The value is a floating point number.
-     * @param { number } y2 - Y coordinate of the lower right corner of the rectangle. The value is a floating point number.
-     * @param { number } startDeg - Start angle. The start direction (0°) of the angle is the positive direction of the X axis.
-     * @param { number } sweepDeg - Angle to sweep, in degrees. A positive number indicates a clockwise sweep,
+     * @param { double } x1 - X coordinate of the upper left corner of the rectangle. The value is a floating point number.
+     * @param { double } y1 - Y coordinate of the upper left corner of the rectangle. The value is a floating point number.
+     * @param { double } x2 - X coordinate of the lower right corner of the rectangle. The value is a floating point number.
+     * @param { double } y2 - Y coordinate of the lower right corner of the rectangle. The value is a floating point number.
+     * @param { double } startDeg - Start angle. The start direction (0°) of the angle is the positive direction of the X axis.
+     * @param { double } sweepDeg - Angle to sweep, in degrees. A positive number indicates a clockwise sweep,
      * and a negative value indicates a counterclockwise swipe. The actual swipe degree is the modulo operation result of the input parameter by 360.
      * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
      * <br>2. Incorrect parameter types.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 11
      */
-    native arcTo(x1: number, y1: number, x2: number, y2: number, startDeg: number, sweepDeg: number): void;
+    native arcTo(x1: double, y1: double, x2: double, y2: double, startDeg: double, sweepDeg: double): void;
 
     /**
      * Resets the path data.
@@ -1217,7 +1572,7 @@ namespace drawing {
       this.registerCleaner(this.nativeObj);
     };
 
-    constructor(left: number, top: number, right: number, bottom: number) {
+    constructor(left: int, top: int, right: int, bottom: int) {
       this.constructorNative(left, top, right, bottom);
       this.registerCleaner(this.nativeObj);
     };
@@ -1241,15 +1596,48 @@ namespace drawing {
 
     /**
      * Creates a region with a rectangle.
-     * @param { number } left - Indicates the left edge of the rectangle.
-     * @param { number } top - Indicates the top edge of the rectangle.
-     * @param { number } right - Indicates the right edge of the rectangle.
-     * @param { number } bottom - Indicates the bottom edge of the rectangle.
+     * @param { int } left - Indicates the left edge of the rectangle.
+     * @param { int } top - Indicates the top edge of the rectangle.
+     * @param { int } right - Indicates the right edge of the rectangle.
+     * @param { int } bottom - Indicates the bottom edge of the rectangle.
      * @syscap SystemCapability.Graphics.Drawing
      * @crossplatform
      * @since 20
      */
-    native constructorNative(left: number, top: number, right: number, bottom: number): void;
+    native constructorNative(left: int, top: int, right: int, bottom: int): void;
+
+    static regionTransferStatic(input: Any): Object {
+      let region: Region = new Region();
+      return Region.regionTransferStaticNative(region, ESValue.wrap(input));
+    }
+
+    private static native regionTransferStaticNative(region: Region, input: ESValue): Object;
+
+    static regionTransferDynamic(input: Object): Any {
+      let region = input as Region;
+      if (!region) {
+        return null;
+      }
+      let addr = Region.getRegionAddr(region);
+      if (addr == 0) {
+        return null;
+      }
+      let module = ESValue.load("@ohos.graphics.drawing");
+      let hasProperty: boolean = module.hasProperty("Region");
+      if (!hasProperty) {
+        return null;
+      }
+      let cls = module.getProperty("Region");
+      hasProperty = cls.hasProperty("__createTransfer__");
+      if (hasProperty) {
+        let initFunc = cls.getProperty("__createTransfer__");
+        let obj = initFunc.invoke(ESObject.wrap(addr));
+        return obj.unwrap();
+      }
+      return null;
+    }
+
+    private static native getRegionAddr(input: Region): long;
   }
 
   /**
@@ -1273,7 +1661,7 @@ namespace drawing {
       this.registerCleaner(this.nativeObj);
     };
 
-    constructor(rect: common2D.Rect, xRadii: number, yRadii: number) {
+    constructor(rect: common2D.Rect, xRadii: double, yRadii: double) {
       this.constructorNative(rect, xRadii, yRadii);
       this.registerCleaner(this.nativeObj);
     };
@@ -1290,14 +1678,46 @@ namespace drawing {
     /**
      * A constructor used to create a RoundRect object. A rounded rectangle is created when both xRadii and yRadii are greater than 0. Otherwise, only a rectangle is created.
      * @param { common2D.Rect } rect - Rectangle that encloses the rounded rectangle to create.
-     * @param { number } xRadii - Radius of the rounded corner on the X axis. The value is a floating point number. A negative number is invalid.
-     * @param { number } yRadii - Radius of the rounded corner on the Y axis. The value is a floating point number. A negative number is invalid.
+     * @param { double } xRadii - Radius of the rounded corner on the X axis. The value is a floating point number. A negative number is invalid.
+     * @param { double } yRadii - Radius of the rounded corner on the Y axis. The value is a floating point number. A negative number is invalid.
      * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
      * <br>2. Incorrect parameter types.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native constructorNative(rect: common2D.Rect, xRadii: number, yRadii: number): void;
+    native constructorNative(rect: common2D.Rect, xRadii: double, yRadii: double): void;
+
+    static roundRectTransferStatic(input: Any): Object {
+      return RoundRect.roundRectTransferStaticNative(ESValue.wrap(input));
+    }
+
+    private static native roundRectTransferStaticNative(input: ESValue): Object;
+
+    static roundRectTransferDynamic(input: Object): Any {
+      let roundRect = input as RoundRect;
+      if (!roundRect) {
+        return null;
+      }
+      let addr = RoundRect.getRoundRectAddr(roundRect);
+      if (addr == 0) {
+        return null;
+      }
+      let module = ESValue.load("@ohos.graphics.drawing");
+      let hasProperty: boolean = module.hasProperty("RoundRect");
+      if (!hasProperty) {
+        return null;
+      }
+      let cls = module.getProperty("RoundRect");
+      hasProperty = cls.hasProperty("__createTransfer__");
+      if (hasProperty) {
+        let initFunc = cls.getProperty("__createTransfer__");
+        let obj = initFunc.invoke(ESObject.wrap(addr));
+        return obj.unwrap();
+      }
+      return null;
+    }
+
+    private static native getRoundRectAddr(input: RoundRect): long;
   }
 
   /**
@@ -1333,7 +1753,7 @@ namespace drawing {
   /**
    * Enumerate rect types. Optional setting per rectangular grid entry to make it transparent,
    * or to fill the grid entry with a color. only used in Lattice.
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Graphics.Drawing
    * @since 12
    */
@@ -1362,7 +1782,7 @@ namespace drawing {
 
    /**
    * Enumerates of operations when two regions are combined.
-   * @enum { number }
+   * @enum { int }
    * @syscap SystemCapability.Graphics.Drawing
    * @since 12
    */
