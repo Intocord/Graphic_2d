@@ -84,6 +84,7 @@ static std::unordered_map<NodeId, uint32_t> g_mapNode2UpDownTime;
 static NodeId g_calcPerfNode = 0;
 static uint32_t g_calcPerfNodeTry = 0;
 static bool g_calcPerfNodeExcludeDown = false;
+static std::atomic<bool> g_MarshalFirstFrameThread = false;
 
 static std::vector<std::pair<std::shared_ptr<RSRenderNode>, std::vector<std::shared_ptr<RSRenderNode>>>>
     g_calcPerfSavedChildren;
@@ -103,6 +104,7 @@ static uint32_t g_recordParcelNumber = 0;
 static bool g_playbackImmediate = false;
 static std::mutex g_renderFrameMutex;
 static std::atomic<bool> g_renderFrameWorking = false;
+static std::mutex g_mutexJobMarshallingTick;
 static std::unordered_map<std::string, std::string> g_recordRsMetric;
 } // namespace
 
@@ -482,6 +484,15 @@ void RSProfiler::OnProcessCommand()
     if (IsPlaying()) {
         ResetAnimationStamp();
     }
+}
+
+bool RSProfiler::IsPowerOffScreen()
+{
+    auto screenManager = CreateOrGetScreenManager();
+    if (!screenManager) {
+        return false;
+    }
+    return screenManager->IsAllScreensPowerOff();
 }
 
 bool RSProfiler::IsSecureScreen()
@@ -866,14 +877,23 @@ std::string RSProfiler::FirstFrameMarshalling(uint32_t fileVersion)
         HRPD("strstream error with typeface marshalling");
     }
 
-    SetMode(Mode::WRITE_EMUL);
+    SetSubMode(SubMode::WRITE_EMUL);
     DisableSharedMemory();
-    MarshalNodes(*context_, stream, fileVersion);
+
+    auto& jobGlobal = GetMarshallingJob();
+    if (IsBetaRecordStarted()) {
+        jobGlobal = std::make_shared<ProfilerMarshallingJob>();
+        if (jobGlobal) {
+            jobGlobal->marshallingTick = std::bind(RSProfiler::JobMarshallingTick, std::placeholders::_1);
+        }
+    }
+
+    MarshalNodes(*context_, stream, fileVersion, jobGlobal);
     if (!stream.good()) {
         HRPD("strstream error with marshalling nodes");
     }
     EnableSharedMemory();
-    SetMode(Mode::NONE);
+    SetSubMode(SubMode::NONE);
 
     const int32_t focusPid = g_mainThread->focusAppPid_;
     stream.write(reinterpret_cast<const char*>(&focusPid), sizeof(focusPid));
@@ -912,13 +932,13 @@ std::string RSProfiler::FirstFrameUnmarshalling(const std::string& data, uint32_
         return errReason;
     }
 
-    SetMode(Mode::READ_EMUL);
+    SetSubMode(SubMode::READ_EMUL);
 
     DisableSharedMemory();
     errReason = UnmarshalNodes(*context_, stream, fileVersion);
     EnableSharedMemory();
 
-    SetMode(Mode::NONE);
+    SetSubMode(SubMode::NONE);
 
     if (errReason.size()) {
         return errReason;
@@ -971,7 +991,7 @@ void RSProfiler::TypefaceMarshalling(std::stringstream& stream, uint32_t fileVer
 {
     if (fileVersion >= RSFILE_VERSION_RENDER_TYPEFACE_FIX) {
         std::stringstream fontStream;
-        if (!IsBetaRecordEnabled()) {
+        if (!IsBetaRecordStarted()) {
             RSTypefaceCache::Instance().ReplaySerialize(fontStream);
         }
         size_t fontStreamSize = fontStream.str().size();
@@ -1729,7 +1749,18 @@ void RSProfiler::RecordStart(const ArgList& args)
     FilterMockNode(*context_);
     RSTypefaceCache::Instance().ReplayClear();
 
+    auto t1 = RawNowNano();
     g_recordFile.AddHeaderFirstFrame(FirstFrameMarshalling(g_recordFile.GetVersion()));
+    auto t2 = RawNowNano();
+    SendMessageBase("FirstFrameMarshalling time=" + std::to_string((t2-t1)/1e6f));
+
+    std::thread threadNodeMarshall([]() {
+        // marshall nodes for first frame in parallel
+        g_MarshalFirstFrameThread = true;
+        MarshalFirstFrameNodesLoop();
+        g_MarshalFirstFrameThread = false;
+    });
+    threadNodeMarshall.detach();
 
     const std::vector<pid_t> pids = GetConnectionsPids();
     for (pid_t pid : pids) {
@@ -1776,6 +1807,11 @@ void RSProfiler::RecordStop(const ArgList& args)
     bool isBetaRecordingStarted = IsBetaRecordStarted();
     std::thread thread([isBetaRecordingStarted]() {
         g_recordFile.SetWriteTime(g_recordStartTime);
+
+        // force finish first frame marshalling
+        while(g_MarshalFirstFrameThread) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
 
         if (isBetaRecordingStarted) {
             SaveBetaRecordFile(g_recordFile);
@@ -2418,14 +2454,14 @@ void RSProfiler::MarshalSubTree(RSContext& context, std::stringstream& data,
         ImageCache::Reset();
     }
 
-    SetMode(Mode::WRITE_EMUL);
+    SetSubMode(SubMode::WRITE_EMUL);
     DisableSharedMemory();
 
     std::stringstream dataNodes(std::ios::in | std::ios::out | std::ios::binary);
     MarshalSubTreeLo(context, dataNodes, node, fileVersion);
 
     EnableSharedMemory();
-    SetMode(Mode::NONE);
+    SetSubMode(SubMode::NONE);
 
     std::stringstream dataPixelMaps(std::ios::in | std::ios::out | std::ios::binary);
     ImageCache::Serialize(dataPixelMaps);
@@ -2460,13 +2496,13 @@ std::string RSProfiler::UnmarshalSubTree(RSContext& context, std::stringstream& 
     uint32_t nodesSize = 0u;
     data.read(reinterpret_cast<char*>(&nodesSize), sizeof(nodesSize));
 
-    SetMode(Mode::READ_EMUL);
+    SetSubMode(SubMode::READ_EMUL);
     DisableSharedMemory();
 
     std::string errReason = UnmarshalSubTreeLo(context, data, attachNode, fileVersion);
 
     EnableSharedMemory();
-    SetMode(Mode::NONE);
+    SetSubMode(SubMode::NONE);
 
     auto& nodeMap = context.GetMutableNodeMap();
     nodeMap.TraversalNodes([](const std::shared_ptr<RSBaseRenderNode>& node) {
@@ -2481,6 +2517,93 @@ std::string RSProfiler::UnmarshalSubTree(RSContext& context, std::stringstream& 
     g_mainThread->SetDirtyFlag();
     AwakeRenderServiceThread();
     return errReason;
+}
+
+void RSProfiler::JobMarshallingKillPid(pid_t pid)
+{
+    std::vector<NodeId> list;
+    {
+        auto& jobGlobal = GetMarshallingJob();
+        std::unique_lock<std::mutex> lockJob(g_mutexJobMarshallingTick);
+        auto job = jobGlobal;
+        if (!job) {
+            return;
+        }
+        list = job->GetListForPid(pid);
+    }
+    for (auto nodeId : list) {
+        JobMarshallingTick(nodeId);
+    }
+}
+
+void RSProfiler::JobMarshallingTick(NodeId nodeId)
+{
+    auto& jobGlobal = GetMarshallingJob();
+
+    std::unique_lock<std::mutex> lockRenderFrame(g_renderFrameMutex);
+    std::unique_lock<std::mutex> lockJob(g_mutexJobMarshallingTick);
+
+    auto job = jobGlobal;
+    if (!job) {
+        return;
+    }
+
+    if (nodeId && !job->IsUnfinished(nodeId)) {
+        return;
+    }
+
+    if (!nodeId) {
+        nodeId = job->GetNextUnfinished();
+        if (!nodeId) {
+            RSProfiler::SendMessageBase("ERROR: no next NodeId");
+            return;
+        }
+    }
+
+    auto node = GetRenderNode(nodeId);
+    if (!node) {
+        job->MarkFinished(nodeId, "");
+        return;
+    }
+
+    std::stringstream ssData;
+    auto fileVersion = RSFILE_VERSION_LATEST;
+
+    SetSubMode(SubMode::WRITE_EMUL);
+    DisableSharedMemory();
+    MarshalNode(*node, ssData, fileVersion);
+    EnableSharedMemory();
+    SetSubMode(SubMode::NONE);
+
+    job->MarkFinished(nodeId, ssData.str());
+
+    if (!job->GetUnfinishedCount()) {
+        std::string data = job->GetNodeData();
+        g_recordFile.InsertHeaderData(job->offsetNodes, data);
+        SendMessageBase("FirstFrameMarshalling FINISHED!!! size=" + std::to_string(data.size()));
+        jobGlobal = nullptr;
+    }
+}
+
+void RSProfiler::MarshalFirstFrameNodesLoop()
+{
+    while (true) {
+        auto& jobGlobal = GetMarshallingJob();
+        std::shared_ptr<ProfilerMarshallingJob> job = nullptr;
+        {
+            std::unique_lock<std::mutex> lockJob(g_mutexJobMarshallingTick);
+            job = jobGlobal;
+        }
+        if (job && job->GetUnfinishedCount() && job->marshallingTick) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            if (g_renderFrameWorking) {
+                continue;
+            }
+            job->marshallingTick(0);
+        } else {
+            break;
+        }
+    }
 }
 
 uint64_t RSProfiler::GetRootNodeId()
