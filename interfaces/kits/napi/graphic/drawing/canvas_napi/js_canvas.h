@@ -104,8 +104,23 @@ public:
     static napi_value GetLocalClipBounds(napi_env env, napi_callback_info info);
     static napi_value QuickRejectPath(napi_env env, napi_callback_info info);
     static napi_value QuickRejectRect(napi_env env, napi_callback_info info);
+    static napi_value CanvasTransferDynamic(napi_env env, napi_callback_info info);
 
     Canvas* GetCanvas();
+    Canvas* GetCanvasPtr()
+    {
+        return m_canvas;
+    }
+    bool GetOwned()
+    {
+        return owned_;
+    }
+#if defined(ROSEN_OHOS) || defined(ROSEN_ARKUI_X)
+    std::shared_ptr<Media::PixelMap> GetPixelMap()
+    {
+        return mPixelMap_;
+    }
+#endif
     DRAWING_API void ResetCanvas();
     DRAWING_API void ClipCanvas(float width, float height);
     DRAWING_API void SaveCanvas();
