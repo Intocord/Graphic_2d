@@ -561,4 +561,66 @@ SurfaceError SurfaceImage::OnBufferAvailable()
     listener(context);
     return SURFACE_ERROR_OK;
 }
+
+sptr<SurfaceBuffer> SurfaceImage::GetDebugTexImageBuffer()
+{
+    std::lock_guard<std::mutex> lockGuard(staticInitLock_);
+    if (releaseTexImageBuffer_ == nullptr) {
+        // The first time, create the debug texture in case the application continues to use it.
+        sptr<SurfaceBuffer> bufferImpl = new SurfaceBufferImpl();
+        releaseTexImageBuffer_ = bufferImpl;
+    }
+    return releaseTexImageBuffer_;
+}
+
+SurfaceError SurfaceImage::ReleaseTextImage()
+{
+    std::lock_guard<std::mutex> lockGuard(opMutex_);
+
+    // validate egl state
+    SurfaceError ret = ValidateEglState();
+    if (ret != SURFACE_ERROR_OK) {
+        return ret;
+    }
+
+    // Wait fence object for current image
+    auto iter = imageCacheSeqs_.find(currentSurfaceImage_);
+    if (iter != imageCacheSeqs_.end()) {
+        auto &currentImage = iter->second;
+        auto preSync = currentImage.eglSync_;
+        if (preSync != EGL_NO_SYNC_KHR) {
+            auto ret = eglClientWaitSyncKHR(eglDisplay_, preSync, 0, 1000000000);
+            if (ret != EGL_SUCCESS) {
+                BLOGE("Wait for pre fence falied: %{public}d, uniqueId: %{public}" PRIu64, ret, uniqueId_);
+                return SURFACE_ERROR_UNKOWN;
+            }
+            eglDestroySyncKHR(eglDisplay_, preSync);
+        }
+        currentImage.eglSync_ = eglCreateSyncKHR(eglDisplay_, EGL_SYNC_FENCE_KHR, nullptr);
+        if (currentImage.eglSync_ == EGL_SYNC_FENCE_KHR) {
+            BLOGE("Create fence falied, uniqueId: %{public}" PRIu64, uniqueId_);
+            return SURFACE_ERROR_UNKOWN;         
+        }
+        glFlush();
+    }
+
+    // release buffer
+    // There is no need to close this fd, because in function ReleaseBuffer it will be closed.
+    sptr<SyncFence> fenceFd = SyncFence::InvalidFence();
+    SurfaceError ret = ReleaseBuffer(currentSurfaceBuffer_, fenceFd);
+    if (ret != SURFACE_ERROR_OK) {
+        BLOGE("ReleaseBuffer failed: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, uniqueId_);
+        return ret;
+    }
+
+    if (mReleasedTexImage_ == EGL_NO_IMAGE_KHR) {
+        mReleasedTexImage_ = CreateEGLImage(eglDisplay_, GetDebugTexImageBuffer());
+        if (mReleasedTexImage_ == EGL_NO_IMAGE_KHR) {
+            return SURFACE_ERROR_EGL_API_FAILED;
+        }
+    }
+
+    currentTimeStamp_ = 0;
+    return ret;
+}
 } // namespace OHOS
