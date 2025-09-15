@@ -1518,7 +1518,7 @@ int32_t RSScreenManager::SetVirtualScreenSurface(ScreenId id, sptr<Surface> surf
 }
 
 // only used in dirtyRegion
-bool RSScreenManager::CheckPSurfaceChanged(ScreenId id)
+bool RSScreenManager::CheckVirtualScreenStatusChanged(ScreenId id)
 {
     auto screen = GetScreen(id);
     if (screen == nullptr) {
@@ -1528,7 +1528,7 @@ bool RSScreenManager::CheckPSurfaceChanged(ScreenId id)
     if (!screen->IsVirtual()) {
         return false;
     }
-    return screen->GetAndResetPSurfaceChange();
+    return screen->GetAndResetPSurfaceChange() || screen->GetAndResetVirtualScreenPlay();
 }
 
 bool RSScreenManager::GetAndResetVirtualSurfaceUpdateFlag(ScreenId id) const
@@ -1719,6 +1719,7 @@ void RSScreenManager::UpdateScreenPowerStatus(ScreenId id, ScreenPowerStatus sta
 
         RS_LOGI("[UL_POWER] %{public}s: PowerStatus %{public}d, request a frame", __func__, status);
     }
+    RSLuminanceControl::Get().UpdateScreenStatus(id, status);
     RSColorTemperature::Get().UpdateScreenStatus(id, status);
     std::lock_guard<std::shared_mutex> lock(powerStatusMutex_);
     screenPowerStatus_[id] = status;

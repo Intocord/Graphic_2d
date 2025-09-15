@@ -60,13 +60,14 @@ class RSB_EXPORT RSRenderParams {
 public:
     RSRenderParams(NodeId id) : id_(id)
     {
-        MemoryInfo info = { sizeof(*this), ExtractPid(GetId()), GetId(), 0, MEMORY_TYPE::MEM_RENDER_DRAWABLE_NODE };
-        MemoryTrack::Instance().AddNodeRecord(GetId(), info);
+        MemoryTrack::Instance().RegisterNodeMem(ExtractPid(id),
+            sizeof(*this), MEMORY_TYPE::MEM_RENDER_DRAWABLE_NODE);
     }
 
     virtual ~RSRenderParams()
     {
-        MemoryTrack::Instance().RemoveNodeRecord(GetId());
+        MemoryTrack::Instance().UnRegisterNodeMem(ExtractPid(GetId()),
+            sizeof(*this), MEMORY_TYPE::MEM_RENDER_DRAWABLE_NODE);
     }
 
     struct SurfaceParam {
@@ -348,6 +349,18 @@ public:
         return uifirstRootNodeId_;
     }
 
+    bool SetInstanceRootNodeId(NodeId instanceRootNodeId);
+    NodeId GetInstanceRootNodeId() const
+    {
+        return instanceRootNodeId_;
+    }
+
+    bool SetInstanceRootNodeName(const std::string& instanceRootNodeName);
+    std::string GetInstanceRootNodeName() const
+    {
+        return instanceRootNodeName_;
+    }
+
     // disable copy and move
     RSRenderParams(const RSRenderParams&) = delete;
     RSRenderParams(RSRenderParams&&) = delete;
@@ -552,6 +565,8 @@ private:
     SurfaceParam surfaceParams_;
     NodeId firstLevelNodeId_ = INVALID_NODEID;
     NodeId uifirstRootNodeId_ = INVALID_NODEID;
+    NodeId instanceRootNodeId_ = INVALID_NODEID;
+    std::string instanceRootNodeName_ = "";
     bool isFirstLevelCrossNode_ = false;
     DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr cloneSourceDrawable_;
     CrossNodeOffScreenRenderDebugType isCrossNodeOffscreenOn_ = CrossNodeOffScreenRenderDebugType::ENABLE;
