@@ -312,7 +312,7 @@ HWTEST_F(RSRenderServiceConnectionTest, GetBundleNameTest002, TestSize.Level1)
     auto rsRenderServiceConnection = new RSRenderServiceConnection(
         0, nullptr, mainThread, CreateOrGetScreenManager(), token->AsObject(), nullptr);
 
-    const pid_t testPid = 1234;
+    const pid_t testPid = -1;
     const std::string bundleName = rsRenderServiceConnection->GetBundleName(testPid);
     EXPECT_TRUE(bundleName.empty());
 }
