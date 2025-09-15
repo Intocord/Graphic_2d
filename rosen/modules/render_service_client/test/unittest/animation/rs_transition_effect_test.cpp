@@ -94,5 +94,22 @@ HWTEST_F(RSTransitionEffectTest, Scale001, TestSize.Level1)
     EXPECT_TRUE(effect != nullptr);
     GTEST_LOG_(INFO) << "RSTransitionEffectTest Scale001 end";
 }
+
+/**
+ * @tc.name: RSTransitionEffectConstructorTest
+ * @tc.desc: Verify the RSTransitionEffect Constructor
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSTransitionEffectTest, Scale001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSTransitionEffectTest RSTransitionEffectConstructorTest start";
+    auto transitionIn = RSTransactionEffect::Create();
+    EXPECT_TRUE(transitionIn);
+    auto transitionOut = RSTransactionEffect::Create();
+    EXPECT_TRUE(transitionOut);
+    auto transitionEffect = std::make_shared<RSTransitionEffect>(transitionIn, transitionOut);
+    EXPECT_TRUE(transitionEffect);
+    GTEST_LOG_(INFO) << "RSTransitionEffectTest RSTransitionEffectConstructorTest end";
+}
 } // namespace Rosen
 } // namespace OHOS
