@@ -310,9 +310,16 @@ void RSRenderNodeDrawable::TraverseSubTreeAndDrawFilterWithClip(Drawing::Canvas&
 
 bool RSRenderNodeDrawable::DealWithWhiteListNodes(Drawing::Canvas& canvas)
 {
+    auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
+    if (uniParam == nullptr) {
+        RS_LOGE("RSRenderNodeDrawable::DealWithWhiteListNodes uniParam is nullptr");
+        return false;
+    }
     auto captureParam = RSUniRenderThread::GetCaptureParam();
+    bool isMirrorOrSecurity = captureParam.isMirror_ || uniParam->IsSecurityDisplay();
+
     const auto& whiteList = RSUniRenderThread::Instance().GetWhiteList();
-    if (!captureParam.isMirror_ || whiteList.empty() || captureParam.rootIdInWhiteList_ != INVALID_NODEID) {
+    if (!isMirrorOrSecurity || whiteList.empty() || RSSpecialLayerManager::CheckIfInWhiteList()) {
         return false;
     }
     
