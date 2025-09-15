@@ -308,19 +308,38 @@ void RSRenderNodeDrawable::TraverseSubTreeAndDrawFilterWithClip(Drawing::Canvas&
     curDrawingCacheRoot_ = root;
 }
 
-bool RSRenderNodeDrawable::DealWithWhiteListNodes(Drawing::Canvas& canvas)
+bool RSRenderNodeDrawable::FilterOutNodeByWihteList(Drawing::Canvas& canvas)
 {
-    auto captureParam = RSUniRenderThread::GetCaptureParam();
+    // 1. if it is a sub thread drawing, don't filter node
+    auto rscanvas = reinterpret_cast<RSPaintFilterCanvas*>(&canvas);
+    if (rscanvas == nullptr || rscanvas->GetIsParallelCanvas()) {
+        RS_LOGD("RSSurfaceRenderNodeDrawable::FilterOutNodeByWihteList, rscanvas is nullptr or it is a parallel canvas");
+        return false;
+    }
+
+    // 2. if it isn't in security display, don't filter node
+    auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
+    if (uniParam == nullptr || uniParam->IsSecurityDisplay()) {
+        RS_LOGD("RSRenderNodeDrawable::FilterOutNodeByWihteList uniParam is nullptr or it don't mark security display");
+        return false;
+    }
+
+    // 3. if it isn't in mirror display, don't filter node
+    if (!captureParam.isMirror_) {
+        return false;
+    }
+
+    // 4. if node in white list, don't filter node
     const auto& whiteList = RSUniRenderThread::Instance().GetWhiteList();
-    if (!captureParam.isMirror_ || whiteList.empty() || captureParam.rootIdInWhiteList_ != INVALID_NODEID) {
+    if (whiteList.empty() || RSSpecialLayerManager::CheckIfInWhiteList()) {
         return false;
     }
     
+    // 5. if node'child in white list, only draw children
     const auto& params = GetRenderParams();
     if (!params) {
-        SetDrawSkipType(DrawSkipType::RENDER_PARAMS_NULL);
-        RS_LOGE("RSSurfaceRenderNodeDrawable::OnCapture params is nullptr");
-        return true;
+        RS_LOGE("RSSurfaceRenderNodeDrawable::FilterOutNodeByWihteList params is nullptr");
+        return false;
     }
     auto info = params->GetVirtualScreenWhiteListInfo();
     if (info.find(captureParam.virtualScreenId_) != info.end()) {
