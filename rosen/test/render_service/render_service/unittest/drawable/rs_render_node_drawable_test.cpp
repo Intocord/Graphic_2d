@@ -30,6 +30,8 @@ using namespace OHOS::Rosen::DrawableV2;
 
 namespace OHOS::Rosen {
 constexpr NodeId DEFAULT_ID = 0xFFFF;
+constexpr int DEFAULT_CANVAS_WIDTH = 100;
+constexpr int DEFAULT_CANVAS_HEIGHT = 100;
 class RSRenderNodeDrawableTest : public testing::Test {
 public:
     static void SetUpTestCase();
@@ -696,8 +698,12 @@ HWTEST_F(RSRenderNodeDrawableTest, DealWithWhiteListNodes001, TestSize.Level1)
     params.isMirror_ = true;
     std::unordered_set<NodeId> whiteList = {nodeId};
     RSUniRenderThread::Instance().SetWhiteList(whiteList);
-    params.rootIdInWhiteList_ = INVALID_NODEID;
+    AutoSpecialLayerStateRecover whiteListRecover(INVALID_NODEID);
     RSUniRenderThread::SetCaptureParam(params);
+
+    // set render thread param
+    auto uniParams = std::make_unique<RSRenderThreadParams>();
+    RSUniRenderThread::Instance().Sync(std::move(uniParams));
 
     drawable->renderParams_ = nullptr;
     ASSERT_TRUE(drawable->DealWithWhiteListNodes(canvas));
@@ -738,9 +744,13 @@ HWTEST_F(RSRenderNodeDrawableTest, DealWithWhiteListNodes002, TestSize.Level1)
     params.isMirror_ = true;
     std::unordered_set<NodeId> whiteList = {nodeId};
     RSUniRenderThread::Instance().SetWhiteList(whiteList);
-    params.rootIdInWhiteList_ = nodeId;
+    AutoSpecialLayerStateRecover whiteListRecover(nodeId);
     RSUniRenderThread::SetCaptureParam(params);
     ASSERT_FALSE(drawable->DealWithWhiteListNodes(canvas));
+
+    // set render thread param
+    auto uniParams = std::make_unique<RSRenderThreadParams>();
+    RSUniRenderThread::Instance().Sync(std::move(uniParams));
 
     params.isMirror_ = true;
     RSUniRenderThread::Instance().SetWhiteList({});
@@ -749,6 +759,55 @@ HWTEST_F(RSRenderNodeDrawableTest, DealWithWhiteListNodes002, TestSize.Level1)
 
     params.isMirror_ = false;
     RSUniRenderThread::SetCaptureParam(params);
+    ASSERT_FALSE(drawable->DealWithWhiteListNodes(canvas));
+}
+
+/**
+ * @tc.name: DealWithWhiteListNodes003
+ * @tc.desc: Test DealWithWhiteListNodes for security display
+ * @tc.type: FUNC
+ * @tc.require: issue19858
+ */
+HWTEST_F(RSRenderNodeDrawableTest, DealWithWhiteListNodes003, TestSize.Level1)
+{
+    // create drawable
+    NodeId nodeId = 1;
+    auto node = std::make_shared<RSRenderNode>(nodeId);
+    auto drawable = std::make_shared<RSRenderNodeDrawable>(std::move(node));
+    drawable->renderParams_ = std::make_unique<RSRenderParams>(nodeId);
+
+    // set capture param
+    CaptureParam params;
+    params.isMirror_ = false;
+    RSUniRenderThread::SetCaptureParam(params);
+
+    // set render thread param
+    auto uniParams = std::make_unique<RSRenderThreadParams>();
+    uniParams->SetSecurityDisplay(true);
+    RSUniRenderThread::Instance().Sync(std::move(uniParams));
+
+    Drawing::Canvas canvas(DEFAULT_CANVAS_WIDTH, DEFAULT_CANVAS_HEIGHT);
+    ASSERT_FALSE(drawable->DealWithWhiteListNodes(canvas));
+}
+
+/**
+ * @tc.name: DealWithWhiteListNodes004
+ * @tc.desc: Test DealWithWhiteListNodes while renderThreadParams_ is nullptr
+ * @tc.type: FUNC
+ * @tc.require: issue19858
+ */
+HWTEST_F(RSRenderNodeDrawableTest, DealWithWhiteListNodes004, TestSize.Level1)
+{
+    // create drawable
+    NodeId nodeId = 1;
+    auto node = std::make_shared<RSRenderNode>(nodeId);
+    auto drawable = std::make_shared<RSRenderNodeDrawable>(std::move(node));
+    drawable->renderParams_ = std::make_unique<RSRenderParams>(nodeId);
+
+    // set render thread param
+    RSRenderThreadParamsManager::Instance().renderThreadParams_ = nullptr;
+
+    Drawing::Canvas canvas(DEFAULT_CANVAS_WIDTH, DEFAULT_CANVAS_HEIGHT);
     ASSERT_FALSE(drawable->DealWithWhiteListNodes(canvas));
 }
 
