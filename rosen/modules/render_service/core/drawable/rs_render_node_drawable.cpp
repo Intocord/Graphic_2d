@@ -308,23 +308,39 @@ void RSRenderNodeDrawable::TraverseSubTreeAndDrawFilterWithClip(Drawing::Canvas&
     curDrawingCacheRoot_ = root;
 }
 
-bool RSRenderNodeDrawable::DealWithWhiteListNodes(Drawing::Canvas& canvas)
+bool RSRenderNodeDrawable::FilterOutNodeByWihteList(Drawing::Canvas& canvas)
 {
+    // 1. if it is a sub thread drawing, don't filter node
+    auto rscanvas = reinterpret_cast<RSPaintFilterCanvas*>(&canvas);
+    if (rscanvas == nullptr || rscanvas->GetIsParallelCanvas()) {
+        return false;
+    }
+
+    // 2. if it isn't in security display, don't filter node
+    auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
+    if (uniParam == nullptr || uniParam->IsSecurityDisplay()) {
+        return false;
+    }
+
+    // 3. if it isn't in mirror display, don't filter node
     auto captureParam = RSUniRenderThread::GetCaptureParam();
+    if (!captureParam.isMirror_) {
+        return false;
+    }
+
+    // 4. if node in white list, don't filter node
     const auto& whiteList = RSUniRenderThread::Instance().GetWhiteList();
-    if (!captureParam.isMirror_ || whiteList.empty() || captureParam.rootIdInWhiteList_ != INVALID_NODEID) {
+    if (whiteList.empty() || RSSpecialLayerManager::CheckIfInWhiteList()) {
         return false;
     }
     
+    // 5. if node'child in white list, only draw children
     const auto& params = GetRenderParams();
-    if (!params) {
-        SetDrawSkipType(DrawSkipType::RENDER_PARAMS_NULL);
-        RS_LOGE("RSSurfaceRenderNodeDrawable::OnCapture params is nullptr");
-        return true;
-    }
-    auto info = params->GetVirtualScreenWhiteListInfo();
-    if (info.find(captureParam.virtualScreenId_) != info.end()) {
-        DrawChildren(canvas, params->GetFrameRect());
+    if (params != nullptr) {
+        auto info = params->GetVirtualScreenWhiteListInfo();
+        if (info.find(captureParam.virtualScreenId_) != info.end()) {
+            DrawChildren(canvas, params->GetFrameRect());
+        }
     }
     return true;
 }
