@@ -3783,6 +3783,7 @@ std::string RSRenderServiceConnection::GetBundleName(pid_t pid)
         auto item = pidToBundleName_.find(pid);
         if (item != pidToBundleName_.end()) {
             return item->second;
+		}
     }
 
     std::string bundleName;
