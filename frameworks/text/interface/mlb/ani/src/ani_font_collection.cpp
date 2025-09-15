@@ -149,6 +149,21 @@ void AniFontCollection::ClearCaches(ani_env* env, ani_object obj)
     aniFontCollection->fontCollection_->ClearCaches();
 }
 
+void AniFontCollection::UnloadFontSync(ani_env* env, ani_object obj, ani_string name) {
+    std::string familyName;
+    ani_status ret = AniTextUtils::AniToStdStringUtf8(env, name, familyName);
+    if (ret != ANI_OK) {
+        return;
+    }
+    auto aniFontCollection = AniTextUtils::GetNativeFromObj<AniFontCollection>(env, obj);
+    if (aniFontCollection == nullptr || aniFontCollection->fontCollection_ == nullptr) {
+        TEXT_LOGE("Null font collection");
+        return;
+    }
+
+    aniFontCollection->fontCollection_->UnloadFont(familyName);
+}
+
 ani_status AniFontCollection::AniInit(ani_vm* vm, uint32_t* result)
 {
     ani_env* env = nullptr;
@@ -167,10 +182,12 @@ ani_status AniFontCollection::AniInit(ani_vm* vm, uint32_t* result)
 
     std::string globalInstance = ":" + std::string(ANI_CLASS_FONT_COLLECTION);
     std::string loadFontSync = "C{std.core.String}X{C{global.resource.Resource}C{std.core.String}}:";
+    std::string unloadFontSync = "C{std.core.String}:";
 
     std::array methods = {
         ani_native_function{"constructorNative", ":V", reinterpret_cast<void*>(Constructor)},
         ani_native_function{"loadFontSync", loadFontSync.c_str(), reinterpret_cast<void*>(LoadFontSync)},
+        ani_native_function{"unloadFontSync", unloadFontSync.c_str(), reinterpret_cast<void*>(UnloadFontSync)},
         ani_native_function{"clearCaches", ":V", reinterpret_cast<void*>(ClearCaches)},
         ani_native_function{"nativeTransferStatic", "Lstd/interop/ESValue;:Lstd/core/Object;",
             reinterpret_cast<void*>(NativeTransferStatic)},

@@ -96,6 +96,10 @@ constexpr const char* ANI_ENUM_RECT_HEIGHT_STYLE = "L@ohos/graphics/text/text/Re
 constexpr const char* ANI_ENUM_TEXT_DIRECTION = "L@ohos/graphics/text/text/TextDirection;";
 constexpr const char* ANI_ENUM_AFFINITY = "L@ohos/graphics/text/text/Affinity;";
 constexpr const char* ANI_ENUM_SYSTEM_FONT_TYPE = "L@ohos/graphics/text/text/SystemFontType;";
+constexpr const char* ANI_ENUM_TEXT_VERTICAL_ALIGN = "L@ohos/graphics/text/text/TextVerticalAlign;";
+constexpr const char* ANI_ENUM_TEXT_BADGE_TYPE = "L@ohos/graphics/text/text/TextBadgeType;";
+constexpr const char* ANI_ENUM_TEXT_HIGH_CONTRAST = "L@ohos/graphics/text/text/TextHighContrast;";
+constexpr const char* ANI_ENUM_TEXT_UNDEFINED_GLYPH_DISPLAY = "L@ohos/graphics/text/text/TextUndefinedGlyphDisplay;";
 
 enum class TextErrorCode : int32_t {
     OK = 0,

@@ -25,6 +25,7 @@
 #include "ani_text_line.h"
 #include "ani_line_metrics_converter.h"
 #include "ani_text_rect_converter.h"
+#include "ani_text_style_converter.h"
 #include "ani_text_utils.h"
 #include "ani_transfer_util.h"
 #include "canvas_ani/ani_canvas.h"
@@ -47,6 +48,8 @@ namespace {
     const std::string GET_WORD_BOUNDARY_SIGN = "I:" + std::string(ANI_INTERFACE_RANGE);
     const std::string GET_TEXT_LINES_SIGN = ":" + std::string(ANI_ARRAY);
     const std::string GET_ACTUAL_TEXT_RANGE_SIGN = "IZ:" + std::string(ANI_INTERFACE_RANGE);
+    const std::string UPDATE_COLOR_SIGN = std::string(ANI_INTERFACE_COLOR) + ":V";
+    const std::string UPDATE_DECORATION_SIGN = std::string(ANI_INTERFACE_DECORATION) + ":V";
 } // namespace
 
 ani_object ThrowErrorAndReturnUndefined(ani_env* env)
@@ -104,8 +107,11 @@ std::vector<ani_native_function> AniParagraph::InitMethods(ani_env* env)
             "getActualTextRange", GET_ACTUAL_TEXT_RANGE_SIGN.c_str(), reinterpret_cast<void*>(GetActualTextRange)},
         ani_native_function{"getTextLines", GET_TEXT_LINES_SIGN.c_str(), reinterpret_cast<void*>(GetTextLines)},
         ani_native_function{"getLineMetrics", ":Lescompat/Array;", reinterpret_cast<void*>(GetLineMetrics)},
+        ani_native_function{"getLineMetrics", ":V", reinterpret_cast<void*>(GetLineMetrics)},        
         ani_native_function{"nativeGetLineMetricsAt", "I:L@ohos/graphics/text/text/LineMetrics;",
             reinterpret_cast<void*>(GetLineMetricsAt)},
+        ani_native_function{"updateColor", UPDATE_COLOR_SIGN.c_str(), reinterpret_cast<void*>(UpdateColor)},
+        ani_native_function{"updateDecoration", UPDATE_DECORATION_SIGN.c_str(), reinterpret_cast<void*>(UpdateDecoration)},
         ani_native_function{"nativeTransferStatic", "Lstd/interop/ESValue;:Lstd/core/Object;",
             reinterpret_cast<void*>(NativeTransferStatic)},
         ani_native_function{
@@ -548,6 +554,37 @@ ani_object AniParagraph::GetLineMetricsAt(ani_env* env, ani_object object, ani_i
         return AniTextUtils::CreateAniUndefined(env);
     }
     return AniLineMetricsConverter::ParseLineMetricsToAni(env, lineMetrics);
+}
+
+void AniParagraph::UpdateColor(ani_env* env, ani_object object, ani_object color)
+{
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
+        TEXT_LOGE("Paragraph is null");
+        return;
+    }
+
+    TextStyle textStyleTemplate;
+    Drawing::ColorQuad colorQuad;
+    if (OHOS::Rosen::Drawing::GetColorQuadFromColorObj(env, color, colorQuad)) {
+        textStyleTemplate.color = Drawing::Color(colorQuad);
+    } else {
+        TEXT_LOGE("Failed to parse color");
+        return ThrowErrorAndReturnUndefined(env);
+    }
+    textStyleTemplate.relayoutChangeBitmap.set(static_cast<size_t>(RelayoutTextStyleAttribute::FONT_COLOR));
+    aniParagraph->typography_->UpdateAllTextStyles(textStyleTemplate);
+}
+void AniParagraph::UpdateDecoration(ani_env* env, ani_object object, ani_object decoration)
+{
+    AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
+    if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
+        TEXT_LOGE("Paragraph is null");
+        return;
+    }
+    TextStyle textStyleTemplate;
+    AniTextStyleConverter::ParseDecorationToNative(env, decoration, textStyleTemplate);
+    aniParagraph->typography_->UpdateAllTextStyles(textStyleTemplate);
 }
 
 ani_object AniParagraph::NativeTransferStatic(ani_env* env, ani_class cls, ani_object input)
