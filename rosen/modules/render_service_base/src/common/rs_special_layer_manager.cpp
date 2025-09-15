@@ -42,6 +42,7 @@ template <class TYPE_T> inline bool HasType(TYPE_T x, TYPE_T y)
     return x & y;
 }
 
+
 namespace OHOS {
 namespace Rosen {
 std::stack<LeashPersistentId> RSSpecialLayerManager::whiteListRootIds_ = {};
