@@ -26,6 +26,8 @@ struct OH_NativeImage {
     OHOS::sptr<OHOS::IBufferProducer> producer = nullptr;
     OHOS::sptr<OHOS::Surface> pSurface = nullptr;
     struct NativeWindow* nativeWindow = nullptr;
+    mutable std::mutex mutex_;
+    bool isReleased = false;
 };
 
 OH_NativeImage* OH_NativeImage_Create(uint32_t textureId, uint32_t textureTarget)
@@ -222,4 +224,44 @@ int32_t OH_ConsumerSurface_SetDefaultSize(OH_NativeImage* image, int32_t width, 
         return SURFACE_ERROR_INVALID_PARAM;
     }
     return image->consumer->SetDefaultSize(width, height);
+}
+
+OH_NativeImage* OH_NativeImage_Create_With_SingleBufferMode(
+    uint32_t textureId, uint32_t textureTarget, bool singleBufferMode)
+{
+    OHOS::sptr<OHOS::SurfaceImage> surfaceImage = new SurfaceImage(textureId, textureTarget);
+    sptr<OHOS::IBufferProducer> producer = surfaceImage->GetProducer();
+    OH_NativeImage* nativeImage = new OH_NativeImage();
+    nativeImage->consumer = surfaceImage;
+    nativeImage->producer = producer;
+    sptr<IBufferConsumerListener> listener = new SurfaceImageListener(surfaceImage);
+    nativeImage->consumer->RegisterConsumerListener(listener);
+    if (singleBufferMode == true) {
+        nativeImage->consumer->SetMaxQueueSize(1);
+    }
+    return nativeImage;
+}
+
+OH_NativeImage* OH_ConsumerSurface_Create_With_SingleBufferMode(bool singleBufferMode)
+{
+    OHOS::sptr<OHOS::SurfaceImage> surfaceImage = new SurfaceImage();
+    sptr<OHOS::IBufferProducer> producer = surfaceImage->GetProducer();
+    OH_NativeImage* nativeImage = new OH_NativeImage();
+    nativeImage->consumer = surfaceImage;
+    nativeImage->producer = producer;
+    sptr<IBufferConsumerListener> listener = new SurfaceImageListener(surfaceImage);
+    nativeImage->consumer->RegisterConsumerListener(listener);
+    if (singleBufferMode == true) {
+        nativeImage->consumer->SetMaxQueueSize(1);
+    }
+    return nativeImage;
+}
+
+int32_t OH_NativeImage_ReleaseTextImage(OH_NativeImage* image)
+{
+    if (image == nullptr || image->consumer == nullptr || image->isReleased == true) {
+        BLOGE("parameter error");
+        return SURFACE_ERROR_INVALID_PARAM;
+    }
+    return image->consumer->ReleaseTextImage();
 }
