@@ -38,7 +38,6 @@ public:
     static void PrepareHDRSemaphoreVector(std::vector<GrBackendSemaphore>& semaphoreVec,
         std::shared_ptr<Drawing::Surface>& surface, std::vector<uint64_t>& frameIdVec);
     static std::vector<void*> GetWaitSemaphoreKeys(VkSubmitInfo* pSubmits);
-
 private:
     RSHDRVulkanTask() = default;
     ~RSHDRVulkanTask() = default;
