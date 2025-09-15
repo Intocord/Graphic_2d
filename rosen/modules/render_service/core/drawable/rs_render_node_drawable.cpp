@@ -308,23 +308,38 @@ void RSRenderNodeDrawable::TraverseSubTreeAndDrawFilterWithClip(Drawing::Canvas&
     curDrawingCacheRoot_ = root;
 }
 
-bool RSRenderNodeDrawable::DealWithWhiteListNodes(Drawing::Canvas& canvas)
+bool RSRenderNodeDrawable::FilterOutNodeByWihteList(Drawing::Canvas& canvas)
 {
+    // 1. if it's a sub thread drawing, don't filter node
+    auto rscanvas = reinterpret_cast<RSPaintFilterCanvas*>(&canvas);
+    if (rscanvas == nullptr || rscanvas->GetIsParallelCanvas()) {
+        return false;
+    }
+
+    // 2. if it's neither on the security display nor on the mirror screen, don't filter the node
+    auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
+    if (uniParam == nullptr) {
+        RS_LOGE("RSRenderNodeDrawable::FilterOutNodeByWihteList uniParam is nullptr");
+        return false;
+    }
     auto captureParam = RSUniRenderThread::GetCaptureParam();
+    if (!uniParam->IsSecurityDisplay() && !captureParam.isMirror_) {
+        return false;
+    }
+
+    // 3. if node is in the white list, don't filter the node
     const auto& whiteList = RSUniRenderThread::Instance().GetWhiteList();
-    if (!captureParam.isMirror_ || whiteList.empty() || captureParam.rootIdInWhiteList_ != INVALID_NODEID) {
+    if (whiteList.empty() || RSSpecialLayerManager::CheckIfInWhiteList()) {
         return false;
     }
     
+    // 4. if node'child is in the white list, only draw children
     const auto& params = GetRenderParams();
-    if (!params) {
-        SetDrawSkipType(DrawSkipType::RENDER_PARAMS_NULL);
-        RS_LOGE("RSSurfaceRenderNodeDrawable::OnCapture params is nullptr");
-        return true;
-    }
-    auto info = params->GetVirtualScreenWhiteListInfo();
-    if (info.find(captureParam.virtualScreenId_) != info.end()) {
-        DrawChildren(canvas, params->GetFrameRect());
+    if (params != nullptr) {
+        auto info = params->GetVirtualScreenWhiteListInfo();
+        if (info.find(captureParam.virtualScreenId_) != info.end()) {
+            DrawChildren(canvas, params->GetFrameRect());
+        }
     }
     return true;
 }
