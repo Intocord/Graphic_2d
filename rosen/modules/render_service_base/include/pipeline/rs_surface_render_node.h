@@ -1522,6 +1522,11 @@ public:
     void SetSdrHasMetadata(bool hasMetadata);
     bool GetSdrHasMetadata() const;
     static const std::unordered_map<NodeId, NodeId>& GetSecUIExtensionNodes();
+    void SetContainerWindowTransparent(bool isContainerWindowTransparent);
+    bool IsContainerWindowTransparen() const 
+    {
+        return isContainerWindowTransparent_;
+    }
     bool IsSecureUIExtension() const
     {
         return nodeType_ == RSSurfaceNodeType::UI_EXTENSION_SECURE_NODE;
@@ -1805,6 +1810,7 @@ private:
     bool isFilterCacheStatusChanged_ = false;
     bool isTreatedAsTransparent_ = false;
     bool startAnimationFinished_ = false;
+    bool isContainerWindowTransparent_ = false;
     // only used in hardware enabled pointer window, when gpu -> hardware composer
     bool isNodeDirtyInLastFrame_ = true;
     bool isNodeDirty_ = true;

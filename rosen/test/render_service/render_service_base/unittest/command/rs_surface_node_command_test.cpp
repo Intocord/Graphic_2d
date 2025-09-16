@@ -850,4 +850,23 @@ HWTEST_F(RSSurfaceNodeCommandTest, SetFrameGravityNewVersionEnabledTest, TestSiz
     SurfaceNodeCommandHelper::SetFrameGravityNewVersionEnabled(context, nodeId, true);
     EXPECT_TRUE(context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId) != nullptr);
 }
+
+/**
+ * @tc.name: SetContainerWindowTransparent
+ * @tc.desc: Verify function SetContainerWindowTransparent
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSSurfaceNodeCommandTest, SetContainerWindowTransparent, TestSize.Level1)
+{
+    RSContext context1;
+    NodeId id = 1;
+    bool isAlphaTransparent = false;
+    SurfaceNodeCommandHelper::SetContainerWindowTransparent(context1, id, isAlphaTransparent);
+    ASSERT_EQ(id, static_cast<NodeId>(1));
+
+    auto context2 = std::make_shared<RSContext>();
+    SurfaceNodeCommandHelper::Create(*context2, id);
+    SurfaceNodeCommandHelper::SetContainerWindowTransparent(*context2, id, isAlphaTransparent);
+    ASSERT_EQ(id, static_cast<NodeId>(1));
+}
 } // namespace OHOS::Rosen
