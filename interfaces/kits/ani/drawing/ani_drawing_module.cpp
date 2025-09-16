@@ -28,6 +28,7 @@
 #include "sampling_options_ani/ani_sampling_options.h"
 #include "typeface_ani/ani_typeface.h"
 #include "typeface_arguments_ani/ani_typeface_arguments.h"
+#include "text_blob_ani/ani_text_blob.h"
 
 const char* ANI_CLASS_CLEANER_NAME = "@ohos.graphics.drawing.drawing.Cleaner";
 
@@ -75,6 +76,7 @@ static void Clean(ani_env* env, ani_object object)
         {"RoundRect", SafeDelete<OHOS::Rosen::Drawing::AniRoundRect>},
         {"SamplingOptions", SafeDelete<OHOS::Rosen::Drawing::AniSamplingOptions>},
         {"Typeface", SafeDelete<OHOS::Rosen::Drawing::AniTypeface>},
+        {"TextBlob", SafeDelete<OHOS::Rosen::Drawing::AniTextBlob>},
         {"TypefaceArguments", SafeDelete<OHOS::Rosen::Drawing::AniTypefaceArguments>}};
 
     auto it = deleteMap.find(className);
@@ -130,6 +132,7 @@ ANI_EXPORT ani_status ANI_Constructor(ani_vm* vm, uint32_t* result)
         OHOS::Rosen::Drawing::AniPathIterator::AniInit(env) != ANI_OK ||
         OHOS::Rosen::Drawing::AniRegion::AniInit(env) != ANI_OK ||
         OHOS::Rosen::Drawing::AniRoundRect::AniInit(env) != ANI_OK ||
+        OHOS::Rosen::Drawing::AniTextBlob::AniInit(env) != ANI_OK ||
         OHOS::Rosen::Drawing::AniTypefaceArguments::AniInit(env) != ANI_OK) {
         ROSEN_LOGE("[ANI_Constructor] Init failed");
         return ANI_ERROR;
