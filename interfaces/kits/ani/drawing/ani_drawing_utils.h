@@ -49,7 +49,7 @@
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
-
+constexpr int MAX_ELEMENTSIZE = 3000 * 3000;
 enum class DrawingErrorCode : int32_t {
     OK = 0,
     ERROR_NO_PERMISSION = 201, // the value do not change. It is defined on all system
@@ -93,6 +93,30 @@ inline std::string CreateStdString(ani_env* env, ani_string aniStr)
     env->String_GetUTF8(aniStr, buffer.get(), aniStrSize + 1, &byteSize);
     buffer[byteSize] = '\0';
     return std::string(buffer.get());
+}
+
+inline ani_status CreateStdStringUtf16(ani_env* env, const ani_string& str, std::u16string& utf16Str)
+{
+    ani_size strSize;
+    ani_status status = env->String_GetUTF16Size(str, &strSize);
+    if (status != ANI_OK) {
+        ROSEN_LOGE("Failed to get utf16 str size");
+        return status;
+    }
+
+    strSize++;
+    std::vector<uint16_t> buffer(strSize);
+    uint16_t* utf16Buffer = buffer.data();
+
+    ani_size bytesWritten = 0;
+    status = env->String_GetUTF16(str, utf16Buffer, strSize, &bytesWritten);
+    if (status != ANI_OK) {
+        ROSEN_LOGE("Failed to get utf16 str");
+        return status;
+    }
+    utf16Buffer[bytesWritten] = '\0';
+    utf16Str = std::u16string(reinterpret_cast<const char16_t*>(utf16Buffer), strSize - 1);
+    return ANI_OK;
 }
 
 template<typename T>
