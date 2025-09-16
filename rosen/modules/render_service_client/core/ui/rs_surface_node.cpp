@@ -1069,5 +1069,12 @@ bool RSSurfaceNode::GetFrameGravityNewVersionEnabled() const
 {
     return isFrameGravityNewVersionEnabled_;
 }
+
+void RSSurfaceNode::SetContainerWindowTransparent(bool isContainerWindowTransparent)
+{
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSSurfaceNodeSetContainerWindowTransparent>(GetId(), isContainerWindowTransparent);
+    AddCommand(command, true);
+}
 } // namespace Rosen
 } // namespace OHOS
