@@ -467,5 +467,13 @@ void SurfaceNodeCommandHelper::SetAncoSrcCrop(RSContext& context, NodeId nodeId,
         node->SetAncoSrcCrop(srcCrop);
     }
 }
+
+void SurfaceNodeCommandHelper::SetContainerWindowTransparent(
+    RSContext& context, NodeId nodeId, bool IsContainerWindowTransparent)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId)) {
+        node->SetContainerWindowTransparent(isContainerWindowTransparent);
+    }
+}
 } // namespace Rosen
 } // namespace OHOS
