@@ -3789,12 +3789,12 @@ std::string RSRenderServiceConnection::GetBundleName(pid_t pid)
         return {};
     }
 
-    std::string bundleName;
-    int32_t uid = 0;
+    std::string bundleName{};
+    int32_t uid{0};
     int32_t ret = appMgrClient->GetBundleNameByPid(pid, bundleName, uid);
     if ((ret != ERR_OK) || bundleName.empty()) {
         RS_LOGE("GetBundleName failed, ret=%{public}d.", ret);
-        return bundleName;
+        return {};
     }
 
     pidToBundleName_.emplace(pid, bundleName);
