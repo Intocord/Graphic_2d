@@ -18,7 +18,7 @@
 
 #include <mutex>
 #include <unordered_set>
-#include <map>
+#include <unordered_map>
 
 #include "hgm_config_callback_manager.h"
 #include "ipc_callbacks/buffer_available_callback.h"
@@ -481,8 +481,8 @@ private:
     sptr<RSScreenManager> screenManager_;
     sptr<IRemoteObject> token_;
 
-    std::map<pid_t, std::string> pidToBundleName_;
-    mutable std::mutex pidMapMutex_;
+    std::unordered_map<pid_t, std::string> pidToBundleName_;
+    mutable std::mutex pidToBundleMutex_;
 
     class RSConnectionDeathRecipient : public IRemoteObject::DeathRecipient {
     public:

@@ -304,7 +304,7 @@ void RSRenderServiceConnection::CleanAll(bool toDelete) noexcept
     }
 
     {
-        std::lock_guard<std::mutex> lock(pidMapMutex_);
+        std::lock_guard<std::mutex> lock(pidToBundleMutex_);
         pidToBundleName_.clear();
     }
 
@@ -3778,21 +3778,18 @@ void RSRenderServiceConnection::ClearUifirstCache(NodeId id)
 
 std::string RSRenderServiceConnection::GetBundleName(pid_t pid)
 {
-    {
-        std::lock_guard<std::mutex> lock(pidMapMutex_);
-        auto item = pidToBundleName_.find(pid);
-        if (item != pidToBundleName_.end()) {
-            return item->second;
-        }
+    std::lock_guard<std::mutex> lock(pidToBundleMutex_);
+    if (auto it = pidToBundleName_.find(pid); it != pidToBundleName_.end()) {
+        return it->second;
     }
 
-    std::string bundleName;
     static const auto appMgrClient = std::make_shared<AppExecFwk::AppMgrClient>();
     if (appMgrClient == nullptr) {
         RS_LOGE("GetBundleName get appMgrClient fail.");
-        return bundleName;
+        return {};
     }
 
+    std::string bundleName;
     int32_t uid = 0;
     int32_t ret = appMgrClient->GetBundleNameByPid(pid, bundleName, uid);
     if ((ret != ERR_OK) || bundleName.empty()) {
@@ -3800,11 +3797,7 @@ std::string RSRenderServiceConnection::GetBundleName(pid_t pid)
         return bundleName;
     }
 
-    {
-        std::lock_guard<std::mutex> lock(pidMapMutex_);
-        pidToBundleName_.emplace(pid, bundleName);
-    }
-
+    pidToBundleName_.emplace(pid, bundleName);
     return bundleName;
 }
 } // namespace Rosen
