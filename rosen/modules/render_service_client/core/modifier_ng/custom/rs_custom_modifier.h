@@ -87,8 +87,8 @@ protected:
     void UpdateToRender() override;
 
 private:
-    void UpdateProperty(
-        std::shared_ptr<RSNode> node, std::shared_ptr<Drawing::DrawCmdList> drawCmdList, PropertyId propertyId);
+    void UpdateProperty(std::shared_ptr<RSNode> node, std::shared_ptr<Drawing::DrawCmdList> drawCmdList,
+        std::shared_ptr<RSPropertyBase> property);
 
     bool lastDrawCmdListEmpty_ = false;
     bool noNeedUICaptured_ = false;

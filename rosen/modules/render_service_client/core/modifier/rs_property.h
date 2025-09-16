@@ -174,6 +174,11 @@ public:
             type == ModifierNG::RSPropertyType::TRANSLATE);
     }
 
+    virtual bool IsAnimatable()
+    {
+        return false;
+    }
+
 protected:
     virtual void SetIsCustom(bool isCustom) = 0;
     virtual bool GetIsCustom() const = 0;
@@ -398,6 +403,11 @@ public:
     void SetPropertyTypeNG(const ModifierNG::RSPropertyType type) override
     {
         typeNG_ = type;
+    }
+
+    virtual bool IsAnimatable() override
+    {
+        return false;
     }
 
 protected:
@@ -725,6 +735,11 @@ public:
         propertyUnit_ = unit;
     }
 
+    bool IsAnimatable() override
+    {
+        return true;
+    }
+
 protected:
     void UpdateOnAllAnimationFinish() override
     {
@@ -878,6 +893,7 @@ private:
     friend class RSPropertyAnimation;
     friend class RSPathAnimation;
     friend class RSNGEffectUtils;
+    friend class ModifierNG::RSCustomModifier;
 };
 
 template<>

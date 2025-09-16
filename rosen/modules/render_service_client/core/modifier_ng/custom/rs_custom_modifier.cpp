@@ -73,14 +73,14 @@ void RSCustomModifier::UpdateDrawCmdList()
     auto propertyType = GetInnerPropertyType();
     auto it = properties_.find(propertyType);
     if (it != properties_.end()) {
-        auto property = std::static_pointer_cast<RSAnimatableProperty<Drawing::DrawCmdListPtr>>(it->second);
+        auto property = std::static_pointer_cast<RSProperty<Drawing::DrawCmdListPtr>>(it->second);
         property->stagingValue_ = drawCmdList;
         MarkNodeDirty();
         if (property->isCustom_) {
             property->MarkCustomModifierDirty();
         }
     } else {
-        auto property = std::make_shared<RSAnimatableProperty<Drawing::DrawCmdListPtr>>(drawCmdList);
+        auto property = std::make_shared<RSProperty<Drawing::DrawCmdListPtr>>(drawCmdList);
         property->SetPropertyTypeNG(propertyType);
         properties_[propertyType] = property;
         SetPropertyThresholdType(propertyType, property);
@@ -91,8 +91,15 @@ void RSCustomModifier::UpdateDrawCmdList()
 
 void RSCustomModifier::ClearDrawCmdList()
 {
-    if (auto property = GetProperty(GetInnerPropertyType())) {
-        std::static_pointer_cast<RSAnimatableProperty<Drawing::DrawCmdListPtr>>(property)->stagingValue_ = nullptr;
+    auto property = std::static_pointer_cast<RSProperty<Drawing::DrawCmdListPtr>>(GetProperty(GetInnerPropertyType()));
+    if (property) {
+        property->stagingValue_ = nullptr;
+        if (property->IsAnimatable()) {
+            auto animatableProperty = std::static_pointer_cast<RSAnimatableProperty<Drawing::DrawCmdListPtr>>(property);
+            if (animatableProperty) {
+                animatableProperty->showingValue_ = nullptr;
+            }
+        }
     }
 }
 
@@ -122,27 +129,33 @@ void RSCustomModifier::UpdateToRender()
         return;
     }
 
-    UpdateProperty(node, drawCmdList, it->second->GetId());
+    UpdateProperty(node, drawCmdList, it->second);
 }
 
-void RSCustomModifier::UpdateProperty(
-    std::shared_ptr<RSNode> node, std::shared_ptr<Drawing::DrawCmdList> drawCmdList, PropertyId propertyId)
+void RSCustomModifier::UpdateProperty(std::shared_ptr<RSNode> node, std::shared_ptr<Drawing::DrawCmdList> drawCmdList,
+    std::shared_ptr<RSPropertyBase> property)
 {
     if (contentTransitionType_ == ContentTransitionType::OPACITY &&
-        timingCurve_.type_ == RSAnimationTimingCurve::CurveType::INTERPOLATING) {
-        auto propertyCallback = [this, &drawCmdList]() {
-            Setter<RSAnimatableProperty, std::shared_ptr<Drawing::DrawCmdList>>(GetInnerPropertyType(), drawCmdList);
+        timingCurve_.type_ == RSAnimationTimingCurve::CurveType::INTERPOLATING && timingProtocol_.GetDuration() > 0) {
+        auto propertyType = GetInnerPropertyType();
+        if (!property->IsAnimatable()) {
+            auto property = std::make_shared<RSAnimatableProperty<Drawing::DrawCmdListPtr>>(propertyId);
+            DetachProperty(propertyType);
+            AttachProperty(propertyType, property);
+        }
+        auto propertyCallback = [this, drawCmdList, propertyType]() {
+            Setter<RSAnimatableProperty, std::shared_ptr<Drawing::DrawCmdList>>(propertyType, drawCmdList);
         };
         RSNode::Animate(node->GetRSUIContext(), timingProtocol_, timingCurve_, propertyCallback);
         return;
     }
 
     std::unique_ptr<RSCommand> command =
-        std::make_unique<RSUpdatePropertyDrawCmdListNG>(node->GetId(), drawCmdList, propertyId);
+        std::make_unique<RSUpdatePropertyDrawCmdListNG>(node->GetId(), drawCmdList, property->GetId());
     node->AddCommand(command, node->IsRenderServiceNode());
     if (node->NeedForcedSendToRemote()) {
         std::unique_ptr<RSCommand> commandForRemote =
-            std::make_unique<RSUpdatePropertyDrawCmdListNG>(node->GetId(), drawCmdList, propertyId);
+            std::make_unique<RSUpdatePropertyDrawCmdListNG>(node->GetId(), drawCmdList, property->GetId());
         node->AddCommand(commandForRemote, true, node->GetFollowType(), node->GetId());
     }
 }
