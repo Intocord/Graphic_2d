@@ -1266,5 +1266,19 @@ HWTEST_F(PropertiesTest, ShadowBlenderTest, TestSize.Level1)
     EXPECT_EQ(description, properties.GetShadowBlenderDescription());
 }
 
+/**
+ * @tc.name: PixelStretchUpdateFilterFlag001
+ * @tc.desc: test update filter flag with pixel stretch enable
+ * @tc.type: FUNC
+ */
+HWTEST_F(PropertiesTest, PixelStretchUpdateFilterFlag001, TestSize.Level1)
+{
+    RSProperties properties;
+    properties.SetPixelStretch(Vector4f(10.0, 10.0, 10.0, 10.0));
+    properties.UpdateFilter();
+    EXPECT_TRUE(properties.NeedFilter());
+    EXPECT_TRUE(properties.NeedHwcFilter());
+    EXPECT_TRUE(properties.DisableHWCForFilter());
+}
 } // namespace Rosen
 } // namespace OHOS
