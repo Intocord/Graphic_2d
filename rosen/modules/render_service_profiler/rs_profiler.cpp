@@ -1752,7 +1752,7 @@ void RSProfiler::RecordStart(const ArgList& args)
     auto t1 = RawNowNano();
     g_recordFile.AddHeaderFirstFrame(FirstFrameMarshalling(g_recordFile.GetVersion()));
     auto t2 = RawNowNano();
-    SendMessageBase("FirstFrameMarshalling time=" + std::to_string((t2-t1)/1e6f));
+    SendMessageBase("FirstFrameMarshalling time=" + std::to_string(Utils::ToSeconds(t2-t1)));
 
     std::thread threadNodeMarshall([]() {
         // marshall nodes for first frame in parallel

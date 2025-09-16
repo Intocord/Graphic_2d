@@ -63,7 +63,7 @@ HWTEST(RSProfilerBaseTest, SurfaceOnDrawMatchOptimize, Level1)
 
         RSProfiler::testing_ = true;
         bool useNodeMatchOptimize = defaultValue;
-        RSProfiler::SetMode(Mode::READ);
+        RSProfiler::SetSubMode(SubMode::READ_EMUL);
         RSProfiler::SurfaceOnDrawMatchOptimize(useNodeMatchOptimize);
         EXPECT_TRUE(useNodeMatchOptimize);
 
@@ -74,7 +74,7 @@ HWTEST(RSProfilerBaseTest, SurfaceOnDrawMatchOptimize, Level1)
 
         RSProfiler::testing_ = false;
         useNodeMatchOptimize = defaultValue;
-        RSProfiler::SetMode(Mode::READ);
+        RSProfiler::SetSubMode(SubMode::READ_EMUL);
         RSProfiler::SurfaceOnDrawMatchOptimize(useNodeMatchOptimize);
         EXPECT_FALSE(useNodeMatchOptimize);
 
@@ -87,7 +87,7 @@ HWTEST(RSProfilerBaseTest, SurfaceOnDrawMatchOptimize, Level1)
 
         RSProfiler::testing_ = true;
         useNodeMatchOptimize = defaultValue;
-        RSProfiler::SetMode(Mode::READ);
+        RSProfiler::SetSubMode(SubMode::READ_EMUL);
         RSProfiler::SurfaceOnDrawMatchOptimize(useNodeMatchOptimize);
         EXPECT_TRUE(useNodeMatchOptimize);
 
@@ -98,7 +98,7 @@ HWTEST(RSProfilerBaseTest, SurfaceOnDrawMatchOptimize, Level1)
 
         RSProfiler::testing_ = false;
         useNodeMatchOptimize = defaultValue;
-        RSProfiler::SetMode(Mode::READ);
+        RSProfiler::SetSubMode(SubMode::READ_EMUL);
         RSProfiler::SurfaceOnDrawMatchOptimize(useNodeMatchOptimize);
         EXPECT_TRUE(useNodeMatchOptimize);
 
@@ -246,7 +246,7 @@ HWTEST(RSProfilerBaseTest, RSLOGW1, Level1)
 HWTEST(RSProfilerBaseTest, RSLOGW2, Level1)
 {
     RSProfiler::testing_ = true;
-    RSProfiler::SetMode(Mode::READ);
+    RSProfiler::SetSubMode(SubMode::READ_EMUL);
 
     std::string msg;
     do {
@@ -510,7 +510,7 @@ HWTEST_F(RecorRsProfileRecordTest, RecordStartFail, Level1)
 {
     ArgList args;
     RSProfiler::testing_ = true;
-    RSProfiler::SetMode(Mode::READ); // Not NONE
+    RSProfiler::SetSubMode(SubMode::READ_EMUL); // Not NONE
     RSProfiler::RecordStart(args); // abort starting record
     EXPECT_FALSE(RSProfiler::IsWriteMode());
     EXPECT_FALSE(RSProfiler::IsRecordingMode());

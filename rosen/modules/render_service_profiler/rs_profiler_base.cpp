@@ -113,7 +113,6 @@ bool RSProfiler::IsHrpServiceEnabled()
 
 bool RSProfiler::IsBetaRecordEnabled()
 {
-    return betaRecordingEnabled_;
 #ifdef RS_PROFILER_BETA_ENABLED
     return betaRecordingEnabled_;
 #else
