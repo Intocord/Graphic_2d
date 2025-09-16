@@ -31,6 +31,7 @@
 #include "image_filter_ani/ani_image_filter.h"
 #include "path_effect_ani/ani_path_effect.h"
 #include "mask_filter_ani/ani_mask_filter.h"
+#include "tool_ani/ani_tool.h"
 
 const char* ANI_CLASS_CLEANER_NAME = "L@ohos/graphics/drawing/drawing/Cleaner;";
 
@@ -77,6 +78,7 @@ static void Clean(ani_env* env, ani_object object)
         {"Region", SafeDelete<OHOS::Rosen::Drawing::AniRegion>},
         {"RoundRect", SafeDelete<OHOS::Rosen::Drawing::AniRoundRect>},
         {"SamplingOptions", SafeDelete<OHOS::Rosen::Drawing::AniSamplingOptions>},
+        {"Tool", SafeDelete<OHOS::Rosen::Drawing::AniTool>},
         {"Typeface", SafeDelete<OHOS::Rosen::Drawing::AniTypeface>},
         {"TypefaceArguments", SafeDelete<OHOS::Rosen::Drawing::AniTypefaceArguments>},
         {"ImageFilter", SafeDelete<OHOS::Rosen::Drawing::AniImageFilter>},
@@ -140,6 +142,7 @@ ANI_EXPORT ani_status ANI_Constructor(ani_vm* vm, uint32_t* result)
         OHOS::Rosen::Drawing::AniTypefaceArguments::AniInit(env) != ANI_OK ||
         OHOS::Rosen::Drawing::AniImageFilter::AniInit(env) != ANI_OK ||
         OHOS::Rosen::Drawing::AniMaskFilter::AniInit(env) != ANI_OK ||
+        OHOS::Rosen::Drawing::AniTool::AniInit(env) != ANI_OK ||
         OHOS::Rosen::Drawing::AniPathEffect::AniInit(env) != ANI_OK) {
         ROSEN_LOGE("[ANI_Constructor] Init failed");
         return ANI_ERROR;
