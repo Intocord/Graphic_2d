@@ -153,7 +153,9 @@ void RSGraphicTestProfiler::AnalysePlaybackInfo(
 
 cJSON* ParseFileConfig(const std::string& path)
 {
-    if (path.empty()) {
+    char newPath[PATH_MAX + 1] = { 0x00 };
+    if (strlen(path.c_str()) > PATH_MAX || realpath(path.c_str(), newPath) == nullptr) {
+        LOGE("check config path fail! %{public}s %{public}d %{public}s", path.c_str(), errno, ::strerror(errno));
         return nullptr;
     }
     std::ifstream configFile;
