@@ -619,9 +619,6 @@ public:
         return isCacheSurfaceNeedUpdate_;
     }
 
-    int GetShadowRectOffsetX() const;
-    int GetShadowRectOffsetY() const;
-
     void SetDrawingCacheType(RSDrawingCacheType cacheType);
     RSDrawingCacheType GetDrawingCacheType() const
     {
@@ -632,7 +629,6 @@ public:
     bool IsFilterRectsInCache() const;
     void SetDrawingCacheChanged(bool cacheChanged);
     bool GetDrawingCacheChanged() const;
-    void ResetDrawingCacheNeedUpdate();
     void SetVisitedCacheRootIds(const std::unordered_set<NodeId>& visitedNodes);
     const std::unordered_set<NodeId>& GetVisitedCacheRootIds() const;
     // manage cache root nodeid
@@ -653,11 +649,7 @@ public:
     }
 
     float GetHDRBrightness() const;
-    bool HasFilter() const
-    {
-        return hasFilter_;
-    }
-    void SetHasFilter(bool hasFilter);
+
     bool GetCommandExecuted() const
     {
         return commandExecuted_;
@@ -670,18 +662,9 @@ public:
 
     std::recursive_mutex& GetSurfaceMutex() const;
 
-    bool HasAbilityComponent() const
-    {
-        return hasAbilityComponent_;
-    }
-    void SetHasAbilityComponent(bool hasAbilityComponent);
-
     uint32_t GetCacheSurfaceThreadIndex() const;
 
     uint32_t GetCompletedSurfaceThreadIndex() const;
-
-    bool IsMainThreadNode() const;
-    void SetIsMainThreadNode(bool isMainThreadNode);
 
     bool IsScale() const
     {
@@ -691,24 +674,6 @@ public:
     {
         isScale_ = isScale;
     }
-
-    bool IsScaleInPreFrame() const;
-    void SetIsScaleInPreFrame(bool isScale)
-    {
-        isScaleInPreFrame_ = isScale;
-    }
-
-    void SetPriority(NodePriorityType priority);
-    NodePriorityType GetPriority();
-
-    bool IsAncestorDirty() const;
-    void SetIsAncestorDirty(bool isAncestorDirty);
-
-    bool IsParentLeashWindow() const;
-    void SetParentLeashWindow();
-
-    bool IsParentScbScreen() const;
-    void SetParentScbScreen();
 
     bool HasCachedTexture() const;
 
@@ -1214,17 +1179,7 @@ private:
     MultiThreadCacheType lastFrameUifirstFlag_ = MultiThreadCacheType::NONE;
     bool isContainBootAnimation_ = false;
     CacheType cacheType_ = CacheType::NONE;
-    bool isDrawingCacheChanged_ = false;
-    bool drawingCacheNeedUpdate_ = false;
-    bool isMainThreadNode_ = true;
     bool isScale_ = false;
-    bool isScaleInPreFrame_ = false;
-    bool hasFilter_ = false;
-    bool hasAbilityComponent_ = false;
-    bool isAncestorDirty_ = false;
-    bool isParentLeashWindow_ = false;
-    bool isParentScbScreen_ = false;
-    NodePriorityType priority_ = NodePriorityType::MAIN_PRIORITY;
     bool lastIsNeedAssignToSubThread_ = false;
     bool uifirstNeedSync_ = false; // both cmdlist&param
     bool uifirstSkipPartialSync_ = false;
@@ -1243,9 +1198,6 @@ private:
     std::atomic<bool> isCacheSurfaceNeedUpdate_ = false;
     std::atomic<bool> commandExecuted_ = false;
     std::atomic_bool isUsedBySubThread_ = false;
-    // shadowRectOffset means offset between shadowRect and absRect of node
-    int shadowRectOffsetX_ = 0;
-    int shadowRectOffsetY_ = 0;
     int32_t preparedDisplayOffsetX_ = 0;
     int32_t preparedDisplayOffsetY_ = 0;
     uint32_t disappearingTransitionCount_ = 0;
@@ -1253,10 +1205,6 @@ private:
     // collect subtree's surfaceNode including itself
     uint32_t cacheSurfaceThreadIndex_ = UNI_MAIN_THREAD_INDEX;
     uint32_t completedSurfaceThreadIndex_ = UNI_MAIN_THREAD_INDEX;
-    OutOfParentType outOfParent_ = OutOfParentType::UNKNOWN;
-    // Only use in RSRenderNode::DrawCacheSurface to calculate scale factor
-    float boundsWidth_ = 0.0f;
-    float boundsHeight_ = 0.0f;
     pid_t appPid_ = 0;
     uint64_t uiContextToken_ = 0;
     std::vector<uint64_t> uiContextTokenList_;

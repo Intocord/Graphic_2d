@@ -1178,9 +1178,6 @@ bool RSMainThread::CheckParallelSubThreadNodesStatus()
             } else {
                 it->second.first.push_back(node->GetId());
             }
-            if (!node->HasAbilityComponent()) {
-                continue;
-            }
             for (auto& nodeId : node->GetAbilityNodeIds()) {
                 pid_t abilityNodePid = ExtractPid(nodeId);
                 it = cacheCmdSkippedInfo_.find(abilityNodePid);

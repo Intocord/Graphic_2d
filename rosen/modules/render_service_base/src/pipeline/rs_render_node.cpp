@@ -3292,8 +3292,6 @@ void RSRenderNode::InitCacheSurface(Drawing::GPUContext* gpuContext, ClearCacheS
     auto cacheType = GetCacheType();
     float width = 0.0f, height = 0.0f;
     Vector2f size = GetOptionalBufferSize();
-    boundsWidth_ = size.x_;
-    boundsHeight_ = size.y_;
     if (cacheType == CacheType::ANIMATE_PROPERTY && GetRenderProperties().IsShadowValid() &&
         !GetRenderProperties().IsSpherizeValid() && !GetRenderProperties().IsAttractionValid()) {
         const RectF boundsRect = GetRenderProperties().GetBoundsRect();
@@ -3302,11 +3300,9 @@ void RSRenderNode::InitCacheSurface(Drawing::GPUContext* gpuContext, ClearCacheS
         RSPropertiesPainter::GetShadowDirtyRect(shadowRect, GetRenderProperties(), &rrect, false);
         width = shadowRect.GetWidth();
         height = shadowRect.GetHeight();
-        shadowRectOffsetX_ = -shadowRect.GetLeft();
-        shadowRectOffsetY_ = -shadowRect.GetTop();
     } else {
-        width = std::ceil(boundsWidth_);
-        height = std::ceil(boundsHeight_);
+        width = std::ceil(size.x_);
+        height = std::ceil(size.y_);
     }
 #if (defined (RS_ENABLE_GL) || defined (RS_ENABLE_VK)) && (defined RS_ENABLE_EGLIMAGE)
     if (gpuContext == nullptr) {
@@ -4100,14 +4096,6 @@ void RSRenderNode::SetCacheType(CacheType cacheType)
 {
     cacheType_ = cacheType;
 }
-int RSRenderNode::GetShadowRectOffsetX() const
-{
-    return shadowRectOffsetX_;
-}
-int RSRenderNode::GetShadowRectOffsetY() const
-{
-    return shadowRectOffsetY_;
-}
 void RSRenderNode::SetDrawingCacheType(RSDrawingCacheType cacheType)
 {
     drawingCacheType_ = cacheType;
@@ -4126,10 +4114,7 @@ bool RSRenderNode::GetDrawingCacheChanged() const
     return false;
 #endif
 }
-void RSRenderNode::ResetDrawingCacheNeedUpdate()
-{
-    drawingCacheNeedUpdate_ = false;
-}
+
 void RSRenderNode::SetGeoUpdateDelay(bool val)
 {
     geoUpdateDelay_ = geoUpdateDelay_ || val;
@@ -4203,18 +4188,10 @@ bool RSRenderNode::HasAnimation() const
 {
     return !animationManager_.animations_.empty();
 }
-void RSRenderNode::SetHasFilter(bool hasFilter)
-{
-    hasFilter_ = hasFilter;
-}
+
 std::recursive_mutex& RSRenderNode::GetSurfaceMutex() const
 {
     return surfaceMutex_;
-}
-
-void RSRenderNode::SetHasAbilityComponent(bool hasAbilityComponent)
-{
-    hasAbilityComponent_ = hasAbilityComponent;
 }
 uint32_t RSRenderNode::GetCacheSurfaceThreadIndex() const
 {
@@ -4225,50 +4202,6 @@ uint32_t RSRenderNode::GetCompletedSurfaceThreadIndex() const
     return completedSurfaceThreadIndex_;
 }
 
-bool RSRenderNode::IsMainThreadNode() const
-{
-    return isMainThreadNode_;
-}
-void RSRenderNode::SetIsMainThreadNode(bool isMainThreadNode)
-{
-    isMainThreadNode_ = isMainThreadNode;
-}
-bool RSRenderNode::IsScaleInPreFrame() const
-{
-    return isScaleInPreFrame_;
-}
-void RSRenderNode::SetPriority(NodePriorityType priority)
-{
-    priority_ = priority;
-}
-NodePriorityType RSRenderNode::GetPriority()
-{
-    return priority_;
-}
-bool RSRenderNode::IsAncestorDirty() const
-{
-    return isAncestorDirty_;
-}
-void RSRenderNode::SetIsAncestorDirty(bool isAncestorDirty)
-{
-    isAncestorDirty_ = isAncestorDirty;
-}
-bool RSRenderNode::IsParentLeashWindow() const
-{
-    return isParentLeashWindow_;
-}
-void RSRenderNode::SetParentLeashWindow()
-{
-    isParentLeashWindow_ = true;
-}
-bool RSRenderNode::IsParentScbScreen() const
-{
-    return isParentScbScreen_;
-}
-void RSRenderNode::SetParentScbScreen()
-{
-    isParentScbScreen_ = true;
-}
 bool RSRenderNode::HasCachedTexture() const
 {
 #if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
@@ -4293,14 +4226,6 @@ void RSRenderNode::SetDrawRegion(const std::shared_ptr<RectF>& rect)
 const std::shared_ptr<RectF>& RSRenderNode::GetDrawRegion() const
 {
     return drawRegion_;
-}
-void RSRenderNode::SetOutOfParent(OutOfParentType outOfParent)
-{
-    outOfParent_ = outOfParent;
-}
-OutOfParentType RSRenderNode::GetOutOfParent() const
-{
-    return outOfParent_;
 }
 RSRenderNode::NodeGroupType RSRenderNode::GetNodeGroupType() const
 {
