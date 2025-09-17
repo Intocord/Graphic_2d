@@ -17,6 +17,7 @@
 
 #include "pipeline/main_thread/rs_main_thread.h"
 
+
 #include <algorithm>
 #include <cstdint>
 #include <list>
