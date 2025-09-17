@@ -54,9 +54,9 @@ public:
     void Detach() override;
 
 private:
-    bool SetColors(std::vector<ColorGradientColorsTag> colors);
-    bool SetPositions(std::vector<ColorGradientPositionsTag> positions);
-    bool SetStrengths(std::vector<ColorGradientStrengthsTag> strengths);
+    bool SetColors(const std::vector<ColorGradientColorsTag>& colors);
+    bool SetPositions(const std::vector<ColorGradientPositionsTag>& positions);
+    bool SetStrengths(const std::vector<ColorGradientStrengthsTag>& strengths);
 
     std::vector<ColorGradientColorsTag> colors_;
     std::vector<ColorGradientPositionsTag> positions_;
