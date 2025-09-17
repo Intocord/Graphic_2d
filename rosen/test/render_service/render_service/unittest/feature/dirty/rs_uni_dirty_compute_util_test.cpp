@@ -166,6 +166,83 @@ HWTEST_F(RSUniDirtyComputeUtilTest, ScreenIntersectDirtyRectsTest, Function | Sm
 }
 
 /**
+ * @tc.name: SkipedVirtualExpandScreenDirtyRegionsOperateTest01
+ * @tc.desc: test SkipedVirtualExpandScreenDirtyRegionsOperateTest01
+ * @tc.type: FUNC
+ * @tc.require: #ICW5FR
+ */
+HWTEST_F(RSUniDirtyComputeUtilTest, SkipedVirtualExpandScreenDirtyRegionsOperateTest01, TestSize.Level1)
+{
+    NodeId defaultScreenNodeId = 0;
+    ScreenId screenId = 1;
+    std::shared_ptr<RSContext> context = std::make_shared<RSContext>();
+    RSScreenRenderNodeDrawable* screenDrawable = GenerateScreenDrawableById(defaultScreenNodeId, screenId, context);
+    ASSERT_NE(screenDrawable, nullptr);
+    std::unique_ptr<RSScreenRenderParams> params = std::make_unique<RSScreenRenderParams>(defaultScreenNodeId);
+    params->isFirstVisitCrossNodeDisplay_ = false;
+    std::vector<std::shared_ptr<RSRenderNodeDrawableAdapter>> surfaceAdapters{nullptr};
+
+    NodeId defaultSurfaceId = 10;
+    std::shared_ptr<RSSurfaceRenderNode> renderNode = std::make_shared<RSSurfaceRenderNode>(defaultSurfaceId);
+    auto surfaceAdapter = RSSurfaceRenderNodeDrawable::OnGenerate(renderNode);
+    // default surface
+    surfaceAdapters.emplace_back(surfaceAdapter);
+
+    auto createDrawableWithDirtyManager = [](NodeId id, bool isSurfaceRenderParamsNotNull, bool isApp,
+        bool firstLevel, bool isDirtyManaerNotNull) -> RSRenderNodeDrawable::Ptr {
+        std::shared_ptr<RSSurfaceRenderNode> renderNode = std::make_shared<RSSurfaceRenderNode>(id);
+        auto surfaceAdapter = RSSurfaceRenderNodeDrawable::OnGenerate(renderNode);
+        auto surfaceDrawable = static_cast<RSSurfaceRenderNodeDrawable*>(surfaceAdapter);
+        if (surfaceDrawable == nullptr) {
+            return surfaceDrawable;
+        }
+        if (isSurfaceRenderParamsNotNull) {
+            surfaceDrawable->renderParams_ = std::make_unique<RSSurfaceRenderParams>(id);
+        } else {
+            surfaceDrawable->renderParams_ = nullptr;
+            return surfaceDrawable;
+        }
+        if (isDirtyManaerNotNull) {
+            surfaceDrawable->syncDirtyManager_ = std::make_shared<RSDirtyRegionManager>();
+        } else {
+            surfaceDrawable->syncDirtyManager_ = nullptr;
+        }
+        auto surfaceParams = static_cast<RSSurfaceRenderParams*>(surfaceDrawable->renderParams_.get());
+        surfaceParams->SetWindowInfo(isApp, isApp, isApp);
+        surfaceParams->isFirstLevelCrossNode_ = firstLevel;
+        if (surfaceDrawable->syncDirtyManager_ == nullptr) {
+            return surfaceDrawable;
+        }
+        surfaceDrawable->syncDirtyManager_->SetCurrentFrameDirtyRect(DEFAULT_RECT1);
+        return surfaceDrawable;
+    };
+    screenDrawable->syncDirtyManager_->SetCurrentFrameDirtyRect(DEFAULT_RECT1);
+    surfaceAdapters.emplace_back(createDrawableWithDirtyManager(++defaultSurfaceId, false, true, true, true));
+    surfaceAdapters.emplace_back(createDrawableWithDirtyManager(++defaultSurfaceId, false, false, true, false));
+    surfaceAdapters.emplace_back(createDrawableWithDirtyManager(++defaultSurfaceId, true, true, true, true));
+    surfaceAdapters.emplace_back(createDrawableWithDirtyManager(++defaultSurfaceId, true, false, false, false));
+    surfaceAdapters.emplace_back(createDrawableWithDirtyManager(++defaultSurfaceId, true, true, false, true));
+    surfaceAdapters.emplace_back(createDrawableWithDirtyManager(++defaultSurfaceId, true, true, false, false));
+    params->isFirstVisitCrossNodeDisplay_ = false;
+    params->SetAllMainAndLeashSurfaceDrawables(surfaceAdapters);
+    RSUniDirtyComputeUtil::AccumulateVirtualExpandScreenDirtyRegions(*screenDrawable, *params);
+    RSUniDirtyComputeUtil::MergeVirtualExpandScreenAccumulatedDirtyRegions(*screenDrawable, *params);
+    RSUniDirtyComputeUtil::ClearVirtualExpandScreenAccumulatedDirtyRegions(*screenDrawable, *params);
+    params->isFirstVisitCrossNodeDisplay_ = true;
+    RSUniDirtyComputeUtil::AccumulateVirtualExpandScreenDirtyRegions(*screenDrawable, *params);
+    RSUniDirtyComputeUtil::MergeVirtualExpandScreenAccumulatedDirtyRegions(*screenDrawable, *params);
+    RSUniDirtyComputeUtil::ClearVirtualExpandScreenAccumulatedDirtyRegions(*screenDrawable, *params);
+    params->SetAccumulatedSpecialLayerStatusChanged(true);
+    RSUniDirtyComputeUtil::AccumulateVirtualExpandScreenDirtyRegions(*screenDrawable, *params);
+    RSUniDirtyComputeUtil::MergeVirtualExpandScreenAccumulatedDirtyRegions(*screenDrawable, *params);
+    RSUniDirtyComputeUtil::ClearVirtualExpandScreenAccumulatedDirtyRegions(*screenDrawable, *params);
+    screenDrawable->syncDirtyManager_ = nullptr;
+    RSUniDirtyComputeUtil::AccumulateVirtualExpandScreenDirtyRegions(*screenDrawable, *params);
+    RSUniDirtyComputeUtil::MergeVirtualExpandScreenAccumulatedDirtyRegions(*screenDrawable, *params);
+    RSUniDirtyComputeUtil::ClearVirtualExpandScreenAccumulatedDirtyRegions(*screenDrawable, *params);
+}
+
+/**
  * @tc.name: UpdateVirtualExpandScreenAccumulatedParams001
  * @tc.desc: UpdateVirtualExpandScreenAccumulatedParams can update params
  * @tc.type: FUNC
@@ -184,6 +261,45 @@ HWTEST_F(RSUniDirtyComputeUtilTest, UpdateVirtualExpandScreenAccumulatedParams00
     RSUniDirtyComputeUtil::UpdateVirtualExpandScreenAccumulatedParams(*params, *screenDrawable, nullptr);
     ASSERT_TRUE(params->GetAccumulatedDirty());
     ASSERT_TRUE(params->GetAccumulatedHdrStatusChanged());
+}
+
+/**
+ * @tc.name: UpdateVirtualExpandScreenAccumulatedParams002
+ * @tc.desc: UpdateVirtualExpandScreenAccumulatedParams can update params
+ * @tc.type: FUNC
+ * @tc.require: issueICCV9N
+ */
+HWTEST_F(RSUniDirtyComputeUtilTest, UpdateVirtualExpandScreenAccumulatedParams002, TestSize.Level1)
+{
+    std::shared_ptr<RSContext> context = std::make_shared<RSContext>();
+    RSScreenRenderNodeDrawable* screenDrawable = GenerateScreenDrawableById(DEFAULT_ID, 0, context);
+    ASSERT_NE(screenDrawable, nullptr);
+    screenDrawable->renderParams_ = std::make_unique<RSScreenRenderParams>(DEFAULT_ID);
+    auto screenParams = static_cast<RSScreenRenderParams*>(screenDrawable->GetRenderParams().get());
+    ASSERT_NE(screenParams, nullptr);
+    RSlogicalDisplayRenderNodeDrawable* displayDrawble = GenerateLogicalscreenDrawableById(DEFAULT_ID + 1, context);
+    ASSERT_NE(displayDrawble, nullptr);
+    displayDrawble->renderParams_ = std::make_unique<RSLogicalDisplayRenderParams>(DEFAULT_ID + 1);
+    auto displayParams = static_cast<RSLogicalDisplayRenderParams*>(displayDrawble->GetRenderParams().get());
+    ASSERT_NE(displayParams, nullptr);
+    RSSpecialLayerManager specialLayerManager;
+    specialLayerManager.Set(SpecialLayerType::HAS_SECURITY, true);
+    displayParams->specialLayerManager_ = specialLayerManager;
+    screenParams->logicalDisplayNodeDrawbles_.emplace_back(displayDrawble);
+    screenParams->logicalDisplayNodeDrawbles_.emplace_back(nullptr);
+    sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
+    RSUniDirtyComputeUtil::UpdateVirtualExpandScreenAccumulatedParams(*params, *screenDrawable, screenManager);
+
+    std::unordered_set<NodeId> blackListVector({1, 2, 3});
+    screenParams->SetLastBlackList(blackListVector);
+    RSUniDirtyComputeUtil::UpdateVirtualExpandScreenAccumulatedParams(*params, *screenDrawable, screenManager);
+    std::unordered_set<NodeId> NewblackListVector({});
+    screenParams->SetLastBlackList(NewblackListVector);
+    screenParams->SetLastSecExemption(true);
+    RSUniDirtyComputeUtil::UpdateVirtualExpandScreenAccumulatedParams(*params, *screenDrawable, screenManager);
+    displayDrawble->renderParams_ = nullptr;
+    screenParams->SetLastSecExemption(false);
+    RSUniDirtyComputeUtil::UpdateVirtualExpandScreenAccumulatedParams(*params, *screenDrawable, screenManager);
 }
 
 /**
