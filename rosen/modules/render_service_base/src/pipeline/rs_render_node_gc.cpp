@@ -50,7 +50,7 @@ struct MemoryHook {
 };
 
 namespace {
-void RSRenderNodeGC::AddNodeToBucket(RSRenderNode* ptr)
+void AddNodeToBucket(RSRenderNode* ptr)
 {
     if (ptr == nullptr) {
         return;
