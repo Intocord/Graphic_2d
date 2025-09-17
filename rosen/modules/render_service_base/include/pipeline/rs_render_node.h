@@ -632,7 +632,6 @@ public:
     bool IsFilterRectsInCache() const;
     void SetDrawingCacheChanged(bool cacheChanged);
     bool GetDrawingCacheChanged() const;
-    void ResetDrawingCacheNeedUpdate();
     void SetVisitedCacheRootIds(const std::unordered_set<NodeId>& visitedNodes);
     const std::unordered_set<NodeId>& GetVisitedCacheRootIds() const;
     // manage cache root nodeid
@@ -653,11 +652,7 @@ public:
     }
 
     float GetHDRBrightness() const;
-    bool HasFilter() const
-    {
-        return hasFilter_;
-    }
-    void SetHasFilter(bool hasFilter);
+
     bool GetCommandExecuted() const
     {
         return commandExecuted_;
@@ -669,12 +664,6 @@ public:
     }
 
     std::recursive_mutex& GetSurfaceMutex() const;
-
-    bool HasAbilityComponent() const
-    {
-        return hasAbilityComponent_;
-    }
-    void SetHasAbilityComponent(bool hasAbilityComponent);
 
     uint32_t GetCacheSurfaceThreadIndex() const;
 
@@ -690,12 +679,6 @@ public:
     void SetIsScale(bool isScale)
     {
         isScale_ = isScale;
-    }
-
-    bool IsScaleInPreFrame() const;
-    void SetIsScaleInPreFrame(bool isScale)
-    {
-        isScaleInPreFrame_ = isScale;
     }
 
     void SetPriority(NodePriorityType priority);
@@ -1214,13 +1197,7 @@ private:
     MultiThreadCacheType lastFrameUifirstFlag_ = MultiThreadCacheType::NONE;
     bool isContainBootAnimation_ = false;
     CacheType cacheType_ = CacheType::NONE;
-    bool isDrawingCacheChanged_ = false;
-    bool drawingCacheNeedUpdate_ = false;
-    bool isMainThreadNode_ = true;
     bool isScale_ = false;
-    bool isScaleInPreFrame_ = false;
-    bool hasFilter_ = false;
-    bool hasAbilityComponent_ = false;
     bool isAncestorDirty_ = false;
     bool isParentLeashWindow_ = false;
     bool isParentScbScreen_ = false;

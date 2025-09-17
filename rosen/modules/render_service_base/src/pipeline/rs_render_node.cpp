@@ -4126,10 +4126,7 @@ bool RSRenderNode::GetDrawingCacheChanged() const
     return false;
 #endif
 }
-void RSRenderNode::ResetDrawingCacheNeedUpdate()
-{
-    drawingCacheNeedUpdate_ = false;
-}
+
 void RSRenderNode::SetGeoUpdateDelay(bool val)
 {
     geoUpdateDelay_ = geoUpdateDelay_ || val;
@@ -4203,18 +4200,10 @@ bool RSRenderNode::HasAnimation() const
 {
     return !animationManager_.animations_.empty();
 }
-void RSRenderNode::SetHasFilter(bool hasFilter)
-{
-    hasFilter_ = hasFilter;
-}
+
 std::recursive_mutex& RSRenderNode::GetSurfaceMutex() const
 {
     return surfaceMutex_;
-}
-
-void RSRenderNode::SetHasAbilityComponent(bool hasAbilityComponent)
-{
-    hasAbilityComponent_ = hasAbilityComponent;
 }
 uint32_t RSRenderNode::GetCacheSurfaceThreadIndex() const
 {
@@ -4225,18 +4214,6 @@ uint32_t RSRenderNode::GetCompletedSurfaceThreadIndex() const
     return completedSurfaceThreadIndex_;
 }
 
-bool RSRenderNode::IsMainThreadNode() const
-{
-    return isMainThreadNode_;
-}
-void RSRenderNode::SetIsMainThreadNode(bool isMainThreadNode)
-{
-    isMainThreadNode_ = isMainThreadNode;
-}
-bool RSRenderNode::IsScaleInPreFrame() const
-{
-    return isScaleInPreFrame_;
-}
 void RSRenderNode::SetPriority(NodePriorityType priority)
 {
     priority_ = priority;
