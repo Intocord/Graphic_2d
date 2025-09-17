@@ -3496,6 +3496,16 @@ RSSurfaceNodeAbilityState RSSurfaceRenderNode::GetAbilityState() const
     return abilityState_;
 }
 
+void RSSurfaceRenderNode::SetCaptureEnableUifirst(bool val)
+{
+#ifdef RS_ENABLE_GPU
+    auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
+    if (stagingSurfaceParams) {
+        stagingSurfaceParams->SetCaptureEnableUifirst(val);
+    }
+#endif
+}
+
 bool RSSurfaceRenderNode::IsWaitUifirstFirstFrame() const
 {
     return isWaitUifirstFirstFrame_;

@@ -2190,6 +2190,16 @@ void RSMainThread::SetFrameIsRender(bool isRender)
 void RSMainThread::AddUiCaptureTask(NodeId id, std::function<void()> task)
 {
     pendingUiCaptureTasks_.emplace_back(id, task);
+    const auto& nodeMap = context_->GetNodeMap();
+    auto node = nodeMap.GetRenderNode(id);
+    bool isNeedSetTreeStateChangeDirty = node && (node->IsDirty() || node->IsSubTreeDirty());
+    if (isNeedSetTreeStateChangeDirty) {
+        node->SetChildrenTreeStateChangeDirty();
+        node->SetParentTreeStateChangeDirty(true);
+        if (auto surfaceNode = node->ReinterpretCast<RSSurfaceRenderNode>()) {
+            surfaceNode->SetCaptureEnableUifirst(false);
+        }
+    }
     if (!IsRequestedNextVSync()) {
         RequestNextVSync();
     }

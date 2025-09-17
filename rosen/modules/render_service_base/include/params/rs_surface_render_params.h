@@ -745,6 +745,16 @@ public:
         return regionToBeMagnified_;
     }
 
+    inline void SetCaptureEnableUifirst(bool val)
+    {
+        captureEnableUifirst_ = val;
+    }
+
+    inline bool IsCaptureEnableUifirst()
+    {
+        return captureEnableUifirst_;
+    }
+    
     void SetFrameGravityNewVersionEnabled(bool isEnabled);
     bool GetFrameGravityNewVersionEnabled() const;
 
@@ -878,7 +888,7 @@ private:
     std::unordered_map<NodeId, Drawing::Matrix> crossNodeSkipDisplayConversionMatrices_ = {};
 
     uint32_t apiCompatibleVersion_ = 0;
-
+    bool captureEnableUifirst_ = true;
     bool isOcclusionCullingOn_ = false;
     std::unordered_set<NodeId> culledNodes_;
     std::unordered_set<NodeId> culledEntireSubtree_;
