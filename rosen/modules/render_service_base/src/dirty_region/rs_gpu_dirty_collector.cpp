@@ -63,9 +63,12 @@ bool RSGpuDirtyCollector::DirtyRegionCompute(const sptr<SurfaceBuffer> &buffer, 
     if (!RSSystemProperties::GetSelfDrawingDirtyRegionEnabled()) {
         return false;
     }
-
     if (buffer == nullptr) {
         return false;
+    }
+    auto usage = buffer->GetUsage() & RSGpuDirtyCollectorConst::BUFFER_USAGE_GPU_RENDER_DIRTY;
+    if (usage != RSGpuDirtyCollectorConst::BUFFER_USAGE_GPU_RENDER_DIRTY) {
+        return nullptr;
     }
     auto src = RSGpuDirtyCollector::GetBufferSelfDrawingData(buffer);
     if (src == nullptr) {
