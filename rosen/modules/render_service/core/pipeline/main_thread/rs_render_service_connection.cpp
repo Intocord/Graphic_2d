@@ -1405,24 +1405,21 @@ void TakeSurfaceCaptureForUiParallel(
         RSUiCaptureTaskParallel::Capture(id, callback, captureConfig, specifiedAreaRect);
     };
     auto& context = RSMainThread::Instance()->GetContext();
-    if (captureConfig.isSync) {
-        context.GetUiCaptureHelper().InsertUiCaptureCmdsExecutedFlag(id, false);
-        RSMainThread::Instance()->AddUiCaptureTask(id, captureTask);
-        return;
-    }
-
     auto node = RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode<RSRenderNode>(id);
     if (!node) {
         RS_LOGE("TakeSurfaceCaptureForUiParallel node is nullptr");
         callback->OnSurfaceCapture(id, captureConfig, nullptr);
         return;
     }
-
-    if (node->IsOnTheTree() && !node->IsDirty() && !node->IsSubTreeDirty()) {
-        RSMainThread::Instance()->PostTask(captureTask);
-    } else {
+    bool captureNodeDirty = (node->IsDirty() || node->IsSubTreeDirty() || !node->IsOnTheTree());
+    if (captureConfig.isSync || captureNodeDirty) {
+        if (captureConfig.isSync) {
+            context.GetUiCaptureHelper().InsertUiCaptureCmdsExecutedFlag(id, false);
+        }
         RSMainThread::Instance()->AddUiCaptureTask(id, captureTask);
+        return;
     }
+    RSMainThread::Instance()->PostTask(captureTask);
 #endif
 }
 

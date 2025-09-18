@@ -193,6 +193,8 @@ public:
     bool IsTreeStateChangeDirty() const;
     void SetTreeStateChangeDirty(bool val);
     void SetParentTreeStateChangeDirty();
+    void SetChildrenTreeStateChangeDirty();
+    
     // attention: current all base node's dirty ops causing content dirty
     // if there is any new dirty op, check it
     bool IsContentDirty() const;
