@@ -864,4 +864,24 @@ HWTEST_F(RSSurfaceNodeCommandTest, SetSurfaceBufferOpaqueTest, TestSize.Level1)
     SurfaceNodeCommandHelper::SetSurfaceBufferOpaque(context, nodeId, true);
     EXPECT_TRUE(context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId) != nullptr);
 }
+
+/**
+ * @tc.name: SetContainerWindowTransparent
+ * @tc.desc: Verify function when map can find id and can't find id
+ * @tc.type: FUNC
+ * @tc.require: issueIC8CDF
+ */
+HWTEST_F(RSSurfaceNodeCommandTest, SetContainerWindowTransparent, TestSize.Level1)
+{
+    RSContext context;
+    NodeId nodeId = 1;
+    SurfaceNodeCommandHelper::Create(context, nodeId);
+    SurfaceNodeCommandHelper::SetContainerWindowTransparent(context, nodeId, true);
+    EXPECT_TRUE(context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId) != nullptr);
+
+    NodeId InvalidNodeId = 2;
+    SurfaceNodeCommandHelper::SetContainerWindowTransparent(context, InvalidNodeId, true);
+    EXPECT_TRUE(context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(InvalidNodeId) != nullptr);
+
+}
 } // namespace OHOS::Rosen
