@@ -1246,4 +1246,28 @@ HWTEST_F(RSUIDirectorTest, SetDVSyncUpdate001, TestSize.Level1)
     EXPECT_EQ(time, director->dvsyncTime_);
     EXPECT_EQ(true, director->dvsyncUpdate_);
 }
+
+/**
+ * @tc.name: SetContainerWindowTransparentTest
+ * @tc.desc: SetContainerWindowTransparent Test
+ * @tc.type: FUNC
+ * @tc.require: issueICNDJ4
+ */
+HWTEST_F(RSUIDirectorTest, SetContainerWindowTransparentTest, TestSize.Level1)
+{
+    std::shared_ptr<RSUIDirector> director = RSUIDirector::Create();
+    ASSERT_TRUE(director != nullptr);
+    bool isContainerWindowTransparent = true;
+
+    director->surfaceNode_.reset();
+    ASSERT_EQ(surfaceNode_, nullptr);
+    director->SetContainerWindowTransparent(isContainerWindowTransparent);
+
+    RSSurfaceNodeConfig config;
+    auto surfaceNode = RSSurfaceNode::Create(config);
+    director->SetRSSurfaceNode(surfaceNode);
+    auto ret = director->GetRSSurfaceNode();
+    ASSERT_NE(ret, nullptr);
+    director->SetContainerWindowTransparent(isContainerWindowTransparent);
+}
 } // namespace OHOS::Rosen
