@@ -34,8 +34,6 @@ public:
     static napi_value Init(napi_env env, napi_value exports);
     std::shared_ptr<Media::PixelMap> GetDstPixelMap();
     std::shared_ptr<Media::PixelMap> GetSrcPixelMap();
-    static napi_value CreateEffectFromPtr(napi_env env, std::shared_ptr<Media::PixelMap> pixelMap);
-
 private:
     static thread_local napi_ref sConstructor_;
     static void Destructor(napi_env env, void* nativeObject, void* finalize_hint);
@@ -53,8 +51,7 @@ private:
 
     void AddEffectFilter(std::shared_ptr<EffectImageFilter> filter);
     DrawingError Render(bool forceCPU);
-    static void Finalizer(napi_env env, void* data, void* hint);
-
+private:
     std::vector<std::shared_ptr<EffectImageFilter>> effectFilters_;
     std::shared_ptr<Media::PixelMap> srcPixelMap_ = nullptr;
     std::shared_ptr<Media::PixelMap> dstPixelMap_ = nullptr;
