@@ -162,7 +162,7 @@ public:
     /**
      * @brief   Gets the contiguous buffers of CmdList.
      */
-    CmdListData GetData() const;
+    CmdListData GetData();
 
     // using for recording, should to remove after using shared memory
     bool SetUpImageData(const void* data, size_t size);
@@ -174,7 +174,7 @@ public:
     std::shared_ptr<Image> GetImage(const OpDataHandle& imageHandle);
 
     size_t AddBitmapData(const void* data, size_t size);
-    const void* GetBitmapData(size_t offset, size_t size) const;
+    const void* GetBitmapData(size_t offset, size_t size);
     bool SetUpBitmapData(const void* data, size_t size);
     CmdListData GetAllBitmapData() const;
 
