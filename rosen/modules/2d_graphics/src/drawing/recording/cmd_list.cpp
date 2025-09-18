@@ -63,11 +63,13 @@ const void* CmdList::GetCmdListData(size_t offset, size_t size) const
 
 CmdListData CmdList::GetData() const
 {
+    std::lock_guard<std::recursive_mutex> lock(mutex_);
     return std::make_pair(opAllocator_.GetData(), opAllocator_.GetSize());
 }
 
 bool CmdList::SetUpImageData(const void* data, size_t size)
 {
+    std::lock_guard<std::recursive_mutex> lock(mutex_);
     return imageAllocator_.BuildFromDataWithCopy(data, size);
 }
 
@@ -163,6 +165,7 @@ size_t CmdList::AddBitmapData(const void* data, size_t size)
 
 const void* CmdList::GetBitmapData(size_t offset, size_t size) const
 {
+    std::lock_guard<std::recursive_mutex> lock(mutex_);
     return bitmapAllocator_.OffsetToAddr(offset, size);
 }
 
