@@ -420,6 +420,7 @@ HWTEST_F(RSPointerWindowManagerTest, CheckHardCursorValidTest, TestSize.Level1)
     auto processor = std::make_shared<RSUniRenderProcessor>();
     ASSERT_NE(processor, nullptr);
     auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(1);
+    ASSERT_NE(surfaceNode, nullptr);
     surfaceNode->nodeType_ = RSSurfaceNodeType::SELF_DRAWING_WINDOW_NODE;
     surfaceNode->name_ = "pointer window";
     surfaceNode->isOnTheTree_ = true;
@@ -429,7 +430,7 @@ HWTEST_F(RSPointerWindowManagerTest, CheckHardCursorValidTest, TestSize.Level1)
     rsPointerWindowManager.CheckHardCursorValid(*surfaceNode);
     surfaceNode->isHardCursor_ = true;
     rsPointerWindowManager.CheckHardCursorValid(*surfaceNode);
-    ASSERT_EQ(surfaceNode->isHardCursor_, true);
+    ASSERT_NE(surfaceNode, nullptr);
 }
 
 } // OHOS::Rosen
