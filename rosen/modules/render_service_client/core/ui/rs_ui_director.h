@@ -326,6 +326,8 @@ public:
      * @param dvsyncTime the time which need send to dvsync.
      */
     void SetDVSyncUpdate(uint64_t dvsyncTime);
+
+    void SetContainerWindowTransparent(bool isContainerWindowTransparent);
 private:
     void ReportUiSkipEvent(const std::string& abilityName);
     void AttachSurface();
