@@ -41,7 +41,7 @@ namespace {
     const std::string GET_STRING_RANGE_SIGNATURE = ":" + std::string(ANI_INTERFACE_RANGE);
     const std::string GET_TYPOGRAPHIC_BOUNDS_SIGNATURE = ":" + std::string(ANI_INTERFACE_TYPOGRAPHIC_BOUNDS);
     const std::string GET_IMAGE_BOUNDS_SIGNATURE = ":" + std::string(ANI_INTERFACE_RECT);
-    const std::string GET_TEXT_DIRECTION_SIGNATURE = ":" + std::string(ANI_ENUM_TEXT_VERTICAL_ALIGN);
+    const std::string GET_TEXT_DIRECTION_SIGNATURE = ":" + std::string(ANI_ENUM_TEXT_DIRECTION);
     const std::string GET_ADVANCES_SIGNATURE = std::string(ANI_INTERFACE_RANGE) + ":" + std::string(ANI_ARRAY);
 } // namespace
 
