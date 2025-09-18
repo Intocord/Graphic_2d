@@ -36,7 +36,7 @@ static double g_recordsTimestamp = 0.0;
 static double g_currentFrameDirtyRegion = 0.0;
 static uint64_t g_lastParcelTime = 0;
 static int g_animationCount = 0;
-static std::mutex g_mutexBetaRecording;
+static std::timed_mutex g_mutexBetaRecording;
 static bool g_mutexBetaRecordingLocked = false;
 
 // implemented in rs_profiler.cpp
@@ -95,7 +95,7 @@ void RSProfiler::LaunchBetaRecordMetricsUpdateThread()
 void RSProfiler::BetaRecordOnFrameBegin()
 {
     if (IsBetaRecordStarted() && IsBetaRecordEnabled()) {
-        g_mutexBetaRecording.lock();
+        g_mutexBetaRecording.try_lock_until(std::chrono::steady_clock::now() + std::chrono::milliseconds(1000));
         g_mutexBetaRecordingLocked = true;
         if (!IsNoneMode() && (IsSecureScreen() || IsPowerOffScreen())) {
             // don't record secure screens
@@ -176,7 +176,7 @@ void RSProfiler::SaveBetaRecord()
             auto ptr = new (std::nothrow) uint8_t[minMemoryNecessary];
             if (ptr) {
                 delete[] ptr;
-                std::unique_lock<std::mutex> lockMainTread(g_mutexBetaRecording);
+                std::unique_lock<std::timed_mutex> lockMainTread(g_mutexBetaRecording);
                 std::unique_lock<std::mutex> lockRenderTread(RenderFrameMutexGet());
                 RecordStart(ArgList());
             }
@@ -194,7 +194,7 @@ void RSProfiler::SaveBetaRecord()
         return;
     }
 
-    std::unique_lock<std::mutex> lock(g_mutexBetaRecording);
+    std::unique_lock<std::timed_mutex> lock(g_mutexBetaRecording);
     RecordStop(ArgList());
     EnableBetaRecord();
 }

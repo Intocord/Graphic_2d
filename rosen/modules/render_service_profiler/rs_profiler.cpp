@@ -106,6 +106,7 @@ static std::mutex g_renderFrameMutex;
 static std::atomic<bool> g_renderFrameWorking = false;
 static std::mutex g_mutexJobMarshallingTick;
 static std::unordered_map<std::string, std::string> g_recordRsMetric;
+static std::mutex g_mutexFirstFrameMarshalling;
 } // namespace
 
 RSContext* RSProfiler::context_ = nullptr;
@@ -868,6 +869,8 @@ std::string RSProfiler::FirstFrameMarshalling(uint32_t fileVersion)
     if (!context_) {
         return "";
     }
+
+    std::unique_lock<std::mutex> lockFFM(g_mutexFirstFrameMarshalling);
 
     RS_TRACE_NAME("Profiler FirstFrameMarshalling");
     std::stringstream stream;
@@ -2521,6 +2524,8 @@ std::string RSProfiler::UnmarshalSubTree(RSContext& context, std::stringstream& 
 
 void RSProfiler::JobMarshallingKillPid(pid_t pid)
 {
+    // FirstFrameMarshalling can be executing same time resulting the crash
+    g_mutexFirstFrameMarshalling.lock();
     std::vector<NodeId> list;
     {
         auto& jobGlobal = GetMarshallingJob();
@@ -2534,6 +2539,11 @@ void RSProfiler::JobMarshallingKillPid(pid_t pid)
     for (auto nodeId : list) {
         JobMarshallingTick(nodeId);
     }
+}
+
+void RSProfiler::JobMarshallingKillPidEnd()
+{
+    g_mutexFirstFrameMarshalling.unlock();
 }
 
 void RSProfiler::JobMarshallingTick(NodeId nodeId)

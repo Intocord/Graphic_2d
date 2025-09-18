@@ -182,6 +182,7 @@ void RSRenderServiceConnection::CleanRenderNodes() noexcept
 
     RS_PROFILER_KILL_PID(remotePid_);
     nodeMap.FilterNodeByPid(remotePid_);
+    RS_PROFILER_KILL_PID_END();
 }
 
 void RSRenderServiceConnection::CleanFrameRateLinkers() noexcept
