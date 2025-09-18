@@ -143,7 +143,7 @@ public:
     }
 
     void UpdatePointerInfo();
-    void SetHwcNodeBounds(int64_t rsNodeId, float positionX, float positionY,
+    void SetHwcNodeBounds(NodeId rsNodeId, float positionX, float positionY,
         float positionZ, float positionW);
     void SetHardCursorNodeInfo(std::shared_ptr<RSSurfaceRenderNode> hardCursorNode);
     const std::map<NodeId, std::shared_ptr<RSSurfaceRenderNode>>& GetHardCursorNode() const;

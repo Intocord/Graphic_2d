@@ -217,7 +217,7 @@ public:
     virtual void TakeUICaptureInRange(
         NodeId id, sptr<RSISurfaceCaptureCallback> callback, const RSSurfaceCaptureConfig& captureConfig) = 0;
 
-    virtual ErrCode SetHwcNodeBounds(int64_t rsNodeId, float positionX, float positionY,
+    virtual ErrCode SetHwcNodeBounds(NodeId rsNodeId, float positionX, float positionY,
         float positionZ, float positionW) = 0;
 
     virtual ErrCode RegisterApplicationAgent(uint32_t pid, sptr<IApplicationAgent> app) = 0;

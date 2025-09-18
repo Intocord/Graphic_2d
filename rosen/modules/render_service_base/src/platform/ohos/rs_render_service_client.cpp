@@ -500,7 +500,7 @@ bool RSRenderServiceClient::TakeUICaptureInRange(
     return true;
 }
 
-bool RSRenderServiceClient::SetHwcNodeBounds(int64_t rsNodeId, float positionX, float positionY,
+bool RSRenderServiceClient::SetHwcNodeBounds(NodeId rsNodeId, float positionX, float positionY,
     float positionZ, float positionW)
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();

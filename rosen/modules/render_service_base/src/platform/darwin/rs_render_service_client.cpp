@@ -194,7 +194,7 @@ bool RSRenderServiceClient::TakeUICaptureInRange(
     return false;
 }
 
-bool RSRenderServiceClient::SetHwcNodeBounds(int64_t rsNodeId, float positionX, float positionY,
+bool RSRenderServiceClient::SetHwcNodeBounds(NodeId rsNodeId, float positionX, float positionY,
     float positionZ, float positionW)
 {
     return false;

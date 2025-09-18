@@ -109,7 +109,7 @@ void RSPointerWindowManager::UpdatePointerInfo()
 #endif
 }
 
-void RSPointerWindowManager::SetHwcNodeBounds(int64_t rsNodeId, float positionX, float positionY,
+void RSPointerWindowManager::SetHwcNodeBounds(NodeId rsNodeId, float positionX, float positionY,
     float positionZ, float positionW)
 {
 #ifdef RS_ENABLE_GPU
