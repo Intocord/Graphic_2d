@@ -32,18 +32,19 @@
 namespace OHOS::Text::ANI {
 using namespace OHOS::Rosen;
 namespace {
-    const std::string PAINT_SIGNATURE = "C{" + std::string(ANI_CLASS_CANVAS) + "}dd:";
-    const std::string NATIVE_GET_GLYPHS_SIGNATURE =
-        "C{" + std::string(ANI_INTERFACE_RANGE) + "}:C{" + std::string(ANI_ARRAY) + "}";
-    const std::string NATIVE_GET_POSITIONS_SIGNATURE =
-        "C{" + std::string(ANI_INTERFACE_RANGE) + "}:C{" + std::string(ANI_ARRAY) + "}";
-    const std::string GET_OFFSETS_SIGNATURE = ":C{" + std::string(ANI_ARRAY) + "}";
-    const std::string GET_FONT_SIGNATURE = ":C{" + std::string(ANI_CLASS_FONT) + "}";
-    const std::string GET_STRING_INDICES_SIGNATURE =
-        "C{" + std::string(ANI_INTERFACE_RANGE) + "}:C{" + std::string(ANI_ARRAY) + "}";
-    const std::string GET_STRING_RANGE_SIGNATURE = ":C{" + std::string(ANI_INTERFACE_RANGE) + "}";
-    const std::string GET_TYPOGRAPHIC_BOUNDS_SIGNATURE = ":C{" + std::string(ANI_INTERFACE_TYPOGRAPHIC_BOUNDS) + "}";
-    const std::string GET_IMAGE_BOUNDS_SIGNATURE = ":C{" + std::string(ANI_INTERFACE_RECT) + "}";
+static const std::string PAINT_SIGNATURE = "C{" + std::string(ANI_CLASS_CANVAS) + "}dd:";
+static const std::string NATIVE_GET_GLYPHS_SIGNATURE =
+    "C{" + std::string(ANI_INTERFACE_RANGE) + "}:C{" + std::string(ANI_ARRAY) + "}";
+static const std::string NATIVE_GET_POSITIONS_SIGNATURE =
+    "C{" + std::string(ANI_INTERFACE_RANGE) + "}:C{" + std::string(ANI_ARRAY) + "}";
+static const std::string GET_OFFSETS_SIGNATURE = ":C{" + std::string(ANI_ARRAY) + "}";
+static const std::string GET_FONT_SIGNATURE = ":C{" + std::string(ANI_CLASS_FONT) + "}";
+static const std::string GET_STRING_INDICES_SIGNATURE =
+    "C{" + std::string(ANI_INTERFACE_RANGE) + "}:C{" + std::string(ANI_ARRAY) + "}";
+static const std::string GET_STRING_RANGE_SIGNATURE = ":C{" + std::string(ANI_INTERFACE_RANGE) + "}";
+static const std::string GET_TYPOGRAPHIC_BOUNDS_SIGNATURE = ":C{" + std::string(ANI_INTERFACE_TYPOGRAPHIC_BOUNDS) + "}";
+static const std::string GET_IMAGE_BOUNDS_SIGNATURE = ":C{" + std::string(ANI_INTERFACE_RECT) + "}";
+static const std::string returnArraySignature = ":C{" + std::string(ANI_ARRAY) + "}";
 } // namespace
 
 ani_status AniRun::AniInit(ani_vm* vm, uint32_t* result)
@@ -61,7 +62,7 @@ ani_status AniRun::AniInit(ani_vm* vm, uint32_t* result)
         TEXT_LOGE("Failed to find class, ret %{public}d", ret);
         return ANI_NOT_FOUND;
     }
-    static const std::string returnArraySignature = ":C{" + std::string(ANI_ARRAY) + "}";
+
     std::array methods = {
         ani_native_function{"getGlyphCount", ":i", reinterpret_cast<void*>(GetGlyphCount)},
         ani_native_function{"getGlyphs", returnArraySignature.c_str(), reinterpret_cast<void*>(GetGlyphs)},
@@ -82,16 +83,24 @@ ani_status AniRun::AniInit(ani_vm* vm, uint32_t* result)
             reinterpret_cast<void*>(GetTypographicBounds)},
         ani_native_function{
             "getImageBounds", GET_IMAGE_BOUNDS_SIGNATURE.c_str(), reinterpret_cast<void*>(GetImageBounds)},
-        ani_native_function{"nativeTransferStatic", "C{std.interop.ESValue}:C{std.core.Object}",
-            reinterpret_cast<void*>(NativeTransferStatic)},
-        ani_native_function{
-            "nativeTransferDynamic", "l:C{std.interop.ESValue}", reinterpret_cast<void*>(NativeTransferDynamic)},
     };
 
     ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
     if (ret != ANI_OK) {
         TEXT_LOGE("Failed to bind methods for Run, ret %{public}d", ret);
-        return ANI_ERROR;
+        return ANI_NOT_FOUND;
+    }
+
+    std::array staticMethods = {
+        ani_native_function{"nativeTransferStatic", "C{std.interop.ESValue}:C{std.core.Object}",
+            reinterpret_cast<void*>(NativeTransferStatic)},
+        ani_native_function{
+            "nativeTransferDynamic", "l:C{std.interop.ESValue}", reinterpret_cast<void*>(NativeTransferDynamic)},
+    };
+    ret = env->Class_BindStaticNativeMethods(cls, staticMethods.data(), staticMethods.size());
+    if (ret != ANI_OK) {
+        TEXT_LOGE("Failed to bind static methods: %{public}s", ANI_CLASS_RUN);
+        return ANI_NOT_FOUND;
     }
     return ANI_OK;
 }
