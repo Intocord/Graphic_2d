@@ -3829,5 +3829,10 @@ GraphicColorGamut RSSurfaceRenderNode::GamutCollector::DetermineGamutStandard(in
         return GRAPHIC_COLOR_GAMUT_SRGB;
     }
 }
+
+void RSSurfaceRenderNode::SetContainerWindowTransparent(bool isContainerWindowTransparent)
+{
+    isContainerWindowTransparent_ = isContainerWindowTransparent;
+}
 } // namespace Rosen
 } // namespace OHOS
