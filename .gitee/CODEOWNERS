@@ -126,3 +126,10 @@ rosen/modules/render_service_base/include/screen_manager/ @pengquan1
 rosen/modules/render_service_base/src/screen_manager/ @pengquan1
 rosen/modules/render_service/core/pipeline/render_thread/rs_uni_render_virtual_processor.h @pengquan1
 rosen/modules/render_service/core/pipeline/render_thread/rs_uni_render_virtual_processor.cpp @pengquan1
+
+[vulkan]
+foundation/graphic/graphic_2d/frameworks/vulkan_layers/ @andrew1993
+rosen\modules\render_service_base\src\platform\ohos\backend\native_buffer_utils.h @andrew1993
+rosen\modules\render_service_base\src\platform\ohos\backend\native_buffer_utils.cpp @andrew1993
+rosen\modules\render_service_base\src\platform\ohos\backend\rs_vulkan_context.cpp @andrew1993
+rosen\modules\render_service_base\src\platform\ohos\backend\rs_vulkan_context.h @andrew1993
