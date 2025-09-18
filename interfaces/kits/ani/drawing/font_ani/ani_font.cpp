@@ -25,15 +25,45 @@
 namespace OHOS::Rosen {
 namespace Drawing {
 const char* ANI_CLASS_FONT_NAME = "@ohos.graphics.drawing.drawing.Font";
+const char* ANI_ENUM_FONT_METRICS_FLAG = "@ohos.graphics.drawing.drawing.FontMetricsFlags";
 
 ani_object CreateAniFontMetrics(ani_env* env, const FontMetrics& fontMetrics)
 {
-    ani_object aniFontMetrics = CreateAniObject(env, "@ohos.graphics.drawing.drawing.FontMetricsInner", "ddddd:",
+    // ani_enum_item enumItem;
+    // bool result = CreateAniEnum(env, ANI_ENUM_FONT_METRICS_FLAG, static_cast<int>(fontMetrics.fFlags), enumItem);
+    // if (!result) {
+    //     CreateAniEnum(env, ANI_ENUM_FONT_METRICS_FLAG,
+    //         static_cast<int>(FontMetrics::FontMetricsFlags::BOUNDS_INVALID_FLAG), enumItem);
+    // }
+
+    ani_object aniFontMetrics = CreateAniObject(env, "@ohos.graphics.drawing.drawing.FontMetricsInner",
+        // "E{@ohos.graphics.drawing.drawing.FontMetricsFlags}ddddddddddddddd:",
+        "iddddddddddddddd:",
+        // enumItem,
+        ani_int(static_cast<int>(fontMetrics.fFlags)),
         ani_double(fontMetrics.fTop),
         ani_double(fontMetrics.fAscent),
         ani_double(fontMetrics.fDescent),
         ani_double(fontMetrics.fBottom),
-        ani_double(fontMetrics.fLeading));
+        ani_double(fontMetrics.fLeading),
+        ani_double(fontMetrics.fAvgCharWidth),
+        ani_double(fontMetrics.fMaxCharWidth),
+        ani_double(fontMetrics.fXMin),
+        ani_double(fontMetrics.fXMax),
+        ani_double(fontMetrics.fXHeight),
+        ani_double(fontMetrics.fCapHeight),
+        ani_double(fontMetrics.fUnderlineThickness),
+        ani_double(fontMetrics.fUnderlinePosition),
+        ani_double(fontMetrics.fStrikeoutThickness),
+        ani_double(fontMetrics.fStrikeoutPosition)
+    );
+    
+    ani_boolean isUndefined = false;
+    env->Reference_IsUndefined(aniFontMetrics, &isUndefined);
+    if (isUndefined) {
+        ROSEN_LOGE("[ANI] create aniFontMetrics failed.");
+        return aniFontMetrics;
+    }
     return aniFontMetrics;
 }
 
@@ -47,17 +77,17 @@ ani_status AniFont::AniInit(ani_env *env)
     }
 
     std::array methods = {
-        ani_native_function { "constructorNative", ":",
+        ani_native_function { "constructorNative", ":V",
             reinterpret_cast<void*>(Constructor) },
-        ani_native_function { "getMetrics", ":C{@ohos.graphics.drawing.drawing.FontMetrics}",
+        ani_native_function { "getMetrics", ":L@ohos/graphics/drawing/drawing/FontMetrics;",
             reinterpret_cast<void*>(GetMetrics) },
-        ani_native_function { "getSize", ":d",
+        ani_native_function { "getSize", ":D",
             reinterpret_cast<void*>(GetSize) },
-        ani_native_function { "getTypeface", ":C{@ohos.graphics.drawing.drawing.Typeface}",
+        ani_native_function { "getTypeface", ":L@ohos/graphics/drawing/drawing/Typeface;",
             reinterpret_cast<void*>(GetTypeface) },
-        ani_native_function { "setSize", "d:",
+        ani_native_function { "setSize", "D:V",
             reinterpret_cast<void*>(SetSize) },
-        ani_native_function { "setTypeface", "C{@ohos.graphics.drawing.drawing.Typeface}:",
+        ani_native_function { "setTypeface", "L@ohos/graphics/drawing/drawing/Typeface;:V",
             reinterpret_cast<void*>(SetTypeface) },
     };
 
@@ -101,6 +131,7 @@ ani_object AniFont::GetMetrics(ani_env* env, ani_object obj)
 
     FontMetrics metrics;
     aniFont->GetFont()->GetMetrics(&metrics);
+    ROSEN_LOGE("drawing metrics flag %{public}d", metrics.fFlags);
     return CreateAniFontMetrics(env, metrics);
 }
 
@@ -125,7 +156,7 @@ ani_object AniFont::GetTypeface(ani_env* env, ani_object obj)
 
     std::shared_ptr<Typeface> typeface = aniFont->GetFont()->GetTypeface();
     AniTypeface* aniTypeface = new AniTypeface(typeface);
-    ani_object aniObj = CreateAniObject(env, "@ohos.graphics.drawing.drawing.Typeface", nullptr);
+    ani_object aniObj = CreateAniObject(env, "L@ohos/graphics/drawing/drawing/Typeface;", nullptr);
     if (ANI_OK != env->Object_SetFieldByName_Long(aniObj,
         NATIVE_OBJ, reinterpret_cast<ani_long>(aniTypeface))) {
         ROSEN_LOGE("AniFont::GetTypeface failed cause by Object_SetFieldByName_Long");

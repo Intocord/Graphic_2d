@@ -1236,7 +1236,7 @@ namespace drawing {
      * @syscap SystemCapability.Graphics.Drawing
      * @since 20
      */
-    flags?: FontMetricsFlags;
+    flags?: int;
 
     /**
      * Maximum range above the glyph bounding box.
@@ -1374,7 +1374,7 @@ namespace drawing {
      * @syscap SystemCapability.Graphics.Drawing
      * @since 20
      */
-    flags?: FontMetricsFlags;
+    flags?: int;
 
     /**
      * Maximum range above the glyph bounding box.
@@ -1429,6 +1429,42 @@ namespace drawing {
       this.descent = descent;
       this.bottom = bottom;
       this.leading = leading;
+    }
+
+    constructor(
+      flags: int,
+      top: double,
+      ascent: double,
+      descent: double,
+      bottom: double,
+      leading: double,
+      avgCharWidth: double,
+      maxCharWidth: double,
+      xMin: double,
+      xMax: double,
+      xHeight: double,
+      capHeight: double,
+      underlineThickness: double,
+      underlinePosition: double,
+      strikethroughThickness: double,
+      strikethroughPosition: double
+    ) {
+      this.flags = flags;
+      this.top = top;
+      this.ascent = ascent;
+      this.descent = descent;
+      this.bottom = bottom;
+      this.leading = leading;
+      this.avgCharWidth = avgCharWidth;
+      this.maxCharWidth = maxCharWidth;
+      this.xMin = xMin;
+      this.xMax = xMax;
+      this.xHeight = xHeight;
+      this.capHeight = capHeight;
+      this.underlineThickness = underlineThickness;
+      this.underlinePosition = underlinePosition;
+      this.strikethroughThickness = strikethroughThickness;
+      this.strikethroughPosition = strikethroughPosition;
     }
 
      avgCharWidth?: double;
@@ -1592,6 +1628,23 @@ namespace drawing {
       return null;
     }
     private static native getMatrixAddr(input: Matrix): long;
+
+
+    // /**
+    //  * Query whether the current matrix is affine or not.
+    //  * @returns { boolean } Returns true if the matrix is affine; returns false otherwise.
+    //  * @syscap SystemCapability.Graphics.Drawing
+    //  * @since 20
+    //  */
+    // native isAffine(): boolean;
+
+    // /**
+    //  * Query whether a rectangle will map to another rectangle after applying this matrix.
+    //  * @returns { boolean } Returns true if the transformation keeps rectangles as rectangles; returns false otherwise.
+    //  * @syscap SystemCapability.Graphics.Drawing
+    //  * @since 20
+    //  */
+    // native rectStaysRect(): boolean;
 
     /**
      * Sets this matrix as an identity matrix and rotates it by a given degree around the rotation point (px, py).
@@ -2237,6 +2290,19 @@ namespace drawing {
      * @since 20
      */
     static native createMatrixColorFilter(matrix: Array<double>): ColorFilter | undefined;
+    
+    // /**
+    //  * Makes a color filter with the given mutColor and addColor.
+    //  * @param { common2D.Color | int } mutColor - The range of color channels must be [0, 255],
+    //  *     used to multiply source color.
+    //  * @param { common2D.Color | int } addColor - The range of color channels must be [0, 255],
+    //  *     used to add to source color.
+    //  * @returns { ColorFilter } Colorfilter object.
+    //  * @static
+    //  * @syscap SystemCapability.Graphics.Drawing
+    //  * @since 20
+    //  */
+    // static native createLightingColorFilter(mutColor: common2D.Color | int, addColor: common2D.Color | int): ColorFilter;
   }
 
   /**
@@ -2294,6 +2360,69 @@ namespace drawing {
      */
     static native createFromColorFilter(colorFilter: ColorFilter,
       imageFilter?: ImageFilter | null): ImageFilter | undefined;
+
+    // /**
+    //  * Makes an ImageFilter object that instance with the provided x and y offset.
+    //  * @param { number } dx - Indicates the offset in the X direction.
+    //  * @param { number } dy - Indicates the offset in the Y direction.
+    //  * @param { ImageFilter | null } input - Indicates the input image filter used to generate offset effects, or uses
+    //  * the source bitmap if this is null.
+    //  * @returns { ImageFilter } ImageFilter object.
+    //  * @static
+    //  * @syscap SystemCapability.Graphics.Drawing
+    //  * @since 20
+    //  */
+    // static createOffsetImageFilter(dx: number, dy: number, input?: ImageFilter | null): ImageFilter;
+
+    // /**
+    //  * Makes an ImageFilter object that applies the bitmap to the input.
+    //  * @param { image.PixelMap } pixelmap - The source input image.
+    //  * @param { common2D.Rect | null } srcRect - Indicates the input srcRect, or uses the source bitmap if this is null.
+    //  * @param { common2D.Rect | null } dstRect - Indicates the input dstRect, or uses the source bitmap if this is null.
+    //  * @returns { ImageFilter } ImageFilter object.
+    //  * @static
+    //  * @syscap SystemCapability.Graphics.Drawing
+    //  * @since 20
+    //  */
+    // static createFromImage(pixelmap: image.PixelMap, srcRect?: common2D.Rect | null, dstRect?: common2D.Rect | null): ImageFilter;
+
+    // /**
+    //  * Makes an ImageFilter object that applies the blend to the input.
+    //  * @param { BlendMode } mode - Blendmode.
+    //  * @param { ImageFilter } background - Indicates the input background filter.
+    //  * @param { ImageFilter } foreground - Indicates the input foreground filter.
+    //  * @returns { ImageFilter } ImageFilter object.
+    //  * @throws { BusinessError } 25900001 - Parameter error. Possible causes: Incorrect parameter range.
+    //  * @static
+    //  * @syscap SystemCapability.Graphics.Drawing
+    //  * @since 20
+    // */
+    // static createBlendImageFilter(mode: BlendMode, background: ImageFilter, foreground: ImageFilter): ImageFilter;
+
+    // /**
+    //  * Makes an ImageFilter object that combines the "inner" and "outer" filters, allowing the output of the "inner"
+    //  * filter to serve as the input source bitmap for the "outer" filter.
+    //  * @param { ImageFilter } cOuter - Indicates the instance to apply its effects to the output of the 'inner'
+    //  * filter.
+    //  * @param { ImageFilter } cInner - Indicates the output as input for "outer" filters.
+    //  * @returns { ImageFilter } ImageFilter object.
+    //  * @static
+    //  * @syscap SystemCapability.Graphics.Drawing
+    //  * @since 20
+    //  */
+    // static createComposeImageFilter(cOuter: ImageFilter, cInner: ImageFilter): ImageFilter;
+
+    // /**
+    //  * Makes an ImageFilter object that renders the contents of the input Shader.
+    //  * 
+    //  * @param { ShaderEffect } shader - Indicates the shader effect to be applied to the image.
+    //  * @returns { ImageFilter } ImageFilter object.
+    //  * @static
+    //  * @syscap SystemCapability.Graphics.Drawing
+    //  * @crossplatform
+    //  * @since 20
+    //  */
+    // static createFromShaderEffect(shader: ShaderEffect): ImageFilter;
   }
 
   /**
@@ -3035,6 +3164,49 @@ namespace drawing {
      * @since 20
      */
     native getPathIterator(): PathIterator | undefined;
+
+    // /**
+    //  * Approximates the path with a series of line segments.
+    //  *
+    //  * @param { double } acceptableError - Indicates the acceptable error for a line on the path. Should be no less than 0.
+    //  * @returns { Array<double> } - Returns with the array containing point components.
+    //  * <br>There are three components for each point:
+    //  * <br>1. Fraction along the length of the path that the point resides [0.0, 1.0].
+    //  * <br>2. The x coordinate of the point.
+    //  * <br>3. The y coordinate of the point.
+    //  * @throws { BusinessError } 25900001 - Parameter error. Possible causes: Incorrect parameter range.
+    //  * @syscap SystemCapability.Graphics.Drawing
+    //  * @since 20
+    //  */
+    // native approximate(acceptableError: double): Array<double>;
+
+    // /**
+    //  * Performs interpolation between the current path and another path based on a given weight, and stores the result in the target path object.
+    //  *
+    //  * @param { Path } other - Indicates the other path to be interpolated with the current path.
+    //  * @param { double } weight - Indicates the interpolation weight, which must be in the range [0, 1].
+    //  * @param { Path } interpolatedPath - Indicates the target path object where the interpolation result will be stored.
+    //  * @returns { boolean } - Returns true if the interpolation operation was successful; returns false otherwise.
+    //  * <br>Possible reasons for failure include:
+    //  * <br>1. The 'other' is incompatible with the current path.
+    //  * <br>2. The 'weight' is outside the [0, 1] range.
+    //  * @throws { BusinessError } 25900001 - Parameter error. Possible causes: Incorrect parameter range.
+    //  * @syscap SystemCapability.Graphics.Drawing
+    //  * @since 20
+    //  */
+    // native interpolate(other: Path, weight: double, interpolatedPath: Path): boolean;
+
+    // /**
+    //  * Checks whether the current path is compatible with another path (other) for interpolation, which means
+    //  * they have exactly the same structure, both paths must have the same operations, in the same order.
+    //  * If any of the operations are of type PathIteratorVerb.CONIC, then the weights of those conics must also match.
+    //  *
+    //  * @param { Path } other - Indicates the path to be checked for compatibility with the current path.
+    //  * @returns { boolean } - Returns true if the current path and the other path are compatible for interpolation; returns false otherwise.
+    //  * @syscap SystemCapability.Graphics.Drawing
+    //  * @since 20
+    //  */
+    // native isInterpolate(other: Path): boolean;
   }
 
   /**
