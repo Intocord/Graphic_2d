@@ -167,7 +167,13 @@ private:
     int GetMaxRenderSizeForRotationOffscreen(int& offscreenWidth, int& offscreenHeight);
     void ApplyCanvasScalingIfDownscaleEnabled();
     void SetCulledNodesToCanvas(RSPaintFilterCanvas* canvas, const RSSurfaceRenderParams* surfaceParams);
-
+    bool IsCaptureEnableUiFirstCache(bool isUiCapture, bool isDirty)
+    {
+        if (!isUiCapture) {
+            return true;
+        }
+        return !isDirty;
+    }
 #ifdef SUBTREE_PARALLEL_ENABLE
     bool QuickGetDrawState(RSPaintFilterCanvas* rscanvas, Drawing::Region& curSurfaceDrawRegion,
         RSSurfaceRenderParams* surfaceParams);
