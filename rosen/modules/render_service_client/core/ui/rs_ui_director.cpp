@@ -880,5 +880,15 @@ void RSUIDirector::SetTypicalResidentProcess(bool isTypicalResidentProcess)
 {
     SetTypicalResidentProcessOnce(isTypicalResidentProcess);
 }
+
+void RSUIDirector::SetContainerWindowTransparent(bool isContainerWindowTransparent)
+{
+    auto node = surfaceNode_.lock();
+    if (node == nullptr) {
+        ROSEN_LOGI("RSUIDirector::SetContainerWindowTransparent, surfaceNode_ is nullptr");
+        return;
+    }
+    node->SetContainerWindowTransparent(isContainerWindowTransparent);
+}
 } // namespace Rosen
 } // namespace OHOS
