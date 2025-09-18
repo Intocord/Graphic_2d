@@ -21,7 +21,7 @@
 #include "animation/rs_animation_common.h"
 #include "animation/rs_animation_trace_utils.h"
 #include "animation/rs_render_animation.h"
-#include "command/rs_animation_command.h"
+#include "command/rs_animation_command.h" // test
 #include "modifier/rs_modifier_manager.h"
 #include "modifier/rs_modifier_manager_map.h"
 #include "platform/common/rs_log.h"

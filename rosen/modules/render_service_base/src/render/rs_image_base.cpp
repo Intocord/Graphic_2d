@@ -138,7 +138,7 @@ void RSImageBase::DrawImage(Drawing::Canvas& canvas, const Drawing::SamplingOpti
         UploadGpu(canvas);
     }
 #endif
-    if (!image_) {
+    if (!image_) { // test
         ConvertPixelMapToDrawingImage();
     }
     auto src = RSPropertiesPainter::Rect2DrawingRect(srcRect_);

@@ -117,7 +117,7 @@ int32_t RSInterfaces::SetScreenSecurityMask(ScreenId id, std::shared_ptr<Media::
 {
     Media::ImageInfo imageInfo;
     if (securityMask) {
-        securityMask->GetImageInfo(imageInfo);
+        securityMask->GetImageInfo(imageInfo); // test
     }
     if (securityMask && (imageInfo.size.width > SECURITYMASK_IMAGE_WIDTH_LIMIT ||
         imageInfo.size.height > SECURITYMASK_IMAGE_HEIGHT_LIMIT)) {
