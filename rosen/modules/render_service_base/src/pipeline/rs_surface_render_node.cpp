@@ -2461,7 +2461,7 @@ void RSSurfaceRenderNode::RotateCorner(int rotationDegree, Vector4<int>& cornerR
 }
 
 void RSSurfaceRenderNode::CheckAndUpdateOpaqueRegion(const RectI& screeninfo, const ScreenRotation screenRotation,
-    const bool isFocusWindow)
+    const bool isContainerWindowTransparent)
 {
     auto absRect = GetInnerAbsDrawRect();
     Vector4f tmpCornerRadius;
@@ -2485,20 +2485,21 @@ void RSSurfaceRenderNode::CheckAndUpdateOpaqueRegion(const RectI& screeninfo, co
         RotateCorner(rotationDegree, cornerRadius);
     }
 
-    if (!CheckOpaqueRegionBaseInfo(screeninfo, absRect, screenRotation, isFocusWindow, cornerRadius)) {
+    if (!CheckOpaqueRegionBaseInfo(screeninfo, absRect, screenRotation, isContainerWindowTransparent, cornerRadius)) {
         if (absRect.IsEmpty()) {
             RS_LOGD("%{public}s absRect is empty, absDrawRect: %{public}s",
                 GetName().c_str(), GetAbsDrawRect().ToString().c_str());
             RS_TRACE_NAME_FMT("%s absRect is empty, absDrawRect: %s",
                 GetName().c_str(), GetAbsDrawRect().ToString().c_str());
         }
-        ResetSurfaceOpaqueRegion(screeninfo, absRect, screenRotation, isFocusWindow, cornerRadius);
-        SetOpaqueRegionBaseInfo(screeninfo, absRect, screenRotation, isFocusWindow, cornerRadius);
+        ResetSurfaceOpaqueRegion(screeninfo, absRect, screenRotation, isContainerWindowTransparent, cornerRadius);
+        SetOpaqueRegionBaseInfo(screeninfo, absRect, screenRotation, isContainerWindowTransparent, cornerRadius);
     }
 }
 
 bool RSSurfaceRenderNode::CheckOpaqueRegionBaseInfo(const RectI& screeninfo, const RectI& absRect,
-    const ScreenRotation screenRotation, const bool isFocusWindow, const Vector4<int>& cornerRadius) const
+    const ScreenRotation screenRotation, const bool isContainerWindowTransparent,
+    const Vector4<int>& cornerRadius) const
 {
     // OpaqueRegion should be recalculate under following circumstances.
     auto ret =
@@ -2509,7 +2510,7 @@ bool RSSurfaceRenderNode::CheckOpaqueRegionBaseInfo(const RectI& screeninfo, con
         opaqueRegionBaseInfo_.absRect_ == absRect &&
         opaqueRegionBaseInfo_.oldDirty_ == GetOldDirty() &&
         // 3. Focus/Non-focus window switching.
-        opaqueRegionBaseInfo_.isFocusWindow_ == isFocusWindow &&
+        opaqueRegionBaseInfo_.isContainerWindowTransparent == isContainerWindowTransparent &&
         // 4. Transparent/Non-trasparent wndow switching.
         opaqueRegionBaseInfo_.isTransparent_ == IsTransparent() &&
         // 5. Round corner changed.
@@ -2525,13 +2526,13 @@ bool RSSurfaceRenderNode::CheckOpaqueRegionBaseInfo(const RectI& screeninfo, con
 }
 
 void RSSurfaceRenderNode::SetOpaqueRegionBaseInfo(const RectI& screeninfo, const RectI& absRect,
-    const ScreenRotation screenRotation, const bool isFocusWindow, const Vector4<int>& cornerRadius)
+    const ScreenRotation screenRotation, const bool isContainerWindowTransparent, const Vector4<int>& cornerRadius)
 {
     opaqueRegionBaseInfo_.screenRect_ = screeninfo;
     opaqueRegionBaseInfo_.absRect_ = absRect;
     opaqueRegionBaseInfo_.oldDirty_ = GetOldDirty();
     opaqueRegionBaseInfo_.screenRotation_ = screenRotation;
-    opaqueRegionBaseInfo_.isFocusWindow_ = isFocusWindow;
+    opaqueRegionBaseInfo_.isContainerWindowTransparent = isContainerWindowTransparent;
     opaqueRegionBaseInfo_.cornerRadius_ = cornerRadius;
     opaqueRegionBaseInfo_.cornerRect_ = GetGlobalCornerRect();
     opaqueRegionBaseInfo_.isTransparent_ = IsTransparent();
@@ -3828,6 +3829,11 @@ GraphicColorGamut RSSurfaceRenderNode::GamutCollector::DetermineGamutStandard(in
     } else {
         return GRAPHIC_COLOR_GAMUT_SRGB;
     }
+}
+
+void RSSurfaceRenderNode::SetContainerWindowTransparent(bool isContainerWindowTransparent)
+{
+    isContainerWindowTransparent_ = isContainerWindowTransparent;
 }
 } // namespace Rosen
 } // namespace OHOS
