@@ -864,4 +864,19 @@ HWTEST_F(RSSurfaceNodeCommandTest, SetSurfaceBufferOpaqueTest, TestSize.Level1)
     SurfaceNodeCommandHelper::SetSurfaceBufferOpaque(context, nodeId, true);
     EXPECT_TRUE(context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId) != nullptr);
 }
+
+/**
+ * @tc.name: SetContainerWindowTransparent
+ * @tc.desc: Verify function SetContainerWindowTransparent
+ * @tc.type: FUNC
+ * @tc.require: issueIC8CDF
+ */
+HWTEST_F(RSSurfaceNodeCommandTest, SetContainerWindowTransparent, TestSize.Level1)
+{
+    RSContext context;
+    NodeId nodeId = 1;
+    SurfaceNodeCommandHelper::Create(context, nodeId);
+    SurfaceNodeCommandHelper::SetContainerWindowTransparent(context, nodeId, true);
+    EXPECT_TRUE(context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId) != nullptr);
+}
 } // namespace OHOS::Rosen
