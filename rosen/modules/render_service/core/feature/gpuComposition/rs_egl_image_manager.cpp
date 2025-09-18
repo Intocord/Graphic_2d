@@ -270,8 +270,8 @@ GLuint RSEglImageManager::MapEglImageFromSurfaceBuffer(const sptr<OHOS::SurfaceB
         return 0;
     }
     auto bufferId = buffer->GetSeqNum();
-    RS_OPTIONAL_TRACE_NAME_FMT("MapEglImage seqNum: %d", bufferId);
-    RS_LOGD("RSEglImageManager::MapEglImageFromSurfaceBuffer: %{public}d", bufferId);
+    RS_OPTIONAL_TRACE_NAME_FMT("MapEglImage seqNum: %u", bufferId);
+    RS_LOGD("RSEglImageManager::MapEglImageFromSurfaceBuffer: %{public}u", bufferId);
     {
         bool isImageCacheNotFound = false;
         std::lock_guard<std::mutex> lock(opMutex_);
