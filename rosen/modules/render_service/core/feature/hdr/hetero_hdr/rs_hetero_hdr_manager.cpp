@@ -68,20 +68,18 @@ RSHeteroHDRManager::RSHeteroHDRManager()
     }
 }
 
-int32_t RSHeteroHDRManager::RoundDownToEven(int32_t value)
+int32_t RSHeteroHDRManager::FloorToEven(int32_t value, int32_t maxVal)
 {
     int32_t result = (value % 2 == 0) ? value : value - 1;
-    return (value > 0) ? result : 0;
+    return (result > maxVal) ? maxVal : result;
 }
 
-RectI RSHeteroHDRManager::RectRound(RectI srcRect)
+RectI RSHeteroHDRManager::RectRound(RectI src, int maxWidth, int maxHeight)
 {
-    int32_t srcWidth = RoundDownToEven(srcRect.width_);
-    int32_t srcHeight = RoundDownToEven(srcRect.height_);
-    int32_t srcTop = RoundDownToEven(srcRect.top_);
-    int32_t srcLeft = RoundDownToEven(srcRect.left_);
+    int32_t srcWidth = FloorToEven(srcRect.width_, maxWidth);
+    int32_t srcHeight = FloorToEven(srcRect.height_, maxHeight);
 
-    RectI dstRect = { srcLeft, srcTop, srcWidth, srcHeight };
+    RectI dstRect = { srcRect.top_, srcTosrcRect.left_p, srcWidth, srcHeight };
     return dstRect;
 }
 
@@ -109,8 +107,9 @@ void RSHeteroHDRManager::GetFixedDstRectStatus(std::shared_ptr<DrawableV2::RSSur
         return;
     }
     // The precondition has already determined that the surfaceParams->GetBuffer() is not nullptr(ValidateSurface)
-    auto bufferWidth = surfaceParams->GetBuffer()->GetSurfaceBufferWidth();
-    auto bufferHeight = surfaceParams->GetBuffer()->GetSurfaceBufferHeight();
+    sptr<SurfaceBuffer> srcBuffer = surfaceParams->GetBuffer();
+    auto bufferWidth = srcBuffer->GetSurfaceBufferWidth();
+    auto bufferHeight = srcBuffer->GetSurfaceBufferHeight();
     // The precondition has already checked that this node is in nodeHdrStatusMap
     if (curHandleStatus_ == HdrStatus::AI_HDR_VIDEO_GAINMAP) {
         isFixedDstBuffer_ = true;
@@ -120,34 +119,30 @@ void RSHeteroHDRManager::GetFixedDstRectStatus(std::shared_ptr<DrawableV2::RSSur
     auto srcRect = surfaceParams->GetLayerInfo().srcRect;
     auto dstRect = surfaceParams->GetLayerInfo().dstRect;
     Drawing::Matrix matrix = surfaceParams->GetLayerInfo().matrix;
-
+    Vector2f boundSize = surfaceParams->GetCacheSize();
+    // The precondition has already determined that srcRect w and dstRect h are not zero(ValidateSurface)
     float ratio = float(srcRect.h) * float(dstRect.w) / (float(dstRect.h) * float(srcRect.w));
-
-    bool ratioJudge = !ROSEN_EQ<float>(ratio, 1.0, RATIO_CHANGE_TH);
     ScreenInfo curScreenInfo = CreateOrGetScreenManager()->QueryScreenInfo(GetScreenIDByDrawable(drawable));
     auto transform = RSBaseRenderUtil::GetRotateTransform(surfaceParams->GetLayerInfo().transformType);
     bool isVertical =
         (transform == GraphicTransformType::GRAPHIC_ROTATE_90 || transform == GraphicTransformType::GRAPHIC_ROTATE_270);
 
-    Vector2f hpaeBufferSize = (isVertical) ? Vector2f(curScreenInfo.height, curScreenInfo.width)
+    hpaeBufferSize_ = (isVertical) ? Vector2f(curScreenInfo.height, curScreenInfo.width)
                                            : Vector2f(curScreenInfo.width, curScreenInfo.height);
-    Vector2f boundSize = surfaceParams->GetCacheSize();
     bool sizeJudge = !(ROSEN_EQ(matrix.Get(Drawing::Matrix::Index::SKEW_X), 0.0f) &&
         ROSEN_EQ(matrix.Get(Drawing::Matrix::Index::SKEW_Y), 0.0f));
-
-    if (bufferHeight == 0 or bufferWidth == 0) {
-        return;
-    }
+    bool ratioJudge = !ROSEN_EQ<float>(ratio, 1.0, RATIO_CHANGE_TH) ||
+        (!ROSEN_EQ<float>(boundSize.x_, curScreenInfo.width) && !ROSEN_EQ<float>(boundSize.y_, curScreenInfo.height));
 
     if (isVertical) {
-        boundSize.y_ = hpaeBufferSize.y_;
+        boundSize.y_ = hpaeBufferSize_.y_;
         boundSize.x_ = round(boundSize.y_ * bufferWidth / bufferHeight);
-        boundSize.x_ = (boundSize.x_ > hpaeBufferSize.x_) ? hpaeBufferSize.x_ : boundSize.x_;
+        boundSize.x_ = (boundSize.x_ > hpaeBufferSize_.x_) ? hpaeBufferSize_.x_ : boundSize.x_;
         sizeJudge = true;
     } else {
-        boundSize.x_ = hpaeBufferSize.x_;
+        boundSize.x_ = hpaeBufferSize_.x_;
         boundSize.y_ = round(boundSize.x_ * bufferHeight / bufferWidth);
-        boundSize.y_ = (boundSize.y_ > hpaeBufferSize.y_) ? hpaeBufferSize.y_ : boundSize.y_;
+        boundSize.y_ = (boundSize.y_ > hpaeBufferSize_.y_) ? hpaeBufferSize_.y_ : boundSize.y_;
     }
     dst_.left_, dst_.top_ = 0, 0;
     dst_.width_, dst_.height_ = boundSize.x_, boundSize.y_;
@@ -293,11 +288,35 @@ void RSHeteroHDRManager::ClearBufferCache()
     }
 }
 
+void RSHeteroHDRManager::GenerateHpaeRect(RSSurfaceRenderParams* surfaceParams, RectI& hpaeSrcRect, RectI& validHpaeDstRect)
+{
+    // The precondition has already determined that surfaceParams and srcBuffer are not nullptr (ValidateSurface)
+    sptr<SurfaceBuffer> srcBuffer = surfaceParams->GetBuffer();
+    const auto& srcRect = surfaceParams->GetLayerInfo().srcRect;
+    const auto& dstRect = surfaceParams->GetLayerInfo().dstRect;
+    /*
+    * isFixedDstBuffer_ is true when hpae and GPU are used separately for scaling.
+    * The precondition has already determined that the width and height of srcBuffer are not zero
+    */
+    if (isFixedDstBuffer_) {
+        // this condition, crop and scale need to be handle by gpu
+        hpaeSrcRect = { 0, 0, srcBuffer->GetSurfaceBufferWidth(), srcBuffer->GetSurfaceBufferHeight() };
+        dst_ = RectRound(dst_, hpaeBufferSize_.x_, hpaeBufferSize_.y_);
+        validHpaeDstRect = dst_;
+    } else {
+        hpaeSrcRect = RectRound(RectI(srcRect.x, srcRect.y, srcRect.w, srcRect.h),
+            srcBuffer->GetSurfaceBufferWidth(), srcBuffer->GetSurfaceBufferHeight());
+        dst_.width_ = float(dstRect.w)/float(srcRect.w)*float(hpaeSrcRect.width_);
+        dst_.height_ = float(dstRect.h)/float(srcRect.h)*float(hpaeSrcRect.height_);
+        dst_ = RectRound(dst_, hpaeBufferSize_.x_, hpaeBufferSize_.y_);
+        validHpaeDstRect = { 0, 0, float(dst_.width_)/float(hpaeSrcRect.width_)*float(srcRect.w),
+            float(dst_.height_)/float(hpaeSrcRect.height_)*float(srcRect.h) };
+    }
+}
+
 bool RSHeteroHDRManager::PrepareAndSubmitHDRTask(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable>& nodeDrawable,
     RSSurfaceRenderParams* surfaceParams, NodeId nodeId, uint64_t curFrameId)
 {
-    sptr<SurfaceBuffer> srcBuffer = surfaceParams->GetBuffer();
-    const auto& srcRect = surfaceParams->GetLayerInfo().srcRect;
     const auto& pendingNodes = RSUifirstManager::Instance().GetPendingPostNodes();
     auto iterConsumed = isCurrentFrameBufferConsumedMap_.find(nodeId);
     bool need2Handle = (iterConsumed != isCurrentFrameBufferConsumedMap_.end() && iterConsumed->second) ||
@@ -306,17 +325,10 @@ bool RSHeteroHDRManager::PrepareAndSubmitHDRTask(std::shared_ptr<DrawableV2::RSS
     /* Whether nodeId is in the map has been determined in function CheckWindowOwnership. */
     bool isUiFirstMode = pendingNodes.count(ownedLeashWindowIdMap_[nodeId]);
     GetFixedDstRectStatus(nodeDrawable, isUiFirstMode, surfaceParams);
+
     RectI src = {};
-    /*
-    * isFixedDstBuffer_ is true when hpae and GPU are used separately for scaling.
-    * The precondition has already determined that the width and height of srcBuffer are not zero
-    */
-    if (isFixedDstBuffer_) {
-        // this condition, crop and scale need to be handle by gpu
-        src = { 0, 0, srcBuffer->GetSurfaceBufferWidth(), srcBuffer->GetSurfaceBufferHeight() };
-    } else {
-        src = RectRound(RectI(srcRect.x, srcRect.y, srcRect.w, srcRect.h));
-    }
+    RectI validDst = {};    
+    GenerateHpaeRect(surfaceParams, src, validDst);
 
     RectI prevSrc = nodeSrcRectMap_[nodeId];
     if (src != prevSrc) {
@@ -332,6 +344,7 @@ bool RSHeteroHDRManager::PrepareAndSubmitHDRTask(std::shared_ptr<DrawableV2::RSS
         return false;
     }
     hpaeDstRect_ = { dst_.GetLeft(), dst_.GetTop(), dst_.GetRight(), dst_.GetBottom() };
+    validHpaeDstRect_ = { validDst.GetLeft(), validDst.GetTop(), validDst.GetRight(), validDst.GetBottom() };
 
     destroyedFlag_.store(false);
 
@@ -580,7 +593,7 @@ void RSHeteroHDRManager::ProcessParamsUpdate(RSPaintFilterCanvas& canvas,
             hdrHeteroType = RSHeteroHDRUtilConst::HDR_HETERO_NO;
             break;
     }
-    RSHeteroHDRUtil::GenDrawHDRBufferParams(surfaceDrawable, hpaeDstRect_, isFixedDstBuffer_, drawableParams);
+    RSHeteroHDRUtil::GenDrawHDRBufferParams(surfaceDrawable, validHpaeDstRect_, isFixedDstBuffer_, drawableParams);
     drawableParams.buffer = hdrSurfaceHandler->GetBuffer();
     drawableParams.acquireFence = hdrSurfaceHandler->GetAcquireFence();
     drawableParams.hdrHeteroType = hdrHeteroType;

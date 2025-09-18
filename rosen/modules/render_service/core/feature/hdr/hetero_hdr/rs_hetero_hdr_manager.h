@@ -60,8 +60,8 @@ private:
     RSHeteroHDRManager(const RSHeteroHDRManager&&) = delete;
     RSHeteroHDRManager& operator=(const RSHeteroHDRManager&) = delete;
     RSHeteroHDRManager& operator=(const RSHeteroHDRManager&&) = delete;
-    int32_t RoundDownToEven(int32_t value);
-    RectI RectRound(RectI src);
+    int32_t FloorToEven(int32_t value, int32_t maxVal);
+    RectI RectRound(RectI src, int maxWidth, int maxHeight);
 
     bool GetCurFrameHeteroHandleCanBeUsed(NodeId nodeId) const
     {
@@ -70,6 +70,7 @@ private:
 
     void ProcessParamsUpdate(RSPaintFilterCanvas& canvas,
         const DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable, BufferDrawParam& drawableParams);
+    void GenerateHpaeRect(RSSurfaceRenderParams* surfaceParams, RectI& hpaeSrcRect, RectI& validHpaeDstRect);
 
     void GetFixedDstRectStatus(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable>& drawable,
         bool isUiFirstMode, RSSurfaceRenderParams* surfaceParams);
@@ -126,6 +127,8 @@ private:
     NodeId curNodeId_ = 0;
     bool preFrameHeteroHandleCanBeUsed_ = false;
     MDCRectT hpaeDstRect_;
+    MDCRectT validHpaeDstRect_;
+    Vector2f hpaeBufferSize_;
     HdrStatus curHandleStatus_ = HdrStatus::NO_HDR;
     bool isHdrOn_ = false; // whether hdr is turn on in current screen
 };
