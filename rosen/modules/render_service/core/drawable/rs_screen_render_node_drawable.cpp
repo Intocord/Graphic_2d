@@ -674,8 +674,6 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     }
 
     if (SkipFrame(vsyncRefreshRate, screenInfo)) {
-        RS_LOGI("SkipFrame screenId:%{public}u vsync:%{public}u refreshrate:%{public}u",
-            (uint32_t)paramScreenId, vsyncRefreshRate, screenInfo.activeRefreshRate);
         SetDrawSkipType(DrawSkipType::SKIP_FRAME);
         accumulateDirtyInSkipFrame_ |= RSUniDirtyComputeUtil::CheckCurrentFrameHasDirtyInVirtual(*this);
         RS_TRACE_NAME_FMT("SkipFrame, screenId:%lu, strategy:%d, interval:%u, refreshrate:%u, dirty:%d",
