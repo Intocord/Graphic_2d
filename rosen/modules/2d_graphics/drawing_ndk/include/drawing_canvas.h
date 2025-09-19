@@ -253,6 +253,27 @@ void OH_Drawing_CanvasDrawPath(OH_Drawing_Canvas*, const OH_Drawing_Path*);
 OH_Drawing_ErrorCode OH_Drawing_CanvasDrawPixelMapNine(OH_Drawing_Canvas* canvas, OH_Drawing_PixelMap* pixelMap,
     const OH_Drawing_Rect* center, const OH_Drawing_Rect* dst, OH_Drawing_FilterMode mode);
 
+
+/**
+ * @brief Draw a pixel map on the grid, with the grid evenly distributed over the pixel map
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param cCanvas Indicates the pointer to an OH_Drawing_Canvas object.
+ * @param pixelMap Indicates the pointer to an OH_Drawing_PixelMap.
+ * @param meshWidth the number of columns in the mesh
+ * @param meshHeight the number of rows in the mesh
+ * @param vertices Indicates the vertex array that specifies the drawing positions of the mesh.
+ * @param vertOffset  the number of vert elements to skip before drawing.
+ * @param colors Indicates the color array that specifies a color at each vertex.
+ * @return Returns the error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INCORRECT_PARAMETER} if any of canvas, pixelMap
+ *                 and dst is nullptr.
+ * @since 22
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_CanvasDrawPixelMapMesh(OH_Drawing_Canvas* cCanvas, OH_Drawing_PixelMap* pixelMap, uint32_t meshWidth,
+    uint32_t meshHeight, const float* vertices, uint32_t vertOffset, const uint32_t* colors, uint32_t colorOffset);
+
 /**
  * @brief Draw the specified area of the Media::PixelMap to the specified area of the canvas.
  *

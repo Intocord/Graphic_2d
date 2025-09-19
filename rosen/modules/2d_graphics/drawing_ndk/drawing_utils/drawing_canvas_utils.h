@@ -31,6 +31,12 @@ public:
     static OH_Drawing_ErrorCode DrawPixelMapNine(OHOS::Rosen::Drawing::Canvas* canvas,
         std::shared_ptr<OHOS::Media::PixelMap> pixelMap, const OHOS::Rosen::Drawing::Rect* center,
         const OHOS::Rosen::Drawing::Rect* dst, const OHOS::Rosen::Drawing::FilterMode mode);
+    static OH_Drawing_ErrorCode DrawPixelMapMesh(OHOS::Rosen::Drawing::Canvas* canvas, 
+        std::shared_ptr<OHOS::Media::PixelMap> pixelMap, uint32_t meshWidth, uint32_t meshHeight, const float* vertices,
+        uint32_t vertOffset, const uint32_t* colors, uint32_t colorOffset);
+    static OH_Drawing_ErrorCode DrawPixelMapMeshInternal(Drawing::Canvas* canvas, 
+        std::shared_ptr<Media::PixelMap> pixelMap, uint32_t meshWidth, uint32_t meshHeight, const float* vertices,
+        const uint32_t* colors)
     static void DrawPixelMapRect(OHOS::Rosen::Drawing::Canvas* canvas, std::shared_ptr<OHOS::Media::PixelMap> pixelMap,
         const OHOS::Rosen::Drawing::Rect* src, const OHOS::Rosen::Drawing::Rect* dst,
         const OHOS::Rosen::Drawing::SamplingOptions* sampling);
