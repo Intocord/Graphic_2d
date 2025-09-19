@@ -23,7 +23,6 @@
 
 #include "feature/image_detail_enhancer/rs_image_detail_enhancer_thread.h"
 
-#include "common/rs_common_hook.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
 #include "render/rs_pixel_map_util.h"
@@ -38,13 +37,13 @@
 #include "platform/ohos/backend/rs_vulkan_context.h"
 #endif
 
+#define DMA_BUF_SET_LEAK_TYPE _IOW(DMA_BUF_BASE, 5, const char *)
+
 namespace OHOS {
 namespace Rosen {
-constexpr int IMAGE_MAX_SIZE = 3000;
-constexpr int IMAGE_MIN_SIZE = 500;
-constexpr float IMAGE_MIN_SCALE_RATIO = 0.89f;
-constexpr float IMAGE_MAX_SCALE_RATIO = 1.09f;
-constexpr int IMAGE_DIFF_VALUE = 2; // Image size difference
+constexpr int IMAGE_DIFF_VALUE = 200; // Image size difference
+const std::string SLR_ALGORITHM_STR = "SLR";
+const std::string ESR_ALGORITHM_STR = "ESR";
 
 #if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
 constexpr float INFO_ALPHA = 0.5f; // Sharpness parameter for SLR
@@ -58,6 +57,9 @@ RSImageDetailEnhancerThread& RSImageDetailEnhancerThread::Instance()
 
 RSImageDetailEnhancerThread::RSImageDetailEnhancerThread()
 {
+    params_ = RsCommonHook::Instance().GetImageEnhanceParams();
+    algoParams_ = RsCommonHook::Instance().GetImageEnhanceAlgoParams();
+    CheckParams();
     runner_ = AppExecFwk::EventRunner::Create("RSImageDetailEnhancerThread");
     handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
 #ifdef RES_BASE_SCHED_ENABLE
@@ -87,6 +89,35 @@ bool RSImageDetailEnhancerThread::RegisterCallback(const std::function<void(uint
     return true;
 }
 
+void RSImageDetailEnhancerThread::CheckParams()
+{
+    if (!params_.isUpdated || params_.minSize >= params_.maxSize || params_.minScaleRatio >= params_.maxScaleRatio) {
+        isEnable_ = false;
+        return;
+    }
+    if (algoParams_.size() == 0 || algoParams_.find(SLR_ALGORITHM_STR) == algoParams_.end() ||
+        algoParams_.find(ESR_ALGORITHM_STR) == algoParams_.end()) {
+        isEnable_ = false;
+        return;
+    }
+    for (auto& [algoStr, params] : algoParams_) {
+        if (params.minSize >= params.maxSize || params.rangeParams.size() == 0) {
+            isEnable_ = false;
+            return;
+        }
+        float lastRangeMax = params.rangeParams[0].rangeMin;
+        for (auto& rangeParam : params.rangeParams) {
+            if (rangeParam.rangeMin >= rangeParam.rangeMax || rangeParam.rangeMin < lastRangeMax) {
+                isEnable_ = false;
+                return;
+            }
+            lastRangeMax = rangeParam.rangeMax;
+        }
+    }
+    isEnable_ = true;
+    return;
+}
+
 void RSImageDetailEnhancerThread::MarkDirty(uint64_t nodeId)
 {
     if (callback_ == nullptr) {
@@ -98,18 +129,31 @@ void RSImageDetailEnhancerThread::MarkDirty(uint64_t nodeId)
 
 bool RSImageDetailEnhancerThread::IsSizeSupport(int srcWidth, int srcHeight, int dstWidth, int dstHeight)
 {
-    if (srcWidth > 0 && srcHeight > 0 && srcWidth != dstWidth && srcHeight != dstHeight && dstWidth > IMAGE_MIN_SIZE &&
-        dstHeight > IMAGE_MIN_SIZE && dstWidth < IMAGE_MAX_SIZE && dstHeight < IMAGE_MAX_SIZE) {
+    if (srcWidth > 0 && srcHeight > 0 && srcWidth != dstWidth && srcHeight != dstHeight && dstWidth > params_.minSize &&
+        dstHeight > params_.minSize && dstWidth < params_.maxSize && dstHeight < params_.maxSize) {
         float scaleX = (dstWidth * 1.0f) / (srcWidth * 1.0f);
         float scaleY = (dstHeight * 1.0f) / (srcHeight * 1.0f);
-        if ((scaleX > IMAGE_MAX_SCALE_RATIO && scaleY > IMAGE_MAX_SCALE_RATIO) ||
-            (scaleX < IMAGE_MIN_SCALE_RATIO && scaleY < IMAGE_MIN_SCALE_RATIO)) {
+        if ((scaleX > params_.minScaleRatio && scaleY > params_.minScaleRatio) &&
+            (scaleX < params_.maxScaleRatio && scaleY < params_.maxScaleRatio)) {
             return true;
         }
     }
     RS_LOGD("RSImageDetailEnhancerThread size is not support, srcSize=(%{public}d, %{public}d), \
         dstSize=(%{public}d, %{public}d)", srcWidth, srcHeight, dstWidth, dstHeight);
     return false;
+}
+
+float RSImageDetailEnhancerThread::GetSharpness(std::string algoStr, float scaleRatio)
+{
+    auto it = algoParams_.find(algoStr);
+    if (it != algoParams_.end()) {
+        for (size_t i = 0; i < it->second.rangeParams.size(); i++) {
+            if (scaleRatio <= it->second.rangeParams[i].rangeMax && scaleRatio >= it->second.rangeParams[i].rangeMin) {
+                return it->second.rangeParams[i].effectParam;
+            }
+        }
+    }
+    return 0.0f;
 }
 
 void RSImageDetailEnhancerThread::ResetStatus(int srcWidth, int srcHeight,
@@ -317,7 +361,7 @@ bool RSImageDetailEnhancerThread::GetProcessReady(uint64_t imageId) const
 bool RSImageDetailEnhancerThread::GetEnableStatus() const
 {
 #if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
-    return std::atoi((system::GetParameter("rosen.isEnabledScaleImageAsync.enabled", "0")).c_str()) != 0;
+    return std::atoi((system::GetParameter("rosen.isEnabledScaleImageAsync.enabled", "0")).c_str()) != 0 && isEnable_;
 #endif
     return false;
 }
@@ -447,7 +491,7 @@ bool DetailEnhancerUtils::SetMemoryName(sptr<SurfaceBuffer>& buffer)
     }
     int ret = -1;
 #ifdef ROSEN_OHOS
-    ret = TEMP_FAILURE_RETRY(ioctl(fd, DMA_BUF_SET_NAME_A, MemoryName.c_str()));
+    ret = TEMP_FAILURE_RETRY(ioctl(fd, DMA_BUF_SET_LEAK_TYPE, MemoryName.c_str()));
 #endif
     return ret == 0;
 }
