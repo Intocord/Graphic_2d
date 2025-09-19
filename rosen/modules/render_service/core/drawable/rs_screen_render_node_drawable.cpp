@@ -674,6 +674,8 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     }
 
     if (SkipFrame(vsyncRefreshRate, screenInfo)) {
+        RS_LOGI("SkipFrame screenId:%{public}u vsync:%{public}u refreshrate:%{public}u",
+            (uint32_t)paramScreenId, vsyncRefreshRate, screenInfo.activeRefreshRate);
         SetDrawSkipType(DrawSkipType::SKIP_FRAME);
         accumulateDirtyInSkipFrame_ |= RSUniDirtyComputeUtil::CheckCurrentFrameHasDirtyInVirtual(*this);
         RS_TRACE_NAME_FMT("SkipFrame, screenId:%lu, strategy:%d, interval:%u, refreshrate:%u, dirty:%d",
@@ -1179,6 +1181,12 @@ bool RSScreenRenderNodeDrawable::SkipFrame(uint32_t refreshRate, ScreenInfo scre
             break;
         case SKIP_FRAME_BY_REFRESH_RATE:
             needSkip = SkipFrameByRefreshRate(refreshRate, screenInfo.expectedRefreshRate);
+            break;
+        case SKIP_FRAME_BY_ACTIVE_REFRESH_RATE:
+            if (refreshRate > screenInfo.activeRefreshRate) {
+                needSkip = SkipFrameByRefreshRate(refreshRate, screenInfo.activeRefreshRate);
+                GetSyncDirtyManager()->ResetDirtyAsSurfaceSize();
+            }
             break;
         default:
             break;
