@@ -121,6 +121,31 @@ std::unordered_set<pid_t> RsCommonHook::GetImageEnhancePidList() const
     return imageEnhancePidList_;
 }
 
+void RsCommonHook::SetImageEnhanceParams(const RSImageDetailEnhanceParams& imageEnhanceParams)
+{
+    std::lock_guard<std::mutex> setMutex(mutexLock_);
+    imageEnhanceParams_ = imageEnhanceParams;
+}
+
+RSImageDetailEnhanceParams RsCommonHook::GetImageEnhanceParams() const
+{
+    std::lock_guard<std::mutex> setMutex(mutexLock_);
+    return imageEnhanceParams_;
+}
+
+void RsCommonHook::SetImageEnhanceAlgoParams(std::string name,
+    const RSImageDetailEnhanceAlgoParams& imageEnhanceAlgoParams)
+{
+    std::lock_guard<std::mutex> setMutex(mutexLock_);
+    imageEnhanceAlgoParams_[name] = imageEnhanceAlgoParams;
+}
+
+std::unordered_map<std::string, RSIamgeDetailEnhanceAlgoParams> RsCommonHook::GetImageEnhanceAlgoParams() const
+{
+    std::lock_guard<std::mutex> setMutex(mutexLock_);
+    return imageEnhanceAlgoParams_;
+}
+
 void RsCommonHook::SetTvPlayerBundleName(const std::string& bundleName)
 {
     tvPlayerBundleName_ = bundleName;
