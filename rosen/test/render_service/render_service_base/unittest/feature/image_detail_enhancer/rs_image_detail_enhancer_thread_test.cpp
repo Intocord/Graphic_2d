@@ -14,6 +14,7 @@
  */
 
 #include <parameters.h>
+#include <unordered_map>
 
 #include "feature/image_detail_enhancer/rs_image_detail_enhancer_thread.h"
 #include "gtest/gtest.h"
@@ -31,6 +32,25 @@ using namespace testing::ext;
 
 namespace OHOS::Rosen {
 using namespace Drawing;
+
+static RSImageDetailEnhanceParams params = { 500, 3000, 0.5f, 5.0f };
+static std::unordered_map<std::string, RSImageDetailEnhanceAlgoParams> algoParams = {
+    {   "SLR",
+        {
+            {{ 0.0f, 0.5f, 3.0f }},
+            360000,
+            640000,
+        },
+    },
+    {
+        "ESR",
+        {
+            {{ 1.0f, 2.0f, 0.3f }, { 2.0f, 4.0f, 0.2f }, { 4.0f, 5.0f, 0.15f },},
+            360000,
+            9000000,
+        },
+    },
+};
 class RSImageDetailEnhancerThreadTest : public testing::Test {
 public:
     static void SetUpTestCase();
@@ -660,6 +680,38 @@ HWTEST_F(RSImageDetailEnhancerThreadTest, RegisterCallbackTest, TestSize.Level1)
     result = rsImageDetailEnhancerThread.RegisterCallback(nullptr);
     EXPECT_FALSE(result);
     system::SetParameter("rosen.isEnabledScaleImageAsync.enabled", type);
+}
+
+/**
+ * @tc.name: GetShapnessTest
+ * @tc.desc: GetShapnessTest
+ * @tc.type: FUNC
+ * @tc.require: issueIBZ6NM
+ */
+HWTEST_F(RSImageDetailEnhancerThreadTest, GetShapnessTest, TestSize.Level1)
+{
+    RSImageDetailEnhancerThread& rsImageDetailEnhancerThread = RSImageDetailEnhancerThread::Instance();
+    auto originValue = rsImageDetailEnhancerThread.algoParams_;
+    rsImageDetailEnhancerThread.algoParams_.clear();
+    EXPECT_FLOAT_EQ(rsImageDetailEnhancerThread.GetSharpness("algoTest", 0.5f), 0.0f);
+
+    RsImageDetailEnhanceRangeParams rangeParam1 = { 0.1f, 0.5f, 0.2f };
+    RSImageDetailEnhanceAlgoParams algoParam = {
+        .rangeParams = {rangeParam1},
+    };
+    rsImageDetailEnhancerThread.algoParams_["algoTest"] = algoParam;
+    EXPECT_FLOAT_EQ(rsImageDetailEnhancerThread.GetSharpness("algoTest", 0.2f), 0.2f);
+    EXPECT_FLOAT_EQ(rsImageDetailEnhancerThread.GetSharpness("algoTest", 0.6f), 0.2f);
+    EXPECT_FLOAT_EQ(rsImageDetailEnhancerThread.GetSharpness("algoTest", 0.0f), 0.2f);
+
+    RsImageDetailEnhanceRangeParams rangeParam2 = { 0.5f, 0.2f, 0.2f };
+    RSImageDetailEnhanceAlgoParams algoParam2 = {
+        .rangeParams = {algoParams2},
+    };
+    sImageDetailEnhancerThread.algoParams_["algoTest2"] = algoParam2;
+    EXPECT_FLOAT_EQ(rsImageDetailEnhancerThread.GetSharpness("algoTest2", 0.1f), 0.0f);
+
+    rsImageDetailEnhancerThread.algoParams_ = originValue;
 }
 
 /**
