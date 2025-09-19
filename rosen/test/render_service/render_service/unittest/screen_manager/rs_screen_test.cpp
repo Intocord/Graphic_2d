@@ -788,7 +788,6 @@ HWTEST_F(RSScreenTest, SetActiveMode_003, testing::ext::TestSize.Level1)
 
     rsScreen->SetActiveMode(modeId);
 
-
     constexpr int32_t HDF_ERR_NOT_SUPPORT = -2;
     EXPECT_CALL(*hdiDeviceMock_, SetScreenMode(_, _)).Times(1).WillOnce(testing::Return(HDF_ERR_NOT_SUPPORT));
     auto ret = rsScreen->SetActiveMode(modeId);
