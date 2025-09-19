@@ -130,6 +130,7 @@ void RSProperties::SetBounds(Vector4f bounds)
 {
     if (bounds.z_ != boundsGeo_->GetWidth() || bounds.w_ != boundsGeo_->GetHeight()) {
         contentDirty_ = true;
+        uifirstContentDirty_ = true;
     }
     boundsGeo_->SetRect(bounds.x_, bounds.y_, bounds.z_, bounds.w_);
     hasBounds_ = true;
@@ -212,6 +213,7 @@ void RSProperties::SetFrame(Vector4f frame)
 {
     if (frame.z_ != frameGeo_.GetWidth() || frame.w_ != frameGeo_.GetHeight()) {
         contentDirty_ = true;
+        uifirstContentDirty_ = true;
     }
     frameGeo_.SetRect(frame.x_, frame.y_, frame.z_, frame.w_);
     geoDirty_ = true;
@@ -2081,6 +2083,7 @@ void RSProperties::ResetDirty()
     isDirty_ = false;
     geoDirty_ = false;
     contentDirty_ = false;
+    uifirstContentDirty_ = false;
     subTreeAllDirty_ = false;
 }
 
@@ -2089,6 +2092,7 @@ void RSProperties::RecordCurDirtyStatus()
     curIsDirty_ = isDirty_;
     curGeoDirty_ = geoDirty_;
     curContentDirty_ = contentDirty_;
+    curUifirstContentDirty_ = uifirstContentDirty_;
     curSubTreeAllDirty_ = subTreeAllDirty_;
 }
 
@@ -2097,6 +2101,7 @@ void RSProperties::AccumulateDirtyStatus()
     isDirty_ = isDirty_ || curIsDirty_;
     geoDirty_ = geoDirty_ || curGeoDirty_;
     contentDirty_ = contentDirty_ || curContentDirty_;
+    curUifirstContentDirty_ = uifirstContentDirty_ || curUifirstContentDirty_;
     subTreeAllDirty_ = subTreeAllDirty_ || curSubTreeAllDirty_;
 }
 
@@ -2118,6 +2123,11 @@ bool RSProperties::IsCurGeoDirty() const
 bool RSProperties::IsContentDirty() const
 {
     return contentDirty_;
+}
+
+bool RSProperties::IsUifirstContentDirty() const
+{
+    return uifirstContentDirty_;
 }
 
 bool RSProperties::IsSubTreeAllDirty() const

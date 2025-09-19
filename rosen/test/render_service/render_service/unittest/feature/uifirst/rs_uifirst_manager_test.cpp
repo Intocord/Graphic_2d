@@ -398,7 +398,7 @@ HWTEST_F(RSUifirstManagerTest, CheckVisibleDirtyRegionIsEmpty001, TestSize.Level
 
     // uifirst content dirty
     surfaceNode->SetGlobalAlpha(1.f);
-    surfaceNode->uifirstContentDirty_ = true;
+    surfaceNode->uifirstChildDirty_ = true;
     RSMainThread::Instance()->SetSystemAnimatedScenes(SystemAnimatedScenes::OTHERS);
     ASSERT_FALSE(uifirstManager_.CheckVisibleDirtyRegionIsEmpty(surfaceNode));
 }
@@ -417,7 +417,7 @@ HWTEST_F(RSUifirstManagerTest, CheckVisibleDirtyRegionIsEmpty002, TestSize.Level
     auto leashWindow = RSTestUtil::CreateSurfaceNode();
     ASSERT_NE(leashWindow, nullptr);
     leashWindow->SetGlobalAlpha(1.f);
-    leashWindow->uifirstContentDirty_ = false;
+    leashWindow->uifirstChildDirty_ = false;
     leashWindow->SetVisibleRegion(emptyRegion);
 
     auto appWindow = RSTestUtil::CreateSurfaceNode();
@@ -1968,7 +1968,7 @@ HWTEST_F(RSUifirstManagerTest, DoPurgePendingPostNodes002, TestSize.Level1)
     uifirstManager_.UpdateCompletedSurface(surfaceRenderNode->GetId());
 
     surfaceRenderNode->SetGlobalAlpha(1.f);
-    surfaceRenderNode->uifirstContentDirty_ = false;
+    surfaceRenderNode->uifirstChildDirty_ = false;
     surfaceRenderNode->SetVisibleRegion(emptyRegion);
     surfaceRenderNode->SetVisibleRegionBehindWindow(emptyRegion);
     auto appWindow = RSTestUtil::CreateSurfaceNode();
@@ -2010,7 +2010,7 @@ HWTEST_F(RSUifirstManagerTest, NeedPurgeByBehindWindow001, TestSize.Level1)
     ASSERT_NE(surfaceNode, nullptr);
 
     surfaceNode->SetGlobalAlpha(1.f);
-    surfaceNode->uifirstContentDirty_ = false;
+    surfaceNode->uifirstChildDirty_ = false;
     surfaceNode->SetLastFrameUifirstFlag(MultiThreadCacheType::NONFOCUS_WINDOW);
     surfaceNode->SetVisibleRegion(emptyRegion);
     surfaceNode->SetVisibleRegionBehindWindow(emptyRegion);
@@ -2093,7 +2093,7 @@ HWTEST_F(RSUifirstManagerTest, IsBehindWindowOcclusion001, TestSize.Level1)
     ASSERT_NE(surfaceNode, nullptr);
 
     surfaceNode->SetGlobalAlpha(1.f);
-    surfaceNode->uifirstContentDirty_ = false;
+    surfaceNode->uifirstChildDirty_ = false;
     surfaceNode->SetVisibleRegion(emptyRegion);
     surfaceNode->SetVisibleRegionBehindWindow(emptyRegion);
     surfaceNode->UpdateChildSubSurfaceNodes(childSubSurfaceNode, true);

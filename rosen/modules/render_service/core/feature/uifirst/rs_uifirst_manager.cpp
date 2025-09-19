@@ -511,7 +511,7 @@ bool RSUifirstManager::CheckVisibleDirtyRegionIsEmpty(const std::shared_ptr<RSSu
         RS_TRACE_NAME_FMT("Doing LOCKSCREEN_TO_LAUNCHER, fullTransparent node[%s] skips", node->GetName().c_str());
         return true;
     }
-    if (node->GetUifirstContentDirty()) {
+    if (node->GetUifirstChildDirty()) {
         return false;
     }
     bool hasSurfaceVisibleDirtyRegion = CurSurfaceHasVisibleDirtyRegion(node);

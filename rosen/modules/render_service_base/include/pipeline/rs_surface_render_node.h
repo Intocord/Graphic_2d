@@ -1320,11 +1320,11 @@ public:
         return surfaceCacheContentStatic_;
     }
 
-    bool GetUifirstContentDirty()
+    bool GetUifirstChildDirty()
     {
-        bool uifirstContentDirty = uifirstContentDirty_;
-        uifirstContentDirty_ = false;
-        return uifirstContentDirty;
+        bool uifirstChildDirty = uifirstChildDirty_;
+        uifirstChildDirty_ = false;
+        return uifirstChildDirty;
     }
 
     void UpdateSurfaceCacheContentStatic();
@@ -1855,7 +1855,7 @@ private:
     bool lastFrameShouldPaint_ = true;
     // node only have translate and scale changes
     bool surfaceCacheContentStatic_ = false;
-    bool uifirstContentDirty_ = false;
+    bool uifirstChildDirty_ = false;
     // point window
     bool isHardCursor_ = false;
     bool isLastHardCursor_ = false;

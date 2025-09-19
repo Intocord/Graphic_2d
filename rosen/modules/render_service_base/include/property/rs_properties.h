@@ -633,6 +633,7 @@ public:
     bool IsGeoDirty() const;
     bool IsCurGeoDirty() const;
     bool IsContentDirty() const;
+    bool IsUifirstContentDirty() const;
     bool IsSubTreeAllDirty() const;
 
     void SetSpherize(float spherizeDegree);
@@ -840,10 +841,12 @@ private:
     bool isDirty_ = false;
     bool geoDirty_ = false;
     bool contentDirty_ = false;
+    bool uifirstContentDirty_ = false;
     bool subTreeAllDirty_ = false;
     bool curIsDirty_ = false;
     bool curGeoDirty_ = false;
     bool curContentDirty_ = false;
+    bool curUifirstContentDirty_ = false;
     bool curSubTreeAllDirty_ = false;
     bool hasBounds_ = false;
     bool isSpherizeValid_ = false;
