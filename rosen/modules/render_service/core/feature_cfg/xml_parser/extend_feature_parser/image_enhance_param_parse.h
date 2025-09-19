@@ -17,6 +17,7 @@
 #define IMAGE_ENHANCE_PARAM_PARSE_H
 
 #include "xml_parser_base.h"
+#include "securec.h"
 #include "image_enhance_param.h"
 
 namespace OHOS::Rosen {
@@ -30,6 +31,24 @@ public:
 private:
     int32_t ParseImageEnhanceInternal(xmlNode& node);
     int32_t ParseFeatureMultiParamForApp(xmlNode& node);
+
+    int32_t ParseImageEnhanceParamInternal(xmlNode& node);
+    int32_t ParseImageEnhanceParam(xmlNode& node);
+
+    int32_t ParseImageEnhanceAlgoInternal(xmlNode& node);
+    int32_t ParseImageEnhanceAlgoParam(xmlNode& node);
+
+    template <typename T>
+    bool ExtractValue(xlmNode& node, std::string format, T& value)
+    {
+        T parseValue;
+        if (sscanf_s(ExtractPropertyValue("value", node).c_str(), format.c_str(), &parseValue) < = 0) {
+            RS_LOGE("Invalid input!");
+            return false;
+        }
+        value = parseValue;
+        return true;
+    }
 };
 } // namespace OHOS::Rosen
 #endif // IMAGE_ENHANCE_PARAM_PARSE_H
