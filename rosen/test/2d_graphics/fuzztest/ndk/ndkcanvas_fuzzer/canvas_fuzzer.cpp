@@ -687,6 +687,88 @@ void CanvasFuzzTest016(const uint8_t* data, size_t size)
         str2 = nullptr;
     }
 }
+
+void CanvasFuzzTest018(const uint8_t* data, size_t size)
+{   
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+
+    OH_Pixelmap_InitializationOptions* options = nullptr;
+    OH_PixelmapNative* pixelMap = nullptr;
+    size_t width = GetObject<size_t>() % MAX_ARRAY_MAX;
+    size_t height = GetObject<size_t>() % MAX_ARRAY_MAX;
+    OH_PixelmapInitializationOptions_Create(&options);
+    OH_PixelmapInitializationOptions_SetWidth(options, width);
+    OH_PixelmapInitializationOptions_SetHeight(options, height);
+    OH_PixelmapInitializationOptions_SetPixelFormat(options, WIDTH_FACTOR);
+    OH_PixelmapInitializationOptions_SetAlphaType(options, ENUM_RANGE_TWO);
+    size dataLength = width * height * WIDTH_FACTOR;
+    uint8_t* colorData = new uint8_t[dataLength];
+    for (size_t i = 0; i < width * height; i++) {
+        colorData[i] = GetObject<uint8_t>();
+    }
+    OH_PixelmapNative_CreatePixelmap(data, dataLength, options, &pixelMap);
+    OH_Drawing_PixelMap* drPixelMap = OH_Drawing_PixelMapGetFromOhPixelMapNative(pixelMap);
+    uint32_t meshWidth = 3;
+    uint32_t meshHeight = 3;
+    uint32_t colorOffset = 4;
+    uint32_t vertOffset = 1;
+    float vertice[] = {
+        0.0, 0.8,
+        1.0, 1.0, 1.0, 2.0, 1.0, 3.0, 1.0, 4.0,
+        2.0, 1.0, 2.0, 2.0, 2.0, 3.0, 2.0, 4.0,
+        3.0, 1.0, 3.0, 2.0, 3.0, 3.0, 3.0, 4.0,
+        4.0, 1.0, 4.0, 2.0, 4.0, 3.0, 4.0, 4.0,
+    };
+    uint32_t COLOR_GREEN = 0xff008000;
+    uint32_t COLOR_BLUE = 0xff0000ff;
+    uint32_t COLOR_WHITE = 0xffffffff;
+    uint32_t COLOR_RED = 0xffff0000;
+    uint32_t COLOR_BLACK = 0xff000000;
+    uint32_t colors[] = {
+        COLOR_RED, COLOR_GREEN, COLOR_BLUE, COLOR_WHITE,
+        COLOR_BLACK, COLOR_BLACK, COLOR_BLACK, COLOR_BLACK,
+        COLOR_BLACK, COLOR_BLACK, COLOR_BLACK, COLOR_BLACK,
+        COLOR_BLACK, COLOR_BLACK, COLOR_BLACK, COLOR_BLACK,
+        COLOR_BLACK, COLOR_BLACK, COLOR_BLACK, COLOR_BLACK,
+    };
+    OH_Drawing_Canvas* canvas = OH_Drawing_CanvasCreateWithPixelMap(drPixelMap);
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
+    OH_Drawing_BrushSetColor(brush, 0xffff0000);
+    OH_Drawing_CanvasAttachBrush(canvas, brush);
+
+    // test meshWidth <= 0
+    code = OH_Drawing_CanvasDrawPixelMapMesh(canvas, drPixelMap, 0, 2, vertice, vertOffset, colors, colorOffset);
+
+    // test meshHeight <= 0
+    code = OH_Drawing_CanvasDrawPixelMapMesh(canvas, drPixelMap, 2, 0, vertice, vertOffset, colors, colorOffset);
+
+    // test vertOffset = 0 and success
+    OH_Drawing_ErrorCodeReset();
+    code = OH_Drawing_CanvasDrawPixelMapMesh(canvas, drPixelMap, meshWidth, meshHeight, vertice, 0, colors, colorOffset);
+
+    // test colorOffset < 0 and success
+    OH_Drawing_ErrorCodeReset();
+    code = OH_Drawing_CanvasDrawPixelMapMesh(canvas, drPixelMap, meshWidth, meshHeight, vertice, vertOffset, colors, 0);
+
+    // test colors is nullptr and colorOffset = 0 ,than it is success
+    OH_Drawing_ErrorCodeReset();
+    code = OH_Drawing_CanvasDrawPixelMapMesh(canvas, drPixelMap, meshWidth, meshHeight, vertice, vertOffset, nullptr, 0);
+
+    // test colors is not nullptr and success
+    OH_Drawing_ErrorCodeReset();
+    code = OH_Drawing_CanvasDrawPixelMapMesh(canvas, drPixelMap, meshWidth, meshHeight, vertice, vertOffset, colors, colorOffset);
+
+    OH_Drawing_PixelMapDissolve(drPixelMap);
+    OH_PixelmapNative_Release(pixelMap);
+    OH_PixelmapInitializationOptions_Release(options);
+    if (colorData != nullptr) {
+        delete[] colorData;
+        colorData = nullptr;
+    }
+    OH_Drawing_CanvasDestroy(canvas);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
