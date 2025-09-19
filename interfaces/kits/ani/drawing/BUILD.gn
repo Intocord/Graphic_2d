@@ -13,6 +13,7 @@
 
 import("//build/config/components/ets_frontend/ets2abc_config.gni")
 import("//build/ohos.gni")
+import("//foundation/graphic/graphic_2d/frameworks/text/config.gni")
 import("//foundation/graphic/graphic_2d/graphic_config.gni")
 
 group("ani_drawing") {
@@ -39,6 +40,7 @@ config("graphic_ani_drawing_config") {
   defines = []
   include_dirs = [
     ".",
+    "$graphic_2d_root/frameworks/text/adapter/skia",
     "$graphic_2d_root/rosen/modules/2d_graphics/include",
     "$graphic_2d_root/rosen/modules/2d_graphics/src",
     "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter",
@@ -95,6 +97,13 @@ ohos_shared_library("drawing_ani_core") {
     "napi:ace_napi",
     "runtime_core:ani_helpers",
   ]
+
+  if (current_os == "ohos" || current_os == "ohos_ng") {
+    external_deps += [
+      "ability_runtime:abilitykit_native",
+      "ability_runtime:app_context",
+    ]
+  }
 
   public_external_deps = [
     "image_framework:image",
@@ -167,6 +176,7 @@ ohos_shared_library("drawing_ani") {
     "pen_ani/ani_pen.cpp",
     "sampling_options_ani/ani_sampling_options.cpp",
     "shader_effect_ani/ani_shader_effect.cpp",
+    "tool_ani/ani_tool.cpp",
     "typeface_ani/ani_typeface.cpp",
     "typeface_arguments_ani/ani_typeface_arguments.cpp",
     "image_filter_ani/ani_image_filter.cpp",
@@ -177,6 +187,8 @@ ohos_shared_library("drawing_ani") {
 
   deps = [
     "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    "$rosen_text_root:rosen_text",
   ]
 
   external_deps = [
@@ -188,6 +200,13 @@ ohos_shared_library("drawing_ani") {
     "napi:ace_napi",
     "runtime_core:ani_helpers",
   ]
+
+  if (current_os == "ohos" || current_os == "ohos_ng") {
+    external_deps += [
+      "ability_runtime:abilitykit_native",
+      "ability_runtime:app_context",
+    ]
+  }
 
   public_external_deps = [
     "image_framework:image",

@@ -30,6 +30,10 @@ namespace OHOS::Text::ANI {
 using namespace OHOS::Rosen;
 
 namespace {
+const std::string GLOBAL_INSTANCE_SIGN = ":C{" + std::string(ANI_CLASS_FONT_COLLECTION) + "}";
+const std::string LOAD_FONT_SYNC_SIGN = "C{std.core.String}X{C{global.resource.Resource}C{std.core.String}}:";
+const std::string UNLOAD_FONT_SYNC_SIGN = "C{std.core.String}:";
+
 void LoadString(
     ani_env* env, ani_object path, std::shared_ptr<OHOS::Rosen::FontCollection> fontCollection, std::string familyName)
 {
@@ -62,6 +66,51 @@ void LoadResource(
     fontCollection->LoadFont(familyName, data.get(), dataLen);
 }
 } // namespace
+
+ani_status AniFontCollection::AniInit(ani_vm* vm, uint32_t* result)
+{
+    ani_env* env = nullptr;
+    ani_status ret = vm->GetEnv(ANI_VERSION_1, &env);
+    if (ret != ANI_OK || env == nullptr) {
+        TEXT_LOGE("Failed to get env, ret %{public}d", ret);
+        return ret;
+    }
+
+    ani_class cls = nullptr;
+    ret = AniTextUtils::FindClassWithCache(env, ANI_CLASS_FONT_COLLECTION, cls);
+    if (ret != ANI_OK) {
+        TEXT_LOGE("Failed to find class: %{public}s, ret %{public}d", ANI_CLASS_FONT_COLLECTION, ret);
+        return ret;
+    }
+
+    std::array methods = {
+        ani_native_function{"constructorNative", ":", reinterpret_cast<void*>(Constructor)},
+        ani_native_function{"loadFontSync", LOAD_FONT_SYNC_SIGN.c_str(), reinterpret_cast<void*>(LoadFontSync)},
+        ani_native_function{"unloadFontSync", UNLOAD_FONT_SYNC_SIGN.c_str(), reinterpret_cast<void*>(UnloadFontSync)},
+        ani_native_function{"clearCaches", ":", reinterpret_cast<void*>(ClearCaches)},
+    };
+    ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
+    if (ret != ANI_OK) {
+        TEXT_LOGE("Failed to bind methods for FontCollection: %{public}s, ret %{public}d",
+            ANI_CLASS_FONT_COLLECTION, ret);
+        return ret;
+    }
+
+    std::array staticMethods = {
+        ani_native_function{"getGlobalInstance", GLOBAL_INSTANCE_SIGN.c_str(),
+            reinterpret_cast<void*>(GetGlobalInstance)},
+        ani_native_function{"nativeTransferStatic", "C{std.interop.ESValue}:C{std.core.Object}",
+            reinterpret_cast<void*>(NativeTransferStatic)},
+        ani_native_function{
+            "nativeTransferDynamic", "l:C{std.interop.ESValue}", reinterpret_cast<void*>(NativeTransferDynamic)},
+    };
+    ret = env->Class_BindStaticNativeMethods(cls, staticMethods.data(), staticMethods.size());
+    if (ret != ANI_OK) {
+        TEXT_LOGE("Failed to bind static methods: %{public}s, ret %{public}d", ANI_CLASS_FONT_COLLECTION, ret);
+        return ret;
+    }
+    return ANI_OK;
+}
 
 AniFontCollection::AniFontCollection()
 {
@@ -162,53 +211,6 @@ void AniFontCollection::UnloadFontSync(ani_env* env, ani_object obj, ani_string 
     }
 
     aniFontCollection->fontCollection_->UnloadFont(familyName);
-}
-
-ani_status AniFontCollection::AniInit(ani_vm* vm, uint32_t* result)
-{
-    ani_env* env = nullptr;
-    ani_status ret = vm->GetEnv(ANI_VERSION_1, &env);
-    if (ret != ANI_OK || env == nullptr) {
-        TEXT_LOGE("Failed to get env, ret %{public}d", ret);
-        return ANI_NOT_FOUND;
-    }
-
-    ani_class cls = nullptr;
-    ret = AniTextUtils::FindClassWithCache(env, ANI_CLASS_FONT_COLLECTION, cls);
-    if (ret != ANI_OK) {
-        TEXT_LOGE("Failed to find class: %{public}s, ret %{public}d", ANI_CLASS_FONT_COLLECTION, ret);
-        return ANI_NOT_FOUND;
-    }
-
-    std::string globalInstance = ":C{" + std::string(ANI_CLASS_FONT_COLLECTION) + "}";
-    std::string loadFontSync = "C{std.core.String}X{C{global.resource.Resource}C{std.core.String}}:";
-    std::string unloadFontSync = "C{std.core.String}:";
-
-    std::array methods = {
-        ani_native_function{"constructorNative", ":", reinterpret_cast<void*>(Constructor)},
-        ani_native_function{"loadFontSync", loadFontSync.c_str(), reinterpret_cast<void*>(LoadFontSync)},
-        ani_native_function{"unloadFontSync", unloadFontSync.c_str(), reinterpret_cast<void*>(UnloadFontSync)},
-        ani_native_function{"clearCaches", ":", reinterpret_cast<void*>(ClearCaches)},
-        ani_native_function{"nativeTransferStatic", "C{std.interop.ESValue}:C{std.core.Object}",
-            reinterpret_cast<void*>(NativeTransferStatic)},
-        ani_native_function{
-            "nativeTransferDynamic", "l:C{std.interop.ESValue}", reinterpret_cast<void*>(NativeTransferDynamic)},
-    };
-    ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
-    if (ret != ANI_OK) {
-        TEXT_LOGE("Failed to bind methods for FontCollection: %{public}s", ANI_CLASS_FONT_COLLECTION);
-        return ANI_ERROR;
-    }
-
-    std::array staticMethods = {
-        ani_native_function{"getGlobalInstance", globalInstance.c_str(), reinterpret_cast<void*>(GetGlobalInstance)},
-    };
-    ret = env->Class_BindStaticNativeMethods(cls, staticMethods.data(), staticMethods.size());
-    if (ret != ANI_OK) {
-        TEXT_LOGE("Failed to bind static methods: %{public}s", ANI_CLASS_FONT_COLLECTION);
-        return ANI_NOT_FOUND;
-    }
-    return ANI_OK;
 }
 
 std::shared_ptr<FontCollection> AniFontCollection::GetFontCollection()
