@@ -138,7 +138,7 @@ protected:
         DISABLED = 0,
         ENABLED = 1,
     };
-    CanPurgeFlag canPurgeShareMemFlag_ = CanPurgeFlag::UNINITED;
+    CanPurgeFlag canPurgeShareMemFlag_ = CanPurgeFlag::ENABLED;
 };
 } // namespace Rosen
 } // namespace OHOS
