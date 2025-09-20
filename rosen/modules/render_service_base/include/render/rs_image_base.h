@@ -125,6 +125,7 @@ protected:
     uint64_t uniqueId_ = 0;
     bool renderServiceImage_ = false;
     bool isYUVImage_ = false;
+    NodeId nodeIdBase_ = 0;
 
 #if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
     mutable OHNativeWindowBuffer* nativeWindowBuffer_ = nullptr;
@@ -138,7 +139,7 @@ protected:
         DISABLED = 0,
         ENABLED = 1,
     };
-    CanPurgeFlag canPurgeShareMemFlag_ = CanPurgeFlag::UNINITED;
+    CanPurgeFlag canPurgeShareMemFlag_ = CanPurgeFlag::ENABLED;
 };
 } // namespace Rosen
 } // namespace OHOS

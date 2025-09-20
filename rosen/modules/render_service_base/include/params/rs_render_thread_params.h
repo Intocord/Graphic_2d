@@ -24,6 +24,7 @@
 #include "platform/ohos/rs_jank_stats.h"
 #include "property/rs_properties.h"
 #include "screen_manager/rs_screen_info.h"
+#include "render/rs_image_cache.h"
 
 namespace OHOS::Rosen {
 class RSProcessor;
