@@ -17,7 +17,7 @@
 #define EGL_EGLEXT_PROTOTYPES
 
 #include "surface_image.h"
-
+#include "surface_buffer_impl.h"
 #include "securec.h"
 #include "sandbox_utils.h"
 #include "surface_utils.h"
@@ -97,6 +97,13 @@ void SurfaceImage::UpdateBasicInfo(const sptr<SurfaceBuffer>& buffer, int64_t ti
         buffer->GetWidth(),
         buffer->GetHeight()
     };
+    using namespace HDI::Display::Graphic::Common::V1_0;
+    CM_ColorSpaceInfo colorSpaceInfo;
+    if (MetadataHelper::GetColorSpaceInfo(buffer, colorSpaceInfo) != GSERROR_OK) {
+        BLOGD("UpdateBasicInfo failed.");
+        return;   
+    }
+    colorSpace_ = colorSpaceInfo.primaries;
 }
 
 void SurfaceImage::UpdateSurfaceInfo(sptr<SurfaceBuffer> buffer, const sptr<SyncFence> &acquireFence,
@@ -563,5 +570,61 @@ SurfaceError SurfaceImage::OnBufferAvailable()
     }
     listener(context);
     return SURFACE_ERROR_OK;
+}
+
+SurfaceError SurfaceImage::ReleaseTextImage()
+{
+    std::lock_guard<std::mutex> lockGuard(opMutex_);
+
+    if (isReleased_ == true) {
+        BLOGE("current image has been released.");
+        return SURFACE_ERROR_UNKOWN;
+    }
+
+    // validate egl state
+    SurfaceError ret = ValidateEglState();
+    if (ret != SURFACE_ERROR_OK) {
+        return ret;
+    }
+
+    // Wait fence object for current image
+    auto iter = imageCacheSeqs_.find(currentSurfaceImage_);
+    if (iter != imageCacheSeqs_.end()) {
+        auto &currentImage = iter->second;
+        auto preSync = currentImage.eglSync_;
+        if (preSync != EGL_NO_SYNC_KHR) {
+            auto ret = eglClientWaitSyncKHR(eglDisplay_, preSync, 0, 1000000000);
+            if (ret != EGL_SUCCESS) {
+                BLOGE("Wait for pre fence falied: %{public}d, uniqueId: %{public}" PRIu64, ret, uniqueId_);
+                return SURFACE_ERROR_UNKOWN;
+            }
+            eglDestroySyncKHR(eglDisplay_, preSync);
+        }
+        currentImage.eglSync_ = eglCreateSyncKHR(eglDisplay_, EGL_SYNC_NATIVE_FENCE_ANDROID, nullptr);
+        if (currentImage.eglSync_ == EGL_NO_SYNC_KHR) {
+            BLOGE("Create fence falied, uniqueId: %{public}" PRIu64, uniqueId_);
+            return SURFACE_ERROR_UNKOWN;
+        }
+        glFlush();
+    }
+
+    // release buffer
+    // There is no need to close this fd, because in function ReleaseBuffer it will be closed.
+    sptr<SyncFence> fenceFd = SyncFence::InvalidFence();
+    ret = ReleaseBuffer(currentSurfaceBuffer_, fenceFd);
+    if (ret != SURFACE_ERROR_OK) {
+        BLOGE("ReleaseBuffer failed: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, uniqueId_);
+        return ret;
+    }
+    isReleased_ = true;
+    currentTimeStamp_ = 0;
+    return ret;
+}
+
+int32_t SurfaceImage::GetColorSpace(int32_t* colorSpace)
+{
+    std::lock_guard<std::mutex> lockGuard(opMutex_);
+    *colorSpace = colorSpace_;
+    return colorSpace_;
 }
 } // namespace OHOS
