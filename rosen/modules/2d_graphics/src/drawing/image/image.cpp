@@ -18,6 +18,7 @@
 #include "impl_factory.h"
 #include "skia_adapter/skia_image.h"
 #include "static_factory.h"
+#include "rs_trace.h"
 
 namespace OHOS {
 namespace Rosen {
