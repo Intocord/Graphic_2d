@@ -730,6 +730,7 @@ void RSImage::SetScale(double scale)
 void RSImage::SetNodeId(NodeId nodeId)
 {
     nodeId_ = nodeId;
+    nodeIdBase_ = nodeId;
 }
 
 void RSImage::SetPaint(Drawing::Paint paint)
