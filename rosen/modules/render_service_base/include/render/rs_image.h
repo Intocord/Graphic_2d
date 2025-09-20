@@ -154,6 +154,7 @@ public:
         desc += split + "\tpixel sampling: " + PixelSamplingDump() + " \n";
         desc += split + "} \n";
     }
+    NodeId nodeId_ = 0;
 
 private:
     bool HasRadius() const;
@@ -191,7 +192,6 @@ private:
     bool hasRadius_ = false;
     RectF frameRect_;
     double scale_ = 1.0;
-    NodeId nodeId_ = 0;
     int32_t rotateDegree_;
     Drawing::Paint paint_;
     uint32_t dynamicRangeMode_ = 0;

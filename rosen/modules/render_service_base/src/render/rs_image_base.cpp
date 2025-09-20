@@ -301,13 +301,14 @@ void RSImageBase::Purge()
 #ifdef RS_MEMORY_INFO_MANAGER
     RSMemoryInfoManager::SetImageMemoryInfo(pixelMap_);
 #endif
+    auto imageUseCount = image_.use_count();
     if (canPurgeShareMemFlag_ != CanPurgeFlag::ENABLED ||
         uniqueId_ <= 0 || !pixelMap_ || pixelMap_->IsUnMap()) {
         return;
     }
 
     constexpr int USE_COUNT_FOR_PURGE = 2; // one in this RSImage, one in RSImageCache
-    auto imageUseCount = image_.use_count();
+
     auto pixelMapCount = pixelMap_.use_count();
     if (imageUseCount > USE_COUNT_FOR_PURGE || imageUseCount == 1 ||
         (imageUseCount == 0 && pixelMapCount > USE_COUNT_FOR_PURGE) ||
