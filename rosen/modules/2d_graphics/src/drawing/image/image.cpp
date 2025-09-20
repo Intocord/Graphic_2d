@@ -18,6 +18,8 @@
 #include "impl_factory.h"
 #include "skia_adapter/skia_image.h"
 #include "static_factory.h"
+#include "rs_trace.h"
+
 
 namespace OHOS {
 namespace Rosen {
@@ -46,6 +48,7 @@ const TextureInfo& BackendTexture::GetTextureInfo() const
 Image::Image() noexcept : imageImplPtr(ImplFactory::CreateImageImpl()) {}
 
 Image::Image(void* rawImg) noexcept : imageImplPtr(ImplFactory::CreateImageImpl(rawImg)) {}
+
 
 bool Image::BuildFromBitmap(const Bitmap& bitmap)
 {
