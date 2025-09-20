@@ -34,6 +34,7 @@ public:
     static void Destructor(napi_env env, void* nativeObject, void* finalize);
     static napi_value LoadFontSync(napi_env env, napi_callback_info info);
     static napi_value GetGlobalInstance(napi_env env, napi_callback_info info);
+    static napi_value GetLocalInstance(napi_env env, napi_callback_info info);
     static napi_value ClearCaches(napi_env env, napi_callback_info info);
     static napi_value LoadFontAsync(napi_env env, napi_callback_info info);
     static napi_value UnloadFontSync(napi_env env, napi_callback_info info);
@@ -56,6 +57,7 @@ private:
         napi_value bundleNameNApi, napi_value moduleNameNApi);
     bool LoadFontFromPath(const std::string path, const std::string familyName);
     napi_value OnLoadFontAsync(napi_env env, napi_callback_info info);
+    napi_value GenerateNewInstance(napi_env env);
 
     std::shared_ptr<FontCollection> fontcollection_ = nullptr;
 };
