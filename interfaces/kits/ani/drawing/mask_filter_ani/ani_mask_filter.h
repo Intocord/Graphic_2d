@@ -33,6 +33,9 @@ public:
     DRAWING_API std::shared_ptr<MaskFilter> GetMaskFilter();
 private:
     std::shared_ptr<MaskFilter> maskFilter_ = nullptr;
+    static ani_object MaskFilterTransferStatic(ani_env* env, [[maybe_unused]]ani_object obj, ani_object input);
+    static ani_long GetMaskFilterAddr(ani_env* env, [[maybe_unused]]ani_object obj, ani_object input);
+    std::shared_ptr<MaskFilter>* GetMaskFilterPtrAddr();
 };
 } // namespace Drawing
 } // namespace OHOS::Rosen

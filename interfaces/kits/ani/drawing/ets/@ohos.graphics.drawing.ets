@@ -1485,11 +1485,11 @@ namespace drawing {
   export interface FontMetrics {
     /**
      * Font measurement flags that are valid.
-     * @type { ?FontMetricsFlags }
+     * @type { ?int }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 20
      */
-    flags?: FontMetricsFlags;
+    flags?: int;
 
     /**
      * Maximum range above the glyph bounding box.
@@ -1623,11 +1623,11 @@ namespace drawing {
   export class FontMetricsInner implements FontMetrics {
     /**
      * Font measurement flags that are valid.
-     * @type { ?FontMetricsFlags }
+     * @type { ?int }
      * @syscap SystemCapability.Graphics.Drawing
      * @since 20
      */
-    flags?: FontMetricsFlags;
+    flags?: int;
 
     /**
      * Maximum range above the glyph bounding box.
@@ -1682,6 +1682,42 @@ namespace drawing {
       this.descent = descent;
       this.bottom = bottom;
       this.leading = leading;
+    }
+
+    constructor(
+      flags: int,
+      top: double,
+      ascent: double,
+      descent: double,
+      bottom: double,
+      leading: double,
+      avgCharWidth: double,
+      maxCharWidth: double,
+      xMin: double,
+      xMax: double,
+      xHeight: double,
+      capHeight: double,
+      underlineThickness: double,
+      underlinePosition: double,
+      strikethroughThickness: double,
+      strikethroughPosition: double
+    ) {
+      this.flags = flags;
+      this.top = top;
+      this.ascent = ascent;
+      this.descent = descent;
+      this.bottom = bottom;
+      this.leading = leading;
+      this.avgCharWidth = avgCharWidth;
+      this.maxCharWidth = maxCharWidth;
+      this.xMin = xMin;
+      this.xMax = xMax;
+      this.xHeight = xHeight;
+      this.capHeight = capHeight;
+      this.underlineThickness = underlineThickness;
+      this.underlinePosition = underlinePosition;
+      this.strikethroughThickness = strikethroughThickness;
+      this.strikethroughPosition = strikethroughPosition;
     }
 
      avgCharWidth?: double;
@@ -2175,6 +2211,38 @@ namespace drawing {
       }
     }
 
+    static maskFilterTransferStatic(input: Any): Object {
+      return MaskFilter.maskFilterTransferStaticNative(ESValue.wrap(input));
+    }
+
+    private static native maskFilterTransferStaticNative(input: ESValue): Object;
+    
+    static maskFilterTransferDynamic(input: Object): Any {
+      let maskFilter = input as MaskFilter;
+      if (!maskFilter) {
+        return null;
+      }
+      let addr = MaskFilter.getMaskFilterAddr(maskFilter);
+      if (addr == 0) {
+        return null;
+      }
+      let module = ESValue.load("@ohos.graphics.drawing");
+      let hasProperty: boolean = module.hasProperty("MaskFilter");
+      if (!hasProperty) {
+        return null;
+      }
+      let cls = module.getProperty("MaskFilter");
+      hasProperty = cls.hasProperty("__createTransfer__");
+      if (hasProperty) {
+        let initFunc = cls.getProperty("__createTransfer__");
+        let obj = initFunc.invoke(ESObject.wrap(addr));
+        return obj.unwrap();
+      }
+      return null;
+    }
+
+    private static native getMaskFilterAddr(input: MaskFilter): long;
+
     /**
      * Creates a mask filter with a blur effect.
      * @param { BlurType } blurType - Blur type.
@@ -2239,6 +2307,38 @@ namespace drawing {
         this.registerCleaner(this.nativeObj);
       }
     }
+
+    static pathEffectTransferStatic(input: Any): Object {
+      return PathEffect.pathEffectTransferStaticNative(ESValue.wrap(input));
+    }
+
+    private static native pathEffectTransferStaticNative(input: ESValue): Object;
+    
+    static pathEffectTransferDynamic(input: Object): Any {
+      let pathEffect = input as PathEffect;
+      if (!pathEffect) {
+        return null;
+      }
+      let addr = PathEffect.getPathEffectAddr(pathEffect);
+      if (addr == 0) {
+        return null;
+      }
+      let module = ESValue.load("@ohos.graphics.drawing");
+      let hasProperty: boolean = module.hasProperty("PathEffect");
+      if (!hasProperty) {
+        return null;
+      }
+      let cls = module.getProperty("PathEffect");
+      hasProperty = cls.hasProperty("__createTransfer__");
+      if (hasProperty) {
+        let initFunc = cls.getProperty("__createTransfer__");
+        let obj = initFunc.invoke(ESObject.wrap(addr));
+        return obj.unwrap();
+      }
+      return null;
+    }
+
+    private static native getPathEffectAddr(input: PathEffect): long;
 
     /**
      * Creates a PathEffect object that converts a path into a dotted line.
@@ -2514,6 +2614,38 @@ namespace drawing {
         this.registerCleaner(this.nativeObj);
       }
     }
+
+    static imageFilterTransferStatic(input: Any): Object {
+      return ImageFilter.imageFilterTransferStaticNative(ESValue.wrap(input));
+    }
+
+    private static native imageFilterTransferStaticNative(input: ESValue): Object;
+    
+    static imageFilterTransferDynamic(input: Object): Any {
+      let imageFilter = input as ImageFilter;
+      if (!imageFilter) {
+        return null;
+      }
+      let addr = ImageFilter.getImageFilterAddr(imageFilter);
+      if (addr == 0) {
+        return null;
+      }
+      let module = ESValue.load("@ohos.graphics.drawing");
+      let hasProperty: boolean = module.hasProperty("ImageFilter");
+      if (!hasProperty) {
+        return null;
+      }
+      let cls = module.getProperty("ImageFilter");
+      hasProperty = cls.hasProperty("__createTransfer__");
+      if (hasProperty) {
+        let initFunc = cls.getProperty("__createTransfer__");
+        let obj = initFunc.invoke(ESObject.wrap(addr));
+        return obj.unwrap();
+      }
+      return null;
+    }
+
+    private static native getImageFilterAddr(input: ImageFilter): long;
 
     /**
      * Creates an image filter with a given blur effect.

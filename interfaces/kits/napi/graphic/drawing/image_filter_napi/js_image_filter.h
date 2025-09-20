@@ -44,6 +44,11 @@ public:
     static napi_value CreateOffsetImageFilter(napi_env env, napi_callback_info info);
     static napi_value Create(napi_env env, const std::shared_ptr<ImageFilter> imageFilter);
     DRAWING_API std::shared_ptr<ImageFilter> GetImageFilter();
+    static napi_value ImageFilterTransferDynamic(napi_env env, napi_callback_info info);
+    std::shared_ptr<ImageFilter> GetImageFilterPtr()
+    {
+        return m_ImageFilter;
+    }
 
 private:
     std::shared_ptr<ImageFilter> m_ImageFilter = nullptr;

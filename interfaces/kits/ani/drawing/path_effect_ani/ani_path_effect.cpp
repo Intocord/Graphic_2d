@@ -18,6 +18,12 @@
 #include "path_ani/ani_path.h"
 #include "ani_drawing_utils.h"
 
+#include "interop_js/arkts_esvalue.h"
+#include "interop_js/arkts_interop_js_api.h"
+#include "interop_js/hybridgref_ani.h"
+#include "interop_js/hybridgref_napi.h"
+#include "drawing/path_effect_napi/js_path_effect.h"
+
 namespace OHOS::Rosen {
 namespace Drawing {
 
@@ -39,6 +45,9 @@ ani_status AniPathEffect::AniInit(ani_env *env)
         ani_native_function { "createComposePathEffect", nullptr, reinterpret_cast<void*>(CreateComposePathEffect) },
         ani_native_function { "createCornerPathEffect", nullptr, reinterpret_cast<void*>(CreateCornerPathEffect) },
         ani_native_function { "createDashPathEffect", nullptr, reinterpret_cast<void*>(CreateDashPathEffect) },
+        ani_native_function { "pathEffectTransferStaticNative", nullptr,
+            reinterpret_cast<void*>(PathEffectTransferStatic) },
+        ani_native_function { "getPathEffectAddr", nullptr, reinterpret_cast<void*>(GetPathEffectAddr) },
     };
 
     ret = env->Class_BindStaticNativeMethods(cls, methods.data(), methods.size());
@@ -48,6 +57,50 @@ ani_status AniPathEffect::AniInit(ani_env *env)
     }
 
     return ANI_OK;
+}
+
+ani_object AniPathEffect::PathEffectTransferStatic(ani_env* env, [[maybe_unused]]ani_object obj, ani_object input)
+{
+    void* unwrapResult = nullptr;
+    bool success = arkts_esvalue_unwrap(env, input, &unwrapResult);
+    if (!success) {
+        ROSEN_LOGE("PathEffectTransferStatic failed to unwrap");
+        return nullptr;
+    }
+    if (unwrapResult == nullptr) {
+        ROSEN_LOGE("PathEffectTransferStatic unwrapResult is null");
+        return nullptr;
+    }
+    JsPathEffect* jsPathEffect = reinterpret_cast<JsPathEffect*>(unwrapResult);
+    if (jsPathEffect->GetPathEffectPtr() == nullptr) {
+        ROSEN_LOGE("PathEffectTransferStatic jsPathEffect is null");
+        return nullptr;
+    }
+
+    AniPathEffect* aniPathEffect = new AniPathEffect(jsPathEffect->GetPathEffectPtr());
+    ani_object aniPathEffectObj = CreateAniObject(env, ANI_CLASS_PATHEFFECT_NAME, nullptr);
+    if (ANI_OK != env->Object_SetFieldByName_Long(aniPathEffectObj, NATIVE_OBJ,
+        reinterpret_cast<ani_long>(aniPathEffect))) {
+        ROSEN_LOGE("PathEffectTransferStatic failed create aniPathEffect");
+        delete aniPathEffect;
+        return nullptr;
+    }
+    return aniPathEffectObj;
+}
+
+ani_long AniPathEffect::GetPathEffectAddr(ani_env* env, [[maybe_unused]]ani_object obj, ani_object input)
+{
+    auto aniPathEffect = GetNativeFromObj<AniPathEffect>(env, input);
+    if (aniPathEffect == nullptr || aniPathEffect->GetPathEffect() == nullptr) {
+        ROSEN_LOGE("GetPathEffectAddr aniPathEffect is null");
+        return 0;
+    }
+    return reinterpret_cast<ani_long>(aniPathEffect->GetPathEffectPtrAddr());
+}
+
+std::shared_ptr<PathEffect>* AniPathEffect::GetPathEffectPtrAddr()
+{
+    return &pathEffect_;
 }
 
 ani_object AniPathEffect::CreateDiscretePathEffect(ani_env* env, [[maybe_unused]]ani_object obj,
@@ -73,7 +126,7 @@ ani_object AniPathEffect::CreateDiscretePathEffect(ani_env* env, [[maybe_unused]
     env->Reference_IsUndefined(aniObj, &isUndefined);
     if (isUndefined) {
         delete pathEffect;
-        ROSEN_LOGE("AniMaskFilter::CreateDiscretePathEffect failed cause aniObj is undefined");
+        ROSEN_LOGE("AniPathEffect::CreateDiscretePathEffect failed cause aniObj is undefined");
     }
     return aniObj;
 }
@@ -98,7 +151,7 @@ ani_object AniPathEffect::CreateSumPathEffect(ani_env* env, [[maybe_unused]]ani_
     env->Reference_IsUndefined(aniObj, &isUndefined);
     if (isUndefined) {
         delete pathEffect;
-        ROSEN_LOGE("AniMaskFilter::CreateSumPathEffect failed cause aniObj is undefined");
+        ROSEN_LOGE("AniPathEffect::CreateSumPathEffect failed cause aniObj is undefined");
     }
     return aniObj;
 }
@@ -124,7 +177,7 @@ ani_object AniPathEffect::CreatePathDashEffect(ani_env* env, [[maybe_unused]]ani
     env->Reference_IsUndefined(aniObj, &isUndefined);
     if (isUndefined) {
         delete pathEffect;
-        ROSEN_LOGE("AniMaskFilter::CreatePathDashEffect failed cause aniObj is undefined");
+        ROSEN_LOGE("AniPathEffect::CreatePathDashEffect failed cause aniObj is undefined");
     }
     return aniObj;
 }
@@ -149,7 +202,7 @@ ani_object AniPathEffect::CreateComposePathEffect(ani_env* env, [[maybe_unused]]
     env->Reference_IsUndefined(aniObj, &isUndefined);
     if (isUndefined) {
         delete pathEffect;
-        ROSEN_LOGE("AniMaskFilter::CreateComposePathEffect failed cause aniObj is undefined");
+        ROSEN_LOGE("AniPathEffect::CreateComposePathEffect failed cause aniObj is undefined");
     }
     return aniObj;
 }
@@ -163,7 +216,7 @@ ani_object AniPathEffect::CreateCornerPathEffect(
     env->Reference_IsUndefined(aniObj, &isUndefined);
     if (isUndefined) {
         delete pathEffect;
-        ROSEN_LOGE("AniMaskFilter::CreateCornerPathEffect failed cause aniObj is undefined");
+        ROSEN_LOGE("AniPathEffect::CreateCornerPathEffect failed cause aniObj is undefined");
     }
     return aniObj;
 }
@@ -210,7 +263,7 @@ ani_object AniPathEffect::CreateDashPathEffect(
     env->Reference_IsUndefined(aniObj, &isUndefined);
     if (isUndefined) {
         delete pathEffect;
-        ROSEN_LOGE("AniMaskFilter::CreateDashPathEffect failed cause aniObj is undefined");
+        ROSEN_LOGE("AniPathEffect::CreateDashPathEffect failed cause aniObj is undefined");
     }
     return aniObj;
 }

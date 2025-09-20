@@ -37,6 +37,9 @@ public:
     DRAWING_API std::shared_ptr<ImageFilter> GetImageFilter();
 private:
     std::shared_ptr<ImageFilter> imageFilter_ = nullptr;
+    static ani_object ImageFilterTransferStatic(ani_env* env, [[maybe_unused]]ani_object obj, ani_object input);
+    static ani_long GetImageFilterAddr(ani_env* env, [[maybe_unused]]ani_object obj, ani_object input);
+    std::shared_ptr<ImageFilter>* GetImageFilterPtrAddr();
 };
 } // namespace Drawing
 } // namespace OHOS::Rosen

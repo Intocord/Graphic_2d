@@ -39,6 +39,11 @@ public:
     static napi_value CreatePathDashEffect(napi_env env, napi_callback_info info);
     static napi_value CreateSumPathEffect(napi_env env, napi_callback_info info);
     std::shared_ptr<PathEffect> GetPathEffect();
+    static napi_value PathEffectTransferDynamic(napi_env env, napi_callback_info info);
+    std::shared_ptr<PathEffect> GetPathEffectPtr()
+    {
+        return m_pathEffect;
+    }
 
 private:
     static napi_value Create(napi_env env, std::shared_ptr<PathEffect> pathEffect);

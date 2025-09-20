@@ -255,6 +255,29 @@ napi_value JsPathEffect::CreateSumPathEffect(napi_env env, napi_callback_info in
     return JsPathEffect::Create(env, pathEffect);
 }
 
+napi_value JsPathEffect::PathEffectTransferDynamic(napi_env env, napi_callback_info info)
+{
+    size_t argc = 1;
+    napi_value argv;
+    if (napi_get_cb_info(env, info, &argc, &argv, nullptr, nullptr) != napi_ok || argc != 1) {
+        return nullptr;
+    }
+
+    napi_valuetype valueType = napi_undefined;
+    napi_typeof(env, argv, &valueType);
+    if (valueType != napi_number) {
+        return nullptr;
+    }
+
+    int64_t addr = 0;
+    napi_get_value_int64(env, argv, &addr);
+    std::shared_ptr<PathEffect> pathEffect = *reinterpret_cast<std::shared_ptr<PathEffect>*>(addr);
+    if (pathEffect == nullptr) {
+        return nullptr;
+    }
+    return JsPathEffect::Create(env, pathEffect);
+}
+
 std::shared_ptr<PathEffect> JsPathEffect::GetPathEffect()
 {
     return m_pathEffect;

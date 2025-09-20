@@ -34,6 +34,11 @@ public:
 
     static napi_value CreateBlurMaskFilter(napi_env env, napi_callback_info info);
     std::shared_ptr<MaskFilter> GetMaskFilter();
+    static napi_value MaskFilterTransferDynamic(napi_env env, napi_callback_info info);
+    std::shared_ptr<MaskFilter> GetMaskFilterPtr()
+    {
+        return m_maskFilter;
+    }
 
 private:
     static napi_value Create(napi_env env, std::shared_ptr<MaskFilter> maskFilter);

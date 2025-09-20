@@ -44,6 +44,9 @@ public:
 
 private:
     std::shared_ptr<PathEffect> pathEffect_ = nullptr;
+    static ani_object PathEffectTransferStatic(ani_env* env, [[maybe_unused]]ani_object obj, ani_object input);
+    static ani_long GetPathEffectAddr(ani_env* env, [[maybe_unused]]ani_object obj, ani_object input);
+    std::shared_ptr<PathEffect>* GetPathEffectPtrAddr();
 };
 } // namespace Drawing
 } // namespace OHOS::Rosen
