@@ -210,7 +210,7 @@ template("graphics2d_source_set") {
         cfi_vcall_icall_only = true
         debug = false
       }
-      external_deps += [ "init:libbegetutil" ]
+      external_deps += [ "init:libbegetutil"]
       sources += [ "$drawing_core_src_dir/utils/system_properties.cpp" ]
       if (defined(
           graphic_2d_platform_configs.system_graphic_properties_sources)) {
