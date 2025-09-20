@@ -48,6 +48,11 @@ public:
 private:
     std::shared_ptr<ImageFilter> m_ImageFilter = nullptr;
     static thread_local napi_ref constructor_;
+    static napi_value ImageFilterTransferDynamic(napi_env env, napi_callback_info info);
+    std::shared_ptr<ImageFilter> GetImageFilterPtr()
+    {
+        return m_ImageFilter;
+    }
 };
 } // namespace Drawing
 } // namespace OHOS::Rosen

@@ -39,6 +39,11 @@ private:
     static napi_value Create(napi_env env, std::shared_ptr<MaskFilter> maskFilter);
     std::shared_ptr<MaskFilter> m_maskFilter = nullptr;
     static thread_local napi_ref constructor_;
+    static napi_value MaskFilterTransferDynamic(napi_env env, napi_callback_info info);
+    std::shared_ptr<MaskFilter> GetMaskFilterPtr()
+    {
+        return m_maskFilter;
+    }
 };
 } // namespace Drawing
 } // namespace OHOS::Rosen

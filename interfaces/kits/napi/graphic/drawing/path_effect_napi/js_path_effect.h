@@ -44,6 +44,11 @@ private:
     static napi_value Create(napi_env env, std::shared_ptr<PathEffect> pathEffect);
     std::shared_ptr<PathEffect> m_pathEffect = nullptr;
     static thread_local napi_ref constructor_;
+    static napi_value PathEffectTransferDynamic(napi_env env, napi_callback_info info);
+    std::shared_ptr<PathEffect> GetPathEffectPtr()
+    {
+        return m_pathEffect;
+    }
 };
 } // namespace Drawing
 } // namespace OHOS::Rosen

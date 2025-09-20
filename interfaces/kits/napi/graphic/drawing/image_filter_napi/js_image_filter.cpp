@@ -35,6 +35,7 @@ napi_value JsImageFilter::Init(napi_env env, napi_value exportObj)
         DECLARE_NAPI_STATIC_FUNCTION("createFromImage", JsImageFilter::CreateFromImage),
         DECLARE_NAPI_STATIC_FUNCTION("createFromShaderEffect", JsImageFilter::CreateFromShaderEffect),
         DECLARE_NAPI_STATIC_FUNCTION("createOffsetImageFilter", JsImageFilter::CreateOffsetImageFilter),
+        DECLARE_NAPI_STATIC_FUNCTION("__createTransfer__", JsImageFilter::ImageFilterTransferDynamic),
     };
 
     napi_value constructor = nullptr;
@@ -320,6 +321,29 @@ napi_value JsImageFilter::Create(napi_env env, const std::shared_ptr<ImageFilter
     napi_wrap(env, objValue, jsImageFilter.release(), JsImageFilter::Finalizer, nullptr, nullptr);
 
     return objValue;
+}
+
+napi_value JsImageFilter::ImageFilterTransferDynamic(napi_env env, napi_callback_info info)
+{
+    size_t argc = 1;
+    napi_value argv;
+    if (napi_get_cb_info(env, info, &argc, &argv, nullptr, nullptr) != napi_ok || argc != 1) {
+        return nullptr;
+    }
+
+    napi_valuetype valueType = napi_undefined;
+    napi_typeof(env, argv, &valueType);
+    if (valueType != napi_number) {
+        return nullptr;
+    }
+
+    int64_t addr = 0;
+    napi_get_value_int64(env, argv, &addr);
+    std::shared_ptr<ImageFilter> imageFilter = *reinterpret_cast<std::shared_ptr<ImageFilter>*>(addr);
+    if (imageFilter == nullptr) {
+        return nullptr;
+    }
+    return JsImageFilter::Create(env, imageFilter);
 }
 
 std::shared_ptr<ImageFilter> JsImageFilter::GetImageFilter()

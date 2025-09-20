@@ -31,6 +31,9 @@ ani_status AniMaskFilter::AniInit(ani_env *env)
 
     std::array methods = {
         ani_native_function { "createBlurMaskFilter", nullptr, reinterpret_cast<void*>(CreateBlurMaskFilter) },
+        ani_native_function { "maskFilterTransferStaticNative", nullptr,
+            reinterpret_cast<void*>(MaskFilterTransferStatic) },
+        ani_native_function { "getMaskFilterAddr", nullptr, reinterpret_cast<void*>(GetMaskFilterAddr) },
     };
 
     ret = env->Class_BindStaticNativeMethods(cls, methods.data(), methods.size());
@@ -40,6 +43,50 @@ ani_status AniMaskFilter::AniInit(ani_env *env)
     }
 
     return ANI_OK;
+}
+
+ani_object AniMaskFilter::MaskFilterTransferStatic(ani_env* env, [[maybe_unused]]ani_object obj, ani_object input)
+{
+    void* unwrapResult = nullptr;
+    bool success = arkts_esvalue_unwrap(env, input, &unwrapResult);
+    if (!success) {
+        ROSEN_LOGE("MaskFilterTransferStatic failed to unwrap");
+        return nullptr;
+    }
+    if (unwrapResult == nullptr) {
+        ROSEN_LOGE("MaskFilterTransferStatic unwrapResult is null");
+        return nullptr;
+    }
+    JsMaskFilter* jsMaskFilter = reinterpret_cast<JsMaskFilter*>(unwrapResult);
+    if (jsMaskFilter->GetMaskFilterPtr() == nullptr) {
+        ROSEN_LOGE("MaskFilterTransferStatic jsMaskFilter is null");
+        return nullptr;
+    }
+
+    AniMaskFilter* aniMaskFilter = new AniMaskFilter(jsMaskFilter->GetMaskFilterPtr());
+    ani_object aniMaskFilterObj = CreateAniObject(env, ANI_CLASS_IMAGEFILTER_NAME, nullptr);
+    if (ANI_OK != env->Object_SetFieldByName_Long(aniMaskFilterObj, NATIVE_OBJ,
+        reinterpret_cast<ani_long>(aniMaskFilter))) {
+        ROSEN_LOGE("MaskFilterTransferStatic failed create aniMaskFilter");
+        delete aniMaskFilter;
+        return nullptr;
+    }
+    return aniMaskFilter;
+}
+
+ani_long AniMaskFilter::GetMaskFilterAddr(ani_env* env, [[maybe_unused]]ani_object obj, ani_object input)
+{
+    auto aniMaskFilter = GetNativeFromObj<AniMaskFilter>(env, input);
+    if (aniMaskFilter == nullptr || aniMaskFilter->GetMaskFilter() == nullptr) {
+        ROSEN_LOGE("GetMaskFilterAddr aniMaskFilter is null");
+        return 0;
+    }
+    return reinterpret_cast<ani_long>(aniMaskFilter->GetMaskFilterPtrAddr());
+}
+
+std::shared_ptr<MaskFilter>* AniMaskFilter::GetMaskFilterPtrAddr()
+{
+    return &maskFilter_;
 }
 
 ani_object AniMaskFilter::CreateBlurMaskFilter(
