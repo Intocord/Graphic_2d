@@ -160,6 +160,20 @@ bool SkiaTypeface::IsThemeTypeface() const
     return skTypeface_->isThemeTypeface();
 }
 
+void SkiaTypeface::SetIsCustomTypeface(bool isCustom)
+{
+    if (skTypeface_) {
+        skTypeface_->SetIsCustomTypeface(isCustom);
+    }
+}
+
+void SkiaTypeface::SetIsThemeTypeface(bool isTheme)
+{
+    if (skTypeface_) {
+        skTypeface_->SetIsThemeTypeface(isTheme);
+    }
+}
+
 sk_sp<SkTypeface> SkiaTypeface::GetSkTypeface()
 {
     if (!skTypeface_) {

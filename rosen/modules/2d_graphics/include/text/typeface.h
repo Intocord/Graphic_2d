@@ -98,7 +98,9 @@ public:
 
     bool IsCustomTypeface() const;
     bool IsThemeTypeface() const;
-
+    void SetIsCustomTypeface(bool isCustom);
+    void SetIsThemeTypeface(bool isTheme);
+    
     std::shared_ptr<Data> Serialize() const;
     static std::shared_ptr<Typeface> Deserialize(const void* data, size_t size);
 

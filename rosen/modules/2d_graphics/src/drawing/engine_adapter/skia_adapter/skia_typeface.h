@@ -51,6 +51,8 @@ public:
     std::shared_ptr<Typeface> MakeClone(const FontArguments& args) const override;
     bool IsCustomTypeface() const override;
     bool IsThemeTypeface() const override;
+    void SetIsCustomTypeface(bool isCustom) override;
+    void SetIsThemeTypeface(bool isTheme) override;
     sk_sp<SkTypeface> GetSkTypeface();
 
     static std::shared_ptr<Typeface> MakeDefault();

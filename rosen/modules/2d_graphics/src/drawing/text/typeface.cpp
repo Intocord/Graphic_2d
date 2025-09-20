@@ -149,6 +149,20 @@ bool Typeface::IsThemeTypeface() const
     return false;
 }
 
+void Typeface::SetIsCustomTypeface(bool isCustom)
+{
+    if (typefaceImpl_) {
+        typefaceImpl_->SetIsCustomTypeface(isCustom);
+    }
+}
+
+void Typeface::SetIsThemeTypeface(bool isTheme)
+{
+    if (typefaceImpl_) {
+        typefaceImpl_->SetIsThemeTypeface(isTheme);
+    }
+}
+
 std::shared_ptr<Data> Typeface::Serialize() const
 {
     if (!typefaceImpl_) {

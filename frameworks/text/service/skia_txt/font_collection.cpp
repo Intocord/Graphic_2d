@@ -131,6 +131,7 @@ LoadSymbolErrorCode FontCollection::LoadSymbolFont(const std::string& familyName
     if (typeface == nullptr) {
         return LoadSymbolErrorCode::LOAD_FAILED;
     }
+    typeface->SetIsCustomTypeface(true);
     std::unique_lock<std::shared_mutex> lock(mutex_);
     TypefaceWithAlias ta(familyName, typeface);
     FontCallbackGuard cb(this, familyName, loadFontStartCallback_, loadFontFinishCallback_);
@@ -177,6 +178,8 @@ std::vector<std::shared_ptr<Drawing::Typeface>> FontCollection::LoadThemeFont(
     for (size_t i = 0; i < data.size(); i += 1) {
         std::string themeFamily = SPText::DefaultFamilyNameMgr::GetInstance().GenerateThemeFamilyName(index);
         auto face = CreateTypeface(data[i].first, data[i].second);
+        face->SetIsCustomTypeface(true);
+        face->SetIsThemeTypeface(true);
         TypefaceWithAlias ta(themeFamily, face);
         RegisterError err = RegisterTypeface(ta);
         if (err == RegisterError::ALREADY_EXIST) {
