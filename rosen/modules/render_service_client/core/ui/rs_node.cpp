@@ -2249,14 +2249,15 @@ void RSNode::SetBackgroundNGShader(const std::shared_ptr<RSNGShaderBase>& backgr
     if (!backgroundShader) {
         std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
         CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
-        auto& modifier =
-            modifiersNGCreatedBySetter_[static_cast<uint16_t>(ModifierNG::RSModifierType::BACKGROUND_NG_SHADER)];
-        if (modifier == nullptr || !modifier->HasProperty(ModifierNG::RSPropertyType::BACKGROUND_NG_SHADER)) {
-            return;
+        auto& modifier = modifiersNGCreatedBySetter_[static_cast<uint16_t>(
+            ModifierNG::RSModifierType::BACKGROUND_NG_SHADER)];
+        auto hasShader = (modifier != nullptr &&
+            modifier->HasProperty(ModifierNG::RSPropertyType::BACKGROUND_NG_SHADER));
+        if (hasShader) {
+            modifier->DetachProperty(ModifierNG::RSPropertyType::BACKGROUND_NG_SHADER);
         }
-        modifier->DetachProperty(ModifierNG::RSPropertyType::BACKGROUND_NG_SHADER);
         return;
-    }
+    }   
     SetPropertyNG<ModifierNG::RSBackgroundNGShaderModifier,
         &ModifierNG::RSBackgroundNGShaderModifier::SetBackgroundNGShader>(backgroundShader);
 }
@@ -2967,7 +2968,7 @@ bool RSNode::CheckMultiThreadAccess(const std::string& func) const
         return true;
     }
     auto rsContext = rsUIContext_.lock();
-    // Node todo
+    // Node toDo
     if (rsContext == nullptr) {
         return true;
     }
@@ -3136,6 +3137,7 @@ void RSNode::MarkNodeGroup(bool isNodeGroup, bool isForced, bool includeProperty
     std::unique_ptr<RSCommand> command = std::make_unique<RSMarkNodeGroup>(GetId(), isNodeGroup, isForced,
         includeProperty);
     AddCommand(command, IsRenderServiceNode());
+
     if (isNodeGroup_) {
         SetDrawNode();
         if (GetParent()) {

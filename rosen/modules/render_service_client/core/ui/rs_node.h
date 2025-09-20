@@ -131,7 +131,7 @@ public:
     * adding draw properties to RSnode, so that it is easy to identify
     * which draw nodes are really needed.
     *
-    * @param nodeType the type of node that needs to be set.
+    * @param nodeType The type of node that needs to be set.
     *
     */
     void SetDrawNodeType(DrawNodeType nodeType);
@@ -168,7 +168,6 @@ public:
      */
     virtual void RemoveChild(SharedPtr child);
     void RemoveChildByNodeSelf(WeakPtr child);
-
     void RemoveFromTree();
 
     /**
@@ -192,7 +191,6 @@ public:
      */
     void AddCrossParentChild(SharedPtr child, int index);
     void RemoveCrossParentChild(SharedPtr child, SharedPtr newParent);
-
     void SetIsCrossNode(bool isCrossNode);
 
     // PC extend screen use this
@@ -384,6 +382,7 @@ public:
         float fraction, const PropertyCallback& callback);
     static void AddDurationKeyFrame(const std::shared_ptr<RSUIContext> rsUIContext,
         int duration, const RSAnimationTimingCurve& timingCurve, const PropertyCallback& callback);
+
     void NotifyTransition(const std::shared_ptr<const RSTransitionEffect>& effect, bool isTransitionIn);
 
     void AddAnimation(const std::shared_ptr<RSAnimation>& animation, bool isStartAnimation = true);
@@ -1166,7 +1165,6 @@ public:
      * @param foregroundShader Indicates the foreground shader to be applied.
      */
     void SetForegroundShader(const std::shared_ptr<RSNGShaderBase>& foregroundShader);
-
     /**
      * @brief Sets the background shader.
      *
@@ -1478,7 +1476,6 @@ public:
      * @param spherizeDegree The degree of spherization to apply.
      */
     void SetSpherizeDegree(float spherizeDegree);
-
     void SetHDRUIBrightness(float hdrUIBrightness);
 
     /**
@@ -1701,7 +1698,6 @@ public:
         return nodeName_;
     }
 
-    
     /**
      * @brief Gets the context for the RSUI.
      *
@@ -1712,12 +1708,6 @@ public:
         return rsUIContext_.lock();
     }
     void SetUIContextToken();
-
-    /**
-     * @brief Sets the context for the RSUI.
-     *
-     * @param rsUIContext A shared pointer to the RSUIContext object.
-     */
     void SetRSUIContext(std::shared_ptr<RSUIContext> rsUIContext);
 
     /**
@@ -1731,7 +1721,6 @@ public:
     {
         return isOnTheTree_;
     }
-
     static DrawNodeChangeCallback drawNodeChangeCallback_;
     static void SetDrawNodeChangeCallback(DrawNodeChangeCallback callback);
     static PropertyNodeChangeCallback propertyNodeChangeCallback_;
