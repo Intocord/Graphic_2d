@@ -269,7 +269,7 @@ OH_NativeImage* OH_ConsumerSurface_Create_With_SingleBufferMode(bool singleBuffe
 
 int32_t OH_NativeImage_ReleaseTextImage(OH_NativeImage* image)
 {
-    if (image == nullptr || image->consumer == nullptr || image->isReleased == true) {
+    if (image == nullptr || image->consumer == nullptr) {
         BLOGE("parameter error");
         return SURFACE_ERROR_INVALID_PARAM;
     }
