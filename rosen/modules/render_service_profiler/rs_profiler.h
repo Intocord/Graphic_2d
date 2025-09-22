@@ -37,6 +37,8 @@
 #include "params/rs_screen_render_params.h"
 #include "recording/draw_cmd_list.h"
 
+#include "rs_profiler_utils.h"
+
 #define RS_PROFILER_INIT(renderSevice) RSProfiler::Init(renderSevice)
 #define RS_PROFILER_ON_FRAME_BEGIN(syncTime) RSProfiler::OnFrameBegin(syncTime)
 #define RS_PROFILER_ON_FRAME_END() RSProfiler::OnFrameEnd()
