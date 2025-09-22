@@ -393,9 +393,9 @@ public:
     /**
      * @brief Register typeface.
      * @param typeface font's typeface.
-     * @return return true if register success, else return false.
+     * @return return -1 if register failed, else return fd.
      */
-    bool RegisterTypeface(std::shared_ptr<Drawing::Typeface>& typeface);
+    int32_t RegisterTypeface(std::shared_ptr<Drawing::Typeface>& typeface);
 
     /**
      * @brief UnRegister typeface.

@@ -3391,6 +3391,43 @@ bool RSRenderServiceConnectionProxy::RegisterTypeface(uint64_t globalUniqueId,
     return result;
 }
 
+int32_t RSRenderServiceConnectionProxy::RegisterTypeface(uint64_t id, int32_t fd, uint32_t size, int32_t& needUpdate)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("RegisterTypeface: WriteInterfaceToken GetDescriptor err.");
+        return ERR_INVALID_VALUE;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    if (!data.WriteUint64(id)) {
+        ROSEN_LOGE("RegisterTypeface: WriteUint64 id err.");
+        return ERR_INVALID_VALUE;
+    }
+    if (!data.WriteFileDescriptor(fd)) {
+        ROSEN_LOGE("RegisterTypeface: WriteFileDescriptor fd err.");
+        return ERR_INVALID_VALUE;
+    }
+    if (!data.WriteUint32(size)) {
+        ROSEN_LOGE("RegisterTypeface: WriteUint32 size err.");
+        return ERR_INVALID_VALUE;
+    }
+
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_SHARED_TYPEFACE);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        RS_LOGD("RSRenderServiceConnectionProxy::RegisterTypeface: send request failed");
+        return ERR_INVALID_VALUE;
+    }
+
+    if (reply.ReadInt32(needUpdate) && needUpdate == 0) {
+        return fd;
+    }
+    int32_t result = reply.ReadFileDescriptor();
+    return result;
+}
+
 bool RSRenderServiceConnectionProxy::UnRegisterTypeface(uint64_t globalUniqueId)
 {
     MessageParcel data;
