@@ -80,6 +80,7 @@ HWTEST_F(RSUniRenderEngineTest, DrawSurfaceNodeWithParams002, TestSize.Level1)
     auto surfaceDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(surfaceNode->GetRenderDrawable());
     auto param = RSDividedRenderUtil::CreateBufferDrawParam(*surfaceNode);
     param.useCPU = true;
+    param.ignoreAlpha = true;
     uniRenderEngine->DrawSurfaceNodeWithParams(*canvas, *surfaceDrawable.get(), param, nullptr, nullptr);
 }
 
