@@ -326,11 +326,19 @@ const char* MemoryTrack::MemoryType2String(MEMORY_TYPE type)
 const std::string MemoryTrack::PixelMapInfo2String(MemoryInfo info)
 {
     std::string allocTypeStr = AllocatorType2String(info.allocType);
+<<<<<<< Updated upstream
     std::string pixelFormatStr = "UNDEFINED";
+=======
+    std::string pixelformatStr = "UNDEFINED";
+>>>>>>> Stashed changes
 #ifdef ROSEN_OHOS
     pixelFormatStr = PixelFormat2String(info.pixelMapFormat);
 #endif
+<<<<<<< Updated upstream
     return allocTypeStr + "," + pixelFormatStr;
+=======
+    return allocTypeStr + "," + pixelformatStr;
+>>>>>>> Stashed changes
 }
 
 #ifdef ROSEN_OHOS
