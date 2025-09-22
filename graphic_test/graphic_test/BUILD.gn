@@ -104,14 +104,7 @@ rs_perform_feature_sources = [
 
 group("test") {
   testonly = true
-<<<<<<< Updated upstream
-  deps = [
-    ":RSGraphicTest",
-    ":RenderServiceRenderProfilerTest",
-  ]
-=======
   deps = [ ":RSGraphicTest" ]
->>>>>>> Stashed changes
 }
 
 ## Build RSGraphicTest

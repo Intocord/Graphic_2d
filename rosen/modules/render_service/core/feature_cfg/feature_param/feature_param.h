@@ -27,11 +27,8 @@ const std::vector<std::string> FEATURE_CONFIGS = {
     "DirtyRegionConfig",
     "ColorGamutConfig",
     "DrmConfig",
-<<<<<<< Updated upstream
-=======
     "SpecialLayerConfig",
     "HardCursorConfig",
->>>>>>> Stashed changes
     "HwcConfig",
     "MemConfig",
     "OcclusionCullingConfig",
@@ -56,11 +53,8 @@ enum FeatureModule {
     DIRTYREGION = 0,
     COLOR_GAMUT,
     DRM,
-<<<<<<< Updated upstream
-=======
     SPECIALLAYER,
     HARDCURSOR,
->>>>>>> Stashed changes
     HWC,
     MEM,
     OCCLUSION_CULLING,
@@ -73,7 +67,6 @@ enum FeatureModule {
     UI_CAPTURE,
     FILTER,
     SOC_PERF,
-
     VRATE,
     ACCESSIBILITY,
     PREVALIDATE,
