@@ -41,8 +41,9 @@ namespace OHOS::Rosen {
 class TEXTING_API TypefaceMap {
 public:
     static TypefaceMap& GetInstance();
-    static std::shared_ptr<Drawing::Typeface> GetTypefaceByUniqueId(uint64_t uniqueId);
-    static void InsertTypeface(uint32_t uniqueId, const std::shared_ptr<Drawing::Typeface>& typeface);
+    static std::shared_ptr<Drawing::Typeface> GetTypefaceById(uint64_t id);
+    static std::shared_ptr<Drawing::Typeface> GetTypefaceByhash(uint32_t hash);
+    static void InsertTypeface(uint32_t hash, const std::shared_ptr<Drawing::Typeface>& typeface);
 
 private:
     TypefaceMap() = default;

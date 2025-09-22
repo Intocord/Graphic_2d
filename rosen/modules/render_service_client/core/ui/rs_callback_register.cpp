@@ -22,7 +22,7 @@ class TypefaceAutoRegister {
 public:
     TypefaceAutoRegister()
     {
-        std::function<bool(std::shared_ptr<Drawing::Typeface>)> registerTypefaceFunc =
+        Drawing::TypefaceRegisterCallback registerTypefaceFunc =
             [](std::shared_ptr<Drawing::Typeface> typeface) -> bool {
             static Rosen::RSInterfaces& rsInterface = Rosen::RSInterfaces::GetInstance();
             return rsInterface.RegisterTypeface(typeface);
@@ -34,7 +34,7 @@ public:
             rsInterface.UnRegisterTypeface(uniqueID);
         };
         Drawing::Typeface::RegisterOnTypefaceDestroyed(typefaceDestroyedFunc);
-        Drawing::Typeface::RegisterUniqueIdCallBack(TypefaceMap::GetTypefaceByUniqueId);
+        Drawing::Typeface::RegisterUniqueIdCallBack(TypefaceMap::GetTypefaceById);
     }
 
     ~TypefaceAutoRegister()
