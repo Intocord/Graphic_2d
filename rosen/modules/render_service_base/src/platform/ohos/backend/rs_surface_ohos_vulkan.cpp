@@ -570,7 +570,7 @@ bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uin
     int fenceFd = -1;
     if (mReservedFlushFd != -1) {
         fdsan_close_with_tag(mReservedFlushFd, LOG_DOMAIN);
-        mReservedFlushFd = -1;//
+        mReservedFlushFd = -1;
     }
     auto queue = vkContext.GetQueue();
     auto err = RsVulkanContext::HookedVkQueueSignalReleaseImageOHOS(
