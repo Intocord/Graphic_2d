@@ -155,6 +155,30 @@ Typeface* SkiaFontMgr::LoadDynamicFont(const std::string& familyName, const uint
     return new Typeface(typefaceImpl);
 }
 
+bool SkiaFontMgr::LoadDynamicFont(const std::string& familyName, std::shared_ptr<Typeface> tf)
+{
+    auto dynamicFontMgr = static_cast<txt::DynamicFontManager*>(skFontMgr_.get());
+    if (dynamicFontMgr == nullptr) {
+        LOGD("SkiaFontMgr::LoadThemeFont, dynamicFontMgr nullptr");
+        return false;
+    }
+    SkiaTypeface* skiaTypeFace = tf->GetImpl<SkiaTypeface>();
+    if (skiaTypeFace == nullptr) {
+        return false;
+    }
+    auto typeface = skiaTypeFace->GetTypeface();
+    if (!CheckDynamicFontValid(familyName, skiaTypeFace->GetTypeface())) {
+        return false;
+    }
+    typeface->setIsCustomTypeface(true);
+    if (familyName.empty()) {
+        dynamicFontMgr->font_provider().RegisterTypeface(typeface);
+    } else {
+        dynamicFontMgr->font_provider().RegisterTypeface(typeface, familyName);
+    }
+    return true;
+}
+
 void SkiaFontMgr::LoadThemeFont(const std::string& themeName, std::shared_ptr<Typeface> typeface)
 {
     if (typeface == nullptr) {
