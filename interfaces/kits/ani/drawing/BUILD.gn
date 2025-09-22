@@ -165,6 +165,7 @@ ohos_shared_library("drawing_ani") {
     "sampling_options_ani/ani_sampling_options.cpp",
     "typeface_ani/ani_typeface.cpp",
     "typeface_arguments_ani/ani_typeface_arguments.cpp",
+    "rect_utils_ani/ani_rect_utils.cpp",
   ]
 
   deps = [
