@@ -29,6 +29,7 @@
 #include "ui/rs_proxy_node.h"
 #include "platform/common/rs_log.h"
 #include "render/rs_typeface_cache.h"
+#include "utils/typeface_map.h"
 namespace OHOS {
 namespace Rosen {
 #ifdef ROSEN_OHOS
@@ -532,23 +533,24 @@ bool RSInterfaces::TakeUICaptureInRange(std::shared_ptr<RSNode> beginNode, std::
     }
 }
 
-bool RSInterfaces::RegisterTypeface(std::shared_ptr<Drawing::Typeface>& typeface)
+int32_t RSInterfaces::RegisterTypeface(std::shared_ptr<Drawing::Typeface>& typeface)
 {
+    if (typeface == nullptr) {
+        return -1;
+    }
     if (RSSystemProperties::GetUniRenderEnabled()) {
-        bool result = renderServiceClient_->RegisterTypeface(typeface);
-        if (result) {
-            RS_LOGI("RSInterfaces:Succeed in reg typeface, family name:%{public}s, uniqueid:%{public}u",
-                typeface->GetFamilyName().c_str(), typeface->GetUniqueID());
-        } else {
-            RS_LOGE("RSInterfaces:Failed to reg typeface, family name:%{public}s, uniqueid:%{public}u",
-                typeface->GetFamilyName().c_str(), typeface->GetUniqueID());
+        if (typeface->GetFd() == -1) {
+            return renderServiceClient_->RegisterTypeface(typeface);
         }
-        return result;
+        return renderServiceClient_->RegisterTypeface(typeface->GetHash(), typeface->GetFd(), typeface->GetSize());
     }
 
+    if (typeface->GetFd() == -1) {
+        TypefaceMap::InsertTypeface(typeface->GetUniqueID(), typeface);
+    }
     RS_LOGI("RSInterfaces:Succeed in reg typeface, family name:%{public}s, uniqueid:%{public}u",
         typeface->GetFamilyName().c_str(), typeface->GetUniqueID());
-    return true;
+    return typeface->GetFd();
 }
 
 bool RSInterfaces::UnRegisterTypeface(uint32_t uniqueId)

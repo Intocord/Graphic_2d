@@ -47,10 +47,10 @@ TypefaceMap& TypefaceMap::GetInstance()
     return instance;
 }
 
-std::shared_ptr<Drawing::Typeface> TypefaceMap::GetTypefaceByUniqueId(uint64_t uniqueId)
+std::shared_ptr<Drawing::Typeface> TypefaceMap::GetTypefaceById(uint64_t id)
 {
     std::unique_lock guard(GetInstance().mutex_);
-    auto iter = GetInstance().typefaceMap_.find(uniqueId);
+    auto iter = GetInstance().typefaceMap_.find(id);
     if (iter != GetInstance().typefaceMap_.end()) {
         if (auto tf = iter->second.lock()) {
             return tf;
@@ -61,12 +61,26 @@ std::shared_ptr<Drawing::Typeface> TypefaceMap::GetTypefaceByUniqueId(uint64_t u
     return nullptr;
 }
 
-void TypefaceMap::InsertTypeface(uint32_t uniqueId, const std::shared_ptr<Drawing::Typeface>& tf)
+std::shared_ptr<Drawing::Typeface> TypefaceMap::GetTypefaceByhash(uint32_t hash)
+{
+    std::unique_lock guard(GetInstance().mutex_);
+    auto iter = GetInstance().typefaceMap_.find(GenGlobalUniqueId(hash));
+    if (iter != GetInstance().typefaceMap_.end()) {
+        if (auto tf = iter->second.lock()) {
+            return tf;
+        } else {
+            GetInstance().typefaceMap_.erase(iter);
+        }
+    }
+    return nullptr;
+}
+
+void TypefaceMap::InsertTypeface(uint32_t hash, const std::shared_ptr<Drawing::Typeface>& tf)
 {
     if (tf == nullptr) {
         return;
     }
     std::unique_lock guard(GetInstance().mutex_);
-    GetInstance().typefaceMap_.emplace(GenGlobalUniqueId(uniqueId), tf);
+    GetInstance().typefaceMap_.insert_or_assign(GenGlobalUniqueId(hash), tf);
 }
 } // namespace OHOS::Rosen
