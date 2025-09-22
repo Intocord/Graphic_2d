@@ -45,7 +45,7 @@ namespace OHOS::Rosen {
 */
 HWTEST(RSProfilerBaseTest, IsPlaybackParcel, Level1)
 {
-    RSProfiler::SetMode(Mode::READ_EMUL);
+    RSProfiler::SetSubMode(Mode::READ_EMUL);
     Parcel parcel;
     EXPECT_FALSE(RSProfiler::IsPlaybackParcel(parcel));
 }
