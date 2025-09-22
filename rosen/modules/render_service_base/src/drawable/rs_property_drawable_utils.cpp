@@ -266,10 +266,25 @@ void RSPropertyDrawableUtils::GetDarkColor(RSColor& color)
     }
 }
 
+inline void RSFilterCacheManager::ClipVisibleRect(RSPaintFilterCanvas& canvas)
+{
+    auto visibleRectF = canvas.GetVisibleRect();
+    visibleRectF.Round();
+    Drawing::RectI visibleIRect = {(int)visibleRectF.GetLeft(), (int)visibleRectF.GetTop(),
+                                   (int)visibleRectF.GetRight(), (int)visibleRectF.GetBottom()};
+    auto deviceClipRect = canvas.GetDeviceClipBounds();
+    if (!visibleIRect.IsEmpty() && deviceClipRect.Intersect(visibleIRect)) {
+        canvas.ClipIRect(visibleIRect, Drawing::ClipOp::INTERSECT);
+    }
+}
+
 void RSPropertyDrawableUtils::DrawFilter(Drawing::Canvas* canvas,
     const std::shared_ptr<RSFilter>& rsFilter, const std::unique_ptr<RSFilterCacheManager>& cacheManager,
     NodeId nodeId, const bool isForegroundFilter)
 {
+    if (canvas->GetDeviceClipBounds().IsEmpty()) {
+        return;
+    }
     if (!RSSystemProperties::GetBlurEnabled()) {
         ROSEN_LOGD("RSPropertyDrawableUtils::DrawFilter close blur.");
         return;
@@ -306,6 +321,8 @@ void RSPropertyDrawableUtils::DrawFilter(Drawing::Canvas* canvas,
     if (paintFilterCanvas == nullptr) {
         return;
     }
+    // Only draw within the visible rect.
+    ClipVisibleRect(*paintFilterCanvas);
     RSAutoCanvasRestore autoCanvasStore(paintFilterCanvas, isForegroundFilter ?
         RSPaintFilterCanvas::SaveType::kAlpha : RSPaintFilterCanvas::SaveType::kNone);
     if (isForegroundFilter) {
@@ -445,6 +462,9 @@ void RSPropertyDrawableUtils::DrawBackgroundEffect(
     const std::unique_ptr<RSFilterCacheManager>& cacheManager,
     Drawing::RectI& bounds, bool behindWindow)
 {
+    if (canvas->GetDeviceClipBounds().IsEmpty()) {
+        return;
+    }
     if (rsFilter == nullptr) {
         ROSEN_LOGE("RSPropertyDrawableUtils::DrawBackgroundEffect null filter");
         return;
