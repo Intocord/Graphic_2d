@@ -669,7 +669,7 @@ void RSMainThread::Init()
 #if defined(RS_ENABLE_UNI_RENDER)
     RS_LOGI("InitRenderContext");
     /* move to render thread ? */
-    RSBackgroundThread::Instance().InitRenderContext(GetRenderEngine()->GetRenderContext().get());
+    RSBackgroundThread::Instance().InitRenderContext(GetRenderEngine()->GetRenderContext());
 #endif
 #ifdef RS_ENABLE_GPU
     RSRcdRenderManager::InitInstance();
