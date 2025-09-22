@@ -486,5 +486,18 @@ HWTEST_F(OH_Drawing_FontCollectionTest, OH_Drawing_FontCollectionTest014, TestSi
     res = fontCollection_->LoadSymbolJson("testCustomSymbol", buffer.get(), bufferSize);
     EXPECT_EQ(res, LoadSymbolErrorCode::SUCCESS);
 }
+
+/*
+ * @tc.name: OH_Drawing_FontCollectionTest015
+ * @tc.desc: test for enable global font mgr
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_FontCollectionTest, OH_Drawing_FontCollectionTest015, TestSize.Level0)
+{
+    auto adaptFontCollection = reinterpret_cast<AdapterTxt::FontCollection*>(fontCollection_.get());
+    adaptFontCollection->EnableGlobalFontMgr();
+    constexpr size_t TARGET_SIZE = 3;
+    EXPECT_EQ(adaptFontCollection->fontCollection_->GetFontManagersCount(), TARGET_SIZE);
+}
 } // namespace Rosen
 } // namespace OHOS
