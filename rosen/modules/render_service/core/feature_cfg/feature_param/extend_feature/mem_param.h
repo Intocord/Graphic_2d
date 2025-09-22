@@ -24,22 +24,19 @@ public:
     MEMParam() = default;
     ~MEMParam() = default;
 
-    static std::string GetRSWatchPoint();
+    std::string GetRSWatchPoint() const;
     static bool IsReclaimEnabled();
     static int GetRSCacheLimitsResourceSize();
-    static bool IsDeeplyRelGpuResEnable();
 
 protected:
-    static void SetRSWatchPoint(std::string rsWatchPoint);
+    void SetRSWatchPoint(std::string rsWatchPoint);
     static void SetReclaimEnabled(bool isEnabled);
     static void SetRSCacheLimitsResourceSize(int rsCacheLimitsResourceSize);
-    static void SetDeeplyRelGpuResEnable(bool isDeeplyRelGpuResEnable);
 
 private:
-    inline static std::string rsWatchPoint_ = "";
+    std::string rsWatchPoint_ = "";
     inline static bool isReclaimEnabled_ = false;
     inline static int rsCacheLimitsResourceSize_ = 0;
-    inline static bool isDeeplyRelGpuResEnable_ = false;
 
     friend class MEMParamParse;
 };
