@@ -24,6 +24,7 @@
 #include "common/rs_rect.h"
 #include "common/rs_vector2.h"
 #include "common/rs_vector4.h"
+#include "pipeline/rs_draw_cmd_list.h"
 
 namespace OHOS {
 namespace Rosen {

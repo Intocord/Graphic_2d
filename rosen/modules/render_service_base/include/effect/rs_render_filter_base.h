@@ -116,6 +116,13 @@ public:
 
 #include "effect/rs_render_filter_def.in"
 
+DECLARE_FILTER(ColorGradient, COLOR_GRADIENT,
+    ADD_PROPERTY_TAG(ColorGradient, Colors),
+    ADD_PROPERTY_TAG(ColorGradient, Positions),
+    ADD_PROPERTY_TAG(ColorGradient, Strengths),
+    ADD_PROPERTY_TAG(ColorGradient, Mask)
+);
+
 #undef ADD_PROPERTY_TAG
 #undef DECLARE_FILTER
 

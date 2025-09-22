@@ -162,9 +162,6 @@ void RSCurveValueEstimator<Drawing::DrawCmdListPtr>::InitCurveAnimationValue(
 template<>
 void RSCurveValueEstimator<Drawing::DrawCmdListPtr>::UpdateAnimationValue(const float fraction, const bool isAdditive);
 
-extern template class RSCurveValueEstimator<float>;
-extern template class RSCurveValueEstimator<Drawing::DrawCmdListPtr>;
-
 template<typename T>
 class RSB_EXPORT RSKeyframeValueEstimator : public RSValueEstimator {
 public:

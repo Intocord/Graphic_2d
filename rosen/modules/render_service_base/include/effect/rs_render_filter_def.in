@@ -52,13 +52,6 @@ DECLARE_FILTER(Dispersion, DISPERSION,
     ADD_PROPERTY_TAG(Dispersion, BlueOffset)
 );
 
-DECLARE_FILTER(ColorGradient, COLOR_GRADIENT,
-    ADD_PROPERTY_TAG(ColorGradient, Colors),
-    ADD_PROPERTY_TAG(ColorGradient, Positions),
-    ADD_PROPERTY_TAG(ColorGradient, Strengths),
-    ADD_PROPERTY_TAG(ColorGradient, Mask)
-);
-
 DECLARE_FILTER(BezierWarp, BEZIER_WARP,
     ADD_PROPERTY_TAG(BezierWarp, ControlPoint0),
     ADD_PROPERTY_TAG(BezierWarp, ControlPoint1),

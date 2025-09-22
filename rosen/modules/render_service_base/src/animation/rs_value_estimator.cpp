@@ -96,7 +96,6 @@ void RSCurveValueEstimator<Drawing::DrawCmdListPtr>::UpdateAnimationValue(const 
         property_->Set(rsDrawCmdList);
     }
 }
-template class RSCurveValueEstimator<float>;
 template class RSCurveValueEstimator<Drawing::DrawCmdListPtr>;
 } // namespace Rosen
 } // namespace OHOS
