@@ -58,13 +58,13 @@ void RSFrameRatePolicy::HgmConfigChangeCallback(std::shared_ptr<RSHgmConfigData>
         return;
     }
 
-    pageNameList_ = configData->GetPageNameList();
     auto data = configData->GetConfigData();
     if (data.empty()) {
         return;
     }
     {
         std::lock_guard<std::mutex> lock(mutex_);
+        pageNameList_ = configData->GetPageNameList();
         ppi_ = configData->GetPpi();
         xDpi_ = configData->GetXDpi();
         yDpi_ = configData->GetYDpi();
