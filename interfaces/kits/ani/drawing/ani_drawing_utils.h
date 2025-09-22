@@ -28,7 +28,6 @@
 #include "text/font_types.h"
 #include "utils/point.h"
 #include "utils/rect.h"
-#include "utils/point.h"
 
 #ifdef ROSEN_OHOS
 
