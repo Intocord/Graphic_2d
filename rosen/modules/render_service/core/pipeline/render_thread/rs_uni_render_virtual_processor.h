@@ -105,6 +105,7 @@ public:
         return displaySkipInMirror_;
     }
     void CanvasInit(DrawableV2::RSLogicalDisplayRenderNodeDrawable& displayDrawable);
+    void SetVirtualScreenFenceToRenderThread();
     void CancelCurrentFrame();
 private:
     void MergeMirrorFenceToHardwareEnabledDrawables();

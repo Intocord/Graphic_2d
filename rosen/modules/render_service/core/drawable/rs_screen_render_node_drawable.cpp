@@ -810,7 +810,14 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             uniParam->SetOpDropped(isOpDropped);
         }
         DrawCurtainScreen();
-        processor->PostProcess();
+
+        auto virtualProcessor = RSProcessor::ReinterpretCast<RSUniRenderVirtualProcessor>(processor);
+        if (!virtualProcessor) {
+            RS_LOGE("RSScreenRenderNodeDrawable::OnDraw virtualScreenProcessor is null!");
+            return;
+        }
+        virtualProcessor->PostProcess();
+        virtualProcessor->SetVirtualScreenFenceToRenderThread();
         SetDrawSkipType(DrawSkipType::MIRROR_DRAWABLE_SKIP);
         return;
     }
