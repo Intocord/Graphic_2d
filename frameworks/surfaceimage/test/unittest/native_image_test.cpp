@@ -1687,7 +1687,7 @@ HWTEST_F(NativeImageTest, OH_NativeImage_ReleaseTextImage003, Function | MediumT
     CM_ColorSpaceInfo infoSet = {
         .primaries = COLORPRIMARIES_SRGB,
     };
-    auto retSet = MetadataHelper::SetColorSpaceInfo(nativeWindowBuffer->sfBuffer, infoSet);
+    auto retSet = MetadataHelper::SetColorSpaceInfo(nativeWindowBuffer->sfbuffer, infoSet);
     EXPECT_EQ(retSet, GSERROR_OK);
 
     struct Region *region = new Region();
