@@ -129,6 +129,7 @@ private:
     static std::shared_ptr<Drawing::RuntimeEffect> lightUpShaderEffect_;
     static std::shared_ptr<Drawing::RuntimeEffect> shadowBlenderEffect_;
     inline static std::atomic<int> g_blurCnt = 0;
+    inline static void ClipVisibleRect(RSPaintFilterCanvas& canvas);
 };
 } // namespace Rosen
 } // namespace OHOS
