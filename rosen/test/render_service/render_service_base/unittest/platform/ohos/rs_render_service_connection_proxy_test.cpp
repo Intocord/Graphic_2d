@@ -71,16 +71,6 @@ public:
         return 0;
     }
 
-    bool IsProxyObject() const
-    {
-        return true;
-    }
-
-    bool CheckObjectLegality() const
-    {
-        return true;
-    }
-
     bool AddDeathRecipient(const sptr<DeathRecipient> &recipient)
     {
         return true;
@@ -91,18 +81,11 @@ public:
         return true;
     }
 
-    sptr<IRemoteBroker> AsInterface()
-    {
-        return nullptr;
-    }
-
     int Dump(int fd, const std::vector<std::u16string> &args)
     {
         return 0;
     }
 
-    int sendRequestResult_ = 0;
-    int count_ = 0;
     MOCK_METHOD4(SendRequest, int32_t(uint32_t, MessageParcel&, MessageParcel&, MessageOption&));
 };
 
