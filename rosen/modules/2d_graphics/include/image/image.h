@@ -264,7 +264,7 @@ public:
     // constructor adopt a raw image ptr, using for ArkUI, should remove after enable multi-media image decode.
     explicit Image(void* rawImg) noexcept;
     virtual ~Image() {};
-    bool BuildFromBitmap(const Bitmap& bitmap);
+    bool BuildFromBitmap(const Bitmap& bitmap, bool ignoreAlpha = false);
 
     /**
      * @brief                        Create Image from Pixmap.
@@ -274,7 +274,7 @@ public:
      * @return                       Image sharing pixmap.
      */
     static std::shared_ptr<Image> MakeFromRaster(const Pixmap& pixmap,
-        RasterReleaseProc rasterReleaseProc, ReleaseContext releaseContext);
+        RasterReleaseProc rasterReleaseProc, ReleaseContext releaseContext, bool ignoreAlpha = false);
 
     /**
      * @brief              Create Image from ImageInfo, sharing pixels.
@@ -312,7 +312,7 @@ public:
      * @param bitmap      BitmapInfo, pixel address and row bytes.
      * @return            True if Image is created succeeded.
      */
-    bool BuildFromBitmap(GPUContext& gpuContext, const Bitmap& bitmap);
+    bool BuildFromBitmap(GPUContext& gpuContext, const Bitmap& bitmap, bool ignoreAlpha = false);
 #endif
 
     bool MakeFromEncoded(const std::shared_ptr<Data>& data);
@@ -342,7 +342,7 @@ public:
      */
     bool BuildFromTexture(GPUContext& gpuContext, const TextureInfo& info, TextureOrigin origin,
         BitmapFormat bitmapFormat, const std::shared_ptr<ColorSpace>& colorSpace,
-        void (*deleteFunc)(void*) = nullptr, void* cleanupHelper = nullptr);
+        void (*deleteFunc)(void*) = nullptr, void* cleanupHelper = nullptr, bool ignoreAlpha = false);
 
     /**
      * @brief GetBackendTexture from surface, then create Image from GPU texture associated with context.
