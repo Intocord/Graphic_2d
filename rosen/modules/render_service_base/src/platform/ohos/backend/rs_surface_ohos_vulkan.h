@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2023-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -28,6 +28,7 @@
 #include "native_buffer_utils.h"
 #include "image/image.h"
 #include "platform/ohos/rs_surface_ohos.h"
+#include "render_context/render_context.h"
 #include "rs_surface_frame_ohos_vulkan.h"
 #include <surface.h>
 
@@ -65,14 +66,10 @@ public:
     void ClearBuffer() override;
     void ResetBufferAge() override;
     void SetUiTimeStamp(const std::unique_ptr<RSSurfaceFrame>& frame, uint64_t uiTimestamp) override;
-    void SetSkContext(std::shared_ptr<Drawing::GPUContext> skContext)
-    {
-        mSkContext = skContext;
-    }
     void WaitSurfaceClear()
     {
-        if (mSkContext) {
-            mSkContext->FlushAndSubmit(true);
+        if (context_ != nullptr && context_->GetDrGPUContext() != nullptr) {
+            context_->GetSharedDrGPUContext()->FlushAndSubmit(true);
         }
         mSurfaceMap.clear();
     }
@@ -101,7 +98,6 @@ private:
     std::list<std::pair<NativeWindowBuffer*, int>> hpaeSurfaceBufferList_;
     std::mutex hpaeSurfaceBufferListMutex_;
     std::unordered_map<NativeWindowBuffer*, NativeBufferUtils::NativeSurfaceInfo> mSurfaceMap;
-    std::shared_ptr<Drawing::GPUContext> mSkContext = nullptr;
     void CreateVkSemaphore(VkSemaphore& semaphore,
         RsVulkanContext& vkContext, NativeBufferUtils::NativeSurfaceInfo& nativeSurface);
 #if defined(ROSEN_OHOS)
