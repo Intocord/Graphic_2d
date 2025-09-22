@@ -688,6 +688,64 @@ HWTEST_F(NativeDrawingRectTest, NativeDrawingRectTest_DestroyArray002, TestSize.
 {
     EXPECT_EQ(OH_Drawing_RectDestroyArray(nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
 }
+
+/*
+ * @tc.name: NativeDrawingRectTest_RectContains007
+ * @tc.desc: test for sets rect to the union of rect and other.
+ * @tc.type: FUNC
+ * @tc.require: 
+ */
+HWTEST_F(NativeDrawingRectTest, NativeDrawingRectTest_RectContains007, TestSize.Level1)
+{
+    // rect left[10], top[20], right[40], bottom[30]
+    OH_Drawing_Rect *rect = OH_Drawing_RectCreate(10, 20, 40, 30);
+    // rect left[20], top[20], right[100], bottom[100]
+    OH_Drawing_Rect *other = OH_Drawing_RectCreate(10, 20, 100, 100);
+
+    bool* isContains = nullptr;
+    EXPECT_EQ(OH_Drawing_RectContains(rect, other, isContains), OH_DRAWING_SUCCESS);
+    EXPECT_FALSE(*isContains);
+    EXPECT_EQ(OH_Drawing_RectContains(other, rect, isContains), OH_DRAWING_SUCCESS);
+    EXPECT_TRUE(*isContains);
+    EXPECT_EQ(OH_Drawing_RectContains(nullptr, other, isContains), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_RectContains(rect, nullptr, isContains), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    
+    delete isContains;
+    isContains = nullptr;
+    OH_Drawing_RectDestroy(rect); 
+    OH_Drawing_RectDestroy(other);
+}
+
+/*
+ * @tc.name: NativeDrawingRectTest_RectContains007
+ * @tc.desc: test for sets rect to the union of rect and other.
+ * @tc.type: FUNC
+ * @tc.require: 
+ */
+HWTEST_F(NativeDrawingRectTest, NativeDrawingRectTest_Inset007, TestSize.Level1)
+{
+    // rect left[10], top[20], right[40], bottom[30]
+    OH_Drawing_Rect *rect = OH_Drawing_RectCreate(10, 20, 40, 30);
+    float left_plus = 10;
+    float left_minus = -5;
+    float top_plus = 15;
+    float top_minus = -10;
+    float right_plus = 20;
+    float right_minus = -15;
+    float bottom_plus = 25;
+    float bottom_minus = -20;
+
+    EXPECT_EQ(OH_Drawing_RectInset(nullptr, left_plus, top_plus, right_plus, bottom_plus), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_RectInset(rect, left_plus, top_plus, right_plus, bottom_plus), OH_DRAWING_SUCCESS);
+    EXPECT_EQ(OH_Drawing_RectInset(rect, left_plus, top_plus, right_plus, bottom_plus), OH_DRAWING_SUCCESS);
+    EXPECT_EQ(OH_Drawing_RectInset(rect, left_plus, top_plus, right_plus, bottom_plus), OH_DRAWING_SUCCESS);
+    EXPECT_EQ(OH_Drawing_RectInset(rect, left_plus, top_plus, right_plus, bottom_plus), OH_DRAWING_SUCCESS);
+    EXPECT_EQ(OH_Drawing_RectInset(rect, left_plus, top_plus, right_plus, bottom_plus), OH_DRAWING_SUCCESS);
+    EXPECT_EQ(OH_Drawing_RectInset(rect, left_plus, top_plus, right_plus, bottom_plus), OH_DRAWING_SUCCESS);
+    EXPECT_EQ(OH_Drawing_RectInset(rect, left_plus, top_plus, right_plus, bottom_plus), OH_DRAWING_SUCCESS);
+    OH_Drawing_RectDestroy(rect); 
+}
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

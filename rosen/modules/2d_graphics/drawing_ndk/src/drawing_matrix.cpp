@@ -367,7 +367,7 @@ OH_Drawing_ErrorCode OH_Drawing_MatrixPreConcat(OH_Drawing_Matrix* cMatrix, OH_D
         return OH_DRAWING_ERROR_INVALID_PARAMETER;
     }
 
-    matrix->PreConcat(otherMatrix);
+    matrix->PreConcat(*otherMatrix);
     return OH_DRAWING_SUCCESS;
 }
 
