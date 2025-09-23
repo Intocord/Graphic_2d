@@ -605,6 +605,8 @@ void RSFilterCacheManager::SwapDataAndInitStagingFlags(std::unique_ptr<RSFilterC
     isFilterCacheValid_ = false;
 
     stagingInForegroundFilter_ = false;
+
+    debugEnabled_ = false;
 }
 
 void RSFilterCacheManager::MarkNeedClearFilterCache(NodeId nodeId)
@@ -932,6 +934,11 @@ void RSFilterCacheManager::ClearEffectCacheWithDrawnRegion(
     if (isCacheInvalid) {
         InvalidateFilterCache(FilterCacheType::BOTH);
     }
+}
+
+void RSFilterCacheManager::MarkDebugEnabled()
+{
+    debugEnabled_ = true;
 }
 } // namespace Rosen
 } // namespace OHOS

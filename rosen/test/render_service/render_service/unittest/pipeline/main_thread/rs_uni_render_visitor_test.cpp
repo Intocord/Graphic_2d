@@ -5877,4 +5877,24 @@ HWTEST_F(RSUniRenderVisitorTest, CollectSurfaceLockLayer001, TestSize.Level2)
     rsUniRenderVisitor->CollectSurfaceLockLayer(node);
     EXPECT_TRUE(RSMainThread::Instance()->HasDRMOrSurfaceLockLayer());
 }
+
+/*
+ * @tc.name: CheckFilterNeedEnableDebug001
+ * @tc.desc: Test function CheckFilterNeedEnableDebug
+ * @tc.type: FUNC
+ * @tc.require: issue20057
+ */
+HWTEST_F(RSUniRenderVisitorTest, CheckFilterNeedEnableDebug001, TestSize.Level2)
+{
+    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
+    NodeId id = 0;
+    RSEffectRenderNode node(id);
+    rsUniRenderVisitor->CheckFilterNeedEnableDebug(node, true);
+    rsUniRenderVisitor->CheckFilterNeedEnableDebug(node, false);
+    rsUniRenderVisitor->curSurfaceNode_ = RSTestUtil::CreateSurfaceNode();
+    ASSERT_NE(rsUniRenderVisitor->curSurfaceNode_, nullptr);
+    rsUniRenderVisitor->CheckFilterNeedEnableDebug(node, false);
+    rsUniRenderVisitor->curSurfaceNode_->surfaceWindowType_ = SurfaceWindowType::SCB_DESKTOP;
+    rsUniRenderVisitor->CheckFilterNeedEnableDebug(node, false);
+}
 } // OHOS::Rosen

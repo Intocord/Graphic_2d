@@ -398,4 +398,24 @@ HWTEST_F(RSEffectRenderNodeTest, SetDarkColorModeTest001, TestSize.Level1)
     rsEffectRenderNode.SetDarkColorMode(true);
     EXPECT_NE(rsEffectRenderNode.stagingRenderParams_, nullptr);
 }
+
+/**
+ * @tc.name: MarkFilterDebugEnabled001
+ * @tc.desc: Test function MarkFilterDebugEnabled
+ * @tc.type: FUNC
+ * @tc.require: issue20057
+ */
+HWTEST_F(RSEffectRenderNodeTest, MarkFilterDebugEnabled001, TestSize.Level1)
+{
+    auto backgroundFilterDrawable = std::make_shared<DrawableV2::RSBackgroundFilterDrawable>();
+    backgroundFilterDrawable->stagingCacheManager_ = std::make_unique<RSFilterCacheManager>();
+    NodeId nodeId = 0;
+    RSEffectRenderNode rsEffectRenderNode(nodeId);
+    rsEffectRenderNode.MarkFilterDebugEnabled();
+    rsEffectRenderNode.drawableVec_[RSDrawableSlot::BACKGROUND_FILTER] = backgroundFilterDrawable;
+    rsEffectRenderNode.MarkFilterDebugEnabled();
+    backgroundFilterDrawable->stagingCacheManager_ = std::make_unique<RSFilterCacheManager>();
+    rsEffectRenderNode.MarkFilterDebugEnabled();
+    EXPECT_TRUE(backgroundFilterDrawable->stagingCacheManager_->debugEnabled_);
+}
 } // namespace OHOS::Rosen
