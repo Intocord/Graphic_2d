@@ -420,6 +420,24 @@ namespace drawing {
       vertices: Array<double>, vertOffset: int, colors: Array<int>, colorOffset: int): void;
 
     /**
+     * used to draw a triangle mesh defined by an vertices.
+     * @param { vertexMode } vertexMode - Draw the way the vertices are connected.
+     * @param { int } vertexCount - The number of elements in the vertex array.
+     * @param { Array<double> } positions - Array pointer that describes the vertex array.
+     * @param { Array<double> } tex - Array pointer describing the texture space coordinates corresponding to the vertex.
+     * @param { Array<int> } colors - Array pointer that describes the color corresponding to the vertices.
+     * @param { int } indexCount - Number of indices.
+     * @param { Array<int> } indices - Array pointer that describes the index corresponding to the vertex.
+     * @param { BlendMode } mode - Mixed Mode Enumeration.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 22
+     */
+    native drawVertices(vertexMode: VertexMode, vertexCount: int, positions: Array<double>, tex:Array<double>,
+      colors:Array<int>, indexCount: int, idnices: Array<int>, mode: BlendMode): void;
+
+    /**
      * Set pen to a canvas.
      * @param { Pen } pen - object.
      * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
