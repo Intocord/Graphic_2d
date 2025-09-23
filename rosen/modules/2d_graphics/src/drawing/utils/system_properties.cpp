@@ -28,6 +28,13 @@ bool SystemProperties::GetHMSymbolEnable()
     return isHMSymbolEnable;
 }
 
+bool SystemProperties::IsDebugGpuMem()
+{
+    static bool isDebugMem =
+        (std::atoi(system::GetParameter("persist.sys.graphic.debug.gpumem", "0").c_str()) != 0);
+    return isDebugMem;
+}
+
 #if (defined (ACE_ENABLE_GL) && defined (ACE_ENABLE_VK)) || (defined (RS_ENABLE_GL) && defined (RS_ENABLE_VK))
 const GpuApiType SystemProperties::systemGpuApiType_ = SystemProperties::GetSystemGraphicGpuType();
 #elif defined (ACE_ENABLE_GL) || defined (RS_ENABLE_GL)
