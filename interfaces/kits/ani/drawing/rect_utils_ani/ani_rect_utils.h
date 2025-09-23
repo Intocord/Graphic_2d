@@ -27,18 +27,6 @@ public:
 
     static ani_status AniInit(ani_env *env);
 
-    // static void Sort(ani_env* env, ani_object obj, ani_object aniRectObj);
-    // static ani_object CreateRect(ani_env* env, ani_object obj, ani_double left, ani_double top,
-    //     ani_double right, ani_double bottom);
-    // static ani_boolean IsEqual(ani_env* env, ani_object obj, ani_object aniRectObj, ani_object aniOtherRect);
-    // static ani_double GetHeight(ani_env* env, ani_object obj, ani_object aniRectObj);
-    // static ani_double GetWidth(ani_env* env, ani_object obj, ani_object aniRectObj);
-    // static ani_boolean IsEmpty(ani_env* env, ani_object obj, ani_object aniRectObj);
-    // static ani_boolean Intersect(ani_env* env, ani_object obj, ani_object aniRectObj, ani_object aniOtherRect);
-    // static void Offset(ani_env* env, ani_object obj, ani_object aniRectObj, ani_double dx, ani_double dy);
-    // static void Round(ani_env* env, ani_object obj, ani_object aniRectObj);
-    // static ani_boolean Join(ani_env* env, ani_object obj, ani_object aniRectObj, ani_object aniOtherRect);
-    // static ani_object RoundOut(ani_env* env, ani_object obj, ani_object aniRectObj);
     static ani_boolean Contains(ani_env* env, ani_object obj, ani_object aniRectObj, ani_object aniOtherRect);
     static void Inset(ani_env* env, ani_object obj, ani_object aniRectObj, double left, double top, double right, double bottom);
 };
