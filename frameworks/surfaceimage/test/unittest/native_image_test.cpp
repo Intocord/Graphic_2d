@@ -1814,9 +1814,36 @@ HWTEST_F(NativeImageTest, OH_NativeImage_GetColorSpace001, Function | MediumTest
     ASSERT_NE(imageNew, nullptr);
     memset_s(imageNew, sizeof(OH_NativeImage_Tmp), 0, sizeof(OH_NativeImage_Tmp));
 
-    ret = OH_NativeImage_GetColorSpace(nullptr, &colorSpace);
+    ret = OH_NativeImage_GetColorSpace(imageNew, &colorSpace);
     ASSERT_EQ(ret, SURFACE_ERROR_INVALID_PARAM);
 
     OH_NativeImage_Destroy(&imageNew);
+}
+
+/*
+ * Function: OH_NativeImage_GetColorSpace
+ * Type: Function
+ * Rank: Important(1)
+ * EnvConditions: N/A
+ * CaseDescription: 1. image or image->consumer is nullptr
+ *                  2. call OH_NativeImage_GetColorSpace to get colorSpace
+ *                  3. check ret
+ * @tc.require: issueI5KG61
+ */
+HWTEST_F(NativeImageTest, OH_NativeImage_GetColorSpace002, Function | MediumTest | Level1)
+{
+    // create with textureId
+    uint32_t textureId = 1;
+    uint32_t textureTarget = 1;
+    bool singleBufferMode = true;
+    OH_NativeImage* nativeImage =
+        OH_NativeImage_Create_With_SingleBufferMode(textureId, textureTarget, singleBufferMode);
+    ASSERT_NE(nativeImage, nullptr);
+
+    int32_t colorSpace = 0;
+    int32_t ret = OH_NativeImage_GetColorSpace(nativeImage, &colorSpace);
+    ASSERT_EQ(ret, GSERROR_OK);
+
+    OH_NativeImage_Destroy(&nativeImage);
 }
 }
