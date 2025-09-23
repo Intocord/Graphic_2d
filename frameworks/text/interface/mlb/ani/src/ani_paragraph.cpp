@@ -27,10 +27,8 @@
 #include "ani_text_line.h"
 #include "ani_text_rect_converter.h"
 #include "ani_text_utils.h"
-#include "ani_transfer_util.h"
 #include "canvas_ani/ani_canvas.h"
 #include "font_collection.h"
-#include "paragraph_napi/js_paragraph.h"
 #include "path_ani/ani_path.h"
 #include "text/font_metrics.h"
 #include "typography.h"
@@ -107,10 +105,6 @@ std::vector<ani_native_function> AniParagraph::InitMethods(ani_env* env)
         ani_native_function{"getLineMetrics", ":Lescompat/Array;", reinterpret_cast<void*>(GetLineMetrics)},
         ani_native_function{"nativeGetLineMetricsAt", "I:L@ohos/graphics/text/text/LineMetrics;",
             reinterpret_cast<void*>(GetLineMetricsAt)},
-        ani_native_function{"nativeTransferStatic", "Lstd/interop/ESValue;:Lstd/core/Object;",
-            reinterpret_cast<void*>(NativeTransferStatic)},
-        ani_native_function{
-            "nativeTransferDynamic", "J:Lstd/interop/ESValue;", reinterpret_cast<void*>(NativeTransferDynamic)},
     };
     return methods;
 }
@@ -121,20 +115,20 @@ ani_status AniParagraph::AniInit(ani_vm* vm, uint32_t* result)
     ani_status ret = vm->GetEnv(ANI_VERSION_1, &env);
     if (ret != ANI_OK || env == nullptr) {
         TEXT_LOGE("Failed to get env, ret %{public}d", ret);
-        return ANI_NOT_FOUND;
+        return ret;
     }
 
     ani_class cls = nullptr;
     ret = AniTextUtils::FindClassWithCache(env, ANI_CLASS_PARAGRAPH, cls);
     if (ret != ANI_OK) {
         TEXT_LOGE("Failed to find class, ret %{public}d", ret);
-        return ANI_NOT_FOUND;
+        return ret;
     }
     std::vector<ani_native_function> methods = InitMethods(env);
     ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
     if (ret != ANI_OK) {
         TEXT_LOGE("Failed to bind methods for Paragraph, ret %{public}d", ret);
-        return ANI_NOT_FOUND;
+        return ret;
     }
     return ANI_OK;
 }
@@ -549,47 +543,5 @@ ani_object AniParagraph::GetLineMetricsAt(ani_env* env, ani_object object, ani_i
         return AniTextUtils::CreateAniUndefined(env);
     }
     return AniLineMetricsConverter::ParseLineMetricsToAni(env, lineMetrics);
-}
-
-ani_object AniParagraph::NativeTransferStatic(ani_env* env, ani_class cls, ani_object input)
-{
-    return AniTransferUtils::TransferStatic(env, input, [](ani_env* env, void* unwrapResult) {
-        JsParagraph* jsParagraph = reinterpret_cast<JsParagraph*>(unwrapResult);
-        if (jsParagraph == nullptr) {
-            TEXT_LOGE("Null jsParagraph");
-            return AniTextUtils::CreateAniUndefined(env);
-        }
-        ani_object staticObj = AniTextUtils::CreateAniObject(env, ANI_CLASS_PARAGRAPH, ":V");
-        std::shared_ptr<Typography> typographyPtr = jsParagraph->GetParagraph();
-        if (typographyPtr == nullptr) {
-            TEXT_LOGE("Failed to get typography");
-            return AniTextUtils::CreateAniUndefined(env);
-        }
-        AniParagraph* aniParagraph = new AniParagraph();
-        aniParagraph->typography_ = typographyPtr;
-        ani_status ret = env->Object_CallMethodByName_Void(
-            staticObj, BIND_NATIVE, "J:V", reinterpret_cast<ani_long>(aniParagraph));
-        if (ret != ANI_OK) {
-            TEXT_LOGE("Failed to create ani typography obj, ret %{public}d", ret);
-            delete aniParagraph;
-            aniParagraph = nullptr;
-            return AniTextUtils::CreateAniUndefined(env);
-        }
-        return staticObj;
-    });
-}
-
-ani_object AniParagraph::NativeTransferDynamic(ani_env* aniEnv, ani_class cls, ani_long nativeObj)
-{
-    return AniTransferUtils::TransferDynamic(aniEnv, nativeObj,
-        [](napi_env napiEnv, ani_long nativeObj, napi_value objValue) {
-            napi_value dynamicObj = nullptr;
-            AniParagraph* aniParagraph = reinterpret_cast<AniParagraph*>(nativeObj);
-            if (aniParagraph == nullptr || aniParagraph->typography_ == nullptr) {
-                TEXT_LOGE("Null aniParagraph");
-                return dynamicObj;
-            }
-            return JsParagraph::CreateJsTypography(napiEnv, aniParagraph->typography_.get());
-        });
 }
 } // namespace OHOS::Text::ANI

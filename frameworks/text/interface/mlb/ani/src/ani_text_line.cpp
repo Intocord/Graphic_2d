@@ -23,12 +23,10 @@
 #include "ani_run.h"
 #include "ani_text_rect_converter.h"
 #include "ani_text_utils.h"
-#include "ani_transfer_util.h"
 #include "ani_typographic_bounds_converter.h"
 #include "canvas_ani/ani_canvas.h"
 #include "SkPoint.h"
 #include "text_line_base.h"
-#include "text_line_napi/js_text_line.h"
 #include "typography.h"
 #include "typography_types.h"
 #include "utils/text_log.h"
@@ -37,6 +35,14 @@ namespace OHOS::Text::ANI {
 using namespace OHOS::Rosen;
 namespace {
 constexpr size_t ARGC_TWO = 2;
+const std::string GET_TEXT_RANGE_SIGN = ":" + std::string(ANI_INTERFACE_RANGE);
+const std::string GET_LYPH_RUNS_SIGN = ":" + std::string(ANI_ARRAY);
+const std::string PAINT_SIGN = std::string(ANI_CLASS_CANVAS) + "DD:V";
+const std::string CREATE_TRUNCATED_LINE_SIGN =
+    "D" + std::string(ANI_ENUM_ELLIPSIS_MODE) + "Lstd/core/String;:" + std::string(ANI_CLASS_TEXT_LINE);
+const std::string GET_TYPOGRAPHIC_BOUNDS_SIGN = ":" + std::string(ANI_INTERFACE_TYPOGRAPHIC_BOUNDS);
+const std::string GET_IMAGE_BOUNDS_SIGN = ":" + std::string(ANI_INTERFACE_RECT);
+const std::string GET_STRING_INDEX_FOR_POSITION_SIGN = std::string(ANI_INTERFACE_POINT) + ":I";
 }
 
 ani_status AniTextLine::AniInit(ani_vm* vm, uint32_t* result)
@@ -45,53 +51,40 @@ ani_status AniTextLine::AniInit(ani_vm* vm, uint32_t* result)
     ani_status ret = vm->GetEnv(ANI_VERSION_1, &env);
     if (ret != ANI_OK || env == nullptr) {
         TEXT_LOGE("Failed to get env, ret %{public}d", ret);
-        return ANI_NOT_FOUND;
+        return ret;
     }
 
     ani_class cls = nullptr;
     ret = AniTextUtils::FindClassWithCache(env, ANI_CLASS_TEXT_LINE, cls);
     if (ret != ANI_OK) {
         TEXT_LOGE("Failed to find class, ret %{public}d", ret);
-        return ANI_NOT_FOUND;
+        return ret;
     }
-
-    std::string getTextRangeSignature = ":" + std::string(ANI_INTERFACE_RANGE);
-    std::string getGlyphRunsSignature = ":" + std::string(ANI_ARRAY);
-    std::string paintSignature = std::string(ANI_CLASS_CANVAS) + "DD:V";
-    std::string createTruncatedLineSignature =
-        "D" + std::string(ANI_ENUM_ELLIPSIS_MODE) + "Lstd/core/String;:" + std::string(ANI_CLASS_TEXT_LINE);
-    std::string getTypographicBoundsSignature = ":" + std::string(ANI_INTERFACE_TYPOGRAPHIC_BOUNDS);
-    std::string getImageBoundsSignature = ":" + std::string(ANI_INTERFACE_RECT);
-    std::string getStringIndexForPositionSignature = std::string(ANI_INTERFACE_POINT) + ":I";
 
     std::array methods = {
         ani_native_function{"getGlyphCount", ":I", reinterpret_cast<void*>(GetGlyphCount)},
-        ani_native_function{"getTextRange", getTextRangeSignature.c_str(), reinterpret_cast<void*>(GetTextRange)},
-        ani_native_function{"getGlyphRuns", getGlyphRunsSignature.c_str(), reinterpret_cast<void*>(GetGlyphRuns)},
-        ani_native_function{"paint", paintSignature.c_str(), reinterpret_cast<void*>(Paint)},
+        ani_native_function{"getTextRange", GET_TEXT_RANGE_SIGN.c_str(), reinterpret_cast<void*>(GetTextRange)},
+        ani_native_function{"getGlyphRuns", GET_LYPH_RUNS_SIGN.c_str(), reinterpret_cast<void*>(GetGlyphRuns)},
+        ani_native_function{"paint", PAINT_SIGN.c_str(), reinterpret_cast<void*>(Paint)},
         ani_native_function{
-            "createTruncatedLine", createTruncatedLineSignature.c_str(), reinterpret_cast<void*>(CreateTruncatedLine)},
-        ani_native_function{"getTypographicBounds", getTypographicBoundsSignature.c_str(),
+            "createTruncatedLine", CREATE_TRUNCATED_LINE_SIGN.c_str(), reinterpret_cast<void*>(CreateTruncatedLine)},
+        ani_native_function{"getTypographicBounds", GET_TYPOGRAPHIC_BOUNDS_SIGN.c_str(),
             reinterpret_cast<void*>(GetTypographicBounds)},
-        ani_native_function{"getImageBounds", getImageBoundsSignature.c_str(), reinterpret_cast<void*>(GetImageBounds)},
+        ani_native_function{"getImageBounds", GET_IMAGE_BOUNDS_SIGN.c_str(), reinterpret_cast<void*>(GetImageBounds)},
         ani_native_function{"getTrailingSpaceWidth", ":D", reinterpret_cast<void*>(GetTrailingSpaceWidth)},
-        ani_native_function{"getStringIndexForPosition", getStringIndexForPositionSignature.c_str(),
+        ani_native_function{"getStringIndexForPosition", GET_STRING_INDEX_FOR_POSITION_SIGN.c_str(),
             reinterpret_cast<void*>(GetStringIndexForPosition)},
         ani_native_function{"getOffsetForStringIndex", "I:D", reinterpret_cast<void*>(GetOffsetForStringIndex)},
         // Lstd/core/Function<number>: <number> is an int from 0 to N, means the number of parameters in the function
         ani_native_function{
             "enumerateCaretOffsets", "Lstd/core/Function3;:V", reinterpret_cast<void*>(EnumerateCaretOffsets)},
         ani_native_function{"getAlignmentOffset", "DD:D", reinterpret_cast<void*>(GetAlignmentOffset)},
-        ani_native_function{"nativeTransferStatic", "Lstd/interop/ESValue;:Lstd/core/Object;",
-            reinterpret_cast<void*>(NativeTransferStatic)},
-        ani_native_function{
-            "nativeTransferDynamic", "J:Lstd/interop/ESValue;", reinterpret_cast<void*>(NativeTransferDynamic)},
     };
 
     ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
     if (ret != ANI_OK) {
         TEXT_LOGE("Failed to bind methods for TextLine, ret %{public}d", ret);
-        return ANI_ERROR;
+        return ret;
     }
     return ANI_OK;
 }
@@ -399,58 +392,5 @@ ani_double AniTextLine::GetAlignmentOffset(
     }
 
     return aniTextline->textLine_->GetAlignmentOffset(alignmentFactor, alignmentWidth);
-}
-
-ani_object AniTextLine::NativeTransferStatic(ani_env* env, ani_class cls, ani_object input)
-{
-    return AniTransferUtils::TransferStatic(env, input, [](ani_env* env, void* unwrapResult) {
-        JsTextLine* jsTextLine = reinterpret_cast<JsTextLine*>(unwrapResult);
-        if (jsTextLine == nullptr) {
-            TEXT_LOGE("Null jsTextLine");
-            return AniTextUtils::CreateAniUndefined(env);
-        }
-        ani_object staticObj = AniTextUtils::CreateAniObject(env, ANI_CLASS_TEXT_LINE, ":V");
-        std::shared_ptr<TextLineBase> textLineBase = jsTextLine->GetTextLineBase();
-        if (textLineBase == nullptr) {
-            TEXT_LOGE("Failed to get textLineBase");
-            return AniTextUtils::CreateAniUndefined(env);
-        }
-        AniTextLine* aniTextLine = new AniTextLine();
-        aniTextLine->textLine_ = textLineBase;
-        ani_status ret = env->Object_CallMethodByName_Void(
-            staticObj, BIND_NATIVE, "J:V", reinterpret_cast<ani_long>(aniTextLine));
-        if (ret != ANI_OK) {
-            TEXT_LOGE("Failed to create ani textLineBase obj, ret %{public}d", ret);
-            delete aniTextLine;
-            aniTextLine = nullptr;
-            return AniTextUtils::CreateAniUndefined(env);
-        }
-        return staticObj;
-    });
-}
-
-ani_object AniTextLine::NativeTransferDynamic(ani_env* aniEnv, ani_class cls, ani_long nativeObj)
-{
-    return AniTransferUtils::TransferDynamic(aniEnv, nativeObj,
-        [](napi_env napiEnv, ani_long nativeObj, napi_value objValue) {
-            napi_value dynamicObj = JsTextLine::CreateTextLine(napiEnv);
-            if (!dynamicObj) {
-                TEXT_LOGE("Failed to create run");
-                return dynamicObj = nullptr;
-            }
-            AniTextLine* aniTextLine = reinterpret_cast<AniTextLine*>(nativeObj);
-            if (aniTextLine == nullptr || aniTextLine->textLine_ == nullptr) {
-                TEXT_LOGE("Null textLineBase");
-                return dynamicObj = nullptr;
-            }
-            JsTextLine* jsTextLine = nullptr;
-            napi_unwrap(napiEnv, dynamicObj, reinterpret_cast<void**>(&jsTextLine));
-            if (!jsTextLine) {
-                TEXT_LOGE("Failed to unwrap textLine");
-                return dynamicObj = nullptr;
-            }
-            jsTextLine->SetTextLine(aniTextLine->textLine_);
-            return dynamicObj;
-        });
 }
 } // namespace OHOS::Text::ANI

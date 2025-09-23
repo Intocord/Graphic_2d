@@ -22,49 +22,35 @@
 #include "ani_drawing_utils.h"
 #include "ani_text_rect_converter.h"
 #include "ani_text_utils.h"
-#include "ani_transfer_util.h"
 #include "ani_typographic_bounds_converter.h"
 #include "canvas_ani/ani_canvas.h"
 #include "font_ani/ani_font.h"
-#include "run_napi/js_run.h"
 #include "utils/text_log.h"
 
 namespace OHOS::Text::ANI {
 using namespace OHOS::Rosen;
 namespace {
-    const std::string PAINT_SIGNATURE = std::string(ANI_CLASS_CANVAS) + "DD:V";
-    const std::string NATIVE_GET_GLYPHS_SIGNATURE = std::string(ANI_INTERFACE_RANGE) + ":" + std::string(ANI_ARRAY);
-    const std::string NATIVE_GET_POSITIONS_SIGNATURE = std::string(ANI_INTERFACE_RANGE) + ":" + std::string(ANI_ARRAY);
-    const std::string GET_OFFSETS_SIGNATURE = ":" + std::string(ANI_ARRAY);
-    const std::string GET_FONT_SIGNATURE = ":" + std::string(ANI_CLASS_FONT);
-    const std::string GET_STRING_INDICES_SIGNATURE = std::string(ANI_INTERFACE_RANGE) + ":" + std::string(ANI_ARRAY);
-    const std::string GET_STRING_RANGE_SIGNATURE = ":" + std::string(ANI_INTERFACE_RANGE);
-    const std::string GET_TYPOGRAPHIC_BOUNDS_SIGNATURE = ":" + std::string(ANI_INTERFACE_TYPOGRAPHIC_BOUNDS);
-    const std::string GET_IMAGE_BOUNDS_SIGNATURE = ":" + std::string(ANI_INTERFACE_RECT);
+const std::string PAINT_SIGNATURE = std::string(ANI_CLASS_CANVAS) + "DD:V";
+const std::string NATIVE_GET_GLYPHS_SIGNATURE = std::string(ANI_INTERFACE_RANGE) + ":" + std::string(ANI_ARRAY);
+const std::string NATIVE_GET_POSITIONS_SIGNATURE = std::string(ANI_INTERFACE_RANGE) + ":" + std::string(ANI_ARRAY);
+const std::string GET_OFFSETS_SIGNATURE = ":" + std::string(ANI_ARRAY);
+const std::string GET_FONT_SIGNATURE = ":" + std::string(ANI_CLASS_FONT);
+const std::string GET_STRING_INDICES_SIGNATURE = std::string(ANI_INTERFACE_RANGE) + ":" + std::string(ANI_ARRAY);
+const std::string GET_STRING_RANGE_SIGNATURE = ":" + std::string(ANI_INTERFACE_RANGE);
+const std::string GET_TYPOGRAPHIC_BOUNDS_SIGNATURE = ":" + std::string(ANI_INTERFACE_TYPOGRAPHIC_BOUNDS);
+const std::string GET_IMAGE_BOUNDS_SIGNATURE = ":" + std::string(ANI_INTERFACE_RECT);
+const std::string RETURN_ARRAY_SIGN = ":" + std::string(ANI_ARRAY);
 } // namespace
 
-ani_status AniRun::AniInit(ani_vm* vm, uint32_t* result)
+std::vector<ani_native_function> AniRun::InitMethods(ani_env* env)
 {
-    ani_env* env = nullptr;
-    ani_status ret = vm->GetEnv(ANI_VERSION_1, &env);
-    if (ret != ANI_OK || env == nullptr) {
-        TEXT_LOGE("Failed to get env, ret %{public}d", ret);
-        return ANI_NOT_FOUND;
-    }
-
-    ani_class cls = nullptr;
-    ret = AniTextUtils::FindClassWithCache(env, ANI_CLASS_RUN, cls);
-    if (ret != ANI_OK) {
-        TEXT_LOGE("Failed to find class, ret %{public}d", ret);
-        return ANI_NOT_FOUND;
-    }
-    std::array methods = {
-        ani_native_function{"getGlyphCount", ":I", reinterpret_cast<void*>(GetGlyphCount)},
-        ani_native_function{"getGlyphs", (":" + std::string(ANI_ARRAY)).c_str(), reinterpret_cast<void*>(GetGlyphs)},
+    std::vector<ani_native_function> methods = {
+        ani_native_function{"getGlyphCount", ":i", reinterpret_cast<void*>(GetGlyphCount)},
+        ani_native_function{"getGlyphs", RETURN_ARRAY_SIGN.c_str(), reinterpret_cast<void*>(GetGlyphs)},
         ani_native_function{
             "nativeGetGlyphs", NATIVE_GET_GLYPHS_SIGNATURE.c_str(), reinterpret_cast<void*>(GetGlyphsByRange)},
         ani_native_function{
-            "getPositions", (":" + std::string(ANI_ARRAY)).c_str(), reinterpret_cast<void*>(GetPositions)},
+            "getPositions", RETURN_ARRAY_SIGN.c_str(), reinterpret_cast<void*>(GetPositions)},
         ani_native_function{
             "nativeGetPositions", NATIVE_GET_POSITIONS_SIGNATURE.c_str(), reinterpret_cast<void*>(GetPositionsByRange)},
         ani_native_function{"getOffsets", GET_OFFSETS_SIGNATURE.c_str(), reinterpret_cast<void*>(GetOffsets)},
@@ -78,16 +64,31 @@ ani_status AniRun::AniInit(ani_vm* vm, uint32_t* result)
             reinterpret_cast<void*>(GetTypographicBounds)},
         ani_native_function{
             "getImageBounds", GET_IMAGE_BOUNDS_SIGNATURE.c_str(), reinterpret_cast<void*>(GetImageBounds)},
-        ani_native_function{"nativeTransferStatic", "Lstd/interop/ESValue;:Lstd/core/Object;",
-            reinterpret_cast<void*>(NativeTransferStatic)},
-        ani_native_function{
-            "nativeTransferDynamic", "J:Lstd/interop/ESValue;", reinterpret_cast<void*>(NativeTransferDynamic)},
     };
+    return methods;
+}
 
+ani_status AniRun::AniInit(ani_vm* vm, uint32_t* result)
+{
+    ani_env* env = nullptr;
+    ani_status ret = vm->GetEnv(ANI_VERSION_1, &env);
+    if (ret != ANI_OK || env == nullptr) {
+        TEXT_LOGE("Failed to get env, ret %{public}d", ret);
+        return ret;
+    }
+
+    ani_class cls = nullptr;
+    ret = AniTextUtils::FindClassWithCache(env, ANI_CLASS_RUN, cls);
+    if (ret != ANI_OK) {
+        TEXT_LOGE("Failed to find class, ret %{public}d", ret);
+        return ret;
+    }
+
+    std::vector<ani_native_function> methods = InitMethods(env);
     ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
     if (ret != ANI_OK) {
         TEXT_LOGE("Failed to bind methods for Run, ret %{public}d", ret);
-        return ANI_ERROR;
+        return ret;
     }
     return ANI_OK;
 }
@@ -450,58 +451,5 @@ ani_object AniRun::GetImageBounds(ani_env* env, ani_object object)
         return AniTextUtils::CreateAniUndefined(env);
     }
     return rectObj;
-}
-
-ani_object AniRun::NativeTransferStatic(ani_env* env, ani_class cls, ani_object input)
-{
-    return AniTransferUtils::TransferStatic(env, input, [](ani_env* env, void* unwrapResult) {
-        JsRun* jsRun = reinterpret_cast<JsRun*>(unwrapResult);
-        if (jsRun == nullptr) {
-            TEXT_LOGE("Null jsRun");
-            return AniTextUtils::CreateAniUndefined(env);
-        }
-        ani_object staticObj = AniTextUtils::CreateAniObject(env, ANI_CLASS_RUN, ":V");
-        std::shared_ptr<Rosen::Run> runPtr = jsRun->GetRun();
-        if (runPtr == nullptr) {
-            TEXT_LOGE("Failed to get run");
-            return AniTextUtils::CreateAniUndefined(env);
-        }
-        AniRun* aniRun = new AniRun();
-        aniRun->run_ = runPtr;
-        ani_status ret = env->Object_CallMethodByName_Void(
-            staticObj, BIND_NATIVE, "J:V", reinterpret_cast<ani_long>(aniRun));
-        if (ret != ANI_OK) {
-            TEXT_LOGE("Failed to create ani run obj, ret %{public}d", ret);
-            delete aniRun;
-            aniRun = nullptr;
-            return AniTextUtils::CreateAniUndefined(env);
-        }
-        return staticObj;
-    });
-}
-
-ani_object AniRun::NativeTransferDynamic(ani_env* aniEnv, ani_class cls, ani_long nativeObj)
-{
-    return AniTransferUtils::TransferDynamic(aniEnv, nativeObj,
-        [](napi_env napiEnv, ani_long nativeObj, napi_value objValue) {
-            napi_value dynamicObj = JsRun::CreateRun(napiEnv);
-            if (!dynamicObj) {
-                TEXT_LOGE("Failed to create run");
-                return dynamicObj = nullptr;
-            }
-            AniRun* aniRun = reinterpret_cast<AniRun*>(nativeObj);
-            if (aniRun == nullptr || aniRun->run_ == nullptr) {
-                TEXT_LOGE("Null aniRun");
-                return dynamicObj = nullptr;
-            }
-            JsRun* jsRun = nullptr;
-            napi_unwrap(napiEnv, dynamicObj, reinterpret_cast<void**>(&jsRun));
-            if (!jsRun) {
-                TEXT_LOGE("Failed to unwrap run");
-                return dynamicObj = nullptr;
-            }
-            jsRun->SetRun(aniRun->run_);
-            return dynamicObj;
-        });
 }
 } // namespace OHOS::Text::ANI
