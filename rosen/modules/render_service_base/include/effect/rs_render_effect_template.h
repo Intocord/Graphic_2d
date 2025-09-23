@@ -36,6 +36,7 @@ class GEVisualEffectContainer;
 class GEVisualEffect;
 } // namespace Drawing
 class RSNGRenderMaskBase;
+class RSRenderNode;
 
 class RSB_EXPORT RSNGRenderEffectHelper {
 public:
@@ -86,6 +87,9 @@ public:
             case RSNGEffectType::FRAME_GRADIENT_MASK: return "FrameGradientMask";
             case RSNGEffectType::GRADIENT_FLOW_COLORS: return "GradientFlowColors";
             case RSNGEffectType::COLOR_GRADIENT_EFFECT: return "ColorGradientEffect";
+            case RSNGEffectType::SDF_UNION_OP_MASK: return "SDFUnionOpMask";
+            case RSNGEffectType::SDF_SMOOTH_UNION_OP_MASK: return "SDFSmoothUnionOpMask";
+            case RSNGEffectType::SDF_RRECT_MASK: return "SDFRRectMask";
             default:
                 return "UNKNOWN";
         }
@@ -123,6 +127,9 @@ private:
     static void UpdateVisualEffectParamImpl(Drawing::GEVisualEffect& geFilter,
         const std::string& desc, const std::vector<float>& value);
 
+    static void UpdateVisualEffectParamImpl(Drawing::GEVisualEffect& geFilter,
+        const std::string& desc, const RRect& value);
+
     static void CalculatePropTagHashImpl(uint32_t& hash, float value);
 
     static void CalculatePropTagHashImpl(uint32_t& hash, bool value);
@@ -140,6 +147,8 @@ private:
     static void CalculatePropTagHashImpl(uint32_t& hash, std::shared_ptr<Media::PixelMap> value);
 
     static void CalculatePropTagHashImpl(uint32_t& hash, const std::vector<float>& value);
+
+    static void CalculatePropTagHashImpl(uint32_t& hash, const RRect& value);
 
 #ifdef USE_M133_SKIA
     static constexpr auto hashFunc_ = SkChecksum::Hash32;
