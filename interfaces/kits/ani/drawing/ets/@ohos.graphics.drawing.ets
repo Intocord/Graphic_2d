@@ -1425,6 +1425,157 @@ namespace drawing {
      */
     REPLACE = 5
   }
+
+  /**
+   * This class offers a comprehensive set of operations to handle for common2D Rect object.
+   *
+   * @syscap SystemCapability.Graphics.Drawing
+   * @crossplatform
+   * @since 20
+   */
+  export class RectUtils {
+    static { loadLibrary("drawing_ani_core"); }
+    private nativeObj: long = 0;
+    private cleaner: Cleaner | null = null;
+
+    registerCleaner(ptr: long): void {
+      this.cleaner = new Cleaner("ShaderEffect", ptr);
+      destroyRegister.register(this, this.cleaner!, unregisterToken);
+    }
+
+    bindNativePtr(ptr: long): void {
+      if (this.nativeObj == 0) {
+        this.nativeObj = ptr;
+        this.registerCleaner(this.nativeObj);
+      }
+    }
+
+    /**
+     * Gets the width of a 2D rectangular object.
+     *
+     * @param { common2D.Rect } rect - Indicates the Rect object to query.
+     * @returns { number } - Returns the width.
+     * @static
+     * @syscap SystemCapability.Graphics.Drawing
+     * @crossplatform
+     * @since 20
+     */
+    //static native getWidth(rect: common2D.Rect): number;
+
+    /**
+     * Gets the height of a 2D rectangular object.
+     *
+     * @param { common2D.Rect } rect - Indicates the Rect object to query.
+     * @returns { number } - Returns the height.
+     * @static
+     * @syscap SystemCapability.Graphics.Drawing
+     * @crossplatform
+     * @since 20
+     */
+    //static native getHeight(rect: common2D.Rect): number;
+
+    /**
+     * Relpace a 2D rectangular object by the intersection of itself and another.
+     * If the intersection is empty, nothing is done.
+     *
+     * @param { common2D.Rect } rect - Indicates the Rect object.
+     * @param { common2D.Rect } other - Indicates the other Rect object.
+     * @returns { boolean } - Returns true if have area in common and 'rect' will be replaced by the intersection;
+     * returns false if the intersection is empty and 'rect' will not be modified.
+     * @static
+     * @syscap SystemCapability.Graphics.Drawing
+     * @crossplatform
+     * @since 20
+     */
+    //static native intersect(rect: common2D.Rect, other: common2D.Rect): boolean;
+
+    /**
+     * Checks if the 2D rectangular object is empty.
+     *
+     * @param { common2D.Rect } rect - Indicates the Rect object.
+     * @returns { boolean } - Returns true if the rectangle is empty (left >= right or top >= bottom); returns false otherwise.
+     * @static
+     * @syscap SystemCapability.Graphics.Drawing
+     * @crossplatform
+     * @since 20
+     */
+    //static native isEmpty(rect: common2D.Rect): boolean;
+
+    /**
+     * Offsets the 2D rectangular object by adding dx to its left and right coordinates,
+     * and adding dy to its top and bottom coordinates.
+     *
+     * @param { common2D.Rect } rect - Indicates the Rect object.
+     * @param { number } dx - Indicates the amount to add to the rectangle's left and right coordinates.
+     * @param { number } dy - Indicates the amount to add to the rectangle's top and bottom coordinates.
+     * @static
+     * @syscap SystemCapability.Graphics.Drawing
+     * @crossplatform
+     * @since 20
+     */
+    //static native offset(rect: common2D.Rect, dx: number, dy: number): void;
+
+    /**
+     * Normalizes the 2D rectangular object to ensuer validity.
+     * Swaps the left and right if the left is greater than right;
+     * and swaps top and bottom if the top is greater than bottom.
+     * If the edges are already valid, then nothing is done.
+     *
+     * @param { common2D.Rect } rect - Indicates the Rect object.
+     * @static
+     * @syscap SystemCapability.Graphics.Drawing
+     * @crossplatform
+     * @since 20
+     */
+    //static native sort(rect: common2D.Rect): void;
+
+    /**
+     * Checks if the 2D rectangular object has the same coordinates value with another.
+     *
+     * @param { common2D.Rect } rect - Indicates the Rect object.
+     * @param { common2D.Rect } other - Indicates the other Rect object for comparison.
+     * @returns { boolean } Returns true if left, top, right and bottom of rect and other are equal; returns false otherwise.
+     * @static
+     * @syscap SystemCapability.Graphics.Drawing
+     * @crossplatform
+     * @since 20
+     */
+    //static native isEqual(rect: common2D.Rect, other: common2D.Rect): boolean;
+
+    //static native round(rect: common2D.Rect): void;
+
+    //static native roundOut(rect: common2D.Rect): common2D.Rect;
+
+    //static native join(rect: common2D.Rect, other: common2D.Rect): boolean;
+
+    //static native createRect(left: number, top: number, right: number, bottom: number): common2D.Rect;
+
+    /**
+     * Determine whether one 2D rectangular object totally contains another 2D rectangular object.
+     * @param { common2D.Rect } rect - Indicates the Rect object.
+     * @param { common2D.Rect } other - Indicates the other Rect object.
+     * @returns { boolean } - Returns true if rect totally contains other; returns false otherwise.
+     * @static
+     * @syscap SystemCapability.Graphics.Drawing
+     * @crossplatform
+     * @since 20
+     */
+    static native contains(rect: common2D.Rect, other：common2D.Rect): boolean;
+
+    /**
+     * Add the specified values to the left and top boundaried of an 2D rectangular object.
+     * @param { common2D.Rect } rect - Indicates the Rect object.
+     * @param { number } left - Indicates the value added to the left boundary of the rectangle.
+     * @param { number } top - Indicates the value added to the top boundary of the rectangle.
+     * @param { number } right - Indicates the value added to the right boundary of the rectangle.
+     * @param { number } bottom - Indicates the value added to the bottom boundary of the rectangle.
+     * @static
+     * @syscap SystemCapability.Graphics.Drawing
+     * @crossplatform
+     * @since 20
+     */
+    static native inset(rect: common2D.Rect, left: number, top: number, right: number, bottom: number): void;
+  }
 }
 
 export default drawing;
