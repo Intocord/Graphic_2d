@@ -42,6 +42,7 @@ public:
     }
 
     static bool GetHMSymbolEnable();
+    static bool IsDebugGpuMem();
     static GpuApiType GetSystemGraphicGpuType();
 
 #ifdef ROSEN_OHOS
