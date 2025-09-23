@@ -26,7 +26,7 @@
 #include "common/rs_optional_trace.h"
 #include "effect/rs_render_property_tag.h"
 #include "transaction/rs_marshalling_helper.h"
-
+#include "pipeline/rs_render_node.h"
 namespace OHOS {
 namespace Rosen {
 
