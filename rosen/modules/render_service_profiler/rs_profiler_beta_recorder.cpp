@@ -27,7 +27,7 @@
 
 namespace OHOS::Rosen {
 
-static constexpr float INACTIVITY_THRESHOLD_SECONDS = 0.5f;
+static constexpr float INACTIVITY_THRESHOLD_SECONDS = 0.0f;
 static DeviceInfo g_deviceInfo;
 static std::mutex g_deviceInfoMutex;
 static std::atomic_bool g_started = false;
@@ -204,9 +204,7 @@ void RSProfiler::SaveBetaRecord()
 void RSProfiler::UpdateBetaRecord(const RSContext& context)
 {
     // the last time any rendering is done
-    if (g_currentFrameDirtyRegion > 0) {
-        g_inactiveTimestamp = Now();
-    }
+    g_inactiveTimestamp = Now();
     g_animationCount = static_cast<int>(context.animatingNodeList_.size());
 }
 

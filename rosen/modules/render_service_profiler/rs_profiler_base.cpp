@@ -55,6 +55,7 @@
 namespace OHOS::Rosen {
 std::atomic_bool RSProfiler::recordAbortRequested_ = false;
 std::atomic_uint32_t RSProfiler::mode_ = static_cast<uint32_t>(Mode::NONE);
+    static thread_local uint32_t g_subMode = static_cast<uint32_t>(SubMode::NONE);
 static std::vector<pid_t> g_pids;
 static pid_t g_pid = 0;
 static NodeId g_parentNode = 0;
@@ -93,6 +94,8 @@ std::unordered_map<AnimationId, int64_t> RSProfiler::animationsTimes_;
 
 static TextureRecordType g_textureRecordType = TextureRecordType::LZ4;
 
+static std::shared_ptr<ProfilerMarshallingJob> g_marshallingJob;
+
 constexpr size_t GetParcelMaxCapacity()
 {
     return PARCEL_MAX_CAPACITY;
@@ -129,7 +132,7 @@ bool RSProfiler::IsReadMode()
 
 bool RSProfiler::IsReadEmulationMode()
 {
-    return GetMode() == Mode::READ_EMUL;
+    return GetSubMode() == SubMode::READ_EMUL;
 }
 
 bool RSProfiler::IsWriteMode()
@@ -139,7 +142,7 @@ bool RSProfiler::IsWriteMode()
 
 bool RSProfiler::IsWriteEmulationMode()
 {
-    return GetMode() == Mode::WRITE_EMUL;
+    return GetSubMode() == SubMode::WRITE_EMUL;
 }
 
 bool RSProfiler::IsSavingMode()
@@ -391,6 +394,16 @@ Mode RSProfiler::GetMode()
     return static_cast<Mode>(mode_.load());
 }
 
+void RSProfiler::SetSubMode(SubMode subMode)
+{
+    g_subMode = static_cast<uint32_t>(subMode);
+}
+
+SubMode RSProfiler::GetSubMode()
+{
+    return static_cast<SubMode>(g_subMode);
+}
+
 void RSProfiler::SetSubstitutingPid(const std::vector<pid_t>& pids, pid_t pid, NodeId parent)
 {
     g_pids = pids;
@@ -638,7 +651,8 @@ NodeId RSProfiler::GetRandomSurfaceNode(const RSContext& context)
     return 0;
 }
 
-void RSProfiler::MarshalNodes(const RSContext& context, std::stringstream& data, uint32_t fileVersion)
+void RSProfiler::MarshalNodes(const RSContext& context, std::stringstream& data, uint32_t fileVersion,
+    std::shared_ptr<ProfilerMarshallingJob> job)
 {
     const auto& map = const_cast<RSContext&>(context).GetMutableNodeMap();
     const uint32_t count = static_cast<uint32_t>(map.GetSize());
@@ -655,7 +669,11 @@ void RSProfiler::MarshalNodes(const RSContext& context, std::stringstream& data,
     for (const auto& [_, subMap] : map.renderNodeMap_) {
         for (const auto& [_, node] : subMap) {
             if (node != nullptr) {
-                MarshalNode(*node, data, fileVersion);
+                if (job && node->GetId()) {
+                    job->AddNode(node->GetId());
+                } else {
+                    MarshalNode(*node, data, fileVersion);
+                }
                 std::shared_ptr<RSRenderNode> parent = node->GetParent().lock();
                 if (!parent && (node != rootRenderNode)) {
                     nodes.emplace_back(node);
@@ -664,11 +682,17 @@ void RSProfiler::MarshalNodes(const RSContext& context, std::stringstream& data,
         }
     }
 
+    if (job) {
+        job->offsetNodes = data.str().size();
+    }
+
     const uint32_t nodeCount = static_cast<uint32_t>(nodes.size());
     data.write(reinterpret_cast<const char*>(&nodeCount), sizeof(nodeCount));
     for (const auto& node : nodes) { // no nullptr in nodes, omit check
         MarshalTree(*node, data, fileVersion);
     }
+
+    g_marshallingJob = job;
 }
 
 void RSProfiler::MarshalTree(const RSRenderNode& node, std::stringstream& data, uint32_t fileVersion)
@@ -1306,6 +1330,15 @@ void RSProfiler::PatchCommand(const Parcel& parcel, RSCommand* command)
     
     if (IsWriteMode()) {
         g_commandCount++;
+        MarshallingTouch(command->GetNodeId());
+    }
+}
+
+void RSProfiler::MarshallingTouch(NodeId nodeId)
+{
+    auto job = g_marshallingJob;
+    if (job && job->GetUnfinishedCount() && job->marshallingTick) {
+        job->marshallingTick(nodeId);
     }
 }
 
@@ -1737,6 +1770,11 @@ bool RSProfiler::IsFirstFrameParcel(const Parcel& parcel)
         return false;
     }
     return IsWriteEmulationMode() || IsReadEmulationMode();
+}
+
+std::shared_ptr<ProfilerMarshallingJob>& RSProfiler::GetMarshallingJob()
+{
+    return g_marshallingJob;
 }
 
 void RSProfiler::SurfaceOnDrawMatchOptimize(bool& useNodeMatchOptimize)
