@@ -1205,6 +1205,26 @@ HWTEST_F(PropertiesTest, UpdateForegroundFilterTest001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: UpdateForegroundFilterTest002
+ * @tc.desc: test UpdateForegroundFilter with SDF mask
+ * @tc.type: FUNC
+ * @tc.require: issues20043
+ */
+HWTEST_F(PropertiesTest, UpdateForegroundFilterTest002, TestSize.Level1)
+{
+    RSProperties properties;
+    std::shared_ptr<RSNGRenderMaskBase> SDFMask = std::make_shared<RSNGRenderMaskBase>();
+    properties.renderSDFMask_ = SDFMask;
+    properties.UpdateForegroundFilter();
+    bool isUniRender = RSProperties::IS_UNI_RENDER;
+    if (isUniRender) {
+        EXPECT_FALSE(properties.foregroundFilterCache_ == nullptr);
+    } else {
+        EXPECT_FALSE(properties.foregroundFilter_ == nullptr);
+    }
+}
+
+/**
  * @tc.name: SetAlwaysSnapshot
  * @tc.desc: SetAlwaysSnapshot
  * @tc.type: FUNC
