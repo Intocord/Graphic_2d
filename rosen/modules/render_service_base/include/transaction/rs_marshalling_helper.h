@@ -37,6 +37,7 @@ class PixelMap;
 namespace Rosen {
 class RSExtendImageObject;
 class RSExtendImageBaseObj;
+class RSExtendImageMeshObject;
 class RSExtendImageNineObject;
 class RSExtendImageLatticeObject;
 namespace Drawing {

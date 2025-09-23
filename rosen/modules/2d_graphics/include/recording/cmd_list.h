@@ -21,12 +21,14 @@
 #include <vector>
 
 #include "draw/canvas.h"
+#include "draw/blend_mode.h"
 #include "recording/op_item.h"
 #include "recording/mem_allocator.h"
 #include "recording/recording_handle.h"
 #include "utils/drawing_macros.h"
 #include "utils/extend_object.h"
 #include "utils/object.h"
+#include "utils/vertices.h"
 #ifdef ROSEN_OHOS
 #include "surface_buffer.h"
 #include "sync_fence.h"
@@ -74,6 +76,16 @@ public:
     virtual void SetNodeId(NodeId id) {};
     virtual void Purge() {};
 };
+
+
+class DRAWING_API ExtendImageMeshObject {
+public:
+    virtual ~ExtendImageMeshObject() = default;
+    virtual void Playback(Canvas& canvas, const Vertices& vertices, BlendMode mode = BlendMode::MODULATE) = 0;
+    virtual void SetNodeId(NodeId id) {};
+    virtual void Purge() {};
+};
+
 
 class DRAWING_API ExtendImageLatticeObject {
 public:
@@ -279,6 +291,26 @@ public:
     uint32_t SetupBaseObj(const std::vector<std::shared_ptr<ExtendImageBaseObj>>& objectList);
 
      /*
+     * @brief  return imageMeshObject index, negative is error.
+     */
+    uint32_t AddImageMeshObject(const std::shared_ptr<ExtendImageMeshObject>& object);
+
+    /*
+     * @brief  get imageMeshObject by index.
+     */
+    std::shared_ptr<ExtendImageMeshObject> GetImageMeshObject(uint32_t id);
+
+    /*
+     * @brief  return imageMeshObject size, 0 is no imageMeshObject.
+     */
+    uint32_t GetAllImageMeshObject(std::vector<std::shared_ptr<ExtendImageMeshObject>>& objectList);
+
+    /*
+     * @brief  return real setup imageMeshObject size.
+     */
+    uint32_t SetupImageMeshObject(const std::vector<std::shared_ptr<ExtendImageMeshObject>>& objectList);
+
+     /*
      * @brief  return imageNineObject index, negative is error.
      */
     uint32_t AddImageNineObject(const std::shared_ptr<ExtendImageNineObject>& object);
@@ -384,6 +416,8 @@ protected:
     std::mutex imageObjectMutex_;
     std::vector<std::shared_ptr<ExtendImageBaseObj>> imageBaseObjVec_;
     std::mutex imageBaseObjMutex_;
+    std::vector<std::shared_ptr<ExtendImageMeshObject>> imageMeshObjectVec_;
+    std::mutex imageMeshObjectMutex_;
     std::vector<std::shared_ptr<ExtendImageNineObject>> imageNineObjectVec_;
     std::mutex imageNineObjectMutex_;
     std::vector<std::shared_ptr<ExtendImageLatticeObject>> imageLatticeObjectVec_;
