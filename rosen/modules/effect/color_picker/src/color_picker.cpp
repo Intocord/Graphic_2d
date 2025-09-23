@@ -466,8 +466,7 @@ ColorBrightnessMode ColorPicker::DiscriminateDarkOrBrightColor(const HSV& hsv) c
 
 void ColorPicker::ProcessToBrightColor(HSV& hsv) const
 {
-    static const double valueUpperLimit = 95.0;
-    // Value more than 95, adjust to 95.
+    static constexpr double valueUpperLimit = 95.0;
     hsv.v = std::min(hsv.v, valueUpperLimit);
 }
 
@@ -581,9 +580,9 @@ uint32_t ColorPicker::GetImmersiveForegroundColor(ColorManager::Color &color) co
         ProcessToDarkColor(colorHsv);
         if (colorHsv.s >= 20) { // 20 is saturation threshold.
             colorHsv.s = 20; // Adjust saturation to 20
-            colorHsv.v = 100; // Adjust value to 100.
+            colorHsv.v = 100;
         } else {
-            colorHsv.v = 100; // Adjust value to 100.
+            colorHsv.v = 100;
         }
     } else {
         ProcessToBrightColor(colorHsv);
