@@ -38,11 +38,13 @@ public:
     static void DrawRectWithRect(ani_env* env, ani_object obj, ani_object aniRect);
     static void DrawImageRect(ani_env* env, ani_object obj,
         ani_object pixelmapObj, ani_object rectObj, ani_object samplingOptionsObj);
-
+    
     static void DrawPixelMapMesh(ani_env* env, ani_object obj,
         ani_object pixelmapObj, ani_int aniMeshWidth, ani_int aniMeshHeight,
         ani_object verticesObj, ani_int aniVertOffset, ani_object colorsObj, ani_int aniColorOffset);
-
+    static void DrawVertices(ani_env* env, ani_object obj,
+    ani_enum_item aniVertexMode, ani_int aniVertexCount, ani_int positionsObj,
+    ani_object texsObj, ani_object colorsObj, ani_int aniIndexCount, ani_object indicesObj, ani_enum_item aniBlendMode)
     static void AttachBrush(ani_env* env, ani_object obj, ani_object brushObj);
     static void AttachPen(ani_env* env, ani_object obj, ani_object penObj);
     static void DetachBrush(ani_env* env, ani_object obj);

@@ -15,6 +15,7 @@
 
 #include "js_canvas.h"
 
+#include "cstdint"
 #include <mutex>
 
 #ifdef USE_M133_SKIA
@@ -182,6 +183,7 @@ static const napi_property_descriptor g_properties[] = {
     DECLARE_NAPI_FUNCTION("getTotalMatrix", JsCanvas::GetTotalMatrix),
     DECLARE_NAPI_FUNCTION("getLocalClipBounds", JsCanvas::GetLocalClipBounds),
     DECLARE_NAPI_FUNCTION("drawPixelMapMesh", JsCanvas::DrawPixelMapMesh),
+    DECLARE_NAPI_FUNCTION("drawVertices", JsCanvas::DrawVertices),
     DECLARE_NAPI_FUNCTION("drawRegion", JsCanvas::DrawRegion),
     DECLARE_NAPI_FUNCTION("drawShadow", JsCanvas::DrawShadow),
     DECLARE_NAPI_FUNCTION("drawBackground", JsCanvas::DrawBackground),
@@ -1328,6 +1330,172 @@ napi_value JsCanvas::OnDrawPixelMapMesh(napi_env env, napi_callback_info info)
 #else
     return nullptr;
 #endif
+}
+
+napi_value JsCanvas::DrawVertices(napi_env env, napi_callback_info info)
+{
+    JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
+    return (me != nullptr) ? me->OnDrawVertices(env, info) : nullptr;
+}
+
+napi_value JsCanvas::OnDrawVertices(napi_env env, napi_callback_info info)
+{
+#ifdef ROSEN_OHOS
+    if (m_canvas == nullptr) {
+        ROSEN_LOGE("JsCanvas::OnDrawPixelMapMesh canvas is null");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invaild params.");
+    }
+    
+    napi_value argv[ARGC_SEVEN] = {nullptr};
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argc, ARGC_SEVEN);
+    
+    int32_t vertexCount = 0;
+    GET_INT32_CHECK_GE_ZERO_PARAM(ARGC_ONE, vertexCount);
+    int32_t indexCount = 0;
+    GET_INT32_CHECK_GE_ZERO_PARAM(ARGC_FIVE, idnexCount);
+    if(vertexCount < 0) {
+        ROSEN_LOGE("JsCanvas::OnDrawVertices vertexCount is invaild");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invaild vertexCount params.");
+    }
+    if(indexCount < 3 && indexCount != 0) {
+        ROSEN_LOGE("JsCanvas::OnDrawVertices indexCount is invaild");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invaild indexCount params.");
+    }
+
+    Point* pointPositions = nullptr;
+    napi_value positionsArray = argv[ARGC_TWO];
+    uint32_t positionsSize = 0;
+    napi_get_array_length(env, positionsArray, &positionsSize);
+    uint32_t tempPositionsSize = (uint32_t)vertexCount;
+    if (positionsSize != tempPositionsSize) {
+        ROSEN_LOGE("JsCanvas::OnDrawVertices positions are invaild");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect parameter3 type.");
+    }
+    auto positions = new (std::nothrow) float[positionsSize];
+    if (!positions) {
+        ROSEN_LOGE("JsCanvas::OnDrawVertices create array with size of positions failed");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Size of posiations exceed memory limit.");
+    }
+    for(uint32_t i = 0; i < positionsSize; i++) {
+        napi_value tempVertex = nullptr;
+        napi_get_element(env, positionsArray, i, &tempVertex);
+        double vertex = 0.f;
+        if (napi_get_value_double(env, tempVertex, &vertex) != napi_ok) {
+            ROSEN_LOGE("JsCanvas::OnDrawVertices positions is invaild");
+            delete []positions;
+            return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+                "Incorrect DrawVertices parameter positions type.");
+        }
+        positions[i] = vertex;
+    }
+    pointPositions = reinterpret_cast<Point*>(positions);
+
+    Point* pointTexs = nullptr;
+    napi_value texsArray = argv[ARGC_THREE];
+    uint32_t texsSize = 0;
+    napi_get_array_length(env, texsArray, &texsSize);
+    uint32_t tempTexsSize = (uint32_t)vertexCount;
+    if (texsSize != tempTexsSize) {
+        ROSEN_LOGE("JsCanvas::OnDrawVertices texs are invaild");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect parameter3 type.");
+    }
+    auto texs = new (std::nothrow) float[texsSize];
+    if (!texs) {
+        ROSEN_LOGE("JsCanvas::OnDrawVertices create array with size of texs failed");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Size of texs exceed memory limit.");
+    }
+    for(uint32_t i = 0; i < texsSize; i++) {
+        napi_value tempVertex = nullptr;
+        napi_get_element(env, texsArray, i, &tempVertex);
+        double vertex = 0.f;
+        if (napi_get_value_double(env, tempVertex, &vertex) != napi_ok) {
+            ROSEN_LOGE("JsCanvas::OnDrawVertices texs is invaild");
+            delete []texs;
+            return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+                "Incorrect DrawVertices parameter texs type.");
+        }
+        texs[i] = vertex;
+    }
+    pointTexs = reinterpret_cast<Point*>(texs);
+
+    uint32_t* colors = nullptr;
+    napi_value colorsArray = argv[ARGC_FOUR];
+    uint32_t texsSize = 0;
+    napi_get_array_length(env, colorsArray, &colorsSize);
+    uint32_t tempColorsSize = (uint32_t)vertexCount;
+    if (texsSize != tempTexsSize) {
+        ROSEN_LOGE("JsCanvas::OnDrawVertices colors are invaild");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect parameter3 type.");
+    }
+    auto colorsTemp = new (std::nothrow) float[colorsSize];
+    if (!colorsTemp) {
+        ROSEN_LOGE("JsCanvas::OnDrawVertices create array with size of colors failed");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Size of colors exceed memory limit.");
+    }
+    for(uint32_t i = 0; i < colorsSize; i++) {
+        napi_value tempVertex = nullptr;
+        napi_get_element(env, colorsArray, i, &tempVertex);
+        double vertex = 0.f;
+        if (napi_get_value_double(env, tempVertex, &vertex) != napi_ok) {
+            ROSEN_LOGE("JsCanvas::OnDrawVertices colors is invaild");
+            delete []colorsTemp;
+            return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+                "Incorrect DrawVertices parameter colors type.");
+        }
+        colorsTemp[i] = vertex;
+    }
+    colors = reinterpret_cast<uint32_t*>(colorsTemp);
+    
+    uint16_t* indices = nullptr;
+    napi_value indicesArray = argv[ARGC_SIX];
+    uint32_t indicesSize = 0;
+    napi_get_array_length(env, indicesArray, &indicesSize);
+    uint32_t tempIndicesSize = (uint32_t)vertexCount;
+    if (indicesSize != tempIndicesSize) {
+        ROSEN_LOGE("JsCanvas::OnDrawVertices indices are invaild");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect parameter3 type.");
+    }
+    auto indicesTemp = new (std::nothrow) float[indicesSize];
+    if (!indicesTemp) {
+        ROSEN_LOGE("JsCanvas::OnDrawVertices create array with size of indices failed");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Size of indices exceed memory limit.");
+    }
+    for(uint32_t i = 0; i < indicesSize; i++) {
+        napi_value tempVertex = nullptr;
+        napi_get_element(env, indicesArray, i, &tempVertex);
+        double vertex = 0.f;
+        if (napi_get_value_double(env, tempVertex, &vertex) != napi_ok) {
+            ROSEN_LOGE("JsCanvas::OnDrawVertices colors is invaild");
+            delete []indicesTemp;
+            return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+                "Incorrect DrawVertices parameter colors type.");
+        }
+        indicesTemp[i] = vertex;
+    }
+    indices = reinterpret_cast<uint16_t*>(indicesTemp);
+
+    int32_t vertexModeTemp = 0;
+    GET_ENUM_PARAM(ARGC_ONE, vertexModeTemp, 0, static_cast<int32_t>(VertexMode::LAST_VERTEXMODE));
+    auto vertexMode = static_cast<VertexMode>(vertexModeTemp);
+
+    int32_t blendModeTemp = 0;
+    GET_ENUM_PARAM(ARGC_ONE, blendModeTemp, 0, static_cast<int32_t>(VertexMode::LAST_VERTEXMODE));
+    auto blendMode = static_cast<BlendMode>(blendModeTemp);
+
+    Vertices* vertices = new Vertices();
+    bool result =  vertices->MakeCopy(vertexMode. vertexCount, pointPositions,
+        pointTexs, colors, indices? indexCount : 0, indices); 
+    if (result) {
+        JS_CALL_DRAWING_FUNC(m_canvas->DrawVertices(*vertices, blendMode));
+    }
+    delete vertices;
+    delete [] positions;
+    delete [] texs;
+    delete [] colorsTemp;
+    delete [] indicesTemp;
+#else
+    return nullptr;
+#endif    
 }
 
 napi_value JsCanvas::DrawRegion(napi_env env, napi_callback_info info)

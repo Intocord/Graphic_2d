@@ -14,10 +14,14 @@
  */
 
 #include "ani_canvas.h"
+#include "cstdint"
+#include "ani.h"
 #include "brush_ani/ani_brush.h"
 #include "effect/color_space.h"
 #include "pixel_map_taihe_ani.h"
 #include "image/image.h"
+#include "utils/point.h"
+#include "utils/vertices.h"
 #include "pen_ani/ani_pen.h"
 #include "sampling_options_ani/ani_sampling_options.h"
 
@@ -248,6 +252,7 @@ ani_status AniCanvas::AniInit(ani_env *env)
             reinterpret_cast<void*>(DrawRectWithRect) },
         ani_native_function { "drawRect", "DDDD:V", reinterpret_cast<void*>(DrawRect) },
         ani_native_function { "drawImageRect", nullptr, reinterpret_cast<void*>(DrawImageRect) },
+        ani_native_function { "drawVertices", nullptr, reinterpret_cast<void*>(DrawVertices) },
         ani_native_function { "drawPixelMapMesh", nullptr, reinterpret_cast<void*>(DrawPixelMapMesh) },
         ani_native_function { "attachPen", nullptr, reinterpret_cast<void*>(AttachPen) },
         ani_native_function { "attachBrush", nullptr, reinterpret_cast<void*>(AttachBrush) },
@@ -518,6 +523,124 @@ void AniCanvas::DrawPixelMapMesh(ani_env* env, ani_object obj,
     aniCanvas->NotifyDirty();
     delete []vertices;
     delete []colors;
+#endif
+}
+
+void AniCanvas::DrawVertices(ani_env* env, ani_object obj,
+    ani_enum_item aniVertexMode, ani_int aniVertexCount, ani_int positionsObj,
+    ani_object texsObj, ani_object colorsObj, ani_int aniIndexCount, ani_object indicesObj, ani_enum_item aniBlendMode)
+{
+    auto aniCanvas = GetNativeFromObj<aniCanvas>(env,obj);
+    if(aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr){
+        AniThrowError(env, "Invaild params");
+        return;
+    }
+#ifdef ROSEN_OHOS
+    auto canvas = aniCanvas->GetCanvas();
+    int32_t vertexCount = aniVertexCount;
+    if (vertexCount < 0) {
+        ROSEN_LOGE("AniCanvas::DrawVertices vertexCount is invaild");
+        AniThrowError(env, "Invaild vertexCount params");
+        return;
+    }
+    int32_t indexCount = aniIndexCount;
+    if (indexCount < 0 && indexCount != 0) {
+        ROSEN_LOGE("AniCanvas::DrawVertices indexCount is invaild");
+        AniThrowError(env, "Invaild indexCount params");
+        return;
+    }
+    Point* pointPositions = nullptr;
+    ani_double aniPositionsLength;
+    if (ANI_OK != env->Object_GetPropertyByName_Double(positionsObj, "length", &aniPositionsLength)) {
+        AniThrowError(env, "Invaild params");
+        return;
+    }
+    int32_t positionsSize = aniPositionsLength;
+    if (positionsSize != vertexCount) {
+        ROSEN_LOGE("AniCanvas::DrawVertices positions are invaild");
+        AniThrowError(env, "Incorrect parameters3 types");
+        return;
+    }
+    auto pointPositionsTemp = new (std::nothrow) float[positionsSize];
+    if (!pointPositionsTemp) {
+        ROSEN_LOGE("AniCanvas::DrawVertices create array with size of positions failed");
+        AniThrowError(env, "Size of positions exceed memory limit");
+        return;
+    }
+    if(!GetVertice(env, positionsObj, pointPositionsTemp, positionsSize)) {
+        delete [] pointPositionsTemp;
+        return;
+    }else{
+        pointPositions = reinterpret_cast<Point*>(pointPositionsTemp);
+    }
+    
+    Point* colors = nullptr;
+    ani_double aniColorsLength;
+    if (ANI_OK != env->Object_GetPropertyByName_Double(colorsObj, "length", &aniColorsLength)) {
+        AniThrowError(env, "Invaild params");
+        return;
+    }
+    int32_t colorsSize = aniColorsLength;
+    if (colorsSize != vertexCount) {
+        ROSEN_LOGE("AniCanvas::DrawVertices colors are invaild");
+        AniThrowError(env, "Incorrect parameters3 types");
+        return;
+    }
+    auto colorsTemp = new (std::nothrow) float[colorsSize];
+    if (!colorsTemp) {
+        ROSEN_LOGE("AniCanvas::DrawVertices create array with size of positions failed");
+        AniThrowError(env, "Size of colors exceed memory limit");
+        return;
+    }
+    if(!GetVertice(env, colorsObj, colorsTemp, colorsSize)) {
+        delete [] colorsTemp;
+        return;
+    }else{
+        colors = reinterpret_cast<uint32_t*>(colorsTemp);
+    }
+
+    uint16_t* indices = nullptr;
+    ani_double aniIndicesLength;
+    if (ANI_OK != env->Object_GetPropertyByName_Double(indicesObj, "length", &aniIndicesLength)) {
+        AniThrowError(env, "Invaild params");
+        return;
+    }
+    int32_t indicesSize = aniIndicesLength;
+    if (indicesSize != indexCount) {
+        ROSEN_LOGE("AniCanvas::DrawVertices indices are invaild");
+        AniThrowError(env, "Incorrect parameters3 types");
+        return;
+    }
+    auto indicesTemp = new (std::nothrow) float[indicesSize];
+    if (!indicesTemp) {
+        ROSEN_LOGE("AniCanvas::DrawVertices create array with size of positions failed");
+        AniThrowError(env, "Size of indices exceed memory limit");
+        return;
+    }
+    if(!GetVertice(env, indicesObj, indicesTemp, indicesSize)) {
+        delete [] indicesTemp;
+        return;
+    }else{
+        indices = reinterpret_cast<uint16_t*>(indicesTemp);
+    }
+    auto vertexMode = static_cast<VertexMode>(vertexModeTemp);
+
+    ani_int BlendModeTemp;
+    if(ANI_OK != env->EnumItem_Getvalue_Int(aniBlendMode, &BlendModeTemp)) {
+        AniThrowError(env, "Invaild params");
+        return;
+    }
+    auto blendMode = static_cast<blendMode>(BlendModeTemp);
+    vertices* vertices =new Vertices();
+    bool result = vertices->MakeCopy(vertexmode, vertexCount,pointPositions,pointPositions,pointTexs,colors,indices?idnexCount:0,indices);
+    if (result) {
+        canvas->DrawVertices(*vertices, blendMode);
+    }
+    delete vertices;
+    delete [] pointPositionsTemp;
+    delete [] pointTexsTemp;
+    delete [] colorsTemp;
+    delete [] indicesTemp;
 #endif
 }
 
