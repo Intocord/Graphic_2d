@@ -41,6 +41,13 @@ public:
         return SystemProperties::GetGpuApiType() == GpuApiType::OPENGL;
     }
 
+    static inline bool IsDebugGpuMem()
+    {
+        static bool isDebugEnable =
+            (std::atoi(system::GetParameter("persist.sys.graphic.debug.gpumem", "0").c_str()) != 0);
+        return isDebugEnable;
+    }
+
     static bool GetHMSymbolEnable();
     static GpuApiType GetSystemGraphicGpuType();
 
