@@ -73,8 +73,8 @@ void AniRectUtils::Inset(ani_env* env, ani_object obj, ani_object aniRectObj, do
     float originalBottom = drawingRect.GetBottom();
     drawingRect.SetLeft(originalLeft + left);
     drawingRect.SetTop(originalTop + top);
-    drawingRect.SetRight(originalRight + right);
-    drawingRect.SetBottom(originalBottom + bottom);
+    drawingRect.SetRight(originalRight - right);
+    drawingRect.SetBottom(originalBottom - bottom);
 }
 } // namespace Drawing
 } // namespace OHOS::Rosen

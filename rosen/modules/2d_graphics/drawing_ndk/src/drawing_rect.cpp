@@ -271,8 +271,8 @@ OH_Drawing_ErrorCode OH_Drawing_RectInset(OH_Drawing_Rect* cRect, float left, fl
     float originalBottom = rect->GetBottom();
     rect->SetLeft(originalLeft + left);
     rect->SetTop(originalTop + top);
-    rect->SetRight(originalRight + right);
-    rect->SetBottom(originalBottom + bottom);
+    rect->SetRight(originalRight - right);
+    rect->SetBottom(originalBottom - bottom);
 
     return OH_DRAWING_SUCCESS;
 }
