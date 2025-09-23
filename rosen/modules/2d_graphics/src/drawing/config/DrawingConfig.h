@@ -37,6 +37,7 @@ public:
         DISABLE_ARC,
         DISABLE_PATH,
         DISABLE_PICTURE,
+        DISABLE_IMAGE_MESH,
         DISABLE_IMAGE_RECT,
         DISABLE_IMAGE_LATTICE,
         DISABLE_SDF,

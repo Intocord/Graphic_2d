@@ -25,7 +25,7 @@
 #endif
 
 #include "common/rs_common_def.h"
-
+#include "draw/blend_mode.h"
 #include "recording/draw_cmd.h"
 #include "recording/recording_canvas.h"
 #include "render/rs_image.h"
@@ -123,6 +123,20 @@ public:
         Drawing::SrcRectConstraint constraint = Drawing::SrcRectConstraint::STRICT_SRC_RECT_CONSTRAINT) override;
     bool Marshalling(Parcel &parcel) const;
     static RSExtendImageBaseObj *Unmarshalling(Parcel &parcel);
+    void SetNodeId(NodeId id) override;
+    void Purge() override;
+protected:
+    std::shared_ptr<RSImageBase> rsImage_ = nullptr;
+};
+
+class RSB_EXPORT RSExtendImageMeshObject : public Drawing::ExtendImageMeshObject {
+public:
+    RSExtendImageMeshObject() = default;
+    RSExtendImageMeshObject(const std::shared_ptr<Media::PixelMap>& pixelMap);
+    ~RSExtendImageMeshObject() override = default;
+    void Playback(Drawing::Canvas& canvas, const Drawing::Vertices& vertices, Drawing::BlendMode mode) override;
+    bool Marshalling(Parcel &parcel) const;
+    static RSExtendImageNineObject *Unmarshalling(Parcel &parcel);
     void SetNodeId(NodeId id) override;
     void Purge() override;
 protected:
