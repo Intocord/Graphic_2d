@@ -58,6 +58,7 @@
 #include "render/rs_render_maskcolor_filter.h"
 #include "render/rs_render_mesa_blur_filter.h"
 #include "render/rs_render_water_ripple_filter.h"
+#include "render/rs_sdf_effect_filter.h"
 #include "render/rs_spherize_effect_filter.h"
 
 #ifdef USE_M133_SKIA
@@ -4518,6 +4519,13 @@ void RSProperties::UpdateForegroundFilter()
         CreateHDRUIBrightnessFilter();
     } else if (fgNGRenderFilter_) {
         ComposeNGRenderFilter(foregroundFilter_, fgNGRenderFilter_);
+    } else if (renderSDFMask_) {
+        auto SDFEffectFilter = std::make_shared<RSSDFEffectFilter>(renderSDFMask_);
+        if (IS_UNI_RENDER) {
+            foregroundFilterCache_ = SDFEffectFilter;
+        } else {
+            foregroundFilter_ = SDFEffectFilter;
+        }
     }
 }
 
