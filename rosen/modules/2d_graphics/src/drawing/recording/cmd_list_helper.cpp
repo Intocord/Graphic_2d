@@ -188,6 +188,19 @@ std::shared_ptr<ExtendImageBaseObj> CmdListHelper::GetImageBaseObjFromCmdList(
     return (const_cast<CmdList&>(cmdList)).GetImageBaseObj(objectHandle.offset);
 }
 
+OpDataHandle CmdListHelper::AddImageMeshObjecToCmdList(
+    CmdList& cmdList, const std::shared_ptr<ExtendImageMeshObject>& object)
+{
+    auto index = cmdList.AddImageMeshObject(object);
+    return { index };
+}
+
+std::shared_ptr<ExtendImageMeshObject> CmdListHelper::GetImageMeshObjecFromCmdList(
+    const CmdList& cmdList, const OpDataHandle& objectHandle)
+{
+    return (const_cast<CmdList&>(cmdList)).GetImageMeshObject(objectHandle.offset);
+}
+
 OpDataHandle CmdListHelper::AddImageNineObjecToCmdList(
     CmdList& cmdList, const std::shared_ptr<ExtendImageNineObject>& object)
 {

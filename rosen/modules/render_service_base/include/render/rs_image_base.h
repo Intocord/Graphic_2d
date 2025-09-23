@@ -22,9 +22,11 @@
 #include "common/rs_rect.h"
 #include <memory>
 #include "draw/canvas.h"
+#include "draw/blend_mode.h"
 #include "memory/rs_dfx_string.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "transaction/rs_marshalling_helper.h"
+#include "utils/vertices.h"
 
 #if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
 #include "external_window.h"
@@ -59,6 +61,7 @@ public:
 
     virtual void DrawImage(Drawing::Canvas& canvas, const Drawing::SamplingOptions& samplingOptions,
         Drawing::SrcRectConstraint constraint = Drawing::SrcRectConstraint::STRICT_SRC_RECT_CONSTRAINT);
+    virtual void DrawImageMesh(Drawing::Canvas& canvas, const Drawing::Vertices& vertices, Drawing::BlendMode mode = Drawing::BlendMode::MODULATE);
     virtual void DrawImageNine(Drawing::Canvas& canvas, const Drawing::RectI& center, const Drawing::Rect& dst,
         Drawing::FilterMode filterMode = Drawing::FilterMode::NEAREST);
     virtual void DrawImageLattice(Drawing::Canvas& canvas, const Drawing::Lattice& lattice, const Drawing::Rect& dst,

@@ -61,6 +61,10 @@ public:
         CmdList& cmdList, const std::shared_ptr<ExtendImageNineObject>& object);
     static std::shared_ptr<ExtendImageNineObject> GetImageNineObjecFromCmdList(
         const CmdList& cmdList, const OpDataHandle& objectHandle);
+    static OpDataHandle DRAWING_API AddImageMeshObjecToCmdList(
+        CmdList& cmdList, const std::shared_ptr<ExtendImageMeshObject>& object);
+    static std::shared_ptr<ExtendImageMeshObject> GetImageMeshObjecFromCmdList(
+        const CmdList& cmdList, const OpDataHandle& objectHandle);
     static OpDataHandle DRAWING_API AddImageLatticeObjecToCmdList(
         CmdList& cmdList, const std::shared_ptr<ExtendImageLatticeObject>& object);
     static std::shared_ptr<ExtendImageLatticeObject> GetImageLatticeObjecFromCmdList(

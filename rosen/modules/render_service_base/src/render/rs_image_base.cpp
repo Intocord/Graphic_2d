@@ -16,6 +16,8 @@
 #include "render/rs_image_base.h"
 
 #include <unistd.h>
+#include "draw/blend_mode.h"
+#include "utils/vertices.h"
 #include "image_type.h"
 #include "image/image.h"
 #include "common/rs_background_thread.h"
@@ -148,6 +150,27 @@ void RSImageBase::DrawImage(Drawing::Canvas& canvas, const Drawing::SamplingOpti
         return;
     }
     canvas.DrawImageRect(*image_, src, dst, samplingOptions, constraint);
+}
+
+void RSImageBase::DrawImageMesh(Drawing::Canvas& canvas, const Drawing::Vertices& vertices, Drawing::BlendMode mode)
+{
+#ifdef ROSEN_OHOS
+    auto pixelMapUseCountGuard = PixelMapUseCountGuard(pixelMap_, IsPurgeable());
+    DePurge();
+#endif
+#if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
+    if (pixelMap_ && pixelMap_->GetAllocatorType() == Media::AllocatorType::DMA_ALLOC) {
+        BindPixelMapToDrawingImage(canvas);
+    }
+#endif
+    if (!image_) {
+        ConvertPixelMapToDrawingImage();
+    }
+    if (image_ == nullptr) {
+        RS_LOGE("RSImageBase::DrawImage image_ is nullptr");
+        return;
+    }
+    canvas.DrawVertices(vertices, mode);
 }
 
 void RSImageBase::DrawImageNine(Drawing::Canvas& canvas, const Drawing::RectI& center, const Drawing::Rect& dst,

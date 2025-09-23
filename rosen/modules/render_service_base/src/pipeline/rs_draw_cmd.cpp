@@ -24,7 +24,9 @@
 #include "recording/cmd_list_helper.h"
 #include "recording/draw_cmd_list.h"
 #include "rs_trace.h"
+#include "draw/blend_mode.h"
 #include "utils/system_properties.h"
+#include "utils/vertices.h"
 #include "pipeline/rs_task_dispatcher.h"
 #include "platform/common/rs_system_properties.h"
 #include "pipeline/sk_resource_manager.h"
@@ -575,6 +577,53 @@ RSExtendImageBaseObj *RSExtendImageBaseObj::Unmarshalling(Parcel &parcel)
     return object;
 }
 
+RSExtendImageMeshObject::RSExtendImageMeshObject(const std::shared_ptr<Media::PixelMap>& pixelMap)
+{
+    if (pixelMap) {
+        rsImage_ = std::make_shared<RSImageBase>();
+        rsImage_->SetPixelMap(pixelMap);
+    }
+}
+
+void RSExtendImageMeshObject::Playback(Drawing::Canvas& canvas, const Drawing::Vertices& vertices,
+        Drawing::BlendMode mode)
+{
+    if (rsImage_) {
+        rsImage_->DrawImageMesh(canvas, vertices, mode);
+    }
+}
+
+void RSExtendImageMeshObject::SetNodeId(NodeId id)
+{
+    if (rsImage_) {
+        rsImage_->UpdateNodeIdToPicture(id);
+    }
+}
+
+void RSExtendImageMeshObject::Purge()
+{
+    if (rsImage_) {
+        rsImage_->Purge();
+    }
+}
+
+bool RSExtendImageMeshObject::Marshalling(Parcel &parcel) const
+{
+    bool ret = RSMarshallingHelper::Marshalling(parcel, rsImage_);
+    return ret;
+}
+
+RSExtendImageMeshObject *RSExtendImageMeshObject::Unmarshalling(Parcel &parcel)
+{
+    auto object = new RSExtendImageMeshObject();
+    bool ret = RSMarshallingHelper::Unmarshalling(parcel, object->rsImage_);
+    if (!ret) {
+        delete object;
+        return nullptr;
+    }
+    return object;
+}
+
 RSExtendImageNineObject::RSExtendImageNineObject(const std::shared_ptr<Media::PixelMap>& pixelMap)
 {
     if (pixelMap) {
@@ -959,6 +1008,62 @@ void DrawPixelMapRectOpItem::DumpItems(std::string& out) const
 {
     out += " sampling";
     sampling_.Dump(out);
+}
+
+/* DrawPixelMapMeshOpItem */
+UNMARSHALLING_REGISTER(DrawPixelMapMesh, DrawOpItem::PIXELMAP_MESH_OPITEM,
+    DrawPixelMapMeshOpItem::Unmarshalling, sizeof(DrawPixelMapMeshOpItem::ConstructorHandle));
+
+DrawPixelMapMeshOpItem::DrawPixelMapMeshOpItem(
+    const DrawCmdList& cmdList, DrawPixelMapMeshOpItem::ConstructorHandle* handle)
+    : DrawWithPaintOpItem(cmdList, handle->paintHandle, PIXELMAP_MESH_OPITEM), vertices_(handle->vertices),
+      mode_(handle->mode)
+{
+    objectHandle_ = CmdListHelper::GetImageMeshObjecFromCmdList(cmdList, handle->objectHandle);
+}
+
+DrawPixelMapMeshOpItem::DrawPixelMapMeshOpItem(const std::shared_ptr<Media::PixelMap>& pixelMap,
+    const Vertices& vertices, BlendMode mode, const Paint& paint)
+    : DrawWithPaintOpItem(paint, PIXELMAP_MESH_OPITEM), vertices_(vertices), mode_(mode)
+    objectHandle_ = std::make_shared<RSExtendImageMeshObject>(pixelMap);
+}
+
+std::shared_ptr<DrawOpItem> DrawPixelMapMeshOpItem::Unmarshalling(const DrawCmdList& cmdList, void* handle)
+{
+    return std::make_shared<DrawPixelMapMeshOpItem>(
+        cmdList, static_cast<DrawPixelMapMeshOpItem::ConstructorHandle*>(handle));
+}
+
+void DrawPixelMapMeshOpItem::Marshalling(DrawCmdList& cmdList)
+{
+    PaintHandle paintHandle;
+    GenerateHandleFromPaint(cmdList, paint_, paintHandle);
+    auto objectHandle = CmdListHelper::AddImageMeshObjecToCmdList(cmdList, objectHandle_);
+    cmdList.AddOp<ConstructorHandle>(objectHandle, vertices_, mode_, paintHandle);
+}
+
+void DrawPixelMapMeshOpItem::Playback(Canvas* canvas, const Rect* rect)
+{
+    if (objectHandle_ == nullptr) {
+        LOGE("DrawPixelMapMeshOpItem objectHandle is nullptr!");
+        return;
+    }
+    canvas->AttachPaint(paint_);
+    objectHandle_->Playback(*canvas, vertices_, mode_);
+}
+
+void DrawPixelMapMeshOpItem::SetNodeId(NodeId id)
+{
+    if (objectHandle_ == nullptr) {
+        LOGE("DrawPixelMapMeshOpItem objectHandle is nullptr!");
+        return;
+    }
+    objectHandle_->SetNodeId(id);
+}
+
+void DrawPixelMapMeshOpItem::DumpItems(std::string& out) const
+{
+    out += " DrawPixelMapMeshOpItem";
 }
 
 /* DrawPixelMapNineOpItem */

@@ -347,6 +347,40 @@ uint32_t CmdList::SetupBaseObj(const std::vector<std::shared_ptr<ExtendImageBase
     return imageBaseObjVec_.size();
 }
 
+uint32_t CmdList::AddImageMeshObject(const std::shared_ptr<ExtendImageMeshObject>& object)
+{
+    std::lock_guard<std::mutex> lock(imageMeshObjectMutex_);
+    imageMeshObjectVec_.emplace_back(object);
+    return static_cast<uint32_t>(imageMeshObjectVec_.size()) - 1;
+}
+
+std::shared_ptr<ExtendImageMeshObject> CmdList::GetImageMeshObject(uint32_t id)
+{
+    std::lock_guard<std::mutex> lock(imageMeshObjectMutex_);
+    if (id >= imageMeshObjectVec_.size()) {
+        return nullptr;
+    }
+    return imageMeshObjectVec_[id];
+}
+
+uint32_t CmdList::GetAllImageMeshObject(std::vector<std::shared_ptr<ExtendImageMeshObject>>& objectList)
+{
+    std::lock_guard<std::mutex> lock(imageMeshObjectMutex_);
+    for (const auto &object : imageMeshObjectVec_) {
+        objectList.emplace_back(object);
+    }
+    return objectList.size();
+}
+
+uint32_t CmdList::SetupImageMeshObject(const std::vector<std::shared_ptr<ExtendImageMeshObject>>& objectList)
+{
+    std::lock_guard<std::mutex> lock(imageMeshObjectMutex_);
+    for (const auto &object : objectList) {
+        imageMeshObjectVec_.emplace_back(object);
+    }
+    return imageMeshObjectVec_.size();
+}
+
 uint32_t CmdList::AddImageNineObject(const std::shared_ptr<ExtendImageNineObject>& object)
 {
     std::lock_guard<std::mutex> lock(imageNineObjectMutex_);
