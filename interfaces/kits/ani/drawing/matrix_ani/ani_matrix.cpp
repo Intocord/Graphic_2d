@@ -37,7 +37,7 @@ ani_status AniMatrix::AniInit(ani_env *env)
         ani_native_function { "getValue", "D:D", reinterpret_cast<void*>(GetValue) },
         ani_native_function { "reset", ":V", reinterpret_cast<void*>(Reset) },
         ani_native_function { "setTranslation", "DD:V", reinterpret_cast<void*>(SetTranslation) },
-        ani_native_function { "preConcat", "L@ohos/graphics/drawing/drawing/Matrix;:V", reinterpret_cast<void*>(PreConcat)},
+        ani_native_function { "preConcat", "L@ohos/graphics/drawing/drawing/Matrix;:V", reinterpret_cast<void*>(preConcat)},
     };
 
     ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
@@ -112,7 +112,7 @@ ani_double AniMatrix::GetValue(ani_env* env, ani_object obj, ani_double index)
     return aniMatrix->GetMatrix().Get(index);
 }
 
-void AniMatrix::PreConcat(ani_env* env, ani_object obj, ani_object aniMatrixObj)
+void AniMatrix::preConcat(ani_env* env, ani_object obj, ani_object aniMatrixObj)
 {
     auto aniMatrix = GetNativeFromObj<AniMatrix>(env, obj);
     if (aniMatrix == nullptr) {

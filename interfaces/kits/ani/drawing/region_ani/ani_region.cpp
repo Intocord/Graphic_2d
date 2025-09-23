@@ -84,7 +84,7 @@ void AniRegion::ConstructorWithRect(ani_env* env, ani_object obj, ani_double lef
     }
 }
 
-Void AniRegion::SetEmpty(ani_env* env, ani_object obj)
+void AniRegion::SetEmpty(ani_env* env, ani_object obj)
 {
     auto aniRegion = GetNativeFromObj<AniRegion>(env, obj);
     if (aniRegion == nullptr) {

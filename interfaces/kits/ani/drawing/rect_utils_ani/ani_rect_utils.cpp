@@ -65,7 +65,6 @@ void AniRectUtils::Inset(ani_env* env, ani_object obj, ani_object aniRectObj, do
     Drawing::Rect drawingRect;
     if (!GetRectFromAniRectObj(env, aniRectObj, drawingRect)) {
         AniThrowError(env, "Invalid params. ");
-        return false;
     }
 
     float originalLeft = drawingRect.GetLeft();

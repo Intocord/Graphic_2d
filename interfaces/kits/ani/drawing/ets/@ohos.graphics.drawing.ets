@@ -1098,7 +1098,7 @@ namespace drawing {
      * Compute the left mltiplication of the marix.
      * @param { Matrix } matrix - The matrix object to copy.
      * @syscap SystemCapability.Graphics.Drawing
-     * @since 12
+     * @since 21
      */
     native preConcat(matrix: Matrix): void;
   }
@@ -1263,7 +1263,7 @@ namespace drawing {
      * Set the current region to empty.
      * @syscap SystemCapability.Graphics.Drawing
      * @crossplatform
-     * @since 20
+     * @since 21
      */
     native setEmpty(): void;
   }
@@ -1458,7 +1458,7 @@ namespace drawing {
      * @static
      * @syscap SystemCapability.Graphics.Drawing
      * @crossplatform
-     * @since 20
+     * @since 21
      */
     static native contains(rect: common2D.Rect, other：common2D.Rect): boolean;
 
@@ -1472,7 +1472,7 @@ namespace drawing {
      * @static
      * @syscap SystemCapability.Graphics.Drawing
      * @crossplatform
-     * @since 20
+     * @since 21
      */
     static native inset(rect: common2D.Rect, left: number, top: number, right: number, bottom: number): void;
   }
