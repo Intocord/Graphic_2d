@@ -1093,6 +1093,14 @@ namespace drawing {
      * @since 12
      */
     native getValue(index: number): number;
+
+    /**
+     * Compute the left mltiplication of the marix.
+     * @param { Matrix } matrix - The matrix object to copy.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native preConcat(matrix: Matrix): void;
   }
 
   /**
@@ -1250,6 +1258,14 @@ namespace drawing {
      * @since 20
      */
     native constructorNative(left: number, top: number, right: number, bottom: number): void;
+
+    /**
+     * Set the current region to empty.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @crossplatform
+     * @since 20
+     */
+    native setEmpty(): void;
   }
 
   /**

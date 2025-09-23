@@ -33,6 +33,7 @@ public:
     static void ConstructorWithRegion(ani_env* env, ani_object obj, ani_object aniRegionObj);
     static void ConstructorWithRect(ani_env* env, ani_object obj, ani_double left, ani_double top, ani_double right,
         ani_double bottom);
+    static void SetEmpty(ani_env* env, ani_object obj);
 
     Region& GetRegion();
 

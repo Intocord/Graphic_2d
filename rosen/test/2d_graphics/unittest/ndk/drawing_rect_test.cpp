@@ -691,7 +691,7 @@ HWTEST_F(NativeDrawingRectTest, NativeDrawingRectTest_DestroyArray002, TestSize.
 
 /*
  * @tc.name: NativeDrawingRectTest_RectContains007
- * @tc.desc: test for sets rect to the union of rect and other.
+ * @tc.desc: test for normal use of OH_Drawing_RectContains
  * @tc.type: FUNC
  * @tc.require: 
  */
@@ -717,8 +717,8 @@ HWTEST_F(NativeDrawingRectTest, NativeDrawingRectTest_RectContains007, TestSize.
 }
 
 /*
- * @tc.name: NativeDrawingRectTest_RectContains007
- * @tc.desc: test for sets rect to the union of rect and other.
+ * @tc.name: NativeDrawingRectTest_Inset007
+ * @tc.desc: test for normal use of OH_Drawing_RectInset
  * @tc.type: FUNC
  * @tc.require: 
  */
