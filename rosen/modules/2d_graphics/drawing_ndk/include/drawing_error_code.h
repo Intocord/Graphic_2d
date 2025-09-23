@@ -73,6 +73,11 @@ typedef enum {
      * @since 21
      */
     OH_DRAWING_ERROR_ATTRIBUTE_ID_MISMATCH = 26200003,
+    /**
+     * @error illegal input parameter, for example, the pointer in the parameter is a nullptr.
+     * @since 22
+     */
+    OH_DRAWING_ERROR_ILLEGAL_PARAMETER = 26200004,
 } OH_Drawing_ErrorCode;
 
 /**
