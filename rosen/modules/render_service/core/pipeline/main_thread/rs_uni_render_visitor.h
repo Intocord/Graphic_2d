@@ -338,6 +338,8 @@ private:
 
     void CollectSurfaceLockLayer(RSSurfaceRenderNode& node);
 
+    void CheckFilterNeedEnableDebug(RSEffectRenderNode& node, bool hasEffectNodeInParent);
+
     friend class RSUniHwcVisitor;
     std::unique_ptr<RSUniHwcVisitor> hwcVisitor_;
 
@@ -486,6 +488,8 @@ private:
     ScreenState screenState_ = ScreenState::UNKNOWN;
     
     bool isSkipDrawInVirtualScreen_ = false;
+
+    bool hasEffectNodeInParent_ = false;
 };
 } // namespace Rosen
 } // namespace OHOS
