@@ -496,7 +496,7 @@ HWTEST_F(OH_Drawing_FontCollectionTest, OH_Drawing_FontCollectionTest015, TestSi
 {
     auto adaptFontCollection = reinterpret_cast<AdapterTxt::FontCollection*>(fontCollection_.get());
     adaptFontCollection->EnableGlobalFontMgr();
-    constexpr size_t TARGET_SIZE = 3;
+    constexpr size_t targetSize = 3;
     EXPECT_EQ(adaptFontCollection->fontCollection_->GetFontManagersCount(), TARGET_SIZE);
 }
 } // namespace Rosen
