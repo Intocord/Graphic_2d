@@ -16,6 +16,8 @@
 #ifndef RENDER_SERVICE_BASE_PIPELINE_RS_HWC_RECORDER_H
 #define RENDER_SERVICE_BASE_PIPELINE_RS_HWC_RECORDER_H
 
+#include "common/rs_common_def.h"
+
 namespace OHOS {
 namespace Rosen {
 
@@ -78,6 +80,7 @@ public:
     bool IsIntersectWithPreviousFilter() const { return isIntersectWithPreviousFilter_; }
 
 private:
+    bool isIntersectWithPreviousFilter_ = false;
     bool lastFrameHasVisibleRegion_ = true;
     bool isIntersectWithPreviousFilter_ = false;
 };
