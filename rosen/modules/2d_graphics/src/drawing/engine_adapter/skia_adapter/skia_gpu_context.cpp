@@ -416,6 +416,10 @@ void SkiaGPUContext::ResetContext()
 
 void SkiaGPUContext::DumpMemoryStatisticsByTag(TraceMemoryDump* traceMemoryDump, GPUResourceTag &tag)
 {
+    if(!DEBUG_MEM) {
+        return;
+    }
+
     if (!grContext_) {
         LOGD("SkiaGPUContext::DumpMemoryStatisticsByTag, grContext_ is nullptr");
         return;
@@ -441,6 +445,10 @@ uint64_t SkiaGPUContext::NewDumpMemoryStatisticsByTag(TraceMemoryDump* traceMemo
 
 void SkiaGPUContext::DumpMemoryStatistics(TraceMemoryDump* traceMemoryDump)
 {
+    if(!DEBUG_MEM) {
+        return;
+    }
+
     if (!grContext_) {
         LOGD("SkiaGPUContext::DumpMemoryStatistics, grContext_ is nullptr");
         return;

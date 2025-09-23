@@ -40,6 +40,7 @@
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
+const bool DEBUG_MEM = (OHOS::system::GetParameter("persist.sys.graphics.debug.skiamem", "0") != "0");
 class SkiaPersistentCache : public GrContextOptions::PersistentCache {
 public:
     explicit SkiaPersistentCache(GPUContextOptions::PersistentCache* cache);
