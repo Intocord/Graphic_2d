@@ -586,6 +586,7 @@ void RSFilterCacheManager::SwapDataAndInitStagingFlags(std::unique_ptr<RSFilterC
 
     // save staging param value
     lastInForegroundFilter_ = stagingInForegroundFilter_;
+    lastStagingFilterInteractWithDirty_ = stagingFilterInteractWithDirty;
 
     // stagingParams init
     stagingFilterHashChanged_ = false;
@@ -605,6 +606,8 @@ void RSFilterCacheManager::SwapDataAndInitStagingFlags(std::unique_ptr<RSFilterC
     isFilterCacheValid_ = false;
 
     stagingInForegroundFilter_ = false;
+
+    debugEnabled_ = false;
 }
 
 void RSFilterCacheManager::MarkNeedClearFilterCache(NodeId nodeId)
@@ -630,6 +633,8 @@ void RSFilterCacheManager::MarkNeedClearFilterCache(NodeId nodeId)
         lastCacheType_, cacheUpdateInterval_, canSkipFrame_, stagingIsLargeArea_,
         filterType_, pendingPurge_, stagingForceClearCacheForLastFrame_, stagingRotationChanged_,
         stagingInForegroundFilter_);
+
+    PrintDebugInfo(nodeId);
 
     // if do not request NextVsync, close skip
     if (stagingForceClearCacheForLastFrame_) {
@@ -931,6 +936,23 @@ void RSFilterCacheManager::ClearEffectCacheWithDrawnRegion(
     const bool isCacheInvalid = !filterRegion.Sub(drawnRegion).IsEmpty() && !filterRegion.And(drawnRegion).IsEmpty();
     if (isCacheInvalid) {
         InvalidateFilterCache(FilterCacheType::BOTH);
+    }
+}
+
+void RSFilterCacheManager::MarkDebugEnabled()
+{
+    debugEnabled_ = true;
+}
+
+void RSFilterCacheManager::PrintDebugInfo(NodeId nodeID)
+{
+    if (!debugEnabled_) {
+        return;
+    }
+
+    if (lastStagingFilterInteractWithDirty_ != stagingFilterInteractWithDirty_) {
+        ROSEN_LOGI("RSFilterDrawable::PrintDebugInfo nodeID: %{public}" PRIu64 ", curBelowDirty: %{public}d",
+            nodeID, stagingFilterInteractWithDirty_);
     }
 }
 } // namespace Rosen
