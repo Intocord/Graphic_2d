@@ -35,6 +35,40 @@
 #include <GLES/glext.h>
 
 using namespace OHOS::HDI::Display::Graphic::Common::V1_0;
+static std::unordered_map<OH_NativeBuffer_ColorSpace, CM_ColorSpaceType> NATIVE_COLORSPACE_TO_HDI_MAP = {
+    {OH_COLORSPACE_NONE, CM_COLORSPACE_NONE},
+    {OH_COLORSPACE_BT601_EBU_FULL, CM_BT601_EBU_FULL},
+    {OH_COLORSPACE_BT601_SMPTE_C_FULL, CM_BT601_SMPTE_C_FULL},
+    {OH_COLORSPACE_BT709_FULL, CM_BT709_FULL},
+    {OH_COLORSPACE_BT2020_HLG_FULL, CM_BT2020_HLG_FULL},
+    {OH_COLORSPACE_BT2020_PQ_FULL, CM_BT2020_PQ_FULL},
+    {OH_COLORSPACE_BT601_EBU_LIMIT, CM_BT601_EBU_LIMIT},
+    {OH_COLORSPACE_BT601_SMPTE_C_LIMIT, CM_BT601_SMPTE_C_LIMIT},
+    {OH_COLORSPACE_BT709_LIMIT, CM_BT709_LIMIT},
+    {OH_COLORSPACE_BT2020_HLG_LIMIT, CM_BT2020_HLG_LIMIT},
+    {OH_COLORSPACE_BT2020_PQ_LIMIT, CM_BT2020_PQ_LIMIT},
+    {OH_COLORSPACE_SRGB_FULL, CM_SRGB_FULL},
+    {OH_COLORSPACE_P3_FULL, CM_P3_FULL},
+    {OH_COLORSPACE_P3_HLG_FULL, CM_P3_HLG_FULL},
+    {OH_COLORSPACE_P3_PQ_FULL, CM_P3_PQ_FULL},
+    {OH_COLORSPACE_ADOBERGB_FULL, CM_ADOBERGB_FULL},
+    {OH_COLORSPACE_SRGB_LIMIT, CM_SRGB_LIMIT},
+    {OH_COLORSPACE_P3_LIMIT, CM_P3_LIMIT},
+    {OH_COLORSPACE_P3_HLG_LIMIT, CM_P3_HLG_LIMIT},
+    {OH_COLORSPACE_P3_PQ_LIMIT, CM_P3_PQ_LIMIT},
+    {OH_COLORSPACE_ADOBERGB_LIMIT, CM_ADOBERGB_LIMIT},
+    {OH_COLORSPACE_LINEAR_SRGB, CM_LINEAR_SRGB},
+    {OH_COLORSPACE_LINEAR_BT709, CM_LINEAR_BT709},
+    {OH_COLORSPACE_LINEAR_P3, CM_LINEAR_P3},
+    {OH_COLORSPACE_LINEAR_BT2020, CM_LINEAR_BT2020},
+    {OH_COLORSPACE_DISPLAY_SRGB, CM_DISPLAY_SRGB},
+    {OH_COLORSPACE_DISPLAY_P3_SRGB, CM_DISPLAY_P3_SRGB},
+    {OH_COLORSPACE_DISPLAY_P3_HLG, CM_DISPLAY_P3_HLG},
+    {OH_COLORSPACE_DISPLAY_P3_PQ, CM_DISPLAY_P3_PQ},
+    {OH_COLORSPACE_DISPLAY_BT2020_SRGB, CM_DISPLAY_BT2020_SRGB},
+    {OH_COLORSPACE_DISPLAY_BT2020_HLG, CM_DISPLAY_BT2020_HLG},
+    {OH_COLORSPACE_DISPLAY_BT2020_PQ, CM_DISPLAY_BT2020_PQ}
+};
 
 namespace OHOS {
 namespace {
@@ -97,6 +131,13 @@ void SurfaceImage::UpdateBasicInfo(const sptr<SurfaceBuffer>& buffer, int64_t ti
         buffer->GetWidth(),
         buffer->GetHeight()
     };
+    using namespace HDI::Display::Graphic::Common::V1_0;
+    CM_ColorSpaceInfo colorSpaceInfo;
+    if (MetadataHelper::GetColorSpaceInfo(buffer, colorSpaceInfo) != GSERROR_OK) {
+        BLOGD("UpdateBasicInfo failed.");
+        return;
+    }
+    colorSpace_ = colorSpaceInfo;
 }
 
 void SurfaceImage::UpdateSurfaceInfo(sptr<SurfaceBuffer> buffer, const sptr<SyncFence> &acquireFence,
@@ -563,5 +604,52 @@ SurfaceError SurfaceImage::OnBufferAvailable()
     }
     listener(context);
     return SURFACE_ERROR_OK;
+}
+
+SurfaceError SurfaceImage::ReleaseTextImage()
+{
+    std::lock_guard<std::mutex> lockGuard(opMutex_);
+
+    // validate egl state
+    SurfaceError ret = ValidateEglState();
+    if (ret != SURFACE_ERROR_OK) {
+        return ret;
+    }
+
+    // release old buffer
+    int releaseFence = -1;
+    auto iter = imageCacheSeqs_.find(currentSurfaceImage_);
+    if (iter != imageCacheSeqs_.end() && iter->second.eglSync_ != EGL_NO_SYNC_KHR) {
+        releaseFence = eglDupNativeFenceFDANDROID(eglDisplay_, iter->second.eglSync_);
+    }
+    // There is no need to close this fd, because in function ReleaseBuffer it will be closed.
+    ret = ReleaseBuffer(currentSurfaceBuffer_, releaseFence);
+    if (ret != SURFACE_ERROR_OK) {
+        BLOGE("ReleaseBuffer failed: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, uniqueId_);
+        return ret;
+    }
+    currentSurfaceBuffer_ = nullptr;
+    bufferProperties_ = { { 0, 0, 0, 0 }, GraphicTransformType::GRAPHIC_ROTATE_NONE, 0, 0 };
+    preBufferProperties_ = bufferProperties_;
+    currentTimeStamp_ = 0;
+    // colorSpace_ = 0;
+    return ret;
+}
+
+int32_t SurfaceImage::GetColorSpace(OH_NativeBuffer_ColorSpace* colorSpace)
+{
+    std::lock_guard<std::mutex> lockGuard(opMutex_);
+    CM_ColorSpaceType colorSpaceType = CM_COLORSPACE_NONE;
+    MetadataHelper::ConvertColorSpaceInfoToType(colorSpace_, &colorSpaceType);
+    auto it = std::find_if(NATIVE_COLORSPACE_TO_HDI_MAP.begin(), NATIVE_COLORSPACE_TO_HDI_MAP.end(),
+        [colorSpaceType](const std::pair<OH_NativeBuffer_ColorSpace, CM_ColorSpaceType>& element) {
+            return element.second == colorSpaceType;
+        });
+    if (it != NATIVE_COLORSPACE_TO_HDI_MAP.end()) {
+        *colorSpace = it->first;
+        return OHOS::SURFACE_ERROR_OK;
+    }    
+    BLOGE("the colorSpace does not support it.");
+    return OHOS::SURFACE_ERROR_UNKOWN;
 }
 } // namespace OHOS
