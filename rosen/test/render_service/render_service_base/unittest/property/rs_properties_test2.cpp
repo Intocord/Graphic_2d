@@ -16,6 +16,7 @@
 #include <gtest/gtest.h>
 
 #include "effect/rs_render_filter_base.h"
+#include "effect/rs_render_mask_base.h"
 #include "pipeline/rs_context.h"
 #include "pipeline/rs_screen_render_node.h"
 #include "property/rs_properties.h"
@@ -1202,6 +1203,26 @@ HWTEST_F(PropertiesTest, UpdateForegroundFilterTest001, TestSize.Level1)
     properties.SetShadowMask(2); // mask color blur
     properties.UpdateForegroundFilter();
     EXPECT_TRUE(IsForegroundFilter(properties));
+}
+
+/**
+ * @tc.name: UpdateForegroundFilterTest002
+ * @tc.desc: test UpdateForegroundFilter with SDF mask
+ * @tc.type: FUNC
+ * @tc.require: issues20043
+ */
+HWTEST_F(PropertiesTest, UpdateForegroundFilterTest002, TestSize.Level1)
+{
+    RSProperties properties;
+    std::shared_ptr<RSNGRenderMaskBase> SDFMask = std::make_shared<RSNGRenderMaskBase>();
+    properties.renderSDFMask_ = SDFMask;
+    properties.UpdateForegroundFilter();
+    bool isUniRender = RSProperties::IS_UNI_RENDER;
+    if (isUniRender) {
+        EXPECT_FALSE(properties.foregroundFilterCache_ == nullptr);
+    } else {
+        EXPECT_FALSE(properties.foregroundFilter_ == nullptr);
+    }
 }
 
 /**
