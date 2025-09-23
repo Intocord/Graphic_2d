@@ -1783,7 +1783,7 @@ HWTEST_F(NativeImageTest, OH_NativeImage_ReleaseTextImage004, Function | MediumT
     ASSERT_EQ(ret, SURFACE_ERROR_OK);
 
     // unset listener，release buffer，expext fail
-    ret = OH_NativeImage_UnsetOnFrameAvailableListener(nativeImage, listener);
+    ret = OH_NativeImage_UnsetOnFrameAvailableListener(nativeImage);
     ASSERT_EQ(ret, GSERROR_OK);
 
     ret = OH_NativeImage_ReleaseTextImage(nativeImage);
