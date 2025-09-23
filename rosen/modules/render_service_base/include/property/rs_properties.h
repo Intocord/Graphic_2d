@@ -937,6 +937,7 @@ private:
     std::optional<Vector4f> pixelStretchPercent_;
     std::optional<Vector4f> cornerRadius_;
     std::optional<RSShadow> shadow_;
+    std::shared_ptr<RSNGRenderMaskBase> renderSDFMask_ = nullptr;
 
     std::shared_ptr<Drawing::RuntimeEffect> shaderEffect_ = nullptr;
     std::optional<std::vector<float>> complexShaderParam_;

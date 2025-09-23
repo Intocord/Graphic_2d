@@ -245,6 +245,7 @@ ohos_unittest("RSColorfulShadowFilterTest") {
     "rs_foreground_effect_filter_test.cpp",
     "rs_hdr_ui_brightness_filter_test.cpp",
     "rs_image_base_test.cpp",
+    "rs_sdf_effect_filter_test.cpp",
   ]
 
   cflags = [
