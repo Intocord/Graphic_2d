@@ -27,14 +27,22 @@
 #include "ani_placeholder_converter.h"
 #include "ani_text_style_converter.h"
 #include "ani_text_utils.h"
-#include "ani_transfer_util.h"
 #include "font_collection.h"
-#include "paragraph_builder_napi/js_paragraph_builder.h"
 #include "text_style.h"
 #include "utils/text_log.h"
 
 namespace OHOS::Text::ANI {
 using namespace OHOS::Rosen;
+
+namespace {
+const std::string CTOR_SIGN =
+    std::string(ANI_INTERFACE_PARAGRAPH_STYLE) + std::string(ANI_CLASS_FONT_COLLECTION) + ":V";
+const std::string PUSH_STYLE_SIGN = std::string(ANI_INTERFACE_TEXT_STYLE) + ":V";
+const std::string BUILD_STYLE_SIGN = ":" + std::string(ANI_CLASS_PARAGRAPH);
+const std::string ADD_PLACEHOLDER_SIGN = std::string(ANI_INTERFACE_PLACEHOLDER_SPAN) + ":V";
+const std::string BUILD_LINE_TYPE_SET_SIGN = ":" + std::string(ANI_CLASS_LINE_TYPESET);
+}
+
 void AniParagraphBuilder::Constructor(
     ani_env* env, ani_object object, ani_object paragraphStyle, ani_object fontCollection)
 {
@@ -86,42 +94,32 @@ ani_status AniParagraphBuilder::AniInit(ani_vm* vm, uint32_t* result)
     ani_status ret = vm->GetEnv(ANI_VERSION_1, &env);
     if (ret != ANI_OK || env == nullptr) {
         TEXT_LOGE("Failed to get env, ret %{public}d", ret);
-        return ANI_NOT_FOUND;
+        return ret;
     }
 
     ani_class cls = nullptr;
     ret = AniTextUtils::FindClassWithCache(env, ANI_CLASS_PARAGRAPH_BUILDER, cls);
     if (ret != ANI_OK) {
         TEXT_LOGE("Failed to  find class, ret %{public}d", ret);
-        return ANI_NOT_FOUND;
+        return ret;
     }
 
-    std::string ctorSignature =
-        std::string(ANI_INTERFACE_PARAGRAPH_STYLE) + std::string(ANI_CLASS_FONT_COLLECTION) + ":V";
-    std::string pushStyleSignature = std::string(ANI_INTERFACE_TEXT_STYLE) + ":V";
-    std::string buildStyleSignature = ":" + std::string(ANI_CLASS_PARAGRAPH);
-    std::string addPlaceholderSignature = std::string(ANI_INTERFACE_PLACEHOLDER_SPAN) + ":V";
-    std::string buildLineTypesetSignature = ":" + std::string(ANI_CLASS_LINE_TYPESET);
     std::array methods = {
-        ani_native_function{"constructorNative", ctorSignature.c_str(), reinterpret_cast<void*>(Constructor)},
-        ani_native_function{"pushStyle", pushStyleSignature.c_str(), reinterpret_cast<void*>(PushStyle)},
+        ani_native_function{"constructorNative", CTOR_SIGN.c_str(), reinterpret_cast<void*>(Constructor)},
+        ani_native_function{"pushStyle", PUSH_STYLE_SIGN.c_str(), reinterpret_cast<void*>(PushStyle)},
         ani_native_function{"popStyle", ":V", reinterpret_cast<void*>(PopStyle)},
         ani_native_function{"addText", "Lstd/core/String;:V", reinterpret_cast<void*>(AddText)},
-        ani_native_function{"addPlaceholder", addPlaceholderSignature.c_str(), reinterpret_cast<void*>(AddPlaceholder)},
-        ani_native_function{"build", buildStyleSignature.c_str(), reinterpret_cast<void*>(Build)},
+        ani_native_function{"addPlaceholder", ADD_PLACEHOLDER_SIGN.c_str(), reinterpret_cast<void*>(AddPlaceholder)},
+        ani_native_function{"build", BUILD_STYLE_SIGN.c_str(), reinterpret_cast<void*>(Build)},
         ani_native_function{
-            "buildLineTypeset", buildLineTypesetSignature.c_str(), reinterpret_cast<void*>(BuildLineTypeset)},
+            "buildLineTypeset", BUILD_LINE_TYPE_SET_SIGN.c_str(), reinterpret_cast<void*>(BuildLineTypeset)},
         ani_native_function{"addSymbol", "I:V", reinterpret_cast<void*>(AddSymbol)},
-        ani_native_function{"nativeTransferStatic", "Lstd/interop/ESValue;:Lstd/core/Object;",
-            reinterpret_cast<void*>(NativeTransferStatic)},
-        ani_native_function{
-            "nativeTransferDynamic", "J:Lstd/interop/ESValue;", reinterpret_cast<void*>(NativeTransferDynamic)},
     };
 
     ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
     if (ret != ANI_OK) {
         TEXT_LOGE("Failed to bind methods for TypographyCreate, ret %{public}d", ret);
-        return ANI_NOT_FOUND;
+        return ret;
     }
     return ANI_OK;
 }
@@ -246,59 +244,5 @@ void AniParagraphBuilder::AddSymbol(ani_env* env, ani_object object, ani_int sym
         return;
     }
     paragraphBuilder->typographyCreate_->AppendSymbol(static_cast<uint32_t>(symbolId));
-}
-
-ani_object AniParagraphBuilder::NativeTransferStatic(ani_env* env, ani_class cls, ani_object input)
-{
-    return AniTransferUtils::TransferStatic(env, input, [](ani_env* env, void* unwrapResult) {
-        JsParagraphBuilder* jsParagraphBuilder = reinterpret_cast<JsParagraphBuilder*>(unwrapResult);
-        if (jsParagraphBuilder == nullptr) {
-            TEXT_LOGE("Null jsParagraphBuilder");
-            return AniTextUtils::CreateAniUndefined(env);
-        }
-        ani_object staticObj = AniTextUtils::CreateAniObject(env, ANI_CLASS_PARAGRAPH_BUILDER, ":V");
-        std::shared_ptr<TypographyCreate> typographyCreatePtr = jsParagraphBuilder->GetTypographyCreate();
-        if (typographyCreatePtr == nullptr) {
-            TEXT_LOGE("Failed to get typographyCreate");
-            return AniTextUtils::CreateAniUndefined(env);
-        }
-        AniParagraphBuilder* aniParagraphBuilder = new AniParagraphBuilder();
-        aniParagraphBuilder->typographyCreate_ = typographyCreatePtr;
-        ani_status ret = env->Object_CallMethodByName_Void(
-            staticObj, BIND_NATIVE, "J:V", reinterpret_cast<ani_long>(aniParagraphBuilder));
-        if (ret != ANI_OK) {
-            TEXT_LOGE("Failed to create ani typographyCreate obj, ret %{public}d", ret);
-            delete aniParagraphBuilder;
-            aniParagraphBuilder = nullptr;
-            return AniTextUtils::CreateAniUndefined(env);
-        }
-        return staticObj;
-    });
-}
-
-ani_object AniParagraphBuilder::NativeTransferDynamic(ani_env* aniEnv, ani_class cls, ani_long nativeObj)
-{
-    return AniTransferUtils::TransferDynamic(aniEnv, nativeObj,
-        [](napi_env napiEnv, ani_long nativeObj, napi_value objValue) {
-            objValue = JsParagraphBuilder::CreateTransferObj(napiEnv, objValue);
-            napi_value dynamicObj = nullptr;
-            napi_status status = JsParagraphBuilder::CreateTypographyCreate(napiEnv, objValue, &dynamicObj);
-            if (status != napi_ok || dynamicObj == nullptr) {
-                TEXT_LOGE("Failed to create paragraph builder, status %{public}d", status);
-                return dynamicObj = nullptr;
-            }
-            AniParagraphBuilder* aniParagraphBuilder = reinterpret_cast<AniParagraphBuilder*>(nativeObj);
-            if (aniParagraphBuilder == nullptr || aniParagraphBuilder->typographyCreate_ == nullptr) {
-                TEXT_LOGE("Null aniParagraphBuilder");
-                return dynamicObj = nullptr;
-            }
-            status =
-                JsParagraphBuilder::SetTypographyCreate(napiEnv, dynamicObj, aniParagraphBuilder->typographyCreate_);
-            if (status != napi_ok) {
-                TEXT_LOGE("Failed to set inner paragraph builder, status %{public}d", status);
-                return dynamicObj = nullptr;
-            }
-            return dynamicObj;
-        });
 }
 } // namespace OHOS::Text::ANI
