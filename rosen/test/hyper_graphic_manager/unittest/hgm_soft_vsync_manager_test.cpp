@@ -147,11 +147,11 @@ HWTEST_F(HgmSoftVSyncManagerTest, SetWindowExpectedRefreshRate_window001, Functi
     softVSyncManager.SetWindowExpectedRefreshRate(0, voters);
     EXPECT_EQ(softVSyncManager.linkerVoteMap_.size(), 5);
     EXPECT_EQ(appVoteData.size(), 5);
-    EXPECT_EQ(appVoteData[frameRateLinkerId1], 60);
-    EXPECT_EQ(appVoteData[frameRateLinkerId2], 60);
-    EXPECT_EQ(appVoteData[frameRateLinkerId3], 60);
-    EXPECT_EQ(appVoteData[frameRateLinkerId4], 60);
-    EXPECT_EQ(appVoteData[frameRateLinkerId5], 60);
+    EXPECT_EQ(appVoteData[frameRateLinkerId1.first], 60);
+    EXPECT_EQ(appVoteData[frameRateLinkerId2.first], 60);
+    EXPECT_EQ(appVoteData[frameRateLinkerId3.first], 60);
+    EXPECT_EQ(appVoteData[frameRateLinkerId4.first], 60);
+    EXPECT_EQ(appVoteData[frameRateLinkerId5.first], 60);
 
     eventInfo1 =
         { .eventName = "VOTER_MID", .minRefreshRate = 90, .maxRefreshRate = 90, .eventStatus = true };
