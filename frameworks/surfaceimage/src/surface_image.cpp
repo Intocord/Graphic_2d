@@ -97,6 +97,13 @@ void SurfaceImage::UpdateBasicInfo(const sptr<SurfaceBuffer>& buffer, int64_t ti
         buffer->GetWidth(),
         buffer->GetHeight()
     };
+    using namespace HDI::Display::Graphic::Common::V1_0;
+    CM_ColorSpaceInfo colorSpaceInfo;
+    if (MetadataHelper::GetColorSpaceInfo(buffer, colorSpaceInfo) != GSERROR_OK) {
+        BLOGD("UpdateBasicInfo failed.");
+        return;
+    }
+    colorSpace_ = colorSpaceInfo.primaries;
 }
 
 void SurfaceImage::UpdateSurfaceInfo(sptr<SurfaceBuffer> buffer, const sptr<SyncFence> &acquireFence,
@@ -186,6 +193,7 @@ SurfaceError SurfaceImage::UpdateSurfaceImage()
     }
 
     UpdateSurfaceInfo(buffer, acquireFence, timestamp, damage);
+    isReleased_ = false;
     return SURFACE_ERROR_OK;
 }
 
@@ -562,6 +570,42 @@ SurfaceError SurfaceImage::OnBufferAvailable()
         context = context_;
     }
     listener(context);
+    return SURFACE_ERROR_OK;
+}
+
+SurfaceError SurfaceImage::ReleaseTextImage()
+{
+    std::lock_guard<std::mutex> lockGuard(opMutex_);
+
+    // validate egl state
+    SurfaceError ret = ValidateEglState();
+    if (ret != SURFACE_ERROR_OK) {
+        return ret;
+    }
+
+    // release old buffer
+    int releaseFence = -1;
+    auto iter = imageCacheSeqs_.find(currentSurfaceImage_);
+    if (iter != imageCacheSeqs_.end() && iter->second.eglSync_ != EGL_NO_SYNC_KHR) {
+        releaseFence = eglDupNativeFenceFDANDROID(eglDisplay_, iter->second.eglSync_);
+    }
+    // There is no need to close this fd, because in function ReleaseBuffer it will be closed.
+    ret = ReleaseBuffer(currentSurfaceBuffer_, releaseFence);
+    if (ret != SURFACE_ERROR_OK) {
+        BLOGE("ReleaseBuffer failed: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, uniqueId_);
+        return ret;
+    }
+    currentSurfaceBuffer_ = nullptr;
+    preBufferProperties_ = { 0 };
+    bufferProperties_ = { 0 };
+    currentTimeStamp_ = 0;
+    return ret;
+}
+
+int32_t SurfaceImage::GetColorSpace(int32_t* colorSpace)
+{
+    std::lock_guard<std::mutex> lockGuard(opMutex_);
+    *colorSpace = colorSpace_;
     return SURFACE_ERROR_OK;
 }
 } // namespace OHOS
