@@ -24,7 +24,9 @@
 #include "recording/cmd_list_helper.h"
 #include "recording/draw_cmd_list.h"
 #include "rs_trace.h"
+#include "draw/blend_mode.h"
 #include "utils/system_properties.h"
+#include "utils/vertices.h"
 #include "pipeline/rs_task_dispatcher.h"
 #include "platform/common/rs_system_properties.h"
 #include "pipeline/sk_resource_manager.h"
@@ -571,6 +573,53 @@ RSExtendImageBaseObj *RSExtendImageBaseObj::Unmarshalling(Parcel &parcel)
     }
     if (object->rsImage_) {
         object->rsImage_->MarkPurgeable();
+    }
+    return object;
+}
+
+RSExtendImageMeshObject::RSExtendImageMeshObject(const std::shared_ptr<Media::PixelMap>& pixelMap)
+{
+    if (pixelMap) {
+        rsImage_ = std::make_shared<RSImageBase>();
+        rsImage_->SetPixelMap(pixelMap);
+    }
+}
+
+void RSExtendImageMeshObject::Playback(Drawing::Canvas& canvas, const Drawing::Vertices& vertices,
+        Drawing::BlendMode mode)
+{
+    if (rsImage_) {
+        rsImage_->DrawImageMesh(canvas, vertices, mode);
+    }
+}
+
+void RSExtendImageMeshObject::SetNodeId(NodeId id)
+{
+    if (rsImage_) {
+        rsImage_->UpdateNodeIdToPicture(id);
+    }
+}
+
+void RSExtendImageMeshObject::Purge()
+{
+    if (rsImage_) {
+        rsImage_->Purge();
+    }
+}
+
+bool RSExtendImageMeshObject::Marshalling(Parcel &parcel) const
+{
+    bool ret = RSMarshallingHelper::Marshalling(parcel, rsImage_);
+    return ret;
+}
+
+RSExtendImageMeshObject *RSExtendImageMeshObject::Unmarshalling(Parcel &parcel)
+{
+    auto object = new RSExtendImageMeshObject();
+    bool ret = RSMarshallingHelper::Unmarshalling(parcel, object->rsImage_);
+    if (!ret) {
+        delete object;
+        return nullptr;
     }
     return object;
 }

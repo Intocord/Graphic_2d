@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+#include "cstdint"
 #include "gtest/gtest.h"
 
 #include "drawing_bitmap.h"
@@ -313,6 +314,61 @@ HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_DrawVertices007, TestS
     OH_Drawing_CanvasDrawVertices(canvas_, VERTEX_MODE_TRIANGLES, POINT_PARAMETER, points_vertices, texs_vertices,
                                   colors, 3, indices, BLEND_MODE_COLOR);
     EXPECT_EQ(OH_Drawing_ErrorCodeGet(), OH_DRAWING_SUCCESS);
+}
+
+/*
+ * @tc.name: NativeDrawingCanvasTest_DrawPixelMapMesh001
+ * @tc.desc: test for OH_Drawing_CanvasDrawPixelMapMesh.
+ * @tc.type: FUNC
+ * @tc.require: 
+ */
+HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_DrawPixelMapMesh001, TestSize.Level1)
+{
+    OH_Pixelmap_InitializationOptions* options = nullptr;
+    OH_PiexelmapNative* pixelMap = nullptr;
+    OH_PixelmapInitializationOptions_Create(&options);
+    OH_PixelmapInitializationOptions_SetWidth(options, 4);
+    OH_PixelmapInitializationOptions_SetHeight(options, 4);
+    OH_PixelmapInitializationOptions_SetPixelFormat(options, 3);
+    OH_PixelmapInitializationOptions_SetAlphaType(options, 2);
+    uint8_t data[] = {
+        255, 255, 0, 255,
+        255, 255, 0, 255,
+        255, 255, 0, 255,
+        255, 255, 0, 255,
+    };
+    size_t dataLength = 16;
+    OH_PixelmapNative_CreatePixelmap(data, dataLength, options, &pixelMap);
+    EXPECT_NE(pixelMap, nullptr);
+    OH_Drawing_PixelMap* drPixelMap = OH_Drawing_PixelMapGetFromOhPixelMapNative(pixelMap);
+    EXPECT_NE(drPixelMap, nullptr);
+    uint32_t meshWidth = 3;
+    uint32_t meshHeight = 3;
+    uint32_t colorOffset = 4;
+    uint32_t vertOffset = 1;
+    float vertice[] = {
+        0.0, 0.8,
+        1.0, 1.0, 1.0, 2.0, 1.0, 3.0, 1.0, 4.0,
+        2.0, 1.0, 2.0, 2.0, 2.0, 3.0, 2.0, 4.0,
+        3.0, 1.0, 3.0, 2.0, 3.0, 3.0, 3.0, 4.0,
+        4.0, 1.0, 4.0, 2.0, 4.0, 3.0, 4.0, 4.0,
+    };
+    uint32_t COLOR_GREEN = 0xff008000;
+    uint32_t COLOR_BLUE = 0xff0000ff;
+    uint32_t COLOR_WHITE = 0xffffffff;
+    uint32_t COLOR_RED = 0xffff0000;
+    uint32_t COLOR_BLACK = 0xff000000;
+    uint32_t colors[] = {
+        COLOR_RED, COLOR_WHITE, COLOR_BLUE, COLOR_WHITE,
+        COLOR_BLACK, COLOR_BLACK, COLOR_BLACK, COLOR_BLACK,
+        COLOR_BLACK, COLOR_BLACK, COLOR_BLACK, COLOR_BLACK,
+        COLOR_BLACK, COLOR_BLACK, COLOR_BLACK, COLOR_BLACK,
+        COLOR_BLACK, COLOR_BLACK, COLOR_BLACK, COLOR_BLACK,
+    };
+    OH_Drawing_Canvas* canvas = OH_Drawing_CanvasCreateWithPixelMap(drPixelMap);
+    EXPECT_NE(canvas, nullptr);
+    OH_Drawing_CanvasDrawPixelMapMesh(canvas, drPixelMap, meshWidth, meshHeight, vertices, vertOffset, colors, colorOffset);
+
 }
 
 /*

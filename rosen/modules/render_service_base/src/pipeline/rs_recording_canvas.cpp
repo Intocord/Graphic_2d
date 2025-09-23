@@ -195,6 +195,20 @@ void ExtendRecordingCanvas::DrawImageNineWithPixelMap(const std::shared_ptr<Medi
     Drawing::RecordingCanvas::DrawImageNine(image.get(), center, dst, filter, brush);
 }
 
+void ExtendRecordingCanvas::DrawPixelMapMesh(const std::shared_ptr<Media::PixelMap>& pixelMap,
+    const Drawing::Vertices& vertices, Drawing::BlendMode mode)
+{
+    if (!addDrawOpImmediate_) {
+        AddDrawOpDeferred<Drawing::DrawPixelMapMeshOpItem>(pixelMap, vertices, mode);
+        return;
+    }
+    auto object = std::make_shared<RSExtendImageMeshObject>(pixelMap);
+    auto drawCallList = Drawing::RecordingCanvas::GetDrawCmdList();
+    auto objectHandle =
+        Drawing::CmdListHelper::AddImageMeshObjecToCmdList(*drawCallList, object);
+    AddDrawOpImmediate<Drawing::DrawPixelMapMeshOpItem::ConstructorHandle>(objectHandle, vertices, mode);
+}
+
 void ExtendRecordingCanvas::DrawPixelMapNine(const std::shared_ptr<Media::PixelMap>& pixelMap,
     const Drawing::RectI& center, const Drawing::Rect& dst, Drawing::FilterMode filterMode)
 {
