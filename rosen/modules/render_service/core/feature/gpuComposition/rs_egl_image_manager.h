@@ -78,7 +78,7 @@ public:
         const std::shared_ptr<Drawing::ColorSpace>& drawingColorSpace) override;
     std::shared_ptr<Drawing::Image> GetIntersectImage(Drawing::RectI& imgCutRect,
         const std::shared_ptr<Drawing::GPUContext>& context, const sptr<OHOS::SurfaceBuffer>& buffer,
-        const sptr<SyncFence>& acquireFence, pid_t threadIndex = 0) override;
+        const sptr<SyncFence>& acquireFence, pid_t threadIndex = 0, bool ignoreAlpha = false) override;
 
     void ShrinkCachesIfNeeded(bool isForUniRedraw = false) override; // only used for divided_render
 
