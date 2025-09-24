@@ -1905,7 +1905,9 @@ void RSProfiler::RecordStop(const ArgList& args)
         g_recordFile.SetWriteTime(g_recordStartTime);
 
         // force finish first frame marshalling
-        MarshalFirstFrameNodesLoop();
+        while (g_MarshalFirstFrameThread) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
 
         if (isBetaRecordingStarted) {
             SaveBetaRecordFile(g_recordFile);
