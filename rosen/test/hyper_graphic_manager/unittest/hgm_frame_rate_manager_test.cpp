@@ -1331,6 +1331,10 @@ HWTEST_F(HgmFrameRateMgrTest, HandlePackageEvent, Function | SmallTest | Level0)
     frameRateMgr->stylusVec_.clear();
     ASSERT_EQ(frameRateMgr->CalcRefreshRate(frameRateMgr->curScreenId_.load(), finalRange),
         frameRateMgr->currRefreshRate_);
+        
+    frameRateMgr->HandleLowPowerSlideSceneEvent("LOW_POWER_SLIDE_MODE");
+    ASSERT_EQ(frameRateMgr->CalcRefreshRate(frameRateMgr->curScreenId_.load(), finalRange),
+        frameRateMgr->currRefreshRate_);
 
     frameRateMgr->stylusVec_ = {60, 120};
     finalRange = {OLED_60_HZ, OLED_120_HZ, OLED_60_HZ};

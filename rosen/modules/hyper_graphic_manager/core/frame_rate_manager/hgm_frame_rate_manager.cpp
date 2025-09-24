@@ -507,7 +507,7 @@ void HgmFrameRateManager::ReportHiSysEvent(const VoteInfo& frameRateVoteInfo)
 
 void HgmFrameRateManager::FrameRateReport()
 {
-    if (!schedulePreferredFpsChange_) {
+    if (!schedulePreferredFpsChange_ && !isLowPowerSlide) {
         return;
     }
     std::unordered_map<pid_t, uint32_t> rates;
@@ -518,6 +518,9 @@ void HgmFrameRateManager::FrameRateReport()
         rates[UNI_APP_PID] = OLED_60_HZ;
     } else {
         rates[UNI_APP_PID] = OLED_120_HZ;
+    }
+    if (isLowPowerSlide && currRefreshRate_ == OLED_60_HZ) {
+        rates[UNI_APP_PID] = OLED_60_HZ;
     }
     HGM_LOGD("FrameRateReport: RS(%{public}d) = %{public}d, APP(%{public}d) = %{public}d",
         GetRealPid(), rates[GetRealPid()], UNI_APP_PID, rates[UNI_APP_PID]);
@@ -1172,10 +1175,20 @@ void HgmFrameRateManager::HandleStylusSceneEvent(const std::string& sceneName)
     }
 }
 
+void HgmFrameRateManager::HandleLowPowerSlideSceneEvent(const std::string& sceneName)
+{
+    if (sceneName == "LOW_POWER_SLIDE_MODE") {
+        isLowPowerSlide = true;
+    } else {
+        isLowPowerSlide = false;
+    }
+}
+
 void HgmFrameRateManager::HandleSceneEvent(pid_t pid, const EventInfo& eventInfo)
 {
     // control the list of supported frame rates for stylus pen, not control frame rate directly
     HandleStylusSceneEvent(eventInfo.description);
+    HandleLowPowerSlideSceneEvent(eventInfo.description);
     HgmEventDistributor::Instance()->HandleSceneEvent(pid, eventInfo);
 }
 
@@ -1564,6 +1577,10 @@ void HgmFrameRateManager::CheckNeedUpdateAppOffset(uint32_t refreshRate, uint32_
         return;
     }
     if (touchManager_.GetState() == TouchState::IDLE_STATE) {
+        isNeedUpdateAppOffset_ = true;
+        return;
+    }
+    if (isLowPowerSlide) {
         isNeedUpdateAppOffset_ = true;
         return;
     }
