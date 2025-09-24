@@ -289,7 +289,7 @@ void AniTextStyleConverter::ParseRectStyleToNative(ani_env* env, ani_object obj,
 ani_object AniTextStyleConverter::ParseTextStyleToAni(ani_env* env, const TextStyle& textStyle)
 {
     ani_object aniColorObj = nullptr;
-    ani_status status = AniDrawingConverter::ParseColorToAni(env, textStyle.color, aniColorObj);
+    ani_status status = OHOS::Rosen::Drawing::CreateColorObj(env, textStyle.color, aniColorObj);
     if (status != ANI_OK) {
         TEXT_LOGE("Failed to parse color, ret %{public}d", status);
         aniColorObj = AniTextUtils::CreateAniUndefined(env);
@@ -335,14 +335,14 @@ ani_object AniTextStyleConverter::ParseTextStyleToAni(ani_env* env, const TextSt
 ani_object AniTextStyleConverter::ParseTextShadowToAni(ani_env* env, const TextShadow& textShadow)
 {
     ani_object aniColorObj = nullptr;
-    ani_status status = AniDrawingConverter::ParseColorToAni(env, textShadow.color, aniColorObj);
+    ani_status status = OHOS::Rosen::Drawing::CreateColorObj(env, textShadow.color, aniColorObj);
     if (status != ANI_OK) {
         TEXT_LOGE("Failed to parse color, ret %{public}d", status);
         aniColorObj = AniTextUtils::CreateAniUndefined(env);
     }
 
     ani_object aniPointObj = nullptr;
-    status = AniDrawingConverter::ParsePointToAni(env, textShadow.offset, aniPointObj);
+    status = OHOS::Rosen::Drawing::CreatePointObj(env, textShadow.offset, aniPointObj);
     if (status != ANI_OK) {
         TEXT_LOGE("Failed to parse point, ret %{public}d", status);
         aniPointObj = AniTextUtils::CreateAniUndefined(env);
@@ -363,7 +363,7 @@ ani_object AniTextStyleConverter::ParseTextShadowToAni(ani_env* env, const TextS
 ani_object AniTextStyleConverter::ParseDecorationToAni(ani_env* env, const TextStyle& textStyle)
 {
     ani_object aniColorObj = nullptr;
-    ani_status status = AniDrawingConverter::ParseColorToAni(env, textStyle.decorationColor, aniColorObj);
+    ani_status status = OHOS::Rosen::Drawing::CreateColorObj(env, textStyle.decorationColor, aniColorObj);
     if (status != ANI_OK) {
         TEXT_LOGE("Failed to parse color, ret %{public}d", status);
         aniColorObj = AniTextUtils::CreateAniUndefined(env);
@@ -384,7 +384,7 @@ ani_object AniTextStyleConverter::ParseRectStyleToAni(ani_env* env, const RectSt
 {
     OHOS::Rosen::Drawing::Color color = OHOS::Rosen::Drawing::Color(rectStyle.color);
     ani_object aniColorObj = nullptr;
-    ani_status status = AniDrawingConverter::ParseColorToAni(env, color, aniColorObj);
+    ani_status status = OHOS::Rosen::Drawing::CreateColorObj(env, color, aniColorObj);
     if (status != ANI_OK) {
         TEXT_LOGE("Failed to parse color, ret %{public}d", status);
         aniColorObj = AniTextUtils::CreateAniUndefined(env);
