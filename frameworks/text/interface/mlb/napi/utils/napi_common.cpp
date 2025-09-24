@@ -1189,7 +1189,7 @@ bool ParseResourceType(napi_env env, napi_value value, ResourceInfo& info)
     return true;
 }
 
-bool ParseContextFilePath(napi_env env, napi_value* argv, sptr<FontPathResourceContext> context, size_t argvPathNum)
+bool ParseContextPath(napi_env env, napi_value* argv, sptr<FontPathResourceContext> context, size_t argvPathNum)
 {
     napi_valuetype valueType = napi_undefined;
     napi_typeof(env, argv[argvPathNum], &valueType);
@@ -1204,9 +1204,10 @@ bool ParseContextFilePath(napi_env env, napi_value* argv, sptr<FontPathResourceC
             context->errMessage = errMessage;
             (context)->errCode = static_cast<int32_t>(TextErrorCode::ERROR_INVALID_PARAM);
             TEXT_LOGE("%{public}s", errMessage.c_str());
+            return true;
         }
     }
     TEXT_LOGE("Path valueType is incorrect, valueType: %{public}d", valueType);
     return true;
 }
-} // namespace OHOS::Rosen
+} // namespace OHOS::Rosen::TextG
