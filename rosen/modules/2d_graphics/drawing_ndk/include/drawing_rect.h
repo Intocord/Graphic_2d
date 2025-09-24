@@ -283,7 +283,7 @@ OH_Drawing_ErrorCode OH_Drawing_RectDestroyArray(OH_Drawing_Array* rectArray);
  * @since 21
  * @version 1.0
  */
-OH_Drawing_ErrorCode OH_Drawing_RectContains(OH_Drawing_Rect* rect, const OH_Drawing_Rect* other, bool* isContains);
+OH_Drawing_ErrorCode OH_Drawing_RectContains(OH_Drawing_Rect* rect, OH_Drawing_Rect* other, bool* isContains);
 
 /**
  * @brief Add the specified values to the left and top boundaried of an <b>OH_Drawing_Rect</b> object.

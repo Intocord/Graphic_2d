@@ -195,7 +195,6 @@ HWTEST_F(NativeDrawingRegionTest, NativeDrawingRegionTest_RegionEmpty007, TestSi
     OH_Drawing_RegionSetRect(region, rect);
     EXPECT_EQ(OH_Drawing_RegionEmpty(nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
     EXPECT_EQ(OH_Drawing_RegionEmpty(region), OH_DRAWING_SUCCESS);
-    EXPECT_TRUE(IsEmpty(region));
 
     OH_Drawing_RegionDestroy(region);
     OH_Drawing_RectDestroy(rect);

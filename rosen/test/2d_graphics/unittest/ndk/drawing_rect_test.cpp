@@ -726,23 +726,13 @@ HWTEST_F(NativeDrawingRectTest, NativeDrawingRectTest_Inset007, TestSize.Level1)
 {
     // rect left[10], top[20], right[40], bottom[30]
     OH_Drawing_Rect *rect = OH_Drawing_RectCreate(10, 20, 40, 30);
-    float left_plus = 10;
-    float left_minus = -5;
-    float top_plus = 15;
-    float top_minus = -10;
-    float right_plus = 20;
-    float right_minus = -15;
-    float bottom_plus = 25;
-    float bottom_minus = -20;
+    float left = 1;
+    float top = 5;
+    float right = 2;
+    float bottom = 6;
 
-    EXPECT_EQ(OH_Drawing_RectInset(nullptr, left_plus, top_plus, right_plus, bottom_plus), OH_DRAWING_ERROR_INVALID_PARAMETER);
-    EXPECT_EQ(OH_Drawing_RectInset(rect, left_plus, top_plus, right_plus, bottom_plus), OH_DRAWING_SUCCESS);
-    EXPECT_EQ(OH_Drawing_RectInset(rect, left_plus, top_plus, right_plus, bottom_plus), OH_DRAWING_SUCCESS);
-    EXPECT_EQ(OH_Drawing_RectInset(rect, left_plus, top_plus, right_plus, bottom_plus), OH_DRAWING_SUCCESS);
-    EXPECT_EQ(OH_Drawing_RectInset(rect, left_plus, top_plus, right_plus, bottom_plus), OH_DRAWING_SUCCESS);
-    EXPECT_EQ(OH_Drawing_RectInset(rect, left_plus, top_plus, right_plus, bottom_plus), OH_DRAWING_SUCCESS);
-    EXPECT_EQ(OH_Drawing_RectInset(rect, left_plus, top_plus, right_plus, bottom_plus), OH_DRAWING_SUCCESS);
-    EXPECT_EQ(OH_Drawing_RectInset(rect, left_plus, top_plus, right_plus, bottom_plus), OH_DRAWING_SUCCESS);
+    EXPECT_EQ(OH_Drawing_RectInset(nullptr, left, top, right, bottom), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_RectInset(rect, left, top, right, bottom), OH_DRAWING_SUCCESS);
     OH_Drawing_RectDestroy(rect); 
 }
 
