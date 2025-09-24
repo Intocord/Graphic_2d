@@ -153,6 +153,8 @@ ani_status AniLattice::AniInit(ani_env *env)
     std::array methods = {
         ani_native_function { "createImageLattice", nullptr,
             reinterpret_cast<void*>(CreateImageLattice) },
+        ani_native_function { "createImageLatticeWithArrayInt", nullptr,
+            reinterpret_cast<void*>(CreateImageLattice) },
         ani_native_function { "latticeTransferStaticNative", nullptr,
             reinterpret_cast<void*>(LatticeTransferStatic) },
         ani_native_function { "getLatticeAddr", nullptr, reinterpret_cast<void*>(GetLatticeAddr) },
