@@ -393,10 +393,9 @@ std::shared_ptr<Drawing::Image> RSEglImageManager::CreateImageFromBuffer(
 }
 
 std::shared_ptr<Drawing::Image> RSEglImageManager::GetIntersectImage(Drawing::RectI& imgCutRect,
-    const std::shared_ptr<Drawing::GPUContext>& context, const sptr<OHOS::SurfaceBuffer>& buffer,
-    const sptr<SyncFence>& acquireFence, pid_t threadIndex)
+    const std::shared_ptr<Drawing::GPUContext>& context, const BufferDrawParam& params)
 {
-    auto eglTextureId = MapEglImageFromSurfaceBuffer(buffer, acquireFence, threadIndex);
+    auto eglTextureId = MapEglImageFromSurfaceBuffer(params.buffer, params.acquireFence, params.threadIndex);
     if (eglTextureId == 0) {
         RS_LOGE("RSEglImageManager::GetIntersectImageFromGL invalid texture ID");
         return nullptr;
