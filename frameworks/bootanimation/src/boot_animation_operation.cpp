@@ -123,7 +123,7 @@ bool BootAnimationOperation::InitRsDisplayNode()
 
 bool BootAnimationOperation::InitRsSurfaceNode(int32_t degree)
 {
-    LOGI("InitRsSurfaceNode start");
+    LOGI("InitRsSurfaceNode start, degree: %{public}d", degree);
     struct Rosen::RSSurfaceNodeConfig rsSurfaceNodeConfig;
     rsSurfaceNodeConfig.SurfaceNodeName =
         currentScreenId_ == 0 ? "BootAnimationNode" : "BootAnimationNodeExtra";
@@ -149,6 +149,7 @@ bool BootAnimationOperation::InitRsSurfaceNode(int32_t degree)
         system::SetParameter(BOOT_ANIMATION_READY, "true");
         LOGI("set boot animation ready true");
     }
+    LOGI("InitRsSurfaceNode end, degree: %{public}d", degree);
     return true;
 }
 
@@ -173,7 +174,7 @@ void BootAnimationOperation::PlayVideo(const std::string& path)
 
 void BootAnimationOperation::PlayPicture(const std::string& path)
 {
-    LOGI("boot animation play sequence frames");
+    LOGI("boot animation play sequence frames, path: %{public}s", path.c_str());
     if (!system::GetBoolParameter(BOOT_ANIMATION_STARTED, false)) {
         system::SetParameter(BOOT_ANIMATION_STARTED, "true");
         LOGI("set boot animation started true");
@@ -189,6 +190,7 @@ void BootAnimationOperation::PlayPicture(const std::string& path)
     params.resPath = path;
     picPlayer_ = std::make_shared<BootPicturePlayer>(params);
     picPlayer_->Play();
+    LOGI("end boot animation play sequence frames, path: %{public}s", path.c_str());
 }
 
 void BootAnimationOperation::PlaySound(const std::string& path)
