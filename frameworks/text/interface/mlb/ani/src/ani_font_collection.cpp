@@ -22,8 +22,6 @@
 #include "ani_common.h"
 #include "ani_resource_parser.h"
 #include "ani_text_utils.h"
-#include "ani_transfer_util.h"
-#include "fontcollection_napi/js_fontcollection.h"
 #include "utils/text_log.h"
 
 namespace OHOS::Text::ANI {
@@ -97,10 +95,6 @@ ani_status AniFontCollection::AniInit(ani_vm* vm, uint32_t* result)
     std::array staticMethods = {
         ani_native_function{"getGlobalInstance", GLOBAL_INSTANCE_SIGN.c_str(),
             reinterpret_cast<void*>(GetGlobalInstance)},
-        ani_native_function{"nativeTransferStatic", "C{std.interop.ESValue}:C{std.core.Object}",
-            reinterpret_cast<void*>(NativeTransferStatic)},
-        ani_native_function{
-            "nativeTransferDynamic", "l:C{std.interop.ESValue}", reinterpret_cast<void*>(NativeTransferDynamic)},
     };
     ret = env->Class_BindStaticNativeMethods(cls, staticMethods.data(), staticMethods.size());
     if (ret != ANI_OK) {
