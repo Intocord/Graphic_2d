@@ -22,6 +22,7 @@
 #include <vector>
 
 #include "common/rs_macros.h"
+#include "command/rs_command.h"
 #include "pipeline/rs_context.h"
 
 namespace OHOS {
