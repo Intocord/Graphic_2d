@@ -1083,6 +1083,22 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest025, TestSize.Level1)
 }
 
 /**
+ * @tc.name: UnmarshallingTest026
+ * @tc.desc: Verify function Unmarshalling
+ * @tc.type:FUNC
+ * @tc.require: issuesI9NIKQ
+ */
+HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest026, TestSize.Level1)
+{
+    Parcel parcel;
+    std::shared_ptr<Media::PixelMap> val = std::make_shared<Media::PixelMap>();
+    uint64_t uniqueId = 0;
+    EXPECT_FALSE(RSMarshallingHelper::Unmarshalling(parcel, val, uniqueId));
+    parcel.WriteInt32(-1);
+    EXPECT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, val, uniqueId));
+}
+
+/**
  * @tc.name: SkipPixelMapTest
  * @tc.desc: Verify function SkipPixelMap
  * @tc.type:FUNC
