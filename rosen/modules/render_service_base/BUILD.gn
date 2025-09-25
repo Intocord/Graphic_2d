@@ -587,6 +587,8 @@ ohos_source_set("render_service_base_src") {
     "hilog:libhilog",
   ]
 
+  external_deps += ["ability_runtime:ability_manager"]
+
   if (use_memmgr_plugin || use_memmgr) {
     external_deps += [ "memmgr:memmgrclient" ]
   }
