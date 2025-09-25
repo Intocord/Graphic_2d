@@ -2105,18 +2105,11 @@ void RSUniRenderVisitor::ProcessAncoNode(std::shared_ptr<RSSurfaceRenderNode>& h
 }
 
 void RSUniRenderVisitor::UpdateAncoNodeHWCDisabledState(
-    std::unordered_set<std::shared_ptr<RSSurfaceRenderNode>>& ancoNodes)
+    const std::vector<std::shared_ptr<RSSurfaceRenderNode>>& ancoNodes)
 {
     bool ancoHasGpu = false;
-    for (auto hwcNodePtr : ancoNodes) {
+    for (const auto& hwcNodePtr : ancoNodes) {
         ProcessAncoNode(hwcNodePtr, ancoHasGpu);
-    }
-    if (ancoHasGpu) {
-        for (const auto& hwcNodePtr : ancoNodes) {
-            RS_OPTIONAL_TRACE_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by anco has gpu",
-                hwcNodePtr->GetName().c_str(), hwcNodePtr->GetId());
-            hwcNodePtr->SetHardwareForcedDisabledState(true);
-        }
     }
 }
 
