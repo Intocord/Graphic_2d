@@ -1085,14 +1085,14 @@ namespace drawing {
 
     /**
      * Obtains the value of a given index in this matrix. The index ranges from 0 to 8.
-     * @param { number } index - Index. The value is an integer ranging from 0 to 8.
-     * @returns { number } Returns value corresponding to index.Returns 0 if out of range.
+     * @param { int } index - Index. The value is an integer ranging from 0 to 8.
+     * @returns { double } Returns value corresponding to index.Returns 0 if out of range.
      * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
      * <br>2. Incorrect parameter types; 3. Parameter verification failed.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native getValue(index: number): number;
+    native getValue(index: int): double;
 
     /**
      * Compute the left mltiplication of the marix.
@@ -1249,15 +1249,15 @@ namespace drawing {
 
     /**
      * Creates a region with a rectangle.
-     * @param { number } left - Indicates the left edge of the rectangle.
-     * @param { number } top - Indicates the top edge of the rectangle.
-     * @param { number } right - Indicates the right edge of the rectangle.
-     * @param { number } bottom - Indicates the bottom edge of the rectangle.
+     * @param { int } left - Indicates the left edge of the rectangle.
+     * @param { int } top - Indicates the top edge of the rectangle.
+     * @param { int } right - Indicates the right edge of the rectangle.
+     * @param { int } bottom - Indicates the bottom edge of the rectangle.
      * @syscap SystemCapability.Graphics.Drawing
      * @crossplatform
      * @since 20
      */
-    native constructorNative(left: number, top: number, right: number, bottom: number): void;
+    native constructorNative(left: int, top: int, right: int, bottom: int): void;
 
     /**
      * Set the current region to empty.
@@ -1465,16 +1465,16 @@ namespace drawing {
     /**
      * Add the specified values to the left and top boundaried of an 2D rectangular object.
      * @param { common2D.Rect } rect - Indicates the Rect object.
-     * @param { number } left - Indicates the value added to the left boundary of the rectangle.
-     * @param { number } top - Indicates the value added to the top boundary of the rectangle.
-     * @param { number } right - Indicates the value added to the right boundary of the rectangle.
-     * @param { number } bottom - Indicates the value added to the bottom boundary of the rectangle.
+     * @param { double } left - Indicates the value added to the left boundary of the rectangle.
+     * @param { double } top - Indicates the value added to the top boundary of the rectangle.
+     * @param { double } right - Indicates the value added to the right boundary of the rectangle.
+     * @param { double } bottom - Indicates the value added to the bottom boundary of the rectangle.
      * @static
      * @syscap SystemCapability.Graphics.Drawing
      * @crossplatform
      * @since 21
      */
-    static native inset(rect: common2D.Rect, left: number, top: number, right: number, bottom: number): void;
+    static native inset(rect: common2D.Rect, left: double, top: double, right: double, bottom: double): void;
   }
 }
 
