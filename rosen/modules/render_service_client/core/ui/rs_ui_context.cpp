@@ -160,5 +160,16 @@ void RSUIContext::DumpNodeTreeProcessor(NodeId nodeId, pid_t pid, uint32_t taskI
         transaction->FlushImplicitTransaction();
     }
 }
+
+void RSUIContext::MoveModifier(std::shared_ptr<RSUIContext> dstUIContext, NodeId nodeId)
+{
+    if (!rsModifierManager_ || !dstUIContext) {
+        return;
+    }
+
+    if (auto dstModifierManager = dstUIContext->rsModifierManager_) {
+        rsModifierManager_->MoveModifier(dstModifierManager, nodeId);
+    }
+}
 } // namespace Rosen
 } // namespace OHOS

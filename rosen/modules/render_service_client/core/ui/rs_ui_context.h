@@ -175,6 +175,8 @@ public:
         return bool(taskRunner_);
     }
 
+    void MoveModifier(std::shared_ptr<RSUIContext> dstUIContext, NodeId nodeId);
+
 private:
     RSUIContext();
     RSUIContext(uint64_t token);
