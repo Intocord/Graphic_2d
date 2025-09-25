@@ -1806,7 +1806,7 @@ HWTEST_F(NativeImageTest, OH_NativeImage_ReleaseTextImage004, Function | MediumT
  */
 HWTEST_F(NativeImageTest, OH_NativeImage_GetColorSpace001, Function | MediumTest | Level1)
 {
-    OH_NativeBuffer_ColorSpace colorSpace = 0;
+    OH_NativeBuffer_ColorSpace colorSpace;
     int32_t ret = OH_NativeImage_GetColorSpace(nullptr, &colorSpace);
     ASSERT_EQ(ret, SURFACE_ERROR_INVALID_PARAM);
 
@@ -1840,7 +1840,7 @@ HWTEST_F(NativeImageTest, OH_NativeImage_GetColorSpace002, Function | MediumTest
         OH_NativeImage_Create_With_SingleBufferMode(textureId, textureTarget, singleBufferMode);
     ASSERT_NE(nativeImage, nullptr);
 
-    OH_NativeBuffer_ColorSpace colorSpace = 0;
+    OH_NativeBuffer_ColorSpace colorSpace;
     int32_t ret = OH_NativeImage_GetColorSpace(nativeImage, &colorSpace);
     ASSERT_EQ(ret, GSERROR_OK);
 
