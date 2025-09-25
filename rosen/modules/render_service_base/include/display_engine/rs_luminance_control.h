@@ -95,7 +95,6 @@ public:
     virtual void ForceCloseHdr(uint32_t closeHdrSceneId, bool forceCloseHdr) = 0;
     virtual bool IsCloseHardwareHdr() const = 0;
     virtual bool IsScreenNoHeadroom(ScreenId) const = 0;
-    virtual bool IsEnableImageDetailEnhance() = 0;
     virtual double GetMaxScaler(ScreenId screenId) const = 0;
     virtual BrightnessInfo GetBrightnessInfo(ScreenId screenId) = 0;
     virtual bool IsBrightnessInfoChanged(ScreenId screenId) = 0;
@@ -132,7 +131,6 @@ public:
     RSB_EXPORT void ForceCloseHdr(uint32_t closeHdrSceneId, bool forceCloseHdr);
     RSB_EXPORT bool IsCloseHardwareHdr();
     RSB_EXPORT bool IsScreenNoHeadroom(ScreenId screenId) const;
-    RSB_EXPORT bool IsEnableImageDetailEnhance();
     RSB_EXPORT double GetMaxScaler(ScreenId screenId) const;
     RSB_EXPORT BrightnessInfo GetBrightnessInfo(ScreenId screenId);
     RSB_EXPORT bool IsBrightnessInfoChanged(ScreenId screenId);
