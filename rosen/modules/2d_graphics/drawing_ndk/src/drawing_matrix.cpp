@@ -355,6 +355,22 @@ OH_Drawing_ErrorCode OH_Drawing_MatrixGetAll(OH_Drawing_Matrix* cMatrix, float v
     return OH_DRAWING_SUCCESS;
 }
 
+OH_Drawing_ErrorCode OH_Drawing_MatrixPreConcat(OH_Drawing_Matrix* cMatrix, OH_Drawing_Matrix* other)
+{
+    Matrix* matrix = CastToMatrix(cMatrix);
+    if (matrix == nullptr){
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+
+    Matrix* otherMatrix = CastToMatrix(other);
+    if (otherMatrix == nullptr){
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+
+    matrix->PreConcat(*otherMatrix);
+    return OH_DRAWING_SUCCESS;
+}
+
 void OH_Drawing_MatrixDestroy(OH_Drawing_Matrix* cMatrix)
 {
     if (!cMatrix) {
