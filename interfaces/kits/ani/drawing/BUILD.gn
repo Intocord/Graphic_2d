@@ -155,6 +155,7 @@ ohos_shared_library("drawing_ani") {
     "matrix_ani/ani_matrix.cpp",
     "path_iterator_ani/ani_path_iterator.cpp",
     "path_ani/ani_path.cpp",
+    "rect_utils_ani/ani_rect_utils.cpp",
     "region_ani/ani_region.cpp",
     "round_rect_ani/ani_round_rect.cpp",
     "brush_ani/ani_brush.cpp",
