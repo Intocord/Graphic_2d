@@ -58,6 +58,7 @@ const double MAX_WIDTH = 800.0;
 const double SWEEP_DEGREE = 180.0;
 constexpr static float FLOAT_DATA_EPSILON = 1e-6f;
 const std::string VIS_LIST_FILE_NAME = "/system/fonts/visibility_list.json";
+constexpr uint16_t AT_SIGN_GLYPH_ID = 766;
 } // namespace
 
 class NdkTypographyTest : public testing::Test {
@@ -5520,6 +5521,116 @@ HWTEST_F(NdkTypographyTest, TypographyBalanceStrategy002, TestSize.Level0)
     OH_Drawing_DestroyTypographyStyle(typoStyle);
     OH_Drawing_DestroyTextStyle(txtStyle);
     OH_Drawing_DestroyTypographyHandler(handler);
+    OH_Drawing_DestroyTypography(typography);
+}
+
+OH_Drawing_Typography* CreateAtSignTypographObject(const char* text)
+{
+    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
+    // Test for font size 16
+    OH_Drawing_SetTextStyleFontSize(txtStyle, 16);
+    OH_Drawing_TypographyCreate* handler =
+        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateFontCollection());
+    OH_Drawing_TypographyHandlerPushTextStyle(handler, txtStyle);
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
+    // Test for layout width 150
+    OH_Drawing_TypographyLayout(typography, 150);
+    OH_Drawing_DestroyTypographyStyle(typoStyle);
+    OH_Drawing_DestroyTextStyle(txtStyle);
+    OH_Drawing_DestroyTypographyHandler(handler);
+    return typography;
+}
+
+size_t GetTargetLineFirstGlyphId(OH_Drawing_Typography* typography, size_t lineIndex)
+{
+    OH_Drawing_Array* lines = OH_Drawing_TypographyGetTextLines(typography);
+    size_t linesCnt = OH_Drawing_GetDrawingArraySize(lines);
+    if (linesCnt <= lineIndex) {
+        return 0;
+    }
+    OH_Drawing_TextLine* line = OH_Drawing_GetTextLineByIndex(lines, lineIndex);
+    OH_Drawing_Array* runs = OH_Drawing_TextLineGetGlyphRuns(line);
+    size_t runsCnt = OH_Drawing_GetDrawingArraySize(runs);
+    if (runsCnt == 0) {
+        return 0;
+    }
+    OH_Drawing_Run* run = OH_Drawing_GetRunByIndex(runs, 0);
+    OH_Drawing_Array* glyphs = OH_Drawing_GetRunGlyphs(run, 0, 1);
+    size_t glyphCnt = OH_Drawing_GetDrawingArraySize(glyphs);
+    if (glyphCnt == 0) {
+        return 0;
+    }
+    uint16_t firstGlyphId = OH_Drawing_GetRunGlyphsByIndex(glyphs, 0);
+    OH_Drawing_DestroyTextLines(lines);
+    OH_Drawing_DestroyTextLine(line);
+    OH_Drawing_DestroyRuns(runs);
+    OH_Drawing_DestroyRunGlyphs(glyphs);
+    return firstGlyphId;
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyAtSignSoftBreakTest
+ * @tc.desc: Test for at sign soft break feature(Normal email string)
+ * @tc.type: FUNC
+ */
+HWTEST_F(NdkTypographyTest, TypographyAtSignSoftBreak001, TestSize.Level0)
+{
+    const char* text = "sample@sample.com";
+    OH_Drawing_Typography* typography = CreateAtSignTypographObject(text);
+    ASSERT_NE(typography, nullptr);
+    // Number 1 means second line
+    uint16_t firstGlyphId = GetTargetLineFirstGlyphId(typography, 1);
+    EXPECT_EQ(firstGlyphId, AT_SIGN_GLYPH_ID);
+    OH_Drawing_DestroyTypography(typography);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyAtSignSoftBreakTest
+ * @tc.desc: Test for at sign soft break feature(Illegal email string)
+ * @tc.type: FUNC
+ */
+HWTEST_F(NdkTypographyTest, TypographyAtSignSoftBreak002, TestSize.Level0)
+{
+    const char* text = "你好www@jfkls.40000000024.166acom";
+    OH_Drawing_Typography* typography = CreateAtSignTypographObject(text);
+    ASSERT_NE(typography, nullptr);
+    // Number 1 means second line
+    uint16_t firstLineFirstGlyphId = GetTargetLineFirstGlyphId(typography, 1);
+    EXPECT_EQ(firstLineFirstGlyphId, AT_SIGN_GLYPH_ID);
+    OH_Drawing_DestroyTypography(typography);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyAtSignSoftBreakTest
+ * @tc.desc: Test for at sign soft break feature(Illegal email string)
+ * @tc.type: FUNC
+ */
+HWTEST_F(NdkTypographyTest, TypographyAtSignSoftBreak003, TestSize.Level0)
+{
+    const char* text = "你好www@jfkls.40000000024.166acom";
+    OH_Drawing_Typography* typography = CreateAtSignTypographObject(text);
+    ASSERT_NE(typography, nullptr);
+    // Number 2 means second line
+    uint16_t secondLinefirstGlyphId = GetTargetLineFirstGlyphId(typography, 2);
+    EXPECT_EQ(secondLinefirstGlyphId, AT_SIGN_GLYPH_ID);
+    OH_Drawing_DestroyTypography(typography);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyAtSignSoftBreakTest
+ * @tc.desc: Test for at sign soft break feature(A regular string containing a dot)
+ * @tc.type: FUNC
+ */
+HWTEST_F(NdkTypographyTest, TypographyAtSignSoftBreak004, TestSize.Level0)
+{
+    const char* text = "你好wwwwjfkls.40000000024.166acom";
+    OH_Drawing_Typography* typography = CreateAtSignTypographObject(text);
+    ASSERT_NE(typography, nullptr);
+    // Number 1 means second line
+    uint16_t firstGlyphId = GetTargetLineFirstGlyphId(typography, 1);
+    EXPECT_NE(firstGlyphId, AT_SIGN_GLYPH_ID);
     OH_Drawing_DestroyTypography(typography);
 }
 } // namespace OHOS
