@@ -16,24 +16,122 @@
 #include "drawing_font_collection.h"
 #include "drawing_register_font.h"
 #include "drawing_text_font_descriptor.h"
+#include "file_ex.h"
 #include "font_descriptor_mgr.h"
 #include "gtest/gtest.h"
-#include "unicode/unistr.h"
+#include "string_ex.h"
 
 using namespace testing;
 using namespace testing::ext;
 
 namespace OHOS {
+namespace {
+constexpr const char* SYMBOL_FILE = "/system/fonts/HMSymbolVF.ttf";
+constexpr const char* SYMBOL_CONFIG_FILE = "/system/fonts/hm_symbol_config_next.json";
+constexpr const char* CJK_FILE = "/system/fonts/NotoSansCJK-Regular.ttc";
+} // namespace
 
 class NdkFontFullDescriptorTest : public testing::Test {};
 
 /*
- * @tc.name: NdkFontFullDescriptorTest004
+ * @tc.name: NdkFontFullDescriptorTest001
  * @tc.desc: test for OH_Drawing_GetFontFullDescriptorsFromStream with invalid param
  * @tc.type: FUNC
  */
 HWTEST_F(NdkFontFullDescriptorTest, NdkFontFullDescriptorTest001, TestSize.Level0)
 {
-    EXPECT_EQ(OH_Drawing_GetFontFullDescriptorsFromStream(nullptr, 0), nullptr);
+    OH_Drawing_Array* fontFullDescArr = OH_Drawing_GetFontFullDescriptorsFromStream(nullptr, 0);
+    EXPECT_EQ(fontFullDescArr, nullptr);
+    size_t num = OH_Drawing_GetDrawingArraySize(fontFullDescArr);
+    EXPECT_EQ(num, 0);
+
+    const OH_Drawing_FontFullDescriptor* desc = OH_Drawing_GetFontFullDescriptorByIndex(fontFullDescArr, 0);
+    EXPECT_EQ(desc, nullptr);
+
+    OH_Drawing_DestroyFontFullDescriptors(fontFullDescArr);
+}
+
+/*
+ * @tc.name: NdkFontFullDescriptorTest002
+ * @tc.desc: test for OH_Drawing_GetFontFullDescriptorsFromStream with SYMBOL_FILE
+ * @tc.type: FUNC
+ */
+HWTEST_F(NdkFontFullDescriptorTest, NdkFontFullDescriptorTest002, TestSize.Level0)
+{
+    std::vector<char> content;
+    EXPECT_TRUE(OHOS::LoadBufferFromFile(SYMBOL_FILE, content));
+    OH_Drawing_Array* fontFullDescArr = OH_Drawing_GetFontFullDescriptorsFromStream(content.data(), content.size());
+    EXPECT_NE(fontFullDescArr, nullptr);
+    size_t size = OH_Drawing_GetDrawingArraySize(fontFullDescArr);
+    EXPECT_EQ(size, 1);
+    auto desc = OH_Drawing_GetFontFullDescriptorByIndex(fontFullDescArr, 0);
+    EXPECT_NE(desc, nullptr);
+    OH_Drawing_String str;
+    OH_Drawing_GetFontFullDescriptorAttributeString(desc, FULL_DESCRIPTOR_ATTR_S_FULL_NAME, &str);
+    EXPECT_EQ(u"", std::u16string(reinterpret_cast<char16_t*>(str.strData)));
+    free(str.strData);
+    OH_Drawing_GetFontFullDescriptorAttributeString(desc, FULL_DESCRIPTOR_ATTR_S_FAMILY_NAME, &str);
+    EXPECT_EQ(u"", std::u16string(reinterpret_cast<char16_t*>(str.strData)));
+    OH_Drawing_DestroyFontFullDescriptors(fontFullDescArr);
+}
+
+/*
+ * @tc.name: NdkFontFullDescriptorTest003
+ * @tc.desc: test for OH_Drawing_GetFontFullDescriptorsFromStream with invalid ttf file
+ * @tc.type: FUNC
+ */
+HWTEST_F(NdkFontFullDescriptorTest, NdkFontFullDescriptorTest003, TestSize.Level0)
+{
+    std::vector<char> content;
+    EXPECT_TRUE(OHOS::LoadBufferFromFile(SYMBOL_FILE, content));
+    for (int i = 0; i < 100 && i < content.size(); i++) {
+        content[i] = '0';
+    }
+    OH_Drawing_Array* fontFullDescArr = OH_Drawing_GetFontFullDescriptorsFromStream(content.data(), content.size());
+    EXPECT_EQ(fontFullDescArr, nullptr);
+    size_t size = OH_Drawing_GetDrawingArraySize(fontFullDescArr);
+    EXPECT_EQ(size, 0);
+    OH_Drawing_DestroyFontFullDescriptors(fontFullDescArr);
+}
+
+/*
+ * @tc.name: NdkFontFullDescriptorTest004
+ * @tc.desc: test for OH_Drawing_GetFontFullDescriptorsFromStream with SYMBOL_CONFIG_FILE
+ * @tc.type: FUNC
+ */
+HWTEST_F(NdkFontFullDescriptorTest, NdkFontFullDescriptorTest004, TestSize.Level0)
+{
+    std::vector<char> content;
+    EXPECT_TRUE(OHOS::LoadBufferFromFile(SYMBOL_CONFIG_FILE, content));
+    OH_Drawing_Array* fontFullDescArr = OH_Drawing_GetFontFullDescriptorsFromStream(content.data(), content.size());
+    EXPECT_EQ(fontFullDescArr, nullptr);
+    size_t size = OH_Drawing_GetDrawingArraySize(fontFullDescArr);
+    EXPECT_EQ(size, 0);
+    OH_Drawing_DestroyFontFullDescriptors(fontFullDescArr);
+}
+
+/*
+ * @tc.name: NdkFontFullDescriptorTest005
+ * @tc.desc: test for OH_Drawing_GetFontFullDescriptorsFromStream with CJK_FILE
+ * @tc.type: FUNC
+ */
+HWTEST_F(NdkFontFullDescriptorTest, NdkFontFullDescriptorTest005, TestSize.Level0)
+{
+    std::vector<char> content;
+    EXPECT_TRUE(OHOS::LoadBufferFromFile(CJK_FILE, content));
+    OH_Drawing_Array* fontFullDescArr = OH_Drawing_GetFontFullDescriptorsFromStream(content.data(), content.size());
+    EXPECT_NE(fontFullDescArr, nullptr);
+    size_t size = OH_Drawing_GetDrawingArraySize(fontFullDescArr);
+    EXPECT_EQ(size, 6);
+    for (size_t i = 0; i < size; i++) {
+        auto desc = OH_Drawing_GetFontFullDescriptorByIndex(fontFullDescArr, i);
+        EXPECT_NE(desc, nullptr);
+        OH_Drawing_String str;
+        OH_Drawing_GetFontFullDescriptorAttributeString(desc, FULL_DESCRIPTOR_ATTR_S_FULL_NAME, &str);
+        EXPECT_EQ(u"", std::u16string(reinterpret_cast<char16_t*>(str.strData)));
+        free(str.strData);
+        OH_Drawing_GetFontFullDescriptorAttributeString(desc, FULL_DESCRIPTOR_ATTR_S_FAMILY_NAME, &str);
+        EXPECT_EQ(u"", std::u16string(reinterpret_cast<char16_t*>(str.strData)));
+    }
 }
 } // namespace OHOS
