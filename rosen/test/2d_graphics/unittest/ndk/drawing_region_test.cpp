@@ -180,6 +180,25 @@ HWTEST_F(NativeDrawingRegionTest, NativeDrawingRegionTest_RegionCopy001, TestSiz
     OH_Drawing_RegionDestroy(region2);
     OH_Drawing_RegionDestroy(region3);
 }
+
+/*
+ * @tc.name: NativeDrawingRegionTest_region007
+ * @tc.desc: test for set drawing_region empty.
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(NativeDrawingRegionTest, NativeDrawingRegionTest_RegionEmpty007, TestSize.Level1)
+{
+    OH_Drawing_Region* region = OH_Drawing_RegionCreate();
+    ASSERT_TRUE(region != nullptr);
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(100.0f, 100.0f, 256.0f, 256.0f);
+    OH_Drawing_RegionSetRect(region, rect);
+    EXPECT_EQ(OH_Drawing_RegionEmpty(nullptr), OH_DRAWING_ERROR_INCORRECT_PARAMETER);
+    EXPECT_EQ(OH_Drawing_RegionEmpty(region), OH_DRAWING_SUCCESS);
+
+    OH_Drawing_RegionDestroy(region);
+    OH_Drawing_RectDestroy(rect);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

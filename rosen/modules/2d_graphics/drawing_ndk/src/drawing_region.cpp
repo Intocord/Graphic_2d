@@ -112,3 +112,13 @@ void OH_Drawing_RegionDestroy(OH_Drawing_Region* cRegion)
     }
     delete CastToRegion(cRegion);
 }
+
+OH_Drawing_ErrorCode OH_Drawing_RegionEmpty(OH_Drawing_Region* cRegion)
+{
+    Region* region = CastToRegion(cRegion);
+    if (region == nullptr) {
+        return OH_DRAWING_ERROR_INCORRECT_PARAMETER;
+    }
+    region->SetEmpty();
+    return OH_DRAWING_SUCCESS;
+}
