@@ -1345,6 +1345,27 @@ HWTEST_F(HgmFrameRateMgrTest, HandlePackageEvent, Function | SmallTest | Level0)
 }
 
 /**
+ * @tc.name: HandleLowPowerSlideSceneEvent
+ * @tc.desc: Verify the result of HandleLowPowerSlideSceneEvent
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmFrameRateMgrTest, HandleLowPowerSlideSceneEvent, Function | SmallTest | Level0)
+{
+    auto& hgmCore = HgmCore::Instance();
+    auto frameRateMgr = hgmCore.GetFrameRateMgr();
+    if (frameRateMgr == nullptr) {
+        return;
+    }
+    
+    FrameRateRange finalRange = { OLED_60_HZ, OLED_120_HZ, OLED_60_HZ };
+    frameRateMgr->HandleLowPowerSlideSceneEvent("LOW_POWER_SLIDE_MODE", true);
+    frameRateMgr->HandleLowPowerSlideSceneEvent("LOW_POWER_SLIDE_MODE", false);
+    ASSERT_EQ(frameRateMgr->CalcRefreshRate(frameRateMgr->curScreenId_.load(), finalRange),
+        frameRateMgr->currRefreshRate_);
+}
+
+/**
  * @tc.name: UpdateFrameRateWithDelay
  * @tc.desc: Verify the result of UpdateFrameRateWithDelay
  * @tc.type: FUNC
