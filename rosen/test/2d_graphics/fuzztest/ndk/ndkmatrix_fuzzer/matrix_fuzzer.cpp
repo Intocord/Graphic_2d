@@ -252,6 +252,42 @@ void NativeMatrixTest006(const uint8_t* data, size_t size)
     OH_Drawing_MatrixDestroy(matrix2);
 }
 
+void NativeMatrixTest007(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+
+    float scaleX = GetObject<float>();
+    float skewX = GetObject<float>();
+    float transX = GetObject<float>();
+    float skewY = GetObject<float>();
+    float scaleY = GetObject<float>();
+    float transY = GetObject<float>();
+    float persp0 = GetObject<float>();
+    float persp1 = GetObject<float>();
+    float persp2 = GetObject<float>();
+    float scaleX_other = GetObject<float>();
+    float skewX_other = GetObject<float>();
+    float transX_other = GetObject<float>();
+    float skewY_other = GetObject<float>();
+    float scaleY_other = GetObject<float>();
+    float transY_other = GetObject<float>();
+    float persp0_other = GetObject<float>();
+    float persp1_other = GetObject<float>();
+    float persp2_other = GetObject<float>();
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    OH_Drawing_Matrix* other = OH_Drawing_MatrixCreate();
+    OH_Drawing_MatrixSetMatrix(matrix, scaleX, skewX, transX, skewY, scaleY, transY, persp0, persp1, persp2);
+    OH_Drawing_MatrixSetMatrix(other, scaleX_other, skewX_other, transX_other, skewY_other, scaleY_other, transY_other, persp0_other, persp1_other, persp2_other);
+    OH_Drawing_MatrixPreConcat(matrix, other);
+    OH_Drawing_MatrixPreConcat(matrix, nullptr);
+    OH_Drawing_MatrixPreConcat(nullptr, other);
+
+    OH_Drawing_MatrixDestroy(matrix);
+    OH_Drawing_MatrixDestroy(other);
+}
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
