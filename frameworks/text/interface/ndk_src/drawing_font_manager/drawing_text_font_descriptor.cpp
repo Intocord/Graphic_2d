@@ -233,7 +233,7 @@ OH_Drawing_Array* OH_Drawing_GetFontFullDescriptorsFromPath(const char* path)
 
 OH_Drawing_Array* OH_Drawing_GetFontFullDescriptorsFromStream(const void* data, size_t size)
 {
-    if (data == nullptr) {
+    if (data == nullptr || size == 0) {
         return nullptr;
     }
     std::vector<std::shared_ptr<Drawing::FontParser::FontDescriptor>> fontFullDescriptors =
