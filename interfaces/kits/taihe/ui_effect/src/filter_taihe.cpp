@@ -1,0 +1,92 @@
+/*
+ * Copyright (C) 2025 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include "common/rs_vector4.h"
+#include "filter_taihe.h"
+#include "filter/include/filter.h"
+#include "filter/include/filter_blur_para.h"
+#include "filter/include/filter_pixel_stretch_para.h"
+#include "ohos.graphics.uiEffect.BrightnessBlender.proj.1.hpp"
+#include "ohos.graphics.uiEffect.VisualEffect.proj.1.hpp"
+#include "ui_effect_taihe_utils.h"
+
+using namespace ANI::UIEffect;
+
+namespace ANI::UIEffect {
+FilterImpl::FilterImpl()
+{
+    nativeFilter_ = std::make_shared<OHOS::Rosen::Filter>();
+}
+
+FilterImpl::FilterImpl(std::shared_ptr<OHOS::Rosen::Filter> filter)
+{
+    nativeFilter_ = filter;
+}
+
+FilterImpl::~FilterImpl()
+{
+    nativeFilter_ = nullptr;
+}
+
+Filter FilterImpl::blur(double blurRadius)
+{
+    auto filterBlurPara = std::make_shared<OHOS::Rosen::FilterBlurPara>();
+    filterBlurPara->SetRadius(static_cast<float>(blurRadius));
+
+    nativeFilter_->AddPara(filterBlurPara);
+
+    return make_holder<FilterImpl, Filter>(nativeFilter_);
+}
+
+static bool GetStretchPercent(OHOS::Rosen::Vector4f& stretchPercent,
+    taihe::array_view<double> stretchSizes)
+{
+    if (stretchSizes.size() < OHOS::Rosen::Vector4f::V4SIZE) {
+        UIEFFECT_LOG_E("GetStretchPercent stretchSizes size is less than 4");
+        return false;
+    }
+
+    for (uint32_t i = 0; i < OHOS::Rosen::Vector4f::V4SIZE; ++i) {
+        stretchPercent.data_[i] = stretchSizes[i];
+    }
+
+    return true;
+}
+
+Filter FilterImpl::pixelStretch(taihe::array_view<double> stretchSizes, TileMode tileMode)
+{
+    auto pixelStretchPara = std::make_shared<OHOS::Rosen::PixelStretchPara>();
+    pixelStretchPara->SetTileMode(ConvertTileModeFromTaiheTileMode(tileMode));
+    OHOS::Rosen::Vector4f stretchPercent;
+    if (!GetStretchPercent(stretchPercent, stretchSizes)) {
+        UIEFFECT_LOG_E("pixelStretch GetStretchPercent failed");
+        return make_holder<FilterImpl, Filter>(nativeFilter_);
+    }
+    pixelStretchPara->SetStretchPercent(stretchPercent);
+
+    nativeFilter_->AddPara(pixelStretchPara);
+
+    return make_holder<FilterImpl, Filter>(nativeFilter_);
+}
+
+Filter createFilter()
+{
+    return make_holder<FilterImpl, Filter>();
+}
+} // namespace ANI::UIEffect
+
+// NOLINTBEGIN
+TH_EXPORT_CPP_API_createFilter(createFilter);
+// NOLINTEND
