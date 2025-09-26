@@ -207,14 +207,24 @@ protected:
         return 1.f;
     }
 
-    virtual std::shared_ptr<RSValueEstimator> CreateRSValueEstimator(const RSValueEstimatorType type)
+    std::shared_ptr<RSValueEstimator> CreateRSValueEstimator(const RSValueEstimatorType type) override
     {
-        return nullptr;
+        switch (type) {
+            case RSValueEstimatorType::CURVE_VALUE_ESTIMATOR: {
+                return std::make_shared<RSCurveValueEstimator<T>>();
+            }
+            case RSValueEstimatorType::KEYFRAME_VALUE_ESTIMATOR: {
+                return std::make_shared<RSKeyframeValueEstimator<T>>();
+            }
+            default: {
+                return nullptr;
+            }
+        }
     }
 
-    virtual std::shared_ptr<RSSpringValueEstimatorBase> CreateRSSpringValueEstimator()
+    std::shared_ptr<RSSpringValueEstimatorBase> CreateRSSpringValueEstimator() override
     {
-        return nullptr;
+        return std::make_shared<RSSpringValueEstimator<T>>();
     }
 
     virtual bool IsNearEqual(const std::shared_ptr<RSRenderPropertyBase>& value, float zeroThreshold) const
