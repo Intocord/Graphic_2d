@@ -121,8 +121,14 @@ EGLContext ThreadPrivateDataCtl::GetContext()
 
 void ThreadPrivateDataCtl::SetGlHookTable(GlHookTable *table)
 {
+#if defined(__aarch64__)
+    void **hooks = nullptr;
+     __asm__("mrs %0, tpidr_el0" : "=r"(hooks));
+    hooks[PTHREAD_SLOT_OPENGL_API] = table;
+#else
     ValidateKey();
     pthread_setspecific(tableKey_, table);
+#endif
 }
 
 GlHookTable *ThreadPrivateDataCtl::GetGlHookTable()

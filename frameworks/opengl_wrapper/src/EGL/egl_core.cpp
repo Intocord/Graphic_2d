@@ -158,6 +158,9 @@ bool EglCoreInit()
         WLOGI("EglWrapperHookLayer init Success!");
     }
 #endif
+#if defined(__aarch64__)
+    ThreadPrivateDataCtl::SetGlHookTable(&OHOS::gWrapperHook.gl);
+#endif
     return true;
 }
 }; // namespace OHOS
