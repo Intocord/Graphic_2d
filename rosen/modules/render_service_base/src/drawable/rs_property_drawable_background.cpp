@@ -57,7 +57,7 @@ namespace OHOS::Rosen {
 namespace DrawableV2 {
 namespace {
 constexpr int TRACE_LEVEL_TWO = 2;
-#if defined(ROSEN_OHOS) && (defined(RS_ENABLE_VK))
+#if defined(ROSEN_OHOS) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
 constexpr uint8_t ASTC_HEADER_SIZE = 16;
 #endif
 }
@@ -340,7 +340,7 @@ Drawing::RecordingCanvas::DrawFunc RSBackgroundNGShaderDrawable::CreateDrawFunc(
 
 RSBackgroundImageDrawable::~RSBackgroundImageDrawable()
 {
-#if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
+#if defined(ROSEN_OHOS) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     ReleaseNativeWindowBuffer();
 #endif
 }
@@ -375,7 +375,7 @@ Drawing::ColorType RSBackgroundImageDrawable::GetColorTypeFromVKFormat(VkFormat 
 }
 #endif
 
-#if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
+#if defined(ROSEN_OHOS) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
 void RSBackgroundImageDrawable::ReleaseNativeWindowBuffer()
 {
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
@@ -526,7 +526,7 @@ Drawing::RecordingCanvas::DrawFunc RSBackgroundImageDrawable::CreateDrawFunc() c
         if (!bgImage) {
             return;
         }
-#if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
+#if defined(ROSEN_OHOS) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
         RSTagTracker tagTracker(canvas->GetGPUContext(),
             RSTagTracker::SOURCETYPE::SOURCE_RSBACKGROUNDIMAGEDRAWABLE);
         if (bgImage->GetPixelMap() && !bgImage->GetPixelMap()->IsAstc() &&
