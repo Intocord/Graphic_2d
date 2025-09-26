@@ -24,24 +24,24 @@
 #undef CALL_HOOK_API_RET
 #undef HOOK_API_ENTRY
 #if defined(__aarch64__)
-/* following steps are done by CALL_GL_API_INTRENAL_CALL
+/* following steps are done by CALL_GL_API_INTERNAL_CALL
 1. load thread id to x16
 2. load x16 + %[tls] from memory to x16
-3. if x16 equal to 0 then branch/jump to 1;
+3. if x16 equal to 0 then branch/jump to 1:
 4. load x16 + %[api] from memory to x16
 5. branch/jump to x16
 */
 #define CALL_GL_API_INTERNAL_CALL(_api, ...)                        \
         asm volatile(                                               \
-            "mrs x16, tpidr_e10\n"                                  \
+            "mrs x16, tpidr_el0\n"                                  \
             "ldr x16, [x16, %[tls]]\n"                              \
-            "cbs x16, 1f\n"                                         \
+            "cbz x16, 1f\n"                                         \
             "ldr x16, [x16, %[api]]\n"                              \
             "br  x16\n"                                             \
             "1:\n"                                                  \
             :                                                       \
             : [tls] "i" ((PTHREAD_SLOT_OPENGL_API) * sizeof(void*)),       \
-              [api] "i" (__builtin__offsetof(OHOS::GlHookTable, table3._api))   \
+              [api] "i" (__builtin_offsetof(OHOS::GlHookTable, table3._api))   \
             : "x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x16"  \
         )
 
