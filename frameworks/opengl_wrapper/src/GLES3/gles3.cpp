@@ -72,7 +72,7 @@
     CALL_GL_API_INTERNAL_DO_RETURN;             \
     return 0;                                   \
 } // real return have already been handled by asm codes, "return 0" is only used to suppress warning from compiler
-#else // __aarch64__ 
+#else // __aarch64__
 using GetGlHookTableFunc = OHOS::GlHookTable* (*)();
 using GetGlHookTableKeyFunc = pthread_key_t(*)();
 template<typename Func = void*>
