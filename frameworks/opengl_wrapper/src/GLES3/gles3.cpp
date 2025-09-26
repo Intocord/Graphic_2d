@@ -40,9 +40,9 @@
             "br  x16\n"                                             \
             "1:\n"                                                  \
             :                                                       \
-            : [tls] "i" ((PTHREAD_SLOT_OPENGL_API) * sizeof(void*)),       \
+            : [tls] "i" ((PTHREAD_SLOT_OPENGL_API) * sizeof(void*)),      \
               [api] "i" (__builtin_offsetof(OHOS::GlHookTable, table3._api))   \
-            : "x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x16"  \
+            : "x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x16" \
         )
 
 #define CALL_GL_API_INTERNAL_SET_RETURN_VALUE \
