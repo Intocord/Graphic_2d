@@ -487,7 +487,7 @@ void RSUniRenderVisitor::ResetDisplayDirtyRegion()
     if (!curDisplayDirtyManager_) {
         return;
     }
-    if (curDisplayNode_ == nullptr) {
+    if (curDisplayNode_ == nullptr || screenManager_ == nullptr) {
         return;
     }
     bool isNeedNotchUpdate = RSSingleton<RoundCornerDisplayManager>::GetInstance().IsNotchNeedUpdate(
@@ -503,7 +503,8 @@ void RSUniRenderVisitor::ResetDisplayDirtyRegion()
         IsFirstFrameOfOverdrawSwitch() ||
         IsFirstFrameOfDrawingCacheDfxSwitch() ||
         isNeedNotchUpdate ||
-        curDisplayNode_->HasMirroredDisplayChanged();
+        curDisplayNode_->HasMirroredDisplayChanged() ||
+        screenManager_->CheckVirtualScreenStatusChanged(curScreenNode_->GetScreenId());
     if (ret) {
         curDisplayDirtyManager_->ResetDirtyAsSurfaceSize();
         RS_LOGD("RSUniRenderVisitor::ResetDisplayDirtyRegion on");
