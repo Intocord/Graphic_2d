@@ -125,6 +125,8 @@ public:
     virtual bool GetCastScreenEnableSkipWindow() = 0;
     virtual void SetSecurityExemptionList(const std::vector<uint64_t>& securityExemptionList) = 0;
     virtual const std::vector<uint64_t>& GetSecurityExemptionList() const = 0;
+    virtual bool GetAndResetPSurfaceChange() = 0;
+    virtual void SetPSurfaceChange(bool pSurfaceChange) = 0;
 };
 
 namespace impl {
@@ -220,6 +222,8 @@ public:
     int32_t SetScreenConstraint(uint64_t frameId, uint64_t timestamp, ScreenConstraintType type) override;
     void SetSecurityExemptionList(const std::vector<uint64_t>& securityExemptionList) override;
     const std::vector<uint64_t>& GetSecurityExemptionList() const override;
+    bool GetAndResetPSurfaceChange() override;
+    void SetPSurfaceChange(bool pSurfaceChange) override;
 
 private:
     // create hdiScreen and get some information from drivers.
@@ -294,6 +298,9 @@ private:
     std::vector<uint64_t> securityExemptionList_ = {};
     std::atomic<bool> skipWindow_ = false;
     mutable std::mutex skipFrameMutex_;
+
+    // status for full screen dirty region update
+    std::atomic<bool> pSurfaceChange_ = false;
 };
 } // namespace impl
 } // namespace Rosen
