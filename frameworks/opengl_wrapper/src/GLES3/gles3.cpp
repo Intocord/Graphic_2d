@@ -25,7 +25,7 @@
 #undef HOOK_API_ENTRY
 #if defined(__aarch64__)
 /* following steps are done by CALL_GL_API_INTERNAL_CALL
-1. load thread id to x16
+1. load struct pthread address to x16
 2. load x16 + %[tls] from memory to x16
 3. if x16 equal to 0 then branch/jump to 1:
 4. load x16 + %[api] from memory to x16
@@ -67,7 +67,7 @@
 }
 
 #define CALL_HOOK_API_RET(api, ...)             \
-    CALL_GL_API_INTERNAL_CALL(api, __VA_ARGS__);\
+    CALL_GL_API_INTERNAL_CALL(api, __VA_ARGS__); \
     CALL_GL_API_INTERNAL_SET_RETURN_VALUE;      \
     CALL_GL_API_INTERNAL_DO_RETURN;             \
     return 0;                                   \
