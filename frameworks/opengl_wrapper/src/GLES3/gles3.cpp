@@ -62,7 +62,7 @@
     )
 
 #define CALL_HOOK_API(api, ...)                 \
-    CALL_GL_API_INTERNAL_CALL(api, __VA_ARGS__);\
+    CALL_GL_API_INTERNAL_CALL(api, __VA_ARGS__); \
     CALL_GL_API_INTERNAL_DO_RETURN;             \
 }
 
