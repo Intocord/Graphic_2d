@@ -246,6 +246,8 @@ public:
     virtual void SetScreenSwitchStatus(bool flag) = 0;
 
     virtual bool IsScreenSwitching() const = 0;
+
+    virtual bool CheckVirtualScreenStatusChanged(ScreenId id) = 0;
 };
 
 sptr<RSScreenManager> CreateOrGetScreenManager();
@@ -472,6 +474,8 @@ public:
     void SetScreenSwitchStatus(bool flag) override;
 
     bool IsScreenSwitching() const override;
+
+    bool CheckVirtualScreenStatusChanged(ScreenId id) override;
 
 private:
     RSScreenManager();

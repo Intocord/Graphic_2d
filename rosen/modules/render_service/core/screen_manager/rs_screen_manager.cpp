@@ -1246,7 +1246,23 @@ int32_t RSScreenManager::SetVirtualScreenSurface(ScreenId id, sptr<Surface> surf
     RS_LOGD("RSScreenManager %{public}s: set virtual screen surface success!", __func__);
     RS_OPTIONAL_TRACE_NAME("RSScreenManager::SetVirtualScreenSurface, ForceRefreshOneFrame.");
     ForceRefreshOneFrame();
+    screensIt->second->SetPSurfaceChange(true);
     return SUCCESS;
+}
+
+// only used in dirtyRegion
+bool RSScreenManager::CheckVirtualScreenStatusChanged(ScreenId id)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto screensIt = screens_.find(id);
+    if (screensIt == screens_.end() || screensIt->second == nullptr) {
+        RS_LOGW("RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, id);
+        return SCREEN_NOT_FOUND;
+    }
+    if (!screensIt->second->IsVirtual()) {
+        return false;
+    }
+    return screensIt->second->GetAndResetPSurfaceChange();
 }
 
 bool RSScreenManager::GetAndResetVirtualSurfaceUpdateFlag(ScreenId id) const
