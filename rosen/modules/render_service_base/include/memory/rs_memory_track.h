@@ -76,11 +76,15 @@ class RSB_EXPORT MemoryTrack {
 public:
     static MemoryTrack& Instance();
     void AddNodeRecord(const NodeId id, const MemoryInfo& info);
+    void AddPictureFdRecord(uint64_t uniqueId);
     void RemoveNodeRecord(const NodeId id);
     void DumpMemoryStatistics(DfxString& log,
         std::function<std::tuple<uint64_t, std::string, RectI, bool> (uint64_t)> func);
     void AddPictureRecord(const void* addr, MemoryInfo info);
     void RemovePictureRecord(const void* addr);
+    void RemovePictureFdRecord(uint32_t pid);
+    uint32_t CountFdRecordOfPid(uint32_t pid);
+    void KillProcessByPid(const pid_t pid, const std::string& reason);
     void UpdatePictureInfo(const void* addr, NodeId nodeId, pid_t pid);
     // count memory for hidumper
     MemoryGraphic CountRSMemory(const pid_t pid);
