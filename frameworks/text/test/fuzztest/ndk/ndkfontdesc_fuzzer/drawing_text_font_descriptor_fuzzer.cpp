@@ -34,6 +34,9 @@ void OHDrawingTextFontDescriptorTest(const uint8_t* data, size_t size)
         OH_Drawing_DestroyFontDescriptor(desc);
     }
     OH_Drawing_DestroySystemFontFullNames(descs);
+
+    auto remain = fdp.ConsumeRemainingBytes<uint8_t>();
+    OH_Drawing_GetFontFullDescriptorsFromStream(remain.data(), remain.size());
 }
 
 /* Fuzzer entry point */
