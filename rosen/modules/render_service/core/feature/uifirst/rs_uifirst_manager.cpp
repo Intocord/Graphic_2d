@@ -1724,8 +1724,9 @@ bool RSUifirstManager::IsArkTsCardCache(RSSurfaceRenderNode& node, bool animatio
     bool isWhiteListCard = RSUifirstManager::Instance().NodeIsInCardWhiteList(node);
     bool shouldPaint = node.ShouldPaint();
     bool isNeedAssignToSubThread = isWhiteListCard && shouldPaint;
-    RS_TRACE_NAME_FMT("IsArkTsCardCache toSubThread[%d] whiteListCard[%d] shouldPaint[%d]",
-        isNeedAssignToSubThread, isWhiteListCard, shouldPaint);
+    RS_TRACE_NAME_FMT("IsCardCache toSub[%d] whiteList[%d] shouldPaint[%d] rootId[%" PRIu64 "] entryId[%" PRIu64 "] "
+        "negativeId[%" PRIu64 "]", isNeedAssignToSubThread, isWhiteListCard, shouldPaint, node.GetInstanceRootNodeId(),
+        RSUifirstManager::Instance().entryViewNodeId_, RSUifirstManager::Instance().negativeScreenNodeId_);
     return isNeedAssignToSubThread;
 }
 
