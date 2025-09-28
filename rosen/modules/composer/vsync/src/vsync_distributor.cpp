@@ -936,6 +936,7 @@ void VSyncDistributor::OnConnsRefreshRateChanged(const std::vector<std::pair<uin
     }
 }
 
+#ifdef COMPOSER_SCHED_ENABLE
 void VSyncDistributor::SubScribeSystemAbility(const std::string& threadName)
 {
     VLOGI("%{public}s", __func__);
@@ -956,6 +957,7 @@ void VSyncDistributor::SubScribeSystemAbility(const std::string& threadName)
         saStatusChangeListener_ = nullptr;
     }
 }
+#endif
 
 void VSyncDistributor::CollectConnections(bool &waitForVSync, int64_t timestamp,
     std::vector<sptr<VSyncConnection>> &conns, int64_t vsyncCount, bool isDvsyncThread)
