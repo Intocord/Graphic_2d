@@ -1930,7 +1930,6 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByFilterRect009, TestSize.Level
     rsUniRenderVisitor->curScreenNode_ = screenNode;
     rsUniRenderVisitor->curScreenNode_->curMainAndLeashSurfaceNodes_.push_back(leashWindowNode1);
     std::shared_ptr<RSSurfaceRenderNode> leashWindowNode2 = nullptr;
-    leashWindowNode2->SetSurfaceNodeType(RSSurfaceNodeType::LEASH_WINDOW_NODE);
     rsUniRenderVisitor->curScreenNode_->curMainAndLeashSurfaceNodes_.push_back(leashWindowNode2);
 
     auto filterNode = std::make_shared<RSRenderNode>(++id);

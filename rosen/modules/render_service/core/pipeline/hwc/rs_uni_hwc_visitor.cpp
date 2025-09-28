@@ -917,6 +917,9 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByFilterRect(std::shared_ptr<RSSurfaceR
             const auto& hwcNodes = surfaceNode->GetChildHardwareEnabledNodes();
             for (auto& hwcNode : hwcNodes) {
                 auto hwcNodePtr = hwcNode.lock();
+                if (!hwcNodePtr) {
+                    return;
+                }
                 CalcHwcNodeEnableByFilterRect(hwcNodePtr, filterNode, filterZOrder);
             }
         }
