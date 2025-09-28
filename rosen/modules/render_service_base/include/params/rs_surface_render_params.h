@@ -395,9 +395,15 @@ public:
 
     bool IsVisibleDirtyRegionEmpty(const Drawing::Region curSurfaceDrawRegion) const;
     
-    void SetWatermarkEnabled(const std::string& name, bool isEnabled);
-    const std::unordered_map<std::string, bool>& GetWatermarksEnabled() const;
-    bool IsWatermarkEmpty() const;
+    void SetSystemWatermarkEnabled(const std::string& name, bool isEnabled);
+    void SetCustomWatermarkEnabled(const std::string& name, bool isEnabled);
+    void ClearSystemWatermarkEnabled(const std::string& name);
+    void ClearCustomWatermarkEnabled(const std::string& name);
+    const std::unordered_map<std::string, bool>& GetSurfaceWatermarkEnabledMap(
+        SurfaceWatermarkType watermarkType) const;
+
+    bool IsSystemWatermarkEmpty() const;
+    bool IsCustomWatermarkEmpty() const;
 
 #ifndef ROSEN_CROSS_PLATFORM
     void SetBuffer(const sptr<SurfaceBuffer>& buffer, const Rect& damageRect) override;
@@ -742,11 +748,24 @@ public:
     void SetFrameGravityNewVersionEnabled(bool isEnabled);
     bool GetFrameGravityNewVersionEnabled() const;
 
+    void SetSurfaceBufferOpaque(bool isOpaque);
+    bool GetSurfaceBufferOpaque() const;
+
     void SetUseDeviceOffline(bool useDeviceOffline)
     {
 #ifndef ROSEN_CROSS_PLATFORM
         layerInfo_.useDeviceOffline = useDeviceOffline;
 #endif
+    }
+
+    inline void UpdateLastCacheSize()
+    {
+        lastCacheSize_ = GetCacheSize();
+    }
+
+    inline Vector2f GetLastCacheSize() const
+    {
+        return lastCacheSize_;
     }
 
 private:
@@ -827,6 +846,7 @@ private:
     bool isSubSurfaceNode_ = false;
     bool isGlobalPositionEnabled_ = false;
     Gravity uiFirstFrameGravity_ = Gravity::TOP_LEFT;
+    Vector2f lastCacheSize_ = {0.f, 0.f};
     bool isNodeToBeCaptured_ = false;
     RSSpecialLayerManager specialLayerManager_;
     std::set<NodeId> privacyContentLayerIds_ = {};
@@ -844,7 +864,8 @@ private:
     int32_t layerSource_ = 0;
     uint64_t tunnelLayerId_ = 0;
     int64_t stencilVal_ = -1;
-    std::unordered_map<std::string, bool> watermarkHandles_ = {};
+    std::unordered_map<std::string, bool> systemWatermarkHandles_ = {};
+    std::unordered_map<std::string, bool> customWatermarkHandles_ = {};
     std::vector<float> drmCornerRadiusInfo_;
     bool isForceDisableClipHoleForDRM_ = false;
 
@@ -882,6 +903,7 @@ private:
 
     bool isBufferFlushed_ = false;
     bool isFrameGravityNewVersionEnabled_ = false;
+    bool isSurfaceBufferOpaque_ = false;
 };
 } // namespace OHOS::Rosen
 #endif // RENDER_SERVICE_BASE_PARAMS_RS_SURFACE_RENDER_PARAMS_H

@@ -242,13 +242,10 @@ bool RSSystemProperties::GetAnimationTraceEnabled()
 
 bool RSSystemProperties::GetAnimationDelayOptimizeEnabled()
 {
-    constexpr int DEFAULT_OPTIMIZE_STATUS = 1;
-    constexpr int DISABLED_STATUS = 0;
-
     static CachedHandle g_Handle = CachedParameterCreate("rosen.animationdelay.optimize.enabled", "1");
     int changed = 0;
     const char *enable = CachedParameterGetChanged(g_Handle, &changed);
-    return ConvertToInt(enable, DEFAULT_OPTIMIZE_STATUS) != DISABLED_STATUS;
+    return ConvertToInt(enable, 1) != 0;
 }
 
 bool RSSystemProperties::GetRSClientMultiInstanceEnabled()
@@ -810,6 +807,13 @@ bool RSSystemProperties::GetBlurEnabled()
     return blurEnabled;
 }
 
+bool RSSystemProperties::GetFgBlenderEnabled()
+{
+    bool blenderEnabled_ =
+        std::atoi((system::GetParameter("rosen.graphic.blenderEnabled", "1")).c_str()) != 0;
+    return blenderEnabled_;
+}
+
 bool RSSystemProperties::GetForegroundFilterEnabled()
 {
     static bool foregroundFilterEnabled =
@@ -931,15 +935,14 @@ bool RSSystemProperties::GetUIFirstBehindWindowFilterEnabled()
     const char *enable = CachedParameterGetChanged(g_Handle, &changed);
     return ConvertToInt(enable, 1) != 0;
 }
-
-bool RSSystemProperties::GetHeterogComputingHDREnabled()
+ 
+bool RSSystemProperties::GetHeterogeneousHDREnabled()
 {
-    static CachedHandle g_Handle = CachedParameterCreate("rosen.heterog.computing.hdr.enabled", "1");
-    int changed = 0;
-    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
-    return ConvertToInt(enable, 1) != 0;
+    static bool flag =
+        std::atoi((system::GetParameter("persist.rosen.heterogeneous.hdr.enabled", "1")).c_str()) == 1;
+    return flag;
 }
-
+ 
 bool RSSystemProperties::GetSurfaceOffscreenEnadbled()
 {
     static CachedHandle g_Handle = CachedParameterCreate("persist.sys.graphic.surfaceOffscreenEnabled", "1");
@@ -1016,13 +1019,6 @@ bool RSSystemProperties::GetTransactionTerminateEnabled()
     return terminateEnabled;
 }
 
-uint32_t RSSystemProperties::GetBlurEffectTerminateLimit()
-{
-    static int terminateLimit =
-        std::atoi((system::GetParameter("persist.sys.graphic.blurEffectTerminateLimit", "50")).c_str());
-    return terminateLimit > 0 ? static_cast<uint32_t>(terminateLimit) : 0;
-}
-
 bool RSSystemProperties::FindNodeInTargetList(std::string node)
 {
     static std::string targetStr = system::GetParameter("persist.sys.graphic.traceTargetList", "");
@@ -1064,6 +1060,13 @@ bool RSSystemProperties::IsSmallFoldDevice()
 {
     static std::string foldType = system::GetParameter("const.window.foldscreen.type", "0,0,0,0");
     return foldType == "2,0,0,0" || foldType == "4,2,0,0" || foldType == "2,2,0,0";
+}
+
+bool RSSystemProperties::IsFoldDeviceOfOldDss()
+{
+    static bool isFoldDeviceOfOldDss =
+        system::GetParameter("const.window.foldscreen.type", "0,0,0,0") == "2,2,0,0";
+    return isFoldDeviceOfOldDss;
 }
 
 bool RSSystemProperties::GetCacheCmdEnabled()
@@ -1158,7 +1161,7 @@ bool RSSystemProperties::GetSyncTransactionEnabled()
 
 bool RSSystemProperties::GetAceTestMode()
 {
-    static bool aceTestMode =
+    bool aceTestMode =
         std::atoi((system::GetParameter("persist.ace.testmode.enabled", "0")).c_str()) == 1;
     return aceTestMode;
 }

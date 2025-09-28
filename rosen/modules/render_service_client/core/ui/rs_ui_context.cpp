@@ -40,7 +40,7 @@ const std::shared_ptr<RSImplicitAnimator> RSUIContext::GetRSImplicitAnimator()
     if (it != rsImplicitAnimators_.end()) {
         return it->second;
     } else {
-        if (rsImplicitAnimators_.size() > 0) {
+        if (!rsImplicitAnimators_.empty()) {
             RS_LOGI_LIMIT("Too many threads are using the same animator");
         }
         auto rsImplicitAnimator = std::make_shared<RSImplicitAnimator>();
@@ -162,6 +162,16 @@ void RSUIContext::DumpNodeTreeProcessor(NodeId nodeId, pid_t pid, uint32_t taskI
     std::unique_ptr<RSCommand> command = std::make_unique<RSCommitDumpClientNodeTree>(nodeId, pid, taskId, out);
     transaction->AddCommand(command, true);
     transaction->FlushImplicitTransaction();
+}
+
+void RSUIContext::DetachFromUI()
+{
+    detachedFromUI_ = true;
+}
+
+bool RSUIContext::HasDetachedFromUI() const
+{
+    return detachedFromUI_;
 }
 } // namespace Rosen
 } // namespace OHOS

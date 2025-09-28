@@ -125,7 +125,6 @@ enum class DrawSkipType : uint8_t {
     UI_FIRST_CACHE_FAIL = 31,
     SURFACE_SKIP_IN_MIRROR = 32,
     NO_DISPLAY_NODE = 33,
-    HARDWARE_HDR_CACHE_SKIP = 34,
     SCREEN_STATE_INVALID = 35,
     SCREEN_FREEZE = 36,
 };
@@ -301,7 +300,6 @@ protected:
     std::string DumpDrawableVec(const std::shared_ptr<RSRenderNode>& renderNode) const;
     bool QuickReject(Drawing::Canvas& canvas, const RectF& localDrawRect);
     bool HasFilterOrEffect() const;
-    int ClipHoleForCacheSize(const RSRenderParams& params) const;
 
     // Draw functions
     void DrawAll(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;

@@ -99,6 +99,7 @@ public:
     ScreenId CreateVirtualScreen(sptr<RSScreenManager> screenManager);
     static void InitTestSurfaceNodeAndScreenInfo(std::shared_ptr<RSSurfaceRenderNode>& surfaceNode,
         std::shared_ptr<RSUniRenderVisitor>& rSUniRenderVisitor);
+    std::shared_ptr<RSUniRenderVisitor> InitRSUniRenderVisitor();
 };
 
 class MockRSSurfaceRenderNode : public RSSurfaceRenderNode {
@@ -184,6 +185,21 @@ void RSUniRenderVisitorTest::InitTestSurfaceNodeAndScreenInfo(
     screenInfo.width = SCREEN_WIDTH;
     screenInfo.height = SCREEN_HEIGHT;
     rsUniRenderVisitor->curScreenNode_->screenInfo_ = screenInfo;
+}
+
+std::shared_ptr<RSUniRenderVisitor> RSUniRenderVisitorTest::InitRSUniRenderVisitor()
+{
+    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
+    ScreenId screenId = 1;
+    auto rsContext = std::make_shared<RSContext>();
+    rsUniRenderVisitor->curScreenNode_ = std::make_shared<RSScreenRenderNode>(DEFAULT_NODE_ID, screenId, rsContext);
+    NodeId id = 0;
+    RSDisplayNodeConfig displayConfig;
+    auto displayNode = std::make_shared<RSLogicalDisplayRenderNode>(id, displayConfig);
+    rsUniRenderVisitor->curLogicalDisplayNode_ = displayNode;
+    rsUniRenderVisitor->curScreenNode_->isFirstVisitCrossNodeDisplay_ = true;
+    rsUniRenderVisitor->needRecalculateOcclusion_ = false;
+    return rsUniRenderVisitor;
 }
 
 /**
@@ -992,6 +1008,46 @@ HWTEST_F(RSUniRenderVisitorTest, CheckMergeFilterDirtyWithPreDirty_002, TestSize
     rsUniRenderVisitor->CheckMergeFilterDirtyWithPreDirty(
         dirtyManager, Occlusion::Region(), FilterDirtyType::OPAQUE_SURFACE_FILTER);
     ASSERT_FALSE(dirtyManager->GetFilterCollector().GetFilterDirtyRegionInfoList(true).size() == 0);
+}
+
+/*
+ * @tc.name: CheckMergeFilterDirtyWithPreDirty_003
+ * @tc.desc: Test difference between opauqe/transparent surface node when intersect with accumulated dirty.
+ * @tc.type: FUNC
+ * @tc.require: #issues19848
+ */
+HWTEST_F(RSUniRenderVisitorTest, CheckMergeFilterDirtyWithPreDirty_003, TestSize.Level2)
+{
+    ASSERT_NE(RSMainThread::Instance(), nullptr);
+    auto& nodeMap = RSMainThread::Instance()->GetContext().GetMutableNodeMap();
+
+    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
+    auto dirtyManager = std::make_shared<RSDirtyRegionManager>();
+    // mock different filter, case1: no below dirty. case2: below dirty.
+    NodeId id = 1;
+    nodeMap.UnregisterRenderNode(id);
+    auto filterNode1 = std::make_shared<RSRenderNode>(id);
+    filterNode1->GetMutableRenderProperties().backgroundFilter_ = std::make_shared< RSFilter>();
+    filterNode1->GetMutableRenderProperties().boundsGeo_ = std::make_shared<RSObjAbsGeometry>();
+    filterNode1->GetMutableRenderProperties().boundsGeo_->absRect_ = DEFAULT_FILTER_RECT;
+
+    // register filter node
+    nodeMap.RegisterRenderNode(filterNode1);
+    FilterDirtyRegionInfo filterInfo1 = {
+        .id_ = filterNode1->GetId(),
+        .filterDirty_ = Occlusion::Rect(DEFAULT_FILTER_RECT)
+    };
+
+    dirtyManager->GetFilterCollector().CollectFilterDirtyRegionInfo(filterInfo1, false);
+    rsUniRenderVisitor->CheckMergeFilterDirtyWithPreDirty(
+        dirtyManager, Occlusion::Region(Occlusion::Rect(DEFAULT_RECT)), FilterDirtyType::OPAQUE_SURFACE_FILTER);
+    ASSERT_TRUE(dirtyManager->GetCurrentFrameDirtyRegion().IsEmpty());
+
+    dirtyManager->GetFilterCollector().CollectFilterDirtyRegionInfo(filterInfo1, false);
+    rsUniRenderVisitor->CheckMergeFilterDirtyWithPreDirty(
+        dirtyManager, Occlusion::Region(Occlusion::Rect(DEFAULT_RECT)), FilterDirtyType::TRANSPARENT_SURFACE_FILTER);
+    ASSERT_FALSE(dirtyManager->GetCurrentFrameDirtyRegion().IsEmpty());
+    nodeMap.UnregisterRenderNode(id);
 }
 
 /**
@@ -2560,6 +2616,44 @@ HWTEST_F(RSUniRenderVisitorTest, UpdateSurfaceDirtyAndGlobalDirty001, TestSize.L
     rsUniRenderVisitor->UpdateSurfaceDirtyAndGlobalDirty();
     ASSERT_EQ(rsUniRenderVisitor->curScreenDirtyManager_->dirtyRegion_.left_, 0);
     screenManager->RemoveVirtualScreen(screenId);
+}
+
+/*
+ * @tc.name: InitScreenInfo001
+ * @tc.desc: Verify that the InitScreenInfo method correctly sets the needRecalculateOcclusion_ flag
+ *           under different blacklist and whitelist configurations.
+ * @tc.type: FUNC
+ * @tc.require: issueICXRGY
+ */
+HWTEST_F(RSUniRenderVisitorTest, InitScreenInfo001, TestSize.Level1)
+{
+    auto rsContext = std::make_shared<RSContext>();
+    ASSERT_NE(rsContext, nullptr);
+    constexpr NodeId defaultNodeId{1};
+    auto rsScreenRenderNode = std::make_shared<RSScreenRenderNode>(defaultNodeId, 0, rsContext->weak_from_this());
+    rsScreenRenderNode->InitRenderParams();
+
+    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
+    rsUniRenderVisitor->curScreenNode_ = rsScreenRenderNode;
+    rsUniRenderVisitor->screenManager_ = CreateOrGetScreenManager();
+    ASSERT_NE(rsUniRenderVisitor->screenManager_, nullptr);
+
+    rsUniRenderVisitor->allBlackList_ = rsUniRenderVisitor->screenManager_->GetAllBlackList();
+    rsUniRenderVisitor->allWhiteList_ = rsUniRenderVisitor->screenManager_->GetAllWhiteList();
+    rsUniRenderVisitor->InitScreenInfo(*rsScreenRenderNode);
+    EXPECT_EQ(rsUniRenderVisitor->needRecalculateOcclusion_, false);
+
+    constexpr NodeId nodeId{std::numeric_limits<NodeId>::max()};
+    rsUniRenderVisitor->allBlackList_.emplace(nodeId);
+    rsUniRenderVisitor->InitScreenInfo(*rsScreenRenderNode);
+    EXPECT_EQ(rsUniRenderVisitor->needRecalculateOcclusion_, true);
+
+    rsUniRenderVisitor->allBlackList_ = rsUniRenderVisitor->screenManager_->GetAllBlackList();
+    rsUniRenderVisitor->allWhiteList_.emplace(nodeId);
+    rsUniRenderVisitor->InitScreenInfo(*rsScreenRenderNode);
+    rsUniRenderVisitor->allBlackList_.clear();
+    rsUniRenderVisitor->allWhiteList_.clear();
+    EXPECT_EQ(rsUniRenderVisitor->needRecalculateOcclusion_, true);
 }
 
 /**
@@ -4134,13 +4228,7 @@ HWTEST_F(RSUniRenderVisitorTest, UpdateNodeVisibleRegion002, TestSize.Level2)
 {
     auto rsSurfaceRenderNode = RSTestUtil::CreateSurfaceNode();
     ASSERT_NE(rsSurfaceRenderNode, nullptr);
-    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
-    ASSERT_NE(rsUniRenderVisitor, nullptr);
-    ScreenId screenId = 1;
-    auto rsContext = std::make_shared<RSContext>();
-    rsUniRenderVisitor->curScreenNode_ = std::make_shared<RSScreenRenderNode>(DEFAULT_NODE_ID, screenId, rsContext);
-    ASSERT_NE(rsUniRenderVisitor->curScreenNode_, nullptr);
-    rsUniRenderVisitor->curScreenNode_->isFirstVisitCrossNodeDisplay_ = true;
+    auto rsUniRenderVisitor = InitRSUniRenderVisitor();
     rsUniRenderVisitor->needRecalculateOcclusion_ = true;
     // test: if node is non-cross-display, its visibility will be cropped by screen.
     rsSurfaceRenderNode->oldDirtyInSurface_ = RectI();
@@ -4165,14 +4253,7 @@ HWTEST_F(RSUniRenderVisitorTest, UpdateNodeVisibleRegion003, TestSize.Level2)
     RSSurfaceRenderNodeConfig config;
     auto rsSurfaceRenderNode = std::make_shared<MockRSSurfaceRenderNode>(config.id);
     ASSERT_NE(rsSurfaceRenderNode, nullptr);
-    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
-    ASSERT_NE(rsUniRenderVisitor, nullptr);
-    ScreenId screenId = 1;
-    auto rsContext = std::make_shared<RSContext>();
-    rsUniRenderVisitor->curScreenNode_ = std::make_shared<RSScreenRenderNode>(DEFAULT_NODE_ID, screenId, rsContext);
-    ASSERT_NE(rsUniRenderVisitor->curScreenNode_, nullptr);
-    rsUniRenderVisitor->curScreenNode_->isFirstVisitCrossNodeDisplay_ = true;
-    rsUniRenderVisitor->needRecalculateOcclusion_ = false;
+    auto rsUniRenderVisitor = InitRSUniRenderVisitor();
     EXPECT_CALL(*rsSurfaceRenderNode, CheckIfOcclusionChanged()).WillRepeatedly(testing::Return(false));
     rsSurfaceRenderNode->behindWindowOcclusionChanged_ = true;
     rsSurfaceRenderNode->oldDirtyInSurface_ = RectI();
@@ -4194,14 +4275,7 @@ HWTEST_F(RSUniRenderVisitorTest, UpdateNodeVisibleRegion004, TestSize.Level2)
     RSSurfaceRenderNodeConfig config;
     auto rsSurfaceRenderNode = std::make_shared<MockRSSurfaceRenderNode>(config.id);
     ASSERT_NE(rsSurfaceRenderNode, nullptr);
-    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
-    ASSERT_NE(rsUniRenderVisitor, nullptr);
-    ScreenId screenId = 1;
-    auto rsContext = std::make_shared<RSContext>();
-    rsUniRenderVisitor->curScreenNode_ = std::make_shared<RSScreenRenderNode>(DEFAULT_NODE_ID, screenId, rsContext);
-    ASSERT_NE(rsUniRenderVisitor->curScreenNode_, nullptr);
-    rsUniRenderVisitor->curScreenNode_->isFirstVisitCrossNodeDisplay_ = true;
-    rsUniRenderVisitor->needRecalculateOcclusion_ = false;
+    auto rsUniRenderVisitor = InitRSUniRenderVisitor();
     EXPECT_CALL(*rsSurfaceRenderNode, CheckIfOcclusionChanged()).WillRepeatedly(testing::Return(false));
     rsSurfaceRenderNode->behindWindowOcclusionChanged_ = false;
     rsSurfaceRenderNode->oldDirtyInSurface_ = RectI();
@@ -4678,8 +4752,8 @@ HWTEST_F(RSUniRenderVisitorTest, UpdateAncoNodeHWCDisabledState, TestSize.Level1
     auto hwcNodePtr = RSTestUtil::CreateSurfaceNodeWithBuffer();
     ASSERT_NE(hwcNodePtr, nullptr);
     hwcNodePtr->SetAncoFlags(static_cast<uint32_t>(AncoFlags::IS_ANCO_NODE));
-    std::unordered_set<std::shared_ptr<RSSurfaceRenderNode>> ancoNodes;
-    ancoNodes.insert(hwcNodePtr);
+    std::vector<std::shared_ptr<RSSurfaceRenderNode>> ancoNodes;
+    ancoNodes.push_back(hwcNodePtr);
     rsUniRenderVisitor->UpdateAncoNodeHWCDisabledState(ancoNodes);
 }
 
@@ -5232,22 +5306,6 @@ HWTEST_F(RSUniRenderVisitorTest, CollectSelfDrawingNodeRectInfoTest, TestSize.Le
 }
 
 /*
- * @tc.name: UpdateDisplayRcdRenderNodeTest
- * @tc.desc: Test UpdateDisplayRcdRenderNodeTest
- * @tc.type: FUNC
- * @tc.require: issueIBF9OU
- */
-HWTEST_F(RSUniRenderVisitorTest, UpdateDisplayRcdRenderNodeTest, TestSize.Level2)
-{
-    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
-    ASSERT_NE(rsUniRenderVisitor, nullptr);
-    NodeId id = 1;
-    auto rsContext = std::make_shared<RSContext>();
-    rsUniRenderVisitor->curScreenNode_ = std::make_shared<RSScreenRenderNode>(id, 0, rsContext);
-    ASSERT_NE(rsUniRenderVisitor->curScreenNode_, nullptr);
-}
-
-/*
  * @tc.name: UpdateAncoPrepareClip
  * @tc.desc: Test UpdateAncoPrepareClip001, clipToBounds_ & clipToFrame_ = true;
  * @tc.type: FUNC
@@ -5635,6 +5693,56 @@ HWTEST_F(RSUniRenderVisitorTest, PostPrepare001, TestSize.Level1)
     EXPECT_FALSE(child->renderProperties_.boundsGeo_->absMatrix_->IsIdentity());
     EXPECT_FALSE(surfaceNode->GetFilterRect() == rect);
     context->nodeMap.UnregisterRenderNode(childId1);
+}
+
+/*
+ * @tc.name: PostPrepare002
+ * @tc.desc: Test RSUnitRenderRenderVisitorTest.PostPrepare002
+ * @tc.type: FUNC
+ * @tc.require: issueIAG8BF
+ */
+HWTEST_F(RSUniRenderVisitorTest, PostPrepare002, TestSize.Level2)
+{
+    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
+    ASSERT_NE(rsUniRenderVisitor, nullptr);
+    auto surfaceNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
+    ASSERT_NE(surfaceNode, nullptr);
+    auto child = RSTestUtil::CreateSurfaceNodeWithBuffer();
+    ASSERT_NE(child, nullptr);
+    auto child2 = RSTestUtil::CreateSurfaceNodeWithBuffer();
+    ASSERT_NE(child2, nullptr);
+
+    surfaceNode->InitRenderParams();
+    child->InitRenderParams();
+    child->isHardwareForcedDisabled_ = false;
+    child2->InitRenderParams();
+    child2->isHardwareForcedDisabled_ = true;
+    surfaceNode->AddChildHardwareEnabledNode(child);
+    surfaceNode->AddChildHardwareEnabledNode(child2);
+    surfaceNode->AddChildHardwareEnabledNode(std::weak_ptr<RSSurfaceRenderNode>());
+    surfaceNode->SetSurfaceNodeType(RSSurfaceNodeType::APP_WINDOW_NODE);
+    rsUniRenderVisitor->curSurfaceNode_ = surfaceNode;
+
+    auto dirtyManager = surfaceNode->GetDirtyManager();
+    ASSERT_NE(dirtyManager, nullptr);
+    rsUniRenderVisitor->curSurfaceDirtyManager_ = dirtyManager;
+
+    rsUniRenderVisitor->PostPrepare(*surfaceNode, false);
+    ASSERT_FALSE(child->isHardwareForcedDisabled_);
+    
+    rsUniRenderVisitor->PostPrepare(*surfaceNode, true);
+    ASSERT_TRUE(child->isHardwareForcedDisabled_);
+    
+    child->isHardwareForcedDisabled_ = false;
+    Occlusion::Region visibleRegion(DEFAULT_RECT);
+    surfaceNode->SetVisibleRegion(visibleRegion);
+    rsUniRenderVisitor->curSurfaceNode_ = surfaceNode;
+    
+    rsUniRenderVisitor->PostPrepare(*surfaceNode, false);
+    ASSERT_FALSE(child->isHardwareForcedDisabled_);
+    
+    rsUniRenderVisitor->PostPrepare(*surfaceNode, true);
+    ASSERT_FALSE(child->isHardwareForcedDisabled_);
 }
 
 /*

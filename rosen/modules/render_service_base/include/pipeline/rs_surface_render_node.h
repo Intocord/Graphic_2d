@@ -286,7 +286,8 @@ public:
 
     bool NeedBilinearInterpolation() const
     {
-        return nodeType_ == RSSurfaceNodeType::SELF_DRAWING_NODE && isHardwareEnabledNode_;
+        return (nodeType_ == RSSurfaceNodeType::SELF_DRAWING_NODE && isHardwareEnabledNode_) ||
+            nodeType_ == RSSurfaceNodeType::CURSOR_NODE;
     }
 
     void SetSubNodeShouldPaint()
@@ -1522,6 +1523,16 @@ public:
     void SetSdrHasMetadata(bool hasMetadata);
     bool GetSdrHasMetadata() const;
     static const std::unordered_map<NodeId, NodeId>& GetSecUIExtensionNodes();
+    void SetContainerWindowTransparent(bool isContainerWindowTransparent)
+    {
+        isContainerWindowTransparent_ = isContainerWindowTransparent;
+    }
+
+    bool IsContainerWindowTransparent() const
+    {
+        return isContainerWindowTransparent_;
+    }
+
     bool IsSecureUIExtension() const
     {
         return nodeType_ == RSSurfaceNodeType::UI_EXTENSION_SECURE_NODE;
@@ -1570,9 +1581,12 @@ public:
         containerDirty = false;
     }
 
-    void SetWatermarkEnabled(const std::string& name, bool isEnabled);
+    void SetWatermarkEnabled(const std::string& name, bool isEnabled,
+        SurfaceWatermarkType watermarkType = SYSTEM_WATER_MARK);
+    void ClearWatermarkEnabled(const std::string& name, SurfaceWatermarkType watermarkType);
+    std::unordered_map<std::string, bool> GetSurfaceWatermarkEnabledMap(
+        SurfaceWatermarkType watermarkType);
     const std::unordered_map<std::string, bool>& GetWatermark() const;
-    bool IsWatermarkEmpty() const;
 
     template<class... Args>
     void SetIntersectedRoundCornerAABBs(Args&& ...args)
@@ -1726,6 +1740,10 @@ public:
     {
         skipFrameDirtyRect_ = skipFrameDirtyRect_.JoinRect(surfaceDirtyRect);
     }
+
+    void SetSurfaceBufferOpaque(bool isOpaque);
+    bool GetSurfaceBufferOpaque() const;
+
 protected:
     void OnSync() override;
     void OnSkipSync() override;
@@ -1805,6 +1823,7 @@ private:
     bool isFilterCacheStatusChanged_ = false;
     bool isTreatedAsTransparent_ = false;
     bool startAnimationFinished_ = false;
+    bool isContainerWindowTransparent_ = false;
     // only used in hardware enabled pointer window, when gpu -> hardware composer
     bool isNodeDirtyInLastFrame_ = true;
     bool isNodeDirty_ = true;
@@ -2073,10 +2092,11 @@ private:
         RectI absRect_;
         RectI oldDirty_;
         ScreenRotation screenRotation_ = ScreenRotation::INVALID_SCREEN_ROTATION;
-        bool isFocusWindow_ = false;
+        bool isContainerWindowTransparent_ = false;
         bool isTransparent_ = false;
         bool hasContainerWindow_ = false;
         Vector4<int> cornerRadius_;
+        RectI cornerRect_;
         ContainerConfig containerConfig_;
         bool needDrawBehindWindow_ = false;
         RectI absDrawBehindWindowRegion_ = RectI();
@@ -2105,6 +2125,8 @@ private:
     bool selfAndParentShouldPaint_ = true;
 
     bool isFrameGravityNewVersionEnabled_ = false;
+
+    bool isSurfaceBufferOpaque_ = false;
 
     // Used for control-level occlusion culling scene info and culled nodes transmission.
     std::shared_ptr<OcclusionParams> occlusionParams_ = nullptr;

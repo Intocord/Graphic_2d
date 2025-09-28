@@ -24,7 +24,6 @@
 
 #include "offscreen_render/rs_offscreen_render_thread.h"
 #include "rs_trace.h"
-#include "sandbox_utils.h"
 
 #include "animation/rs_render_animation.h"
 #include "common/rs_common_def.h"
@@ -88,23 +87,6 @@ constexpr uint32_t SET_IS_ON_THE_TREE_THRESHOLD = 50;
 static uint32_t g_setIsOntheTreeCnt = 0;
 } // namespace
 
-std::unordered_map<pid_t, size_t> RSRenderNode::blurEffectCounter_ = {};
-void RSRenderNode::UpdateBlurEffectCounter(int deltaCount)
-{
-    if (LIKELY(deltaCount == 0)) {
-        return;
-    }
-
-    auto pid = ExtractPid(GetId());
-    // Try to insert pid with value 0 and we got an iterator to the inserted element or to the existing element.
-    auto it = blurEffectCounter_.emplace(std::make_pair(pid, 0)).first;
-    if (deltaCount > 0 || (static_cast<int>(it->second) > -deltaCount)) {
-        it->second += deltaCount;
-    } else {
-        blurEffectCounter_.erase(it);
-    }
-}
-
 void RSRenderNode::OnRegister(const std::weak_ptr<RSContext>& context)
 {
     context_ = context;
@@ -116,28 +98,6 @@ void RSRenderNode::OnRegister(const std::weak_ptr<RSContext>& context)
 bool RSRenderNode::IsPureContainer() const
 {
     return (!GetRenderProperties().isDrawn_ && !GetRenderProperties().alphaNeedApply_ && !HasDrawCmdModifiers());
-}
-
-bool RSRenderNode::IsPureBackgroundColor() const
-{
-    static const std::unordered_set<RSDrawableSlot> pureBackgroundColorSlots = {
-        RSDrawableSlot::BG_SAVE_BOUNDS,
-        RSDrawableSlot::CLIP_TO_BOUNDS,
-        RSDrawableSlot::BACKGROUND_COLOR,
-        RSDrawableSlot::BG_RESTORE_BOUNDS,
-        RSDrawableSlot::SAVE_FRAME,
-        RSDrawableSlot::FRAME_OFFSET,
-        RSDrawableSlot::CLIP_TO_FRAME,
-        RSDrawableSlot::CHILDREN,
-        RSDrawableSlot::RESTORE_FRAME
-    };
-    for (int8_t i = 0; i < static_cast<int8_t>(RSDrawableSlot::MAX); ++i) {
-        if (drawableVec_[i] &&
-            !pureBackgroundColorSlots.count(static_cast<RSDrawableSlot>(i))) {
-            return false;
-        }
-    }
-    return true;
 }
 
 void RSRenderNode::SetDrawNodeType(DrawNodeType nodeType)
@@ -933,6 +893,9 @@ void RSRenderNode::DumpTree(int32_t depth, std::string& out) const
         if (surfaceNode->HasSubSurfaceNodes()) {
             out += surfaceNode->SubSurfaceNodesDump();
         }
+        if (surfaceNode->IsSubSurfaceNode()) {
+            out += ", isSubSurfaceId[" + std::to_string(GetId()) + "]";
+        }
         out += ", abilityState: " +
             std::string(surfaceNode->GetAbilityState() == RSSurfaceNodeAbilityState::FOREGROUND ?
             "foreground" : "background");
@@ -1184,8 +1147,7 @@ void RSRenderNode::DumpSubClassNode(std::string& out) const
         out += ", Parent [" + (p != nullptr ? std::to_string(p->GetId()) : "null") + "]";
         out += ", Name [" + surfaceNode->GetName() + "]";
         out += ", hasConsumer: " + std::to_string(surfaceNode->GetRSSurfaceHandler()->HasConsumer());
-        std::string propertyAlpha = std::to_string(surfaceNode->GetRenderProperties().GetAlpha());
-        out += ", Alpha: " + propertyAlpha;
+        out += ", Alpha: " + std::to_string(surfaceNode->GetRenderProperties().GetAlpha());
         if (surfaceNode->contextAlpha_ < 1.0f) {
             std::string contextAlpha = std::to_string(surfaceNode->contextAlpha_);
             out += " (ContextAlpha: " + contextAlpha + ")";
@@ -1194,6 +1156,7 @@ void RSRenderNode::DumpSubClassNode(std::string& out) const
         out += ", Visible" + surfaceNode->GetVisibleRegion().GetRegionInfo();
         out += ", Opaque" + surfaceNode->GetOpaqueRegion().GetRegionInfo();
         out += ", OcclusionBg: " + std::to_string(surfaceNode->GetAbilityBgAlpha());
+        out += ", IsContainerTransparent: " + std::to_string(surfaceNode->IsContainerWindowTransparent());
         const auto specialLayerManager = surfaceNode->GetSpecialLayerMgr();
         out += ", SpecialLayer: " + std::to_string(specialLayerManager.Get());
         out += ", surfaceType: " + std::to_string((int)surfaceNode->GetSurfaceNodeType());
@@ -1217,6 +1180,10 @@ void RSRenderNode::DumpSubClassNode(std::string& out) const
         if (linkedRootNodeId != INVALID_NODEID) {
             out += ", linkedRootNodeId: " + std::to_string(linkedRootNodeId);
         }
+    } else if (GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
+        auto canvasDrawingNode = static_cast<const RSCanvasDrawingRenderNode*>(this);
+        out += ", lastResetSurfaceTime: " + std::to_string(canvasDrawingNode->lastResetSurfaceTime_);
+        out += ", opCountAfterReset: " + std::to_string(canvasDrawingNode->opCountAfterReset_);
     }
 }
 
@@ -1371,7 +1338,7 @@ bool RSRenderNode::IsSubTreeNeedPrepare(bool filterInGlobal, bool isOccluded)
         return true;
     }
     if (ChildHasVisibleFilter()) {
-        RS_OPTIONAL_TRACE_NAME_FMT("IsSubTreeNeedPrepare node[%d] filterInGlobal_[%d]",
+        RS_OPTIONAL_TRACE_NAME_FMT("IsSubTreeNeedPrepare node[%lu] filterInGlobal_[%d]",
             GetId(), filterInGlobal);
     }
     // if clean without filter skip subtree
@@ -1415,13 +1382,19 @@ void RSRenderNode::UpdateDrawingCacheInfoBeforeChildren(bool isScreenRotation)
     }
     SetDrawingCacheChanged((IsContentDirty() || IsSubTreeDirty() || IsAccessibilityConfigChanged()));
     RS_OPTIONAL_TRACE_NAME_FMT(
-        "SetDrawingCacheChanged id:%llu nodeGroupType:%d contentDirty:%d propertyDirty:%d subTreeDirty:%d "
+        "SetDrawingCacheChanged id:%llu nodeGroupType:%u contentDirty:%d propertyDirty:%d subTreeDirty:%d "
         "AccessibilityConfigChanged:%d",
         GetId(), nodeGroupType_, isContentDirty_, GetRenderProperties().IsContentDirty(), IsSubTreeDirty(),
         IsAccessibilityConfigChanged());
 #ifdef RS_ENABLE_GPU
     stagingRenderParams_->SetDrawingCacheIncludeProperty(nodeGroupIncludeProperty_);
 #endif
+    // renderGroup memory tagTracer
+    auto instanceRootNode = GetInstanceRootNode()->ReinterpretCastTo<RSSurfaceRenderNode>();
+    if (instanceRootNode && instanceRootNode->IsAppWindow()) {
+        stagingRenderParams_->SetInstanceRootNodeId(instanceRootNode->GetId());
+        stagingRenderParams_->SetInstanceRootNodeName(instanceRootNode->GetName());
+    }
 }
 
 void RSRenderNode::Process(const std::shared_ptr<RSNodeVisitor>& visitor)
@@ -1592,6 +1565,53 @@ const std::unique_ptr<RSRenderParams>& RSRenderNode::GetRenderParams() const
     return renderDrawable_->renderParams_;
 }
 #endif
+
+RectI RSRenderNode::GetDrawCmdListRect() const
+{
+    for (auto& slot : modifiersNG_) {
+        for (auto& modifier : slot) {
+            if (!modifier->IsCustom()) {
+                continue;
+            }
+            auto propertyType = ModifierNG::ModifierTypeConvertor::GetPropertyType(modifier->GetType());
+            auto propertyPtr = std::static_pointer_cast<RSRenderProperty<Drawing::DrawCmdListPtr>>(
+                modifier->GetProperty(propertyType));
+            auto drawCmdListPtr = propertyPtr ? propertyPtr->Get() : nullptr;
+            if (drawCmdListPtr == nullptr) {
+                continue;
+            }
+            return RectI(0, 0, drawCmdListPtr->GetWidth(), drawCmdListPtr->GetHeight());
+        }
+    }
+    return RectI();
+}
+
+void RSRenderNode::CollectAndUpdateRenderFitRect()
+{
+    const auto& properties = GetRenderProperties();
+    if (properties.GetFrameGravity() == Gravity::TOP_LEFT) {
+        return;
+    }
+    auto drawRegion = properties.GetDrawRegion();
+    if (drawRegion == nullptr) {
+        return;
+    }
+    auto drawCmdListRect = GetDrawCmdListRect();
+    if (drawCmdListRect.IsEmpty()) {
+        return;
+    }
+    Drawing::Matrix mat;
+    RSPropertiesPainter::GetGravityMatrix(properties.GetFrameGravity(),
+        properties.GetFrameRect(), drawCmdListRect.GetWidth(), drawCmdListRect.GetHeight(), mat);
+    Drawing::Rect srcRegion(
+        drawRegion->GetLeft(), drawRegion->GetTop(), drawRegion->GetRight(), drawRegion->GetBottom());
+    Drawing::Rect dstRegion;
+    if (mat.MapRect(dstRegion, srcRegion)) {
+        selfDrawRect_ = selfDrawRect_.JoinRect(
+            RectF(dstRegion.GetLeft(), dstRegion.GetTop(), dstRegion.GetWidth(), dstRegion.GetHeight()));
+    }
+}
+
 void RSRenderNode::CollectAndUpdateLocalShadowRect()
 {
     // update shadow if shadow changes
@@ -1699,6 +1719,7 @@ bool RSRenderNode::UpdateSelfDrawRect()
     if (auto drawRegion = properties.GetDrawRegion()) {
         selfDrawRect_ = selfDrawRect_.JoinRect(*drawRegion);
     }
+    CollectAndUpdateRenderFitRect();
     CollectAndUpdateLocalShadowRect();
     CollectAndUpdateLocalOutlineRect();
     CollectAndUpdateLocalPixelStretchRect();
@@ -1780,9 +1801,7 @@ bool RSRenderNode::UpdateDrawRectAndDirtyRegion(RSDirtyRegionManager& dirtyManag
             absCmdlistDrawRect_ = GetNeedUseCmdlistDrawRegion() ?
                 geoPtr->MapRect(cmdlistDrawRegion_, geoPtr->GetAbsMatrix()) : RectI(0, 0, 0, 0);
             if (isSelfDrawingNode_) {
-                selfDrawingNodeAbsDirtyRectF_ = geoPtr->MapRectWithoutRounding(
-                    selfDrawingNodeDirtyRect_, geoPtr->GetAbsMatrix());
-                selfDrawingNodeAbsDirtyRect_ = geoPtr->InflateToRectI(selfDrawingNodeAbsDirtyRectF_);
+                selfDrawingNodeAbsDirtyRect_ = geoPtr->MapAbsRect(selfDrawingNodeDirtyRect_);
             }
             UpdateSrcOrClipedAbsDrawRectChangeState(clipRect);
         }
@@ -2361,7 +2380,9 @@ bool RSRenderNode::UpdateFilterCacheWithBelowDirty(const Occlusion::Region& belo
 {
 #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
     if (!RSProperties::filterCacheEnabled_) {
+#ifndef ROSEN_ARKUI_X
         ROSEN_LOGE("RSRenderNode::UpdateFilterCacheWithBelowDirty filter cache is disabled.");
+#endif
         return false;
     }
     auto filterDrawable = GetFilterDrawable(isForeground);
@@ -2870,14 +2891,6 @@ void RSRenderNode::MarkParentNeedRegenerateChildren() const
     parent->isChildrenSorted_ = false;
 }
 
-int RSRenderNode::GetBlurEffectDrawbleCount()
-{
-    bool fgFilterValid = drawableVec_[static_cast<int32_t>(RSDrawableSlot::FOREGROUND_FILTER)] != nullptr;
-    bool bgFilterValid = drawableVec_[static_cast<int32_t>(RSDrawableSlot::BACKGROUND_FILTER)] != nullptr;
-    bool cpFilterValid = drawableVec_[static_cast<int32_t>(RSDrawableSlot::COMPOSITING_FILTER)] != nullptr;
-    return static_cast<int>(fgFilterValid) + static_cast<int>(bgFilterValid) + static_cast<int>(cpFilterValid);
-}
-
 void RSRenderNode::UpdateDrawableVecV2()
 {
 #ifdef RS_ENABLE_GPU
@@ -2887,7 +2900,6 @@ void RSRenderNode::UpdateDrawableVecV2()
         RS_LOGD("RSRenderNode::update drawable VecV2 dirtySlots is empty");
         return;
     }
-    auto preBlurDrawableCnt = GetBlurEffectDrawbleCount();
     // Step 2: Update or regenerate drawable if needed
     bool drawableChanged = RSDrawable::UpdateDirtySlots(*this, drawableVec_, dirtySlots);
     // Step 2.1 (optional): fuze some drawables
@@ -2911,7 +2923,6 @@ void RSRenderNode::UpdateDrawableVecV2()
         RSDrawable::UpdateDirtySlots(*this, drawableVec_, dirtySlotShadow);
         // Step 4: Generate drawCmdList from drawables
         UpdateDisplayList();
-        UpdateBlurEffectCounter(GetBlurEffectDrawbleCount() - preBlurDrawableCnt);
     }
     // If any effect drawable become dirty, check all effect drawable and do edr update
     auto needUpdateEDR = std::any_of(edrDrawableSlots.begin(), edrDrawableSlots.end(), [&dirtySlots](auto slot) {
@@ -3550,6 +3561,8 @@ void RSRenderNode::MarkSuggestOpincNode(bool isOpincNode, bool isNeedCalculate)
     RS_TRACE_NAME_FMT("mark opinc %" PRIu64 ", isopinc:%d. isCal:%d", GetId(), isOpincNode, isNeedCalculate);
     opincCache_.MarkSuggestOpincNode(isOpincNode, isNeedCalculate);
     if (stagingRenderParams_) {
+        stagingRenderParams_->OpincSetCacheChangeFlag(opincCache_.GetCacheChangeFlag(), GetLastFrameSync());
+        stagingRenderParams_->OpincUpdateRootFlag(opincCache_.OpincGetRootFlag());
         stagingRenderParams_->OpincSetIsSuggest(opincCache_.IsSuggestOpincNode());
     }
     SetDirty();
@@ -3617,13 +3630,11 @@ void RSRenderNode::UpdateFullScreenFilterCacheRect(
 
 void RSRenderNode::OnTreeStateChanged()
 {
-    if (GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
+    if (isOnTheTree_ && GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
         ClearNeverOnTree();
     }
 
-    auto curBlurDrawableCnt = GetBlurEffectDrawbleCount();
     if (!isOnTheTree_) {
-        UpdateBlurEffectCounter(-curBlurDrawableCnt);
         startingWindowFlag_ = false;
         if (stagingUECChildren_ && !stagingUECChildren_->empty()) {
             for (auto uiExtension : *stagingUECChildren_) {
@@ -3632,7 +3643,6 @@ void RSRenderNode::OnTreeStateChanged()
         }
     }
     if (isOnTheTree_) {
-        UpdateBlurEffectCounter(curBlurDrawableCnt);
         // Set dirty and force add to active node list, re-generate children list if needed
         SetDirty(true);
         SetParentSubTreeDirty();
@@ -3933,21 +3943,6 @@ void RSRenderNode::ResetDirtyStatus()
     // The return of GetBoundsGeometry function must not be nullptr
     oldMatrix_ = properties.GetBoundsGeometry()->GetMatrix();
     cmdlistDrawRegion_.Clear();
-}
-
-NodeId RSRenderNode::GenerateId()
-{
-    static pid_t pid_ = GetRealPid();
-    static std::atomic<uint32_t> currentId_ = 0; // surfaceNode is seted correctly during boot when currentId is 1
-
-    auto currentId = currentId_.fetch_add(1, std::memory_order_relaxed);
-    if (currentId == UINT32_MAX) {
-        // [PLANNING]:process the overflow situations
-        ROSEN_LOGE("Node Id overflow");
-    }
-
-    // concat two 32-bit numbers to one 64-bit number
-    return ((NodeId)pid_ << 32) | currentId;
 }
 
 bool RSRenderNode::IsRenderUpdateIgnored() const
@@ -4392,9 +4387,16 @@ void RSRenderNode::UpdateAbsDrawRect()
     stagingRenderParams_->SetAbsDrawRect(absRect);
 }
 
-void RSRenderNode::UpdateCurCornerRadius(Vector4f& curCornerRadius)
+void RSRenderNode::UpdateCurCornerInfo(Vector4f& curCornerRadius, RectI& curCornerRect)
 {
-    Vector4f::Max(GetRenderProperties().GetCornerRadius(), curCornerRadius, curCornerRadius);
+    const auto& selfCornerRadius = GetRenderProperties().GetCornerRadius();
+    if (!selfCornerRadius.IsZero()) {
+        const auto& selfCornerRect = GetRenderProperties().GetBoundsGeometry()->GetAbsRect();
+        curCornerRect = curCornerRadius.IsZero() ? selfCornerRect : curCornerRect.IntersectRect(selfCornerRect);
+    }
+    globalCornerRect_ = curCornerRect;
+
+    Vector4f::Max(selfCornerRadius, curCornerRadius, curCornerRadius);
     globalCornerRadius_ = curCornerRadius;
 }
 
@@ -4494,7 +4496,7 @@ void RSRenderNode::OnSync()
 
         // copy newest for uifirst root node, now force sync done nodes
         if (uifirstNeedSync_) {
-            RS_OPTIONAL_TRACE_NAME_FMT("uifirst_sync %lld", GetId());
+            RS_OPTIONAL_TRACE_NAME_FMT("uifirst_sync %lu", GetId());
             renderDrawable_->uifirstDrawCmdList_.assign(renderDrawable_->drawCmdList_.begin(),
                                                         renderDrawable_->drawCmdList_.end());
             renderDrawable_->uifirstDrawCmdIndex_ = renderDrawable_->drawCmdIndex_;
@@ -4502,7 +4504,7 @@ void RSRenderNode::OnSync()
             uifirstNeedSync_ = false;
         }
     } else {
-        RS_TRACE_NAME_FMT("partial_sync %lld", GetId());
+        RS_TRACE_NAME_FMT("partial_sync %lu", GetId());
         std::vector<RSDrawableSlot> todele;
         if (!dirtySlots_.empty()) {
             for (const auto& slot : dirtySlots_) {
@@ -4594,6 +4596,15 @@ bool RSRenderNode::GetUifirstSupportFlag()
     return isChildSupportUifirst_ && isUifirstNode_;
 }
 
+void RSRenderNode::UpdateDrawableEnableEDR()
+{
+    bool hasEDREffect = std::any_of(edrDrawableSlots.begin(), edrDrawableSlots.end(), [this](auto slot) {
+        auto drawable = this->drawableVec_[static_cast<int8_t>(slot)];
+        return drawable && drawable->GetEnableEDR();
+    });
+    SetEnableHdrEffect(hasEDREffect);
+}
+
 void RSRenderNode::UpdatePointLightDirtySlot()
 {
     UpdateDirtySlotsAndPendingNodes(RSDrawableSlot::POINT_LIGHT);
@@ -4629,7 +4640,7 @@ void RSRenderNode::SetStartingWindowFlag(bool startingFlag)
 
 void RSRenderNode::MarkUifirstNode(bool isUifirstNode)
 {
-    RS_OPTIONAL_TRACE_NAME_FMT("MarkUifirstNode id:%lld, isUifirstNode:%d", GetId(), isUifirstNode);
+    RS_OPTIONAL_TRACE_NAME_FMT("MarkUifirstNode id:%lu, isUifirstNode:%d", GetId(), isUifirstNode);
     isUifirstNode_ = isUifirstNode;
     isUifirstDelay_ = 0;
 }
@@ -4637,7 +4648,7 @@ void RSRenderNode::MarkUifirstNode(bool isUifirstNode)
 
 void RSRenderNode::MarkUifirstNode(bool isForceFlag, bool isUifirstEnable)
 {
-    RS_TRACE_NAME_FMT("MarkUifirstNode id:%lld, isForceFlag:%d, isUifirstEnable:%d",
+    RS_TRACE_NAME_FMT("MarkUifirstNode id:%lu, isForceFlag:%d, isUifirstEnable:%d",
         GetId(), isForceFlag, isUifirstEnable);
     ROSEN_LOGI("MarkUifirstNode id:%{public}" PRIu64 " isForceFlag:%{public}d, isUifirstEnable:%{public}d",
         GetId(), isForceFlag, isUifirstEnable);
@@ -5191,15 +5202,6 @@ void RSRenderNode::NodePostPrepare(
     if (curSurfaceNode == nullptr) {
         UpdateVirtualScreenWhiteListInfo();
     }
-}
-
-void RSRenderNode::UpdateDrawableEnableEDR()
-{
-    bool hasEDREffect = std::any_of(edrDrawableSlots.begin(), edrDrawableSlots.end(), [this](auto slot) {
-        auto drawable = this->drawableVec_[static_cast<int8_t>(slot)];
-        return drawable && drawable->GetEnableEDR();
-    });
-    SetEnableHdrEffect(hasEDREffect);
 }
 } // namespace Rosen
 } // namespace OHOS

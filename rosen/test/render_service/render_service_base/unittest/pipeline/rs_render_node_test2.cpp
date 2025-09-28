@@ -24,6 +24,7 @@
 #include "metadata_helper.h"
 #include "offscreen_render/rs_offscreen_render_thread.h"
 #include "params/rs_render_params.h"
+#include "pipeline/rs_canvas_drawing_render_node.h"
 #include "pipeline/rs_context.h"
 #include "pipeline/rs_canvas_render_node.h"
 #include "pipeline/rs_dirty_region_manager.h"
@@ -251,6 +252,49 @@ HWTEST_F(RSRenderNodeTest2, GetStagingRenderParams, TestSize.Level1)
 {
     RSRenderNode node(id, context);
     ASSERT_EQ(node.GetStagingRenderParams(), nullptr);
+}
+
+/**
+ * @tc.name: CollectAndUpdateRenderFitRect
+ * @tc.desc: test
+ * @tc.type: FUNC
+ * @tc.require: issueI9V3BK
+ */
+HWTEST_F(RSRenderNodeTest2, CollectAndUpdateRenderFitRect, TestSize.Level1)
+{
+    RSRenderNode node(id, context);
+    node.CollectAndUpdateRenderFitRect();
+    ASSERT_TRUE(true);
+
+    node.GetMutableRenderProperties().SetFrameGravity(Gravity::CENTER);
+    node.CollectAndUpdateRenderFitRect();
+    ASSERT_TRUE(true);
+
+    std::shared_ptr<RectF> rect = std::make_shared<RectF>();
+    rect->SetAll(0, 0, 1000, 1000);
+    node.GetMutableRenderProperties().SetDrawRegion(rect);
+    node.CollectAndUpdateRenderFitRect();
+    ASSERT_TRUE(true);
+
+    auto modifier = std::make_shared<ModifierNG::RSCustomRenderModifier<ModifierNG::RSModifierType::CONTENT_STYLE>>();
+    auto property = std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>();
+    modifier->AttachProperty(ModifierNG::RSPropertyType::CONTENT_STYLE, property);
+    node.modifiersNG_[static_cast<uint16_t>(ModifierNG::RSModifierType::CONTENT_STYLE)].emplace_back(modifier);
+
+    auto modifierCmdList =
+        std::make_shared<ModifierNG::RSCustomRenderModifier<ModifierNG::RSModifierType::CONTENT_STYLE>>();
+    auto ptr = std::make_shared<Drawing::DrawCmdList>(1000, 1000);
+    PropertyId id = 1;
+    auto propertyCmdList = std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>(ptr, id);
+    modifierCmdList->AttachProperty(ModifierNG::RSPropertyType::CONTENT_STYLE, propertyCmdList);
+    node.modifiersNG_[static_cast<uint16_t>(ModifierNG::RSModifierType::CONTENT_STYLE)].emplace_back(modifierCmdList);
+
+    auto modifierAlpha = std::make_shared<ModifierNG::RSAlphaRenderModifier>();
+    auto propertyAlpha = std::make_shared<RSRenderProperty<float>>();
+    modifierAlpha->AttachProperty(ModifierNG::RSPropertyType::ALPHA, property);
+    node.modifiersNG_[static_cast<uint16_t>(ModifierNG::RSModifierType::ALPHA)].emplace_back(modifierAlpha);
+    node.CollectAndUpdateRenderFitRect();
+    ASSERT_TRUE(true);
 }
 
 /**
@@ -1239,6 +1283,11 @@ HWTEST_F(RSRenderNodeTest2, DumpSubClassNodeTest032, TestSize.Level1)
     nodeTest->modifiersNG_[static_cast<uint16_t>(ModifierNG::RSModifierType::ALPHA)].emplace_back(modifier2);
     nodeTest->DumpDrawCmdModifiers(outTest6);
     EXPECT_NE(outTest6, "");
+
+    std::string outTest7;
+    auto canvasDrawingNode = std::make_shared<RSCanvasDrawingRenderNode>(1);
+    canvasDrawingNode->DumpSubClassNode(outTest7);
+    EXPECT_EQ(outTest7, ", lastResetSurfaceTime: 0, opCountAfterReset: 0");
 }
 
 /**
@@ -2444,18 +2493,6 @@ HWTEST_F(RSRenderNodeTest2, SetUIFirstSwitchTest002, TestSize.Level1)
     rsContext->nodeMap.RegisterRenderNode(firstNode);
     node->SetUIFirstSwitch(RSUIFirstSwitch::MODAL_WINDOW_CLOSE);
     ASSERT_EQ(firstNode->GetUIFirstSwitch(), RSUIFirstSwitch::MODAL_WINDOW_CLOSE);
-}
-
-/**
- * @tc.name: GenerateIDTest
- * @tc.desc: SetUIFirstSwitch with Node has firstLevelNoode
- * @tc.type: FUNC
- * @tc.require: issueIBH5UD
- */
-HWTEST_F(RSRenderNodeTest2, GenerateIDTest, TestSize.Level1)
-{
-    auto id = RSRenderNode::GenerateId();
-    ASSERT_EQ(RSRenderNode::GenerateId() - id, 1);
 }
 
 /**

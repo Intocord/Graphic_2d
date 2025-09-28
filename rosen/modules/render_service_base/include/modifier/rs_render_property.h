@@ -201,7 +201,7 @@ protected:
     }
 
     PropertyId id_;
-    // Only used in RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>::Set
+    // Only used in RSRenderProperty<std::shared_ptr<RSNGRenderEffectBase>>::Set
     // refactor this to remove the node_ member
     std::weak_ptr<RSRenderNode> node_;
 
@@ -269,7 +269,6 @@ private:
     friend class RSRenderKeyframeAnimation;
     template<typename T>
     friend class RSSpringModel;
-    friend class RSTransitionCustom;
     friend class RSAnimationTraceUtils;
     friend class ModifierNG::RSRenderModifier;
 };
@@ -515,6 +514,8 @@ template<>
 RSB_EXPORT void RSRenderProperty<Vector2f>::Dump(std::string& out) const;
 template<>
 RSB_EXPORT void RSRenderProperty<Vector3f>::Dump(std::string& out) const;
+template<>
+RSB_EXPORT void RSRenderProperty<Vector4f>::Dump(std::string& out) const;
 template<>
 RSB_EXPORT void RSRenderProperty<Color>::Dump(std::string& out) const;
 template<>

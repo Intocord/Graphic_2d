@@ -93,7 +93,6 @@ RSSurfaceRenderNodeDrawable::RSSurfaceRenderNodeDrawable(std::shared_ptr<const R
     consumerOnDraw_ = surfaceNode->GetRSSurfaceHandler()->GetConsumer();
 #endif
     subThreadCache_.SetNodeId(surfaceNode->GetId());
-    g_HDRHeterRenderContext.rsHdrBufferLayer_ = std::make_shared<RSHDRBUfferLayer>("HDRDstLayer", nodeId_);
 }
 
 RSRenderNodeDrawable::Ptr RSSurfaceRenderNodeDrawable::OnGenerate(std::shared_ptr<const RSRenderNode> node)
@@ -197,7 +196,7 @@ void RSSurfaceRenderNodeDrawable::OnGeneralProcess(RSPaintFilterCanvas& canvas,
     // 5. Draw foreground of this node by the main canvas.
     DrawForeground(canvas, bounds);
 
-    DrawWatermark(canvas, surfaceParams);
+    DrawCommSurfaceWatermark(canvas, surfaceParams);
 
     if (surfaceParams.IsCrossNode() &&
         uniParams.GetCrossNodeOffScreenStatus() == CrossNodeOffScreenRenderDebugType::ENABLE_DFX) {
@@ -270,30 +269,35 @@ void RSSurfaceRenderNodeDrawable::DrawMagnificationRegion(
     return ;
 }
 
-void RSSurfaceRenderNodeDrawable::DrawWatermark(RSPaintFilterCanvas& canvas, const RSSurfaceRenderParams& params)
+void RSSurfaceRenderNodeDrawable::DrawCommSurfaceWatermark(RSPaintFilterCanvas& canvas,
+    const RSSurfaceRenderParams& params)
 {
-    if (params.IsWatermarkEmpty()) {
-        RS_LOGE("SurfaceNodeDrawable DrawWatermark Name:%{public}s Id:%{public}" PRIu64 " water mark count is zero",
-            GetName().c_str(), params.GetId());
+    if (params.IsSystemWatermarkEmpty() && params.IsCustomWatermarkEmpty()) {
+        RS_LOGE("SurfaceNodeDrawable DrawCommSurfaceWatermark Name:%{public}s Id:%{public}" PRIu64
+            " water mark count is zero", GetName().c_str(), params.GetId());
         return;
     }
+    RS_TRACE_NAME("RSSurfaceRenderNodeDrawable::DrawCommSurfaceWatermark");
+    for (auto watermarkType = static_cast<uint8_t>(CUSTOM_WATER_MARK);
+        watermarkType < static_cast<uint8_t>(SYSTEM_WATER_MARK); watermarkType++) {
+        DrawWatermark(canvas, params, static_cast<SurfaceWatermarkType>(watermarkType));
+    }
+}
+
+void RSSurfaceRenderNodeDrawable::DrawWatermark(RSPaintFilterCanvas& canvas, const RSSurfaceRenderParams& params,
+    const SurfaceWatermarkType &watermarkType)
+{
     auto& renderThreadParams = RSUniRenderThread::Instance().GetRSRenderThreadParams();
     if (!renderThreadParams) {
         RS_LOGE("SurfaceNodeDrawable DrawWatermark renderThreadParams is nullptr");
         return;
     }
     auto surfaceRect = params.GetBounds();
-    for (auto& [name, isEnabled] : params.GetWatermarksEnabled()) {
+    for (const auto& [name, isEnabled] : params.GetSurfaceWatermarkEnabledMap(watermarkType)) {
         if (!isEnabled) {
             continue;
         }
-        auto nodeId = GetId();
-        auto pid = ExtractPid(nodeId);
-        auto watermark = renderThreadParams->GetWatermark(pid, name);
-        if (!watermark) {
-            continue;
-        }
-        auto imagePtr = RSPixelMapUtil::ExtractDrawingImage(watermark);
+        auto imagePtr = renderThreadParams->GetWatermark(name);
         if (!imagePtr || imagePtr->GetWidth() == 0 || imagePtr->GetHeight() == 0) {
             continue;
         }
@@ -526,7 +530,7 @@ bool RSSurfaceRenderNodeDrawable::DrawCacheImageForMultiScreenView(RSPaintFilter
 bool RSSurfaceRenderNodeDrawable::QuickGetDrawState(RSPaintFilterCanvas* rscanvas,
     Drawing::Region& curSurfaceDrawRegion, RSSurfaceRenderParams* surfaceParams)
 {
-    if (!rscanvas->IsQuickGetDrawState()) {
+    if (!rscanvas->IsQuickDrawState()) {
         return false;
     }
 
@@ -727,10 +731,6 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         if (GetDrawSkipType() == DrawSkipType::NONE) {
             SetDrawSkipType(DrawSkipType::UI_FIRST_CACHE_SKIP);
         }
-        return;
-    }
-    if (DrawHDRCacheWithDmaFFRT(*rscanvas, *surfaceParams)) {
-        SetDrawSkipType(DrawSkipType::HARDWARE_HDR_CACHE_SKIP);
         return;
     }
 
@@ -1343,6 +1343,7 @@ void RSSurfaceRenderNodeDrawable::DealWithSelfDrawingNodeBuffer(
     surfaceParams.SetGlobalAlpha(1.0f);
     uint32_t threadId = canvas.GetParallelThreadId();
     auto params = RSUniRenderUtil::CreateBufferDrawParam(*this, false, threadId);
+    params.ignoreAlpha = surfaceParams.GetSurfaceBufferOpaque();
     params.targetColorGamut = GetAncestorDisplayColorGamut(surfaceParams);
 #ifdef USE_VIDEO_PROCESSING_ENGINE
     params.sdrNits = surfaceParams.GetSdrNit();

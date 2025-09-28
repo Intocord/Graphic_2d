@@ -1568,8 +1568,8 @@ HWTEST_F(RSSurfaceRenderNodeTest, HdrVideoTest, TestSize.Level1)
     EXPECT_EQ(testNode->GetVideoHdrStatus(), HdrStatus::HDR_VIDEO);
     testNode->SetVideoHdrStatus(HdrStatus::NO_HDR);
     EXPECT_EQ(testNode->GetVideoHdrStatus(), HdrStatus::NO_HDR);
-    testNode->SetVideoHdrStatus(HdrStatus::AI_HDR_VIDEO);
-    EXPECT_EQ(testNode->GetVideoHdrStatus(), HdrStatus::AI_HDR_VIDEO);
+    testNode->SetVideoHdrStatus(HdrStatus::AI_HDR_VIDEO_GTM);
+    EXPECT_EQ(testNode->GetVideoHdrStatus(), HdrStatus::AI_HDR_VIDEO_GTM);
 }
 
 /**
@@ -2447,6 +2447,26 @@ HWTEST_F(RSSurfaceRenderNodeTest, GetOriAncoForceDoDirect, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetAncoFlags
+ * @tc.desc: test results of SetAncoFlags
+ * @tc.type: FUNC
+ * @tc.require: issueIARZ3Q
+ */
+HWTEST_F(RSSurfaceRenderNodeTest, SetAncoFlags, TestSize.Level1)
+{
+    std::shared_ptr<RSSurfaceRenderNode> testNode = std::make_shared<RSSurfaceRenderNode>(id);
+    NodeId idTop = 1;
+    testNode->stagingRenderParams_ = std::make_unique<RSSurfaceRenderParams>(idTop);
+    auto surfaceParams = static_cast<RSSurfaceRenderParams *>(testNode->stagingRenderParams_.get());
+    ASSERT_NE(surfaceParams, nullptr);
+ 
+    testNode->SetAncoFlags(static_cast<uint32_t>(AncoFlags::IS_ANCO_NODE));
+    EXPECT_EQ(surfaceParams->isForceRefresh_, false);
+    testNode->SetAncoFlags(static_cast<uint32_t>(AncoFlags::ANCO_NATIVE_NODE));
+    EXPECT_EQ(surfaceParams->isForceRefresh_, true);
+}
+
+/**
  * @tc.name: SetTunnelLayerId
  * @tc.desc: test results of SetTunnelLayerId
  * @tc.type: FUNC
@@ -2768,6 +2788,25 @@ HWTEST_F(RSSurfaceRenderNodeTest, SetTopLayerZOrderTest, TestSize.Level1)
     node->isLayerTop_ = true;
     node->SetTopLayerZOrder(1);
     EXPECT_EQ(node->GetTopLayerZOrder(), 1);
+}
+
+/**
+ * @tc.name: SetSurfaceBufferOpaqueTest
+ * @tc.desc: SetSurfaceBufferOpaque and GetSurfaceBufferOpaque
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSSurfaceRenderNodeTest, SetSurfaceBufferOpaqueTest, TestSize.Level1)
+{
+    auto node = std::make_shared<RSSurfaceRenderNode>(id, context);
+    node->SetSurfaceBufferOpaque(true);
+    node->stagingRenderParams_ = std::make_unique<RSRenderParams>(id);
+    node->SetSurfaceBufferOpaque(true);
+    node->SetSurfaceBufferOpaque(true);
+    ASSERT_EQ(node->GetSurfaceBufferOpaque(), true);
+    ASSERT_EQ(node->GetBlendType(), GraphicBlendType::GRAPHIC_BLEND_NONE);
+    node->SetSurfaceBufferOpaque(false);
+    ASSERT_FALSE(node->GetSurfaceBufferOpaque());
+    ASSERT_EQ(node->GetBlendType(), GraphicBlendType::GRAPHIC_BLEND_SRCOVER);
 }
 } // namespace Rosen
 } // namespace OHOS

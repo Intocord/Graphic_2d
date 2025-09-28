@@ -118,6 +118,30 @@ public:
         return offsetY_;
     }
 
+    ScreenRotation GetMirrorSourceRotation() const
+    {
+        return mirrorSourceRotation_;
+    }
+
+    void SetMirrorSourceRotation(ScreenRotation rotation)
+    {
+        if (mirrorSourceRotation_ == rotation) {
+            return;
+        }
+        mirrorSourceRotation_ = rotation;
+        needSync_ = true;
+    }
+
+    uint32_t GetFixedWidth() const
+    {
+        return fixedWidth_;
+    }
+
+    uint32_t GetFixedHeight() const
+    {
+        return fixedHeight_;
+    }
+
 private:
     DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr ancestorScreenDrawable_;
     std::vector<Occlusion::Rect> topSurfaceOpaqueRects_;
@@ -128,6 +152,7 @@ private:
     bool needOffscreen_ = false;
     ScreenRotation screenRotation_ = ScreenRotation::ROTATION_0;
     ScreenRotation nodeRotation_ = ScreenRotation::INVALID_SCREEN_ROTATION;
+    ScreenRotation mirrorSourceRotation_ = ScreenRotation::INVALID_SCREEN_ROTATION;
     bool isRotationChanged_ = false;
 
     bool isMirrorDisplay_ = false;
@@ -142,6 +167,8 @@ private:
 
     float offsetX_ = 0.f;
     float offsetY_ = 0.f;
+    uint32_t fixedWidth_ = 0;
+    uint32_t fixedHeight_ = 0;
 
     friend class RSLogicalDisplayRenderNode;
 };

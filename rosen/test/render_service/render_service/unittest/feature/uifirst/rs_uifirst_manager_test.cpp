@@ -816,6 +816,7 @@ HWTEST_F(RSUifirstManagerTest, UpdateUifirstNodesPhone002, TestSize.Level1)
     surfaceNode3->instanceRootNodeId_ = 1;
     surfaceNode3->shouldPaint_ = true;
     surfaceNode3->SetSubThreadAssignable(true);
+    uifirstManager_.SetCardUiFirstSwitch(true);
     uifirstManager_.UpdateUifirstNodes(*surfaceNode3, false);
     ASSERT_EQ(surfaceNode3->lastFrameUifirstFlag_, MultiThreadCacheType::ARKTS_CARD);
 }
@@ -956,7 +957,10 @@ HWTEST_F(RSUifirstManagerTest, UpdateUifirstNodesPC_001, TestSize.Level1)
     NodeId screenNodeId = 2;
     auto rsContext = std::make_shared<RSContext>();
     visitor->curScreenNode_ = std::make_shared<RSScreenRenderNode>(screenNodeId, 0, rsContext->weak_from_this());
-
+    NodeId id = 0;
+    RSDisplayNodeConfig config;
+    auto displayNode = std::make_shared<RSLogicalDisplayRenderNode>(id, config);
+    visitor->curLogicalDisplayNode_ = displayNode;
     // case01: shouldpaint of parent node is false
     rsCanvasRenderNode->shouldPaint_ = false;
     leashWindowNode->shouldPaint_ = true;
@@ -2866,12 +2870,18 @@ HWTEST_F(RSUifirstManagerTest, ProcessFirstFrameCache, TestSize.Level1)
  */
 HWTEST_F(RSUifirstManagerTest, IsArkTsCardCache, TestSize.Level1)
 {
-    RSSurfaceRenderNode node(100);
-    RSDisplayNodeConfig displayConfig;
-    auto displayNode = std::make_shared<RSLogicalDisplayRenderNode>(10, displayConfig);
-    node.SetAncestorScreenNode(displayNode);
+    NodeId id = 100;
+    RSSurfaceRenderNode node(id);
+    auto context = std::make_shared<RSContext>();
+    auto screenNode = std::make_shared<RSScreenRenderNode>(id, 0, context->weak_from_this());
+    node.SetAncestorScreenNode(screenNode);
 
-    // leash window doesn't
+    // card disable uifirst by ccm
+    uifirstManager_.SetCardUiFirstSwitch(false);
+    EXPECT_FALSE(RSUifirstManager::IsArkTsCardCache(node, true));
+
+    uifirstManager_.SetCardUiFirstSwitch(true);
+    // leash window doesn't match
     uifirstManager_.SetUiFirstType(static_cast<int>(UiFirstCcmType::SINGLE));
     node.nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
     node.name_ = "ArkTSCardNode";
@@ -3129,6 +3139,69 @@ HWTEST_F(RSUifirstManagerTest, AddMarkedClearCacheNodeTest, TestSize.Level1)
     uifirstManager_.markedClearCacheNodes_.clear();
     uifirstManager_.AddMarkedClearCacheNode(1);
     ASSERT_EQ(uifirstManager_.markedClearCacheNodes_.size(), 1);
+}
+
+/**
+ * @tc.name: IsCacheSizeValid
+ * @tc.desc: Test IsCacheSizeValid for Rotate situation
+ * @tc.type: FUNC
+ * @tc.require: issue
+ */
+HWTEST_F(RSUifirstManagerTest, IsCacheSizeValid, TestSize.Level2)
+{
+    auto surfaceNodePtr = RSTestUtil::CreateSurfaceNode();
+    ASSERT_NE(surfaceNodePtr, nullptr);
+    auto& surfaceNode = *surfaceNodePtr;
+
+    auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams*>(surfaceNode.GetStagingRenderParams().get());
+    ASSERT_NE(stagingSurfaceParams, nullptr);
+
+    auto ret = false;
+
+    /* test case: defaultValue
+    */
+    ret = uifirstManager_.IsCacheSizeValid(surfaceNode);
+    EXPECT_TRUE(ret);
+
+    /* test case: lastUifirstFlag
+    */
+    surfaceNode.SetLastFrameUifirstFlag(MultiThreadCacheType::LEASH_WINDOW);
+    ret = uifirstManager_.IsCacheSizeValid(surfaceNode);
+    EXPECT_TRUE(ret);
+
+    /* test case: cachedSize
+    */
+    stagingSurfaceParams->SetCacheSize({0.f, 1.f});
+    ret = uifirstManager_.IsCacheSizeValid(surfaceNode);
+    EXPECT_TRUE(ret);
+    stagingSurfaceParams->SetCacheSize({1.f, 0.f});
+    ret = uifirstManager_.IsCacheSizeValid(surfaceNode);
+    EXPECT_TRUE(ret);
+    stagingSurfaceParams->SetCacheSize({1.f, 2.f});
+    ret = uifirstManager_.IsCacheSizeValid(surfaceNode);
+    EXPECT_TRUE(ret);
+
+    /* test case: lastCachedSize Rotate
+    */
+    stagingSurfaceParams->UpdateLastCacheSize();
+    ret = uifirstManager_.IsCacheSizeValid(surfaceNode);
+    EXPECT_TRUE(ret);
+
+    stagingSurfaceParams->SetCacheSize({2.f, 1.f});
+    ret = uifirstManager_.IsCacheSizeValid(surfaceNode);
+    EXPECT_FALSE(ret);
+
+    /* test case: Gravity::RESIZE
+    */
+    stagingSurfaceParams->SetUIFirstFrameGravity(Gravity::RESIZE);
+    ret = uifirstManager_.IsCacheSizeValid(surfaceNode);
+    EXPECT_TRUE(ret);
+
+    /* test case: invalid stagingSurfaceParams
+    */
+    surfaceNode.GetStagingRenderParams() = nullptr;
+    ret = uifirstManager_.IsCacheSizeValid(surfaceNode);
+    EXPECT_FALSE(ret);
 }
 
 /**

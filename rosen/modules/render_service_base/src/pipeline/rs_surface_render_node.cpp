@@ -46,6 +46,7 @@
 #include "render/rs_skia_filter.h"
 #include "transaction/rs_render_service_client.h"
 #include "visitor/rs_node_visitor.h"
+#include "render/rs_image_cache.h"
 #ifndef ROSEN_CROSS_PLATFORM
 #include "metadata_helper.h"
 #include <v1_0/cm_color_space.h>
@@ -160,6 +161,8 @@ RSSurfaceRenderNode::RSSurfaceRenderNode(
 #ifndef ROSEN_ARKUI_X
     MemoryInfo info = {sizeof(*this), ExtractPid(config.id), config.id, MEMORY_TYPE::MEM_RENDER_NODE};
     MemoryTrack::Instance().AddNodeRecord(config.id, info);
+    MemoryTrack::Instance().RegisterNodeMem(ExtractPid(config.id),
+        sizeof(*this), MEMORY_TYPE::MEM_RENDER_NODE);
 #endif
     MemorySnapshot::Instance().AddCpuMemory(ExtractPid(config.id), sizeof(*this));
     RsCommandVerifyHelper::GetInstance().AddSurfaceNodeCreateCnt(ExtractPid(config.id));
@@ -178,6 +181,8 @@ RSSurfaceRenderNode::~RSSurfaceRenderNode()
 #endif
 #ifndef ROSEN_ARKUI_X
     MemoryTrack::Instance().RemoveNodeRecord(GetId());
+    MemoryTrack::Instance().UnRegisterNodeMem(ExtractPid(GetId()),
+        sizeof(*this), MEMORY_TYPE::MEM_RENDER_NODE);
 #endif
     MemorySnapshot::Instance().RemoveCpuMemory(ExtractPid(GetId()), sizeof(*this));
     RsCommandVerifyHelper::GetInstance().SubSurfaceNodeCreateCnt(ExtractPid(GetId()));
@@ -431,6 +436,9 @@ void RSSurfaceRenderNode::OnTreeStateChanged()
                 GetId(), GetName().c_str());
             if (IsLeashWindow()) {
                 context->MarkNeedPurge(ClearMemoryMoment::COMMON_SURFACE_NODE_HIDE, RSContext::PurgeType::GENTLY);
+#if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
+                RSImageCache::Instance().RemoveImageMemForWindow(GetId());
+#endif
             }
             if (IS_SCB_WINDOW_TYPE(surfaceWindowType_)) {
                 context->MarkNeedPurge(ClearMemoryMoment::SCENEBOARD_SURFACE_NODE_HIDE, RSContext::PurgeType::STRONGLY);
@@ -493,7 +501,7 @@ void RSSurfaceRenderNode::OnSubSurfaceChanged()
         return;
     }
     std::shared_ptr<RSSurfaceRenderNode> parentSurfaceNode = parentNode->ReinterpretCastTo<RSSurfaceRenderNode>();
-    if (!parentSurfaceNode || !parentSurfaceNode->IsMainWindowType()) {
+    if (!parentSurfaceNode || !parentSurfaceNode->IsLeashOrMainWindow()) {
         if (auto instanceRootNode = parentNode->GetInstanceRootNode()) {
             parentSurfaceNode = instanceRootNode->ReinterpretCastTo<RSSurfaceRenderNode>();
         }
@@ -966,6 +974,8 @@ void RSSurfaceRenderNode::SetSkipLayer(bool isSkipLayer)
     } else {
         specialLayerManager_.RemoveIds(SpecialLayerType::SKIP, GetId());
     }
+    ROSEN_LOGI("RSSurfaceRenderNode::SetSkipLayer, NodeId: %{public}" PRIu64 ", SkipLayer:%{public}d",
+        GetId(), isSkipLayer);
     UpdateSpecialLayerInfoByTypeChange(SpecialLayerType::SKIP, isSkipLayer);
 }
 
@@ -981,6 +991,8 @@ void RSSurfaceRenderNode::SetSnapshotSkipLayer(bool isSnapshotSkipLayer)
     } else {
         specialLayerManager_.RemoveIds(SpecialLayerType::SNAPSHOT_SKIP, GetId());
     }
+    ROSEN_LOGI("RSSurfaceRenderNode::SetSnapshotSkipLayer, NodeId: %{public}" PRIu64 ", SnapshotSkipLayer:%{public}d",
+        GetId(), isSnapshotSkipLayer);
     UpdateSpecialLayerInfoByTypeChange(SpecialLayerType::SNAPSHOT_SKIP, isSnapshotSkipLayer);
 }
 
@@ -1282,6 +1294,10 @@ void RSSurfaceRenderNode::SetAncoFlags(uint32_t flags)
         return;
     }
     surfaceParams->SetAncoFlags(flags);
+    if (static_cast<uint32_t>(AncoFlags::ANCO_NATIVE_NODE) ==
+        (flags & static_cast<uint32_t>(AncoFlags::ANCO_NATIVE_NODE))) {
+        surfaceParams->SetForceRefresh(true);
+    }
 }
 
 void RSSurfaceRenderNode::SetAncoSrcCrop(const Rect& srcCrop)
@@ -1501,11 +1517,11 @@ void RSSurfaceRenderNode::NeedClearBufferCache(std::set<uint64_t>& bufferCacheSe
 
     if (auto buffer = surfaceHandler_->GetBuffer()) {
         bufferCacheSet.insert(buffer->GetBufferId());
-        RS_OPTIONAL_TRACE_NAME_FMT("NeedClearBufferCache bufferSeqNum:%d", buffer->GetSeqNum());
+        RS_OPTIONAL_TRACE_NAME_FMT("NeedClearBufferCache bufferSeqNum:%" PRIu64 "", buffer->GetBufferId());
     }
     if (auto preBuffer = surfaceHandler_->GetPreBuffer()) {
         bufferCacheSet.insert(preBuffer->GetBufferId());
-        RS_OPTIONAL_TRACE_NAME_FMT("NeedClearBufferCache preBufferSeqNum:%d", preBuffer->GetSeqNum());
+        RS_OPTIONAL_TRACE_NAME_FMT("NeedClearBufferCache preBufferSeqNum:%" PRIu64 "", preBuffer->GetBufferId());
     }
 #endif
 }
@@ -1522,7 +1538,7 @@ void RSSurfaceRenderNode::NeedClearPreBuffer(std::set<uint64_t>& bufferCacheSet)
     }
     if (auto preBuffer = surfaceHandler_->GetPreBuffer()) {
         bufferCacheSet.insert(preBuffer->GetBufferId());
-        RS_OPTIONAL_TRACE_NAME_FMT("NeedClearPreBuffer preBufferSeqNum:%d", preBuffer->GetSeqNum());
+        RS_OPTIONAL_TRACE_NAME_FMT("NeedClearPreBuffer preBufferSeqNum:%" PRIu64 "", preBuffer->GetBufferId());
     }
     surfaceParams->SetPreBuffer(nullptr);
     AddToPendingSyncList();
@@ -1958,7 +1974,7 @@ void RSSurfaceRenderNode::SetVisibleRegionRecursive(const Occlusion::Region& reg
 }
 
 void RSSurfaceRenderNode::ResetSurfaceOpaqueRegion(const RectI& screeninfo, const RectI& absRect,
-    const ScreenRotation screenRotation, const bool isFocusWindow, const Vector4<int>& cornerRadius)
+    const ScreenRotation screenRotation, const bool isContainerWindowTransparent, const Vector4<int>& cornerRadius)
 {
     Occlusion::Region absRegion { absRect };
     Occlusion::Region oldOpaqueRegion { opaqueRegion_ };
@@ -1977,9 +1993,9 @@ void RSSurfaceRenderNode::ResetSurfaceOpaqueRegion(const RectI& screeninfo, cons
         if (IsAppWindow() && HasContainerWindow()) {
             containerConfig_.outR_ = maxRadius;
             RS_OPTIONAL_TRACE_NAME_FMT("CalcOpaqueRegion [%s] has container: inR:[%d], outR:[%d], innerRect:[%s], "
-                "isFocus:[%d]", GetName().c_str(), containerConfig_.inR_, containerConfig_.outR_,
-                containerConfig_.innerRect_.ToString().c_str(), isFocusWindow);
-            opaqueRegion_ = ResetOpaqueRegion(GetAbsDrawRect(), screenRotation, isFocusWindow);
+                "isContainerWindowTransparent:[%d]", GetName().c_str(), containerConfig_.inR_, containerConfig_.outR_,
+                containerConfig_.innerRect_.ToString().c_str(), isContainerWindowTransparent);
+            opaqueRegion_ = ResetOpaqueRegion(GetAbsDrawRect(), screenRotation, isContainerWindowTransparent);
             opaqueRegion_.AndSelf(absRegion);
         } else {
             if (!cornerRadius.IsZero()) {
@@ -2286,22 +2302,24 @@ Occlusion::Region RSSurfaceRenderNode::SetFocusedWindowOpaqueRegion(const RectI&
 void RSSurfaceRenderNode::SetCornerRadiusOpaqueRegion(
     const RectI& absRect, const Vector4<int>& cornerRadius)
 {
-    Occlusion::Rect opaqueRect0{ absRect.GetLeft(), absRect.GetTop(),
+    Occlusion::Rect rect0{absRect.GetLeft(), absRect.GetTop(),
         absRect.GetRight(), absRect.GetBottom()};
-    Occlusion::Rect opaqueRect1{ absRect.GetLeft(), absRect.GetTop(),
-        absRect.GetLeft() + cornerRadius.x_, absRect.GetTop() + cornerRadius.x_};
-    Occlusion::Rect opaqueRect2{ absRect.GetRight() - cornerRadius.y_, absRect.GetTop(),
-        absRect.GetRight(), absRect.GetTop() + cornerRadius.y_};
-    Occlusion::Rect opaqueRect3{ absRect.GetRight() - cornerRadius.z_, absRect.GetBottom() - cornerRadius.z_,
-        absRect.GetRight(), absRect.GetBottom()};
-    Occlusion::Rect opaqueRect4{ absRect.GetLeft(), absRect.GetBottom() - cornerRadius.w_,
-        absRect.GetLeft() + cornerRadius.w_, absRect.GetBottom()};
 
-    Occlusion::Region r0{opaqueRect0};
-    Occlusion::Region r1{opaqueRect1};
-    Occlusion::Region r2{opaqueRect2};
-    Occlusion::Region r3{opaqueRect3};
-    Occlusion::Region r4{opaqueRect4};
+    const auto& cornerRect = GetGlobalCornerRect();
+    Occlusion::Rect rect1{cornerRect.GetLeft(), cornerRect.GetTop(),
+        cornerRect.GetLeft() + cornerRadius.x_, cornerRect.GetTop() + cornerRadius.x_};
+    Occlusion::Rect rect2{cornerRect.GetRight() - cornerRadius.y_, cornerRect.GetTop(),
+        cornerRect.GetRight(), cornerRect.GetTop() + cornerRadius.y_};
+    Occlusion::Rect rect3{cornerRect.GetRight() - cornerRadius.z_, cornerRect.GetBottom() - cornerRadius.z_,
+        cornerRect.GetRight(), cornerRect.GetBottom()};
+    Occlusion::Rect rect4{cornerRect.GetLeft(), cornerRect.GetBottom() - cornerRadius.w_,
+        cornerRect.GetLeft() + cornerRadius.w_, cornerRect.GetBottom()};
+
+    Occlusion::Region r0{rect0};
+    Occlusion::Region r1{rect1};
+    Occlusion::Region r2{rect2};
+    Occlusion::Region r3{rect3};
+    Occlusion::Region r4{rect4};
     roundedCornerRegion_ = r1.Or(r2).Or(r3).Or(r4);
     opaqueRegion_ = r0.Sub(r1).Sub(r2).Sub(r3).Sub(r4);
 }
@@ -2447,7 +2465,7 @@ void RSSurfaceRenderNode::RotateCorner(int rotationDegree, Vector4<int>& cornerR
 }
 
 void RSSurfaceRenderNode::CheckAndUpdateOpaqueRegion(const RectI& screeninfo, const ScreenRotation screenRotation,
-    const bool isFocusWindow)
+    const bool isContainerWindowTransparent)
 {
     auto absRect = GetInnerAbsDrawRect();
     Vector4f tmpCornerRadius;
@@ -2471,20 +2489,21 @@ void RSSurfaceRenderNode::CheckAndUpdateOpaqueRegion(const RectI& screeninfo, co
         RotateCorner(rotationDegree, cornerRadius);
     }
 
-    if (!CheckOpaqueRegionBaseInfo(screeninfo, absRect, screenRotation, isFocusWindow, cornerRadius)) {
+    if (!CheckOpaqueRegionBaseInfo(screeninfo, absRect, screenRotation, isContainerWindowTransparent, cornerRadius)) {
         if (absRect.IsEmpty()) {
             RS_LOGD("%{public}s absRect is empty, absDrawRect: %{public}s",
                 GetName().c_str(), GetAbsDrawRect().ToString().c_str());
             RS_TRACE_NAME_FMT("%s absRect is empty, absDrawRect: %s",
                 GetName().c_str(), GetAbsDrawRect().ToString().c_str());
         }
-        ResetSurfaceOpaqueRegion(screeninfo, absRect, screenRotation, isFocusWindow, cornerRadius);
-        SetOpaqueRegionBaseInfo(screeninfo, absRect, screenRotation, isFocusWindow, cornerRadius);
+        ResetSurfaceOpaqueRegion(screeninfo, absRect, screenRotation, isContainerWindowTransparent, cornerRadius);
+        SetOpaqueRegionBaseInfo(screeninfo, absRect, screenRotation, isContainerWindowTransparent, cornerRadius);
     }
 }
 
 bool RSSurfaceRenderNode::CheckOpaqueRegionBaseInfo(const RectI& screeninfo, const RectI& absRect,
-    const ScreenRotation screenRotation, const bool isFocusWindow, const Vector4<int>& cornerRadius) const
+    const ScreenRotation screenRotation, const bool isContainerWindowTransparent,
+    const Vector4<int>& cornerRadius) const
 {
     // OpaqueRegion should be recalculate under following circumstances.
     auto ret =
@@ -2494,12 +2513,13 @@ bool RSSurfaceRenderNode::CheckOpaqueRegionBaseInfo(const RectI& screeninfo, con
         // 2. Position and size of surface nodes changed.
         opaqueRegionBaseInfo_.absRect_ == absRect &&
         opaqueRegionBaseInfo_.oldDirty_ == GetOldDirty() &&
-        // 3. Focus/Non-focus window switching.
-        opaqueRegionBaseInfo_.isFocusWindow_ == isFocusWindow &&
+        // 3. Transparent/Non-trasparent container wndow switching.
+        opaqueRegionBaseInfo_.isContainerWindowTransparent_ == isContainerWindowTransparent &&
         // 4. Transparent/Non-trasparent wndow switching.
         opaqueRegionBaseInfo_.isTransparent_ == IsTransparent() &&
         // 5. Round corner changed.
         opaqueRegionBaseInfo_.cornerRadius_ == cornerRadius &&
+        opaqueRegionBaseInfo_.cornerRect_ == GetGlobalCornerRect() &&
         // 6. Container window changed.
         opaqueRegionBaseInfo_.hasContainerWindow_ == HasContainerWindow() &&
         opaqueRegionBaseInfo_.containerConfig_ == containerConfig_ &&
@@ -2510,14 +2530,15 @@ bool RSSurfaceRenderNode::CheckOpaqueRegionBaseInfo(const RectI& screeninfo, con
 }
 
 void RSSurfaceRenderNode::SetOpaqueRegionBaseInfo(const RectI& screeninfo, const RectI& absRect,
-    const ScreenRotation screenRotation, const bool isFocusWindow, const Vector4<int>& cornerRadius)
+    const ScreenRotation screenRotation, const bool isContainerWindowTransparent, const Vector4<int>& cornerRadius)
 {
     opaqueRegionBaseInfo_.screenRect_ = screeninfo;
     opaqueRegionBaseInfo_.absRect_ = absRect;
     opaqueRegionBaseInfo_.oldDirty_ = GetOldDirty();
     opaqueRegionBaseInfo_.screenRotation_ = screenRotation;
-    opaqueRegionBaseInfo_.isFocusWindow_ = isFocusWindow;
+    opaqueRegionBaseInfo_.isContainerWindowTransparent_ = isContainerWindowTransparent;
     opaqueRegionBaseInfo_.cornerRadius_ = cornerRadius;
+    opaqueRegionBaseInfo_.cornerRect_ = GetGlobalCornerRect();
     opaqueRegionBaseInfo_.isTransparent_ = IsTransparent();
     opaqueRegionBaseInfo_.hasContainerWindow_ = HasContainerWindow();
     opaqueRegionBaseInfo_.containerConfig_ = containerConfig_;
@@ -3100,6 +3121,7 @@ void RSSurfaceRenderNode::UpdateRenderParams()
         RS_LOGE("RSSurfaceRenderNode::UpdateRenderParams surfaceParams is null");
         return;
     }
+    surfaceParams->UpdateLastCacheSize();
     auto& properties = GetRenderProperties();
 #ifndef ROSEN_CROSS_PLATFORM
     if (surfaceHandler_ && surfaceHandler_->GetConsumer()) {
@@ -3327,11 +3349,6 @@ const std::unordered_map<std::string, bool>& RSSurfaceRenderNode::GetWatermark()
     return watermarkHandles_;
 }
 
-bool RSSurfaceRenderNode::IsWatermarkEmpty() const
-{
-    return watermarkHandles_.empty();
-}
-
 void RSSurfaceRenderNode::SetSdrNit(float sdrNit)
 {
 #ifdef RS_ENABLE_GPU
@@ -3420,18 +3437,50 @@ bool RSSurfaceRenderNode::GetSdrHasMetadata() const
 #endif
 }
 
-void RSSurfaceRenderNode::SetWatermarkEnabled(const std::string& name, bool isEnabled)
+void RSSurfaceRenderNode::SetWatermarkEnabled(const std::string& name, bool isEnabled,
+    SurfaceWatermarkType watermarkType)
 {
+    SetDirty();
     if (isEnabled) {
         RS_LOGI("RSSurfaceRenderNode::SetWatermarkEnabled[%{public}d], Name:%{public}s", isEnabled, name.c_str());
     }
 #ifdef RS_ENABLE_GPU
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
     if (surfaceParams) {
-        surfaceParams->SetWatermarkEnabled(name, isEnabled);
+        if (watermarkType == CUSTOM_WATER_MARK) {
+            surfaceParams->SetCustomWatermarkEnabled(name, isEnabled);
+        } else {
+            surfaceParams->SetSystemWatermarkEnabled(name, isEnabled);
+        }
     }
 #endif
     AddToPendingSyncList();
+}
+
+void RSSurfaceRenderNode::ClearWatermarkEnabled(const std::string& name, SurfaceWatermarkType watermarkType)
+{
+    SetDirty();
+#ifdef RS_ENABLE_GPU
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
+    if (surfaceParams) {
+        if (watermarkType == CUSTOM_WATER_MARK) {
+            surfaceParams->ClearCustomWatermarkEnabled(name);
+        } else {
+            surfaceParams->ClearSystemWatermarkEnabled(name);
+        }
+    }
+#endif
+    AddToPendingSyncList();
+}
+
+std::unordered_map<std::string, bool> RSSurfaceRenderNode::GetSurfaceWatermarkEnabledMap(
+    SurfaceWatermarkType watermarkType)
+{
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
+    if (surfaceParams) {
+        return surfaceParams->GetSurfaceWatermarkEnabledMap(watermarkType);
+    }
+    return {};
 }
 
 void RSSurfaceRenderNode::SetAbilityState(RSSurfaceNodeAbilityState abilityState)
@@ -3657,6 +3706,32 @@ void RSSurfaceRenderNode::SetFrameGravityNewVersionEnabled(bool isEnabled)
     AddToPendingSyncList();
 
     isFrameGravityNewVersionEnabled_ = isEnabled;
+}
+
+void RSSurfaceRenderNode::SetSurfaceBufferOpaque(bool isOpaque)
+{
+    ROSEN_LOGI("RSSurfaceRenderNode::SetSurfaceBufferOpaque, Node id:%{public}" PRIu64 ", isOpaque:%{public}d",
+        GetId(), isOpaque);
+    if (isSurfaceBufferOpaque_ == isOpaque) {
+        return;
+    }
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
+    if (surfaceParams == nullptr) {
+        ROSEN_LOGE("RSSurfaceRenderNode::SetSurfaceBufferOpaque failed! surfaceParams is null. id:%{public}"
+            "" PRIu64 ", isOpaque:%{public}d", GetId(), isOpaque);
+        return;
+    }
+    surfaceParams->SetSurfaceBufferOpaque(isOpaque);
+    AddToPendingSyncList();
+    isSurfaceBufferOpaque_ = isOpaque;
+#ifndef ROSEN_CROSS_PLATFORM
+    SetBlendType(isOpaque ? GraphicBlendType::GRAPHIC_BLEND_NONE : GraphicBlendType::GRAPHIC_BLEND_SRCOVER);
+#endif
+}
+
+bool RSSurfaceRenderNode::GetSurfaceBufferOpaque() const
+{
+    return isSurfaceBufferOpaque_;
 }
 
 bool RSSurfaceRenderNode::isForcedClipHole() const

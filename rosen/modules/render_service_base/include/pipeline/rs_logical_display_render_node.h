@@ -86,6 +86,11 @@ public:
         screenRotation_ = screenRotation;
     }
 
+    void SetMirrorSourceRotation(ScreenRotation mirrorSourceRotation)
+    {
+        mirrorSourceRotation_ = mirrorSourceRotation;
+    }
+
     ScreenRotation GetScreenRotation() const
     {
         return screenRotation_;
@@ -146,6 +151,10 @@ public:
     void SetCompositeType(CompositeType type);
     CompositeType GetCompositeType() const;
 
+    void UpdateFixedSize();
+    uint32_t GetFixedWidth() const;
+    uint32_t GetFixedHeight() const;
+
     Occlusion::Region GetTopSurfaceOpaqueRegion() const;
 
     void RecordTopSurfaceOpaqueRects(Occlusion::Rect rect)
@@ -189,6 +198,9 @@ private:
     bool lastRotationChanged_ = false;
     float lastRotation_ = 0.f;
 
+    uint32_t fixedWidth_ = 0;
+    uint32_t fixedHeight_ = 0;
+
     int32_t currentScbPid_ = -1;
     int32_t lastScbPid_ = -1;
     std::vector<int32_t> oldScbPids_ {};
@@ -197,6 +209,7 @@ private:
         std::make_shared<std::vector<std::shared_ptr<RSRenderNode>>>();
     
     ScreenRotation screenRotation_ = ScreenRotation::ROTATION_0;
+    ScreenRotation mirrorSourceRotation_ = ScreenRotation::INVALID_SCREEN_ROTATION;
 
     bool isSecurityDisplay_ = false;
     bool isMirrorDisplay_ = false;

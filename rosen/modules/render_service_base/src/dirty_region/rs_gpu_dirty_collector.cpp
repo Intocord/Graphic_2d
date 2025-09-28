@@ -94,7 +94,7 @@ bool RSGpuDirtyCollector::DirtyRegionCompute(const sptr<SurfaceBuffer> &buffer, 
         src->top > static_cast<uint32_t>(buffer->GetHeight()) || src->bottom < 0 || src->bottom >
         static_cast<uint32_t>(buffer->GetHeight()) || src->left >= src->right || src->top >= src->bottom;
     if (isDirtyRegionInvalid) {
-        RS_OPTIONAL_TRACE_NAME_FMT("invalidBufferSelfDrawingData:[%d, %d, %d, %d]",
+        RS_OPTIONAL_TRACE_NAME_FMT("invalidBufferSelfDrawingData:[%u, %u, %u, %u]",
             src->left, src->top, src->right, src->bottom);
         return false;
     }
@@ -110,6 +110,16 @@ void RSGpuDirtyCollector::SetGpuDirtyEnabled(const sptr<SurfaceBuffer> &buffer, 
     auto src = RSGpuDirtyCollector::GetBufferSelfDrawingData(buffer);
     if (src != nullptr) {
         src->gpuDirtyEnable = RSSystemProperties::GetGpuDirtyApsEnabled() && gpuDirtyEnable;
+    }
+}
+
+void RSGpuDirtyCollector::SetSelfDrawingBufferQueueId(const sptr<SurfaceBuffer> &buffer, const uint64_t bufferQueueId)
+{
+    if (buffer == nullptr) {
+        return;
+    }
+    if (auto src = RSGpuDirtyCollector::GetBufferSelfDrawingData(buffer)) {
+        src->bufferQueueId = bufferQueueId;
     }
 }
 #endif

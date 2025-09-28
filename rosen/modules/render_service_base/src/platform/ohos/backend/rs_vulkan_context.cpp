@@ -21,6 +21,8 @@
 #include <dlfcn.h>
 #include <vector>
 #include "common/rs_optional_trace.h"
+#include "hetero_hdr/rs_hdr_pattern_manager.h"
+#include "hetero_hdr/rs_hdr_vulkan_task.h"
 #include "platform/common/rs_log.h"
 #include "render_context/memory_handler.h"
 #ifdef USE_M133_SKIA
@@ -33,15 +35,6 @@
 #include "vulkan/vulkan_core.h"
 #include "vulkan/vulkan_ohos.h"
 #include "sync_fence.h"
-
-#include "third_party/skia/include/gpu/GrDirectContext.h"
-#include "third_party/skia/include/gpu/vk/GrVkBackendContext.h"
-#include "third_party/skia/src/gpu/GrDirectContextPriv.h"
-#include "third_party/skia/src/gpu/vk/GrVkCommandBuffer.h"
-#include "third_party/skia/src/gpu/vk/GrVkGpu.h"
-#include "third_party/skia/src/gpu/vk/GrVkSemaphore.h"
-
-#include "hetero_hdr/rs_hdr_pattern_manager.h"
 
 #define ACQUIRE_PROC(name, context)                         \
     if (!(vk##name = AcquireProc("vk" #name, context))) {   \
@@ -57,8 +50,8 @@ std::map<int, std::pair<std::shared_ptr<Drawing::GPUContext>, bool>> RsVulkanCon
 std::mutex RsVulkanContext::drawingContextMutex_;
 std::recursive_mutex RsVulkanContext::recyclableSingletonMutex_;
 bool RsVulkanContext::isRecyclable_ = true;
-std::atomic RsVulkanContext::isRecyclableSingletonValid_ = false;
-std::atomic RsVulkanContext::isInited_ = false;
+std::atomic<bool> RsVulkanContext::isRecyclableSingletonValid_ = false;
+std::atomic<bool> RsVulkanContext::isInited_ = false;
 void* RsVulkanInterface::handle_ = nullptr;
 VkInstance RsVulkanInterface::instance_ = VK_NULL_HANDLE;
 
@@ -346,7 +339,6 @@ bool RsVulkanInterface::CreateDevice(bool isProtected, bool isHtsEnable)
     vkGetPhysicalDeviceFeatures2(physicalDevice_, &physicalDeviceFeatures2_);
 
     VkDeviceCreateFlags deviceCreateFlags = isHtsEnable ? VK_DEVICE_CREATE_HTS_ENABLE_BIT : 0;
-
     const VkDeviceCreateInfo createInfo = {
         .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, .pNext = &physicalDeviceFeatures2_,
         .flags = deviceCreateFlags,
@@ -889,7 +881,10 @@ VKAPI_ATTR VkResult RsVulkanContext::HookedVkQueueSubmit(VkQueue queue, uint32_t
         std::lock_guard<std::mutex> lock(vkInterface.graphicsQueueMutex_);
         RS_LOGD("%{public}s queue", __func__);
         RS_OPTIONAL_TRACE_NAME_FMT("%s queue", __func__);
-        return vkInterface.vkQueueSubmit(queue, submitCount, pSubmits, fence);
+        VkResult ret = vkInterface.vkQueueSubmit(queue, submitCount, pSubmits, fence);
+        std::vector<void*> keys = RSHDRVulkanTask::GetWaitSemaphoreKeys(pSubmits);
+        RSHDRPatternManager::Instance().MHCSubmitGPUTask(keys);
+        return ret;
     }
     RS_LOGE("%{public}s abnormal queue occured", __func__);
     return VK_ERROR_UNKNOWN;

@@ -31,6 +31,7 @@ void RSLogicalDisplayRenderParams::OnSync(const std::unique_ptr<RSRenderParams>&
     }
     targetLogicalDisplayRenderParam->topSurfaceOpaqueRects_ = topSurfaceOpaqueRects_;
     targetLogicalDisplayRenderParam->screenRotation_ = screenRotation_;
+    targetLogicalDisplayRenderParam->mirrorSourceRotation_ = mirrorSourceRotation_;
     targetLogicalDisplayRenderParam->screenId_ = screenId_;
     targetLogicalDisplayRenderParam->needOffscreen_ = needOffscreen_;
     targetLogicalDisplayRenderParam->nodeRotation_ = nodeRotation_;
@@ -49,6 +50,8 @@ void RSLogicalDisplayRenderParams::OnSync(const std::unique_ptr<RSRenderParams>&
     targetLogicalDisplayRenderParam->hasCaptureWindow_ = hasCaptureWindow_;
     targetLogicalDisplayRenderParam->offsetX_ = offsetX_;
     targetLogicalDisplayRenderParam->offsetY_ = offsetY_;
+    targetLogicalDisplayRenderParam->fixedWidth_ = fixedWidth_;
+    targetLogicalDisplayRenderParam->fixedHeight_ = fixedHeight_;
 
     RSRenderParams::OnSync(target);
 }

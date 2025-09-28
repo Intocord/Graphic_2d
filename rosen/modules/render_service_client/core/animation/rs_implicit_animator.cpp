@@ -30,6 +30,8 @@
 
 namespace OHOS {
 namespace Rosen {
+constexpr float MIN_SPEED = 1e-3f;
+
 int RSImplicitAnimator::OpenImplicitAnimation(const RSAnimationTimingProtocol& timingProtocol,
     const RSAnimationTimingCurve& timingCurve, std::shared_ptr<AnimationFinishCallback>&& finishCallback,
     std::shared_ptr<AnimationRepeatCallback>&& repeatCallback)
@@ -148,7 +150,7 @@ void RSImplicitAnimator::ProcessEmptyAnimations(const std::shared_ptr<AnimationF
 
 std::vector<std::shared_ptr<RSAnimation>> RSImplicitAnimator::CloseImplicitAnimation()
 {
-    if (globalImplicitParams_.empty() || implicitAnimations_.empty() || keyframeAnimations_.empty()) {
+    if (!CheckImplicitAnimationConditions()) {
         ROSEN_LOGD("Failed to close implicit animation, need to open implicit animation firstly!");
         return {};
     }
@@ -258,7 +260,7 @@ void RSImplicitAnimator::ProcessAnimationFinishCallbackGuaranteeTask()
 
 CancelAnimationStatus RSImplicitAnimator::CloseImplicitCancelAnimation()
 {
-    if (globalImplicitParams_.empty() || implicitAnimations_.empty() || keyframeAnimations_.empty()) {
+    if (!CheckImplicitAnimationConditions()) {
         ROSEN_LOGD("Failed to close cancel implicit animation, need to open implicit animation firstly!");
         return CancelAnimationStatus::NO_OPEN_CLOSURE;
     }
@@ -294,8 +296,9 @@ std::vector<std::pair<std::shared_ptr<RSAnimation>, NodeId>> RSImplicitAnimator:
         return {};
     }
     if (isAddImplictAnimation) {
-        if (globalImplicitParams_.empty()) {
-            ROSEN_LOGD("Failed to close interactive implicit animation, globalImplicitParams is empty!");
+        if (globalImplicitParams_.empty() || implicitAnimations_.empty()) {
+            ROSEN_LOGD(
+                "Failed to close interactive implicit animation, globalImplicitParams or implicitAnimations is empty!");
             return {};
         }
 
@@ -519,8 +522,19 @@ void RSImplicitAnimator::EndImplicitTransition()
     PopImplicitParam();
 }
 
+void RSImplicitAnimator::ApplyAnimationSpeedMultiplier(float multiplier)
+{
+    if (multiplier < MIN_SPEED) {
+        RS_LOGW("RSImplicitAnimator::ApplyAnimationSpeedMultiplier, invalid multiplier %{public}f", multiplier);
+        speedMultiplier_ = 1.f;
+        return;
+    }
+    speedMultiplier_ = multiplier;
+}
+
 void RSImplicitAnimator::PushImplicitParam(const std::shared_ptr<RSImplicitAnimationParam>& implicitParam)
 {
+    implicitParam->timingProtocol_.SetSpeed(implicitParam->timingProtocol_.GetSpeed() * speedMultiplier_);
     implicitAnimationParams_.emplace(implicitParam);
 }
 
@@ -534,9 +548,19 @@ void RSImplicitAnimator::PopImplicitParam()
     implicitAnimationParams_.pop();
 }
 
+bool RSImplicitAnimator::CheckImplicitAnimationConditions()
+{
+    if (globalImplicitParams_.empty() || implicitAnimations_.empty() || keyframeAnimations_.empty() ||
+        implicitAnimationParams_.empty()) {
+        ROSEN_LOGE("CheckImplicitAnimationConditions failed, need to open implicit transition firstly!");
+        return false;
+    }
+    return true;
+}
+
 void RSImplicitAnimator::CreateImplicitTransition(RSNode& target)
 {
-    if (globalImplicitParams_.empty() || implicitAnimations_.empty() || keyframeAnimations_.empty()) {
+    if (!CheckImplicitAnimationConditions()) {
         ROSEN_LOGE("Failed to create implicit transition, need to open implicit transition firstly!");
         return;
     }
@@ -584,7 +608,7 @@ void RSImplicitAnimator::CreateImplicitAnimation(const std::shared_ptr<RSNode>& 
     std::shared_ptr<RSPropertyBase> property, const std::shared_ptr<RSPropertyBase>& startValue,
     const std::shared_ptr<RSPropertyBase>& endValue)
 {
-    if (globalImplicitParams_.empty() || implicitAnimations_.empty() || keyframeAnimations_.empty()) {
+    if (!CheckImplicitAnimationConditions()) {
         ROSEN_LOGE("Failed to create implicit animation, need to open implicit animation firstly!");
         return;
     }
@@ -653,11 +677,6 @@ void RSImplicitAnimator::CreateImplicitAnimation(const std::shared_ptr<RSNode>& 
             animation = pathImplicitParam->CreateAnimation(property, startValue, endValue);
             break;
         }
-        case ImplicitAnimationParamType::TRANSITION: {
-            auto implicitTransitionParam = static_cast<RSImplicitTransitionParam*>(params.get());
-            animation = implicitTransitionParam->CreateAnimation(property, startValue, endValue);
-            break;
-        }
         case ImplicitAnimationParamType::CANCEL: {
             // CreateEmptyAnimation
             if (property->id_ == 0) {
@@ -704,9 +723,7 @@ void RSImplicitAnimator::CreateImplicitAnimation(const std::shared_ptr<RSNode>& 
         animation->GetDuration(), protocol.GetRepeatCount(), protocol.GetInterfaceName(), target->GetFrameNodeId(),
         target->GetFrameNodeTag(), target->GetType());
 
-    if (params->GetType() == ImplicitAnimationParamType::TRANSITION ||
-        params->GetType() == ImplicitAnimationParamType::KEYFRAME) {
-        // for transition this will create custom transition animation, there is no need to add it to target.
+    if (params->GetType() == ImplicitAnimationParamType::KEYFRAME) {
         // for keyframe animations, we don't add it to target now, we will add it later in
         // RSImplicitAnimator::CloseImplicitAnimation.
         return;
@@ -732,7 +749,7 @@ void RSImplicitAnimator::CreateImplicitAnimationWithInitialVelocity(const std::s
     const std::shared_ptr<RSPropertyBase>& property, const std::shared_ptr<RSPropertyBase>& startValue,
     const std::shared_ptr<RSPropertyBase>& endValue, const std::shared_ptr<RSPropertyBase>& velocity)
 {
-    if (globalImplicitParams_.empty() || implicitAnimations_.empty() || keyframeAnimations_.empty()) {
+    if (!CheckImplicitAnimationConditions()) {
         ROSEN_LOGE("RSImplicitAnimator::CreateImplicitAnimationWithInitialVelocity:Failed to create implicit "
                    "animation, need to open implicit animation firstly!");
         return;
