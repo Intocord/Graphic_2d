@@ -38,7 +38,8 @@
 #include "screen_manager/rs_screen_manager.h"
 #include "visitor/rs_node_visitor.h"
 #include "info_collection/rs_hdr_collection.h"
-
+#include "display_engine/rs_luminance_control.h"
+z
 namespace OHOS {
 namespace Rosen {
 class RSPaintFilterCanvas;
@@ -339,6 +340,8 @@ private:
     void CollectSurfaceLockLayer(RSSurfaceRenderNode& node);
 
     void CheckFilterNeedEnableDebug(RSEffectRenderNode& node, bool hasEffectNodeInParent);
+    // Used for BT2020 demo
+    void EraseGamutForBt2020Demo(std::vector<ScreenColorGamut>& mode);
 
     friend class RSUniHwcVisitor;
     std::unique_ptr<RSUniHwcVisitor> hwcVisitor_;
