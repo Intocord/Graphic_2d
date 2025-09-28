@@ -129,5 +129,10 @@ bool RSLuminanceControl::IsBrightnessInfoChanged(ScreenId screenId)
 {
     return false;
 }
+
+bool RSLuminanceControl::IsForbidBt2020() const
+{
+    return false;
+}
 } // namespace Rosen
 } // namespace OHOS
