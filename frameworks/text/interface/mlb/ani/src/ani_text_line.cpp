@@ -38,7 +38,7 @@ using namespace OHOS::Rosen;
 namespace {
 constexpr size_t ARGC_TWO = 2;
 const std::string GET_TEXT_RANGE_SIGN = ":C{" + std::string(ANI_INTERFACE_RANGE) + "}";
-const std::string GET_LYPH_RUNS_SIGN = ":C{" + std::string(ANI_ARRAY) + "}";
+const std::string GET_GLYPH_RUNS_SIGN = ":C{" + std::string(ANI_ARRAY) + "}";
 const std::string PAINT_SIGN = "C{" + std::string(ANI_CLASS_CANVAS) + "}dd:";
 const std::string CREATE_TRUNCATED_LINE_SIGN =
     "dE{" + std::string(ANI_ENUM_ELLIPSIS_MODE) + "}C{std.core.String}:C{" + std::string(ANI_CLASS_TEXT_LINE) + "}";
