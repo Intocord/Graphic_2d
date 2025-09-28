@@ -66,7 +66,7 @@ ani_status AniTextLine::AniInit(ani_vm* vm, uint32_t* result)
     std::array methods = {
         ani_native_function{"getGlyphCount", ":i", reinterpret_cast<void*>(GetGlyphCount)},
         ani_native_function{"getTextRange", GET_TEXT_RANGE_SIGN.c_str(), reinterpret_cast<void*>(GetTextRange)},
-        ani_native_function{"getGlyphRuns", GET_LYPH_RUNS_SIGN.c_str(), reinterpret_cast<void*>(GetGlyphRuns)},
+        ani_native_function{"getGlyphRuns", GET_GLYPH_RUNS_SIGN.c_str(), reinterpret_cast<void*>(GetGlyphRuns)},
         ani_native_function{"paint", PAINT_SIGN.c_str(), reinterpret_cast<void*>(Paint)},
         ani_native_function{
             "createTruncatedLine", CREATE_TRUNCATED_LINE_SIGN.c_str(), reinterpret_cast<void*>(CreateTruncatedLine)},
