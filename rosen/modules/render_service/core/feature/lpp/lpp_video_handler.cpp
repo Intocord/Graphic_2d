@@ -29,7 +29,6 @@ LppVideoHandler& LppVideoHandler::Instance()
 void LppVideoHandler::ConsumeAndUpdateLppBuffer(
     uint64_t vsyncId, const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
     std::shared_ptr<RSSurfaceHandler> surfaceHandler;
     bool isInvalidNode = UNLIKELY(surfaceNode == nullptr) ||
                          surfaceNode->GetAbilityState() == RSSurfaceNodeAbilityState::BACKGROUND ||
@@ -43,6 +42,7 @@ void LppVideoHandler::ConsumeAndUpdateLppBuffer(
     if (consumer->GetSurfaceSourceType() != OHSurfaceSource::OH_SURFACE_SOURCE_LOWPOWERVIDEO) {
         return;
     }
+    std::lock_guard<std::mutex> lock(mutex_);
     bool needRemoveTopNode = lppConsumerMap_.find(vsyncId) == lppConsumerMap_.end() &&
                              lppConsumerMap_.size() >= LPP_SURFACE_NODE_MAX_SIZE;
     if (needRemoveTopNode) {
