@@ -355,4 +355,19 @@ HWTEST_F(RSLuminanceControlTest, LuminanceControl016, TestSize.Level1)
     ASSERT_NE(luminCtrl.rSLuminanceControlInterface_, nullptr);
     ASSERT_EQ(luminCtrl.IsBrightnessInfoChanged(0), false);
 }
+
+/**
+ * @tc.name: LuminanceControl017
+ * @tc.desc: Test LuminanceControl class members
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSLuminanceControlTest, LuminanceControl017, TestSize.Level1)
+{
+    auto& luminCtrl = RSLuminanceControl::Get();
+    auto mockRSLuminanceControl = MockRSLuminanceControl::GetInstance();
+    luminCtrl.rSLuminanceControlInterface_ = mockRSLuminanceControl.get();
+    ASSERT_NE(luminCtrl.rSLuminanceControlInterface_, nullptr);
+    ASSERT_EQ(luminCtrl.IsForbidBt2020(), false);
+}
 } // namespace OHOS::Rosen

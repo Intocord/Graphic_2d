@@ -67,6 +67,7 @@
 #include "feature_cfg/graphic_feature_param_manager.h"
 #include "feature/round_corner_display/rs_round_corner_display_manager.h"
 #include "feature/round_corner_display/rs_message_bus.h"
+#include "display_engine/rs_luminance_control.h"
 
 #include "rs_profiler.h"
 #ifdef SUBTREE_PARALLEL_ENABLE
@@ -387,6 +388,10 @@ void RSUniRenderVisitor::HandleColorGamuts(RSScreenRenderNode& node)
         RS_LOGD("HandleColorGamuts GetScreenSupportedColorGamuts failed, ret=%{public}d", ret);
         node.SetColorSpace(GRAPHIC_COLOR_GAMUT_SRGB);
     } else {
+        bool isForbidBt2020 = RSLuminanceControl::Get().IsForbid2020();
+        if (isForbidBt2020) {
+            EraseGamutForBt2020Demo(mode);
+        }
         node.SelectBestGamut(mode);
     }
 
@@ -3694,6 +3699,18 @@ void RSUniRenderVisitor::CheckFilterNeedEnableDebug(RSEffectRenderNode& node,
     }
 
     node.MarkFilterDebugEnabled();
+}
+
+void RSUniRenderVisitor::EraseGamutForBt2020Demo(std::vector<ScreenColorGamut>& mode)
+{
+    for (auto it = mode.begin(), it != mode.end();) {
+        if (*it == ScreenColorGamut::COLOR_GAMUT_BT2020 ||
+            *it == ScreenColorGamut::COLOR_GAMUT_DISPLAY_BT2020) {
+            it = mode.erase(it);
+        } else {
+            ++it;
+        }
+    }
 }
 } // namespace Rosen
 } // namespace OHOS
