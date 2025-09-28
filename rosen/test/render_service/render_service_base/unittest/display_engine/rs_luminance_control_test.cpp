@@ -54,6 +54,7 @@ public:
     MOCK_METHOD(double, GetMaxScaler, (ScreenId screenId), (override, const));
     MOCK_METHOD(BrightnessInfo, GetBrightnessInfo, (ScreenId screenId), (override));
     MOCK_METHOD(bool, IsBrightnessInfoChanged, (ScreenId screenId), (override));
+    MOCK_METHOD(bool, IsForbidBt2020, (), (override, const));
 
     float CalScaler(const float& maxContentLightLevel,
         const std::vector<uint8_t>& dynamicMetadata, const float& ratio, HdrStatus hdrStatus) override;
@@ -354,5 +355,20 @@ HWTEST_F(RSLuminanceControlTest, LuminanceControl016, TestSize.Level1)
     luminCtrl.rSLuminanceControlInterface_ = mockRSLuminanceControl.get();
     ASSERT_NE(luminCtrl.rSLuminanceControlInterface_, nullptr);
     ASSERT_EQ(luminCtrl.IsBrightnessInfoChanged(0), false);
+}
+
+/**
+ * @tc.name: LuminanceControl017
+ * @tc.desc: Test LuminanceControl class members
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSLuminanceControlTest, LuminanceControl017, TestSize.Level1)
+{
+    auto& luminCtrl = RSLuminanceControl::Get();
+    auto mockRSLuminanceControl = MockRSLuminanceControl::GetInstance();
+    luminCtrl.rSLuminanceControlInterface_ = mockRSLuminanceControl.get();
+    ASSERT_NE(luminCtrl.rSLuminanceControlInterface_, nullptr);
+    ASSERT_EQ(luminCtrl.IsForbidBt2020(), false);
 }
 } // namespace OHOS::Rosen

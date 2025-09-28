@@ -339,6 +339,8 @@ private:
     void CollectSurfaceLockLayer(RSSurfaceRenderNode& node);
 
     void CheckFilterNeedEnableDebug(RSEffectRenderNode& node, bool hasEffectNodeInParent);
+    // Used for BT2020 demo
+    void EraseGamutForBt2020Demo(std::vector<ScreenColorGamut>& mode);
 
     friend class RSUniHwcVisitor;
     std::unique_ptr<RSUniHwcVisitor> hwcVisitor_;
