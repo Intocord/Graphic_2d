@@ -2561,23 +2561,12 @@ bool RSMainThread::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNod
     auto rcdInfo = std::make_unique<RcdInfo>();
     DoScreenRcdTask(screenNode->GetId(), processor, rcdInfo, screenInfo);
 #endif
-    if (waitForRT) {
-#ifdef RS_ENABLE_GPU
-        RSUniRenderThread::Instance().PostSyncTask([processor, screenNode]() {
-            RS_TRACE_NAME("DoDirectComposition PostProcess");
-            HgmCore::Instance().SetDirectCompositionFlag(true);
-            processor->ProcessScreenSurface(*screenNode);
-            processor->PostProcess();
-        });
-#endif
-    } else {
+    RSUniRenderThread::Instance().PostSyncTask([processor, screenNode]() {
+        RS_TRACE_NAME("DoDirectComposition PostProcess");
         HgmCore::Instance().SetDirectCompositionFlag(true);
-#ifdef RS_ENABLE_GPU
         processor->ProcessScreenSurface(*screenNode);
         processor->PostProcess();
-#endif
-    }
-
+    });
     RS_LOGD("DoDirectComposition end");
     return true;
 }
