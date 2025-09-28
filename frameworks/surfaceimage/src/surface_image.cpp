@@ -474,7 +474,23 @@ SurfaceError SurfaceImage::AcquireNativeWindowBuffer(OHNativeWindowBuffer** nati
     sptr<SyncFence> acquireFence = SyncFence::InvalidFence();
     int64_t timestamp;
     Rect damage;
-    SurfaceError ret = AcquireBuffer(buffer, acquireFence, timestamp, damage);
+    SurfaceError ret = GSERROR_INTERNAL;
+    if (isLatest) {
+        AcquireBufferReturnValue returnValue;
+        ret = AcquireBuffer(returnValue, INT64_MAX, true);
+        if (ret != SURFACE_ERROR_OK) {
+            BLOGE("AcquireLatestBuffer failed: %{public}d, uniqueId: %{public}" PRIu64 "", ret, uniqueId_);
+            return ret;
+        }
+        buffer = returnValue.buffer;
+        acquireFence = returnValue.fence;
+        timestamp = returnValue.timestamp;
+        if (returnValue.damage.size() != 0) {
+            damage = returnValue.damages.at(0);
+        }
+    } else {
+        ret = AcquireBuffer(buffer, acquireFence, timestamp, damage);
+    }
     if (ret != SURFACE_ERROR_OK) {
         BLOGD("AcquireBuffer failed: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, uniqueId_);
         return ret;
