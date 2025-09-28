@@ -1396,9 +1396,6 @@ bool SkiaCanvas::DrawBlurImage(const Image& image, const Drawing::HpsBlurParamet
         return false;
     }
 
-#ifdef USE_M133_SKIA
-    return false;
-#else
     SkRect srcRect = SkRect::MakeLTRB(blurParams.src.GetLeft(), blurParams.src.GetTop(),
         blurParams.src.GetRight(), blurParams.src.GetBottom());
     SkRect dstRect = SkRect::MakeLTRB(blurParams.dst.GetLeft(), blurParams.dst.GetTop(),
@@ -1406,7 +1403,6 @@ bool SkiaCanvas::DrawBlurImage(const Image& image, const Drawing::HpsBlurParamet
 
     SkBlurArg blurArg(srcRect, dstRect, blurParams.sigma, blurParams.saturation, blurParams.brightness);
     return skCanvas_->drawBlurImage(img.get(), blurArg);
-#endif
 }
 
 bool SkiaCanvas::DrawImageEffectHPS(const Image& image,
@@ -1423,9 +1419,6 @@ std::array<int, 2> SkiaCanvas::CalcHpsBluredImageDimension(const Drawing::HpsBlu
         return {0, 0};
     }
 
-#ifdef USE_M133_SKIA
-    return {0, 0};
-#else
     SkRect srcRect = SkRect::MakeLTRB(blurParams.src.GetLeft(), blurParams.src.GetTop(),
         blurParams.src.GetRight(), blurParams.src.GetBottom());
     SkRect dstRect = SkRect::MakeLTRB(blurParams.dst.GetLeft(), blurParams.dst.GetTop(),
@@ -1433,7 +1426,6 @@ std::array<int, 2> SkiaCanvas::CalcHpsBluredImageDimension(const Drawing::HpsBlu
 
     SkBlurArg blurArg(srcRect, dstRect, blurParams.sigma, blurParams.saturation, blurParams.brightness);
     return skCanvas_->CalcHpsBluredImageDimension(blurArg);
-#endif
 }
 } // namespace Drawing
 } // namespace Rosen
