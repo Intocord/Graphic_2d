@@ -113,7 +113,8 @@ std::vector<ani_native_function> AniParagraph::InitMethods(ani_env* env)
         ani_native_function{"nativeGetLineMetricsAt", "i:C{@ohos.graphics.text.text.LineMetrics}",
             reinterpret_cast<void*>(GetLineMetricsAt)},
         ani_native_function{"updateColor", UPDATE_COLOR_SIGN.c_str(), reinterpret_cast<void*>(UpdateColor)},
-        ani_native_function{"updateDecoration", UPDATE_DECORATION_SIGN.c_str(), reinterpret_cast<void*>(UpdateDecoration)},
+        ani_native_function{"updateDecoration",
+            UPDATE_DECORATION_SIGN.c_str(), reinterpret_cast<void*>(UpdateDecoration)},
     };
     return methods;
 }
@@ -586,6 +587,7 @@ void AniParagraph::UpdateColor(ani_env* env, ani_object object, ani_object color
     textStyleTemplate.relayoutChangeBitmap.set(static_cast<size_t>(RelayoutTextStyleAttribute::FONT_COLOR));
     aniParagraph->typography_->UpdateAllTextStyles(textStyleTemplate);
 }
+
 void AniParagraph::UpdateDecoration(ani_env* env, ani_object object, ani_object decoration)
 {
     AniParagraph* aniParagraph = AniTextUtils::GetNativeFromObj<AniParagraph>(env, object);
