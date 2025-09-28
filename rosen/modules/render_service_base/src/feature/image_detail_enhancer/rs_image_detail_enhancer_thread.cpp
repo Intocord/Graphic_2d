@@ -333,11 +333,16 @@ bool RSImageDetailEnhancerThread::GetProcessReady(uint64_t imageId) const
     return it != processReadyMap_.end() ? it->second : false;
 }
 
-bool RSImageDetailEnhancerThread::GetEnableStatus() const
+bool RSImageDetailEnhancerThread::GetEnableStatus()
 {
 #if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
-    return std::atoi((system::GetParameter("rosen.isEnabledScaleImageAsync.enabled", "0")).c_str()) != 0 &&
-        isParamValidate_;
+    if (std::atoi((system::GetParameter("rosen.isEnabledScaleImageAsync.enabled", "0")).c_str()) != 0 &&
+        RSSystemProperties::GetMemoryWatermarkEnabled() &&
+        isParamValidate_){
+        return true;
+        }
+    ReleaseAllScaledImage();
+    return false;
 #endif
     return false;
 }
