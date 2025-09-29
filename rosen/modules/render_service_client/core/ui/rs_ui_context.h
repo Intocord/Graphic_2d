@@ -134,6 +134,8 @@ public:
      */
     void RemoveAnimationInner(const std::shared_ptr<RSAnimation>& animation);
 
+    void RemoveAnimationByAnimationCallbackId(AnimationCallbackId animationCallbackId);
+
     /**
      * @brief Gets the token associated with the current context.
      * 
