@@ -153,6 +153,18 @@ std::string VisibleDataToString(const VisibleData& val)
     return ss.str();
 }
 
+void EraseGamutForBt2020Demo(std::vector<ScreenColorGamut>& mode)
+{
+    for (auto it = mode.begin(); it != mode.end();) {
+        if (*it == ScreenColorGamut::COLOR_GAMUT_BT2020 ||
+            *it == ScreenColorGamut::COLOR_GAMUT_DISPLAY_BT2020) {
+            it = mode.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
+
 } // namespace
 
 std::unordered_set<NodeId> RSUniRenderVisitor::allBlackList_;
@@ -388,14 +400,7 @@ void RSUniRenderVisitor::HandleColorGamuts(RSScreenRenderNode& node)
         node.SetColorSpace(GRAPHIC_COLOR_GAMUT_SRGB);
     } else {
         if (RSLuminanceControl::Get().IsForbidBt2020()) {
-            for (auto it = mode.begin(); it != mode.end();) {
-                if (*it == ScreenColorGamut::COLOR_GAMUT_BT2020 ||
-                    *it == ScreenColorGamut::COLOR_GAMUT_DISPLAY_BT2020) {
-                    it = mode.erase(it);
-                } else {
-                    ++it;
-                }
-            }
+            EraseGamutForBt2020Demo(mode);
         }
         node.SelectBestGamut(mode);
     }
