@@ -1199,7 +1199,6 @@ public:
     {
         return animateState_;
     }
-    bool IsParentLeashWindowInScale() const;
 
     Occlusion::Rect GetSurfaceOcclusionRect(bool isUniRender);
 
