@@ -428,7 +428,7 @@ std::shared_ptr<Media::PixelMap> RandomDataCustomizedType::GetRandomPixelMap()
 RSShadowBlenderPara RandomDataCustomizedType::GetRandomRSShadowBlenderPara()
 {
     return {RandomDataBasicType::GetRandomFloat(), RandomDataBasicType::GetRandomFloat(),
-            RandomDataBasicType::GetRandomFloat(), RandomDataBasicType::GetRandomFloat()}
+            RandomDataBasicType::GetRandomFloat(), RandomDataBasicType::GetRandomFloat()};
 }
 
 
