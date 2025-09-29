@@ -388,7 +388,7 @@ void RSUniRenderVisitor::HandleColorGamuts(RSScreenRenderNode& node)
         RS_LOGD("HandleColorGamuts GetScreenSupportedColorGamuts failed, ret=%{public}d", ret);
         node.SetColorSpace(GRAPHIC_COLOR_GAMUT_SRGB);
     } else {
-        bool isForbidBt2020 = RSLuminanceControl::Get().IsForbid2020();
+        bool isForbidBt2020 = RSLuminanceControl::Get().IsForbidBt2020();
         if (isForbidBt2020) {
             EraseGamutForBt2020Demo(mode);
         }
@@ -3703,7 +3703,7 @@ void RSUniRenderVisitor::CheckFilterNeedEnableDebug(RSEffectRenderNode& node,
 
 void RSUniRenderVisitor::EraseGamutForBt2020Demo(std::vector<ScreenColorGamut>& mode)
 {
-    for (auto it = mode.begin(), it != mode.end();) {
+    for (auto it = mode.begin(); it != mode.end();) {
         if (*it == ScreenColorGamut::COLOR_GAMUT_BT2020 ||
             *it == ScreenColorGamut::COLOR_GAMUT_DISPLAY_BT2020) {
             it = mode.erase(it);
