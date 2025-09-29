@@ -387,9 +387,15 @@ void RSUniRenderVisitor::HandleColorGamuts(RSScreenRenderNode& node)
         RS_LOGD("HandleColorGamuts GetScreenSupportedColorGamuts failed, ret=%{public}d", ret);
         node.SetColorSpace(GRAPHIC_COLOR_GAMUT_SRGB);
     } else {
-        bool isForbidBt2020 = RSLuminanceControl::Get().IsForbidBt2020();
-        if (isForbidBt2020) {
-            EraseGamutForBt2020Demo(mode);
+        if (RSLuminanceControl::Get().IsForbidBt2020()) {
+            for (auto it = mode.begin(); it != mode.end();) {
+                if (*it == ScreenColorGamut::COLOR_GAMUT_BT2020 ||
+                    *it == ScreenColorGamut::COLOR_GAMUT_DISPLAY_BT2020) {
+                    it = mode.erase(it);
+                } else {
+                    ++it;
+                }
+            }
         }
         node.SelectBestGamut(mode);
     }
@@ -3698,18 +3704,6 @@ void RSUniRenderVisitor::CheckFilterNeedEnableDebug(RSEffectRenderNode& node,
     }
 
     node.MarkFilterDebugEnabled();
-}
-
-void RSUniRenderVisitor::EraseGamutForBt2020Demo(std::vector<ScreenColorGamut>& mode)
-{
-    for (auto it = mode.begin(); it != mode.end();) {
-        if (*it == ScreenColorGamut::COLOR_GAMUT_BT2020 ||
-            *it == ScreenColorGamut::COLOR_GAMUT_DISPLAY_BT2020) {
-            it = mode.erase(it);
-        } else {
-            ++it;
-        }
-    }
 }
 } // namespace Rosen
 } // namespace OHOS
