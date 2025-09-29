@@ -108,13 +108,6 @@ public:
      */
     virtual ~RSNode();
 
-    /*
-    * <important>
-    * If you want to add a draw interface to RSNode, decide whether to set the draw node type, otherwise,
-    * RSNode will be removed because there is no draw properties.
-    */
-    void SetDrawNodeType(DrawNodeType nodeType);
-
     // this id is ONLY used in hierarchy operation commands, this may differ from id_ when the node is a proxy node.
     virtual NodeId GetHierarchyCommandNodeId() const
     {
@@ -1632,8 +1625,6 @@ public:
 
     int32_t CalcExpectedFrameRate(const std::string& scene, float speed);
 
-    void SetOutOfParent(OutOfParentType outOfParent);
-
     void SetFrameNodeInfo(int32_t id, std::string tag);
 
     virtual void SetTextureExport(bool isTextureExportNode);
@@ -1720,8 +1711,6 @@ public:
     static void SetNeedCallbackNodeChange(bool needCallback);
     bool GetIsDrawn();
     void SetDrawNode();
-    DrawNodeType GetDrawNodeType() const;
-    void SyncDrawNodeType(DrawNodeType nodeType);
 
     const std::shared_ptr<RSPropertyBase> GetPropertyById(const PropertyId& propertyId);
     const std::shared_ptr<RSPropertyBase> GetPropertyByType(
@@ -2008,8 +1997,6 @@ private:
 
     bool isSuggestOpincNode_ = false;
     bool isDrawNode_ = false;
-    // Used to identify whether the node has real drawing property
-    DrawNodeType drawNodeType_ = DrawNodeType::PureContainerType;
     static bool isNeedCallbackNodeChange_;
 
     bool isUifirstNode_ = true;
@@ -2025,8 +2012,7 @@ private:
     std::map<ModifierId, std::shared_ptr<ModifierNG::RSModifier>> modifiersNG_;
     std::map<ModifierNG::RSModifierType, std::shared_ptr<ModifierNG::RSModifier>> modifiersNGCreatedBySetter_;
 
-    std::shared_ptr<RectF> drawRegion_;
-    OutOfParentType outOfParent_ = OutOfParentType::UNKNOWN;
+std::shared_ptr<RectF> drawRegion_;
 
     std::unordered_map<AnimationId, std::shared_ptr<RSAnimation>> animations_;
     std::unordered_map<PropertyId, uint32_t> animatingPropertyNum_;

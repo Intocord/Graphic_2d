@@ -120,7 +120,7 @@ void RSNodeCommandHelper::SetOutOfParent(RSContext& context, NodeId nodeId, OutO
     auto& nodeMap = context.GetNodeMap();
     auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
     if (node) {
-        node->SetOutOfParent(outOfParent);
+        // node->SetOutOfParent(outOfParent);
     }
 }
 
@@ -204,7 +204,7 @@ void RSNodeCommandHelper::SetDrawNodeType(RSContext& context, NodeId nodeId, Dra
     auto& nodeMap = context.GetNodeMap();
     auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
     if (node) {
-        node->SetDrawNodeType(nodeType);
+        // node->SetDrawNodeType(nodeType);
     }
 }
 

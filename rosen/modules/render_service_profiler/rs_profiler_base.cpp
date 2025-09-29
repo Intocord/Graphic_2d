@@ -1021,7 +1021,6 @@ std::string RSProfiler::UnmarshalNode(
     if (auto node = context.GetMutableNodeMap().GetRenderNode(nodeId)) {
         node->GetMutableRenderProperties().SetPositionZ(positionZ);
         node->GetMutableRenderProperties().SetPivotZ(pivotZ);
-        node->SetPriority(priority);
         node->nodeGroupType_ = nodeGroupType;
 #ifdef SUBTREE_PARALLEL_ENABLE
         node->MarkRepaintBoundary(isRepaintBoundary);

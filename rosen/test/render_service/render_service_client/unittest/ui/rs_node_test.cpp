@@ -6976,8 +6976,6 @@ HWTEST_F(RSNodeTest, SetColorBlend, TestSize.Level1)
 {
     auto rsNode = RSCanvasNode::Create();
     rsNode->SetColorBlend(1.0f);
-    rsNode->SetOutOfParent(OutOfParentType::UNKNOWN);
-    rsNode->SetOutOfParent(OutOfParentType::WITHIN);
     ASSERT_NE(RSTransactionProxy::GetInstance()->implicitRemoteTransactionData_, nullptr);
     rsNode->SetBoundsChangedCallback([](const Rosen::Vector4f vector4f) {});
     ASSERT_NE(rsNode->boundsChangedCallback_, nullptr);
@@ -7000,24 +6998,6 @@ HWTEST_F(RSNodeTest, MarkSuggestOpincNode, TestSize.Level1)
 
     rsNode->MarkSuggestOpincNode(true, true);
     EXPECT_TRUE(rsNode->isSuggestOpincNode_);
-}
-
-/**
- * @tc.name: SetOutOfParent
- * @tc.desc: test results of SetOutOfParent
- * @tc.type: FUNC
- * @tc.require: issueI9KQ6R
- */
-HWTEST_F(RSNodeTest, SetOutOfParent, TestSize.Level1)
-{
-    auto rsNode = RSCanvasNode::Create();
-    OutOfParentType outOfParent = OutOfParentType::UNKNOWN;
-    rsNode->SetOutOfParent(outOfParent);
-    EXPECT_NE(RSTransactionProxy::instance_, nullptr);
-
-    outOfParent = OutOfParentType::OUTSIDE;
-    rsNode->SetOutOfParent(outOfParent);
-    EXPECT_NE(RSTransactionProxy::instance_, nullptr);
 }
 
 /**
@@ -7587,75 +7567,6 @@ HWTEST_F(RSNodeTest, SetSkipCheckInMultiInstance, TestSize.Level1)
     rsNode->SetSkipCheckInMultiInstance(false);
     EXPECT_FALSE(rsNode->isSkipCheckInMultiInstance_);
 }
-
-/**
- * @tc.name: SetDrawNodeType
- * @tc.desc: test results of SetDrawNodeType
- * @tc.type: FUNC
- * @tc.require: IC8BLE
- */
-HWTEST_F(RSNodeTest, SetDrawNodeType001, TestSize.Level1)
-{
-    auto rsNode = RSCanvasNode::Create();
-    rsNode->SetNodeName("testNode");
-    rsNode->SetDrawNodeType(DrawNodeType::PureContainerType);
-    ASSERT_EQ(rsNode->drawNodeType_, DrawNodeType::PureContainerType);
-}
-
-/**
- * @tc.name: GetDrawNodeType
- * @tc.desc: test results of GetDrawNodeType
- * @tc.type: FUNC
- * @tc.require: IC8BLE
- */
-HWTEST_F(RSNodeTest, SetDrawNodeType002, TestSize.Level1)
-{
-    auto rsNode = RSCanvasNode::Create();
-    rsNode->SetNodeName("testNode");
-    rsNode->SetDrawNodeType(DrawNodeType::GeometryPropertyType);
-    ASSERT_EQ(rsNode->GetDrawNodeType(), DrawNodeType::GeometryPropertyType);
-}
-
-/**
- * @tc.name: SyncDrawNodeType
- * @tc.desc: test results of SyncDrawNodeType
- * @tc.type: FUNC
- * @tc.require: IC8BLE
- */
-HWTEST_F(RSNodeTest, SyncDrawNodeType, TestSize.Level1)
-{
-    auto rsNode = RSCanvasNode::Create();
-    rsNode->SetNodeName("testNode");
-    rsNode->SyncDrawNodeType(DrawNodeType::PureContainerType);
-    ASSERT_EQ(rsNode->drawNodeType_, DrawNodeType::PureContainerType);
-}
-
-#ifndef MODIFIER_NG
-/**
- * @tc.name: CheckModifierType
- * @tc.desc: test results of CheckModifierType
- * @tc.type: FUNC
- * @tc.require: ICG6OK
- */
-HWTEST_F(RSNodeTest, CheckModifierType, TestSize.Level1)
-{
-    auto rsNode = RSCanvasNode::Create();
-    rsNode->CheckModifierType(RSModifierType::BOUNDS);
-    rsNode->CheckModifierType(RSModifierType::FRAME);
-    rsNode->CheckModifierType(RSModifierType::BACKGROUND_COLOR);
-    rsNode->CheckModifierType(RSModifierType::ALPHA);
-    rsNode->CheckModifierType(RSModifierType::TRANSLATE);
-    rsNode->CheckModifierType(RSModifierType::SKEW);
-    rsNode->CheckModifierType(RSModifierType::PERSP);
-    rsNode->CheckModifierType(RSModifierType::SCALE);
-    rsNode->CheckModifierType(RSModifierType::PIVOT);
-    rsNode->CheckModifierType(RSModifierType::ROTATION);
-    rsNode->CheckModifierType(RSModifierType::ROTATION_X);
-    rsNode->CheckModifierType(RSModifierType::ROTATION_Y);
-    rsNode->CheckModifierType(RSModifierType::QUATERNION);
-    ASSERT_EQ(rsNode->drawNodeType_, DrawNodeType::GeometryPropertyType);
-}
-#endif
 
 /**
  * @tc.name: SetPropertyNodeChangeCallback
