@@ -38,7 +38,6 @@
 #include "screen_manager/rs_screen_manager.h"
 #include "visitor/rs_node_visitor.h"
 #include "info_collection/rs_hdr_collection.h"
-#include "display_engine/rs_luminance_control.h"
 
 namespace OHOS {
 namespace Rosen {
