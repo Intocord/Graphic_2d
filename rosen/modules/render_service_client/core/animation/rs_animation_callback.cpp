@@ -14,18 +14,37 @@
  */
 
 #include "animation/rs_animation_callback.h"
+#include "platform/common/rs_log.h"
 #include "rs_trace.h"
+#include "rs_animation_callback.h"
+#include "sandbox_utils.h"
+#include "ui/rs_ui_context.h"
 
 namespace OHOS {
 namespace Rosen {
-AnimationCallback::AnimationCallback(const std::function<void()>&& callback) : callback_(std::move(callback))
+AnimationCallbackId AnimationCallback::GenerateId()
 {
-    RS_TRACE_NAME_FMT("AnimationCallback %zu", std::hash<AnimationCallback*>()(this));
+    static pid_t pid_ = GetRealPid();
+    static std::atomic<uint32_t> currentId_ = 0;
+
+    auto currentId = currentId_.fetch_add(1, std::memory_order_relaxed);
+    if (currentId == UINT32_MAX) {
+        ROSEN_LOGE("AnimationCallback Id overflow");
+    }
+
+    // concat two 32-bit numbers to one 64-bit number
+    return ((AnimationCallbackId)pid_ << 32) | (currentId);
+}
+
+AnimationCallback::AnimationCallback(const std::function<void()>&& callback)
+    : callback_(std::move(callback)), id_(GenerateId())
+{
+    RS_TRACE_NAME_FMT("AnimationCallback AnimationCallback Id:%" PRIu64 "", id_);
 }
 
 AnimationCallback::~AnimationCallback()
 {
-    RS_TRACE_NAME_FMT("~AnimationCallback %zu", std::hash<AnimationCallback*>()(this));
+    RS_TRACE_NAME_FMT("~AnimationCallback AnimationCallback Id:%" PRIu64 "", id_);
     if (callback_ != nullptr) {
         callback_();
     }
@@ -48,6 +67,27 @@ void AnimationFinishCallback::Execute()
         // avoid callback_ being called repeatedly.
         callback_ = nullptr;
     }
+}
+
+void AnimationFinishCallback::RemoveAnimations()
+{
+    if (callback_ == nullptr) {
+        return;
+    }
+    RS_TRACE_NAME_FMT("AnimationFinishCallback::RemoveAnimations Id:%" PRIu64 "", id_);
+    auto rsUIContext = rsUIContext_.lock();
+    if (!rsUIContext) {
+        ROSEN_LOGE(
+            "AnimationFinishCallback::RemoveAnimations failed: rsUIContext is nullptr, id=%{public}" PRIu64 "", id_);
+        return;
+    }
+    for (const auto& nodeId : relatedNodeIds_) {
+        auto target = rsUIContext->GetNodeMap().GetNode<RSNode>(nodeId);
+        if (target != nullptr) {
+            target->RemoveAnimationByAnimationCallbackId(id_);
+        }
+    }
+    rsUIContext->RemoveAnimationByAnimationCallbackId(id_);
 }
 
 void AnimationRepeatCallback::Execute()
