@@ -1006,7 +1006,7 @@ void RSNode::SetBounds(const Vector4f& bounds)
     OnBoundsSizeChanged();
     if (bounds.x_ != 0 || bounds.y_ != 0) {
         SetDrawNode();
-        SetDrawNodeType(DrawNodeType::MergeableType);
+        SetDrawNodeType(DrawNodeType::DrawPropertyType);
     }
 }
 
@@ -1069,7 +1069,7 @@ void RSNode::SetFrame(const Vector4f& bounds)
     SetPropertyNG<ModifierNG::RSFrameModifier, &ModifierNG::RSFrameModifier::SetFrame>(bounds);
     if (bounds.x_ != 0 || bounds.y_ != 0) {
         SetDrawNode();
-        SetDrawNodeType(DrawNodeType::MergeableType);
+        SetDrawNodeType(DrawNodeType::DrawPropertyType);
     }
 }
 
@@ -1100,7 +1100,7 @@ void RSNode::SetFramePositionX(float positionX)
     frame.x_ = positionX;
     property->Set(frame);
     SetDrawNode();
-    SetDrawNodeType(DrawNodeType::MergeableType);
+    SetDrawNodeType(DrawNodeType::DrawPropertyType);
 }
 
 void RSNode::SetFramePositionY(float positionY)
@@ -1125,7 +1125,7 @@ void RSNode::SetFramePositionY(float positionY)
     frame.y_ = positionY;
     property->Set(frame);
     SetDrawNode();
-    SetDrawNodeType(DrawNodeType::MergeableType);
+    SetDrawNodeType(DrawNodeType::DrawPropertyType);
 }
 
 void RSNode::SetSandBox(std::optional<Vector2f> parentPosition)

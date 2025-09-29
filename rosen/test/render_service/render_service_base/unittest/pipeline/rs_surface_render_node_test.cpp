@@ -1187,7 +1187,6 @@ HWTEST_F(RSSurfaceRenderNodeTest, QuerySubAssignable002, TestSize.Level2)
     if (RSUniRenderJudgement::IsUniRender()) {
         node->InitRenderParams();
     }
-    node->SetHasFilter(true);
     
     ASSERT_EQ(node->QuerySubAssignable(false), false);
 }
@@ -1209,9 +1208,8 @@ HWTEST_F(RSSurfaceRenderNodeTest, QuerySubAssignable003, TestSize.Level2)
         node->InitRenderParams();
         childNode->InitRenderParams();
     }
-    childNode->SetHasFilter(true);
     node->SetChildHasVisibleFilter(true);
-    
+
     ASSERT_EQ(node->QuerySubAssignable(false), false);
 }
 
@@ -1233,10 +1231,9 @@ HWTEST_F(RSSurfaceRenderNodeTest, QuerySubAssignable004, TestSize.Level2)
         node->InitRenderParams();
         childNode->InitRenderParams();
     }
-    childNode->SetHasFilter(true);
     node->SetChildHasVisibleFilter(true);
     node->SetAbilityBGAlpha(MAX_ALPHA);
-    
+
     ASSERT_EQ(node->QuerySubAssignable(false), true);
 }
 
@@ -1779,27 +1776,6 @@ HWTEST_F(RSSurfaceRenderNodeTest, IsSurfaceInStartingWindowStage, TestSize.Level
     parentSurfaceNode->SetSurfaceNodeType(RSSurfaceNodeType::SURFACE_TEXTURE_NODE);
     bool resultTwo = testNode->IsSurfaceInStartingWindowStage();
     EXPECT_FALSE(resultTwo);
-}
-
-/**
- * @tc.name: IsParentLeashWindowInScale
- * @tc.desc: test results of IsParentLeashWindowInScale
- * @tc.type: FUNC
- * @tc.require: issueI9JAFQ
- */
-HWTEST_F(RSSurfaceRenderNodeTest, IsParentLeashWindowInScale, TestSize.Level1)
-{
-    std::shared_ptr<RSSurfaceRenderNode> testNode = std::make_shared<RSSurfaceRenderNode>(id, context);
-    std::shared_ptr<RSSurfaceRenderNode> parentSurfaceNode = std::make_shared<RSSurfaceRenderNode>(id + 1, context);
-    testNode->SetParent(parentSurfaceNode);
-
-    bool resultOne = testNode->IsParentLeashWindowInScale();
-    EXPECT_FALSE(resultOne);
-
-    parentSurfaceNode->nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
-    parentSurfaceNode->isScale_ = true;
-    bool resultTwo = testNode->IsParentLeashWindowInScale();
-    EXPECT_TRUE(resultTwo);
 }
 
 /**
