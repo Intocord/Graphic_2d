@@ -24,13 +24,24 @@
 
 namespace OHOS {
 namespace Rosen {
+class RSUIContext;
+
 class RSC_EXPORT AnimationCallback {
 public:
     explicit AnimationCallback(const std::function<void()>&& callback);
     virtual ~AnimationCallback();
 
+    AnimationCallbackId GetId() const
+    {
+        return id_;
+    }
+
 protected:
     std::function<void()> callback_;
+    const AnimationCallbackId id_;
+
+private:
+    static AnimationCallbackId GenerateId();
 };
 
 class RSC_EXPORT AnimationFinishCallback : public AnimationCallback {
@@ -50,9 +61,24 @@ public:
         return hasAnimationBeenPaused;
     }
 
+    void SetRSUIContext(std::weak_ptr<RSUIContext> rsUIContext)
+    {
+        rsUIContext_ = rsUIContext;
+    }
+
+    void AddRelatedNodeId(NodeId nodeId)
+    {
+        relatedNodeIds_.insert(nodeId);
+    }
+
     const FinishCallbackType finishCallbackType_;
+
 private:
+    void RemoveAnimations();
     bool hasAnimationBeenPaused = false;
+    std::unordered_set<NodeId> relatedNodeIds_;
+    std::weak_ptr<RSUIContext> rsUIContext_;
+    friend class RSImplicitAnimator;
 };
 
 class RSC_EXPORT AnimationRepeatCallback {
