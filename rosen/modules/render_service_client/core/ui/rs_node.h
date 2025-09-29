@@ -375,6 +375,7 @@ public:
     void AddAnimation(const std::shared_ptr<RSAnimation>& animation, bool isStartAnimation = true);
     void RemoveAllAnimations();
     void RemoveAnimation(const std::shared_ptr<RSAnimation>& animation);
+    void RemoveAnimationByAnimationCallbackId(AnimationCallbackId animationCallbackId);
     void SetMotionPathOption(const std::shared_ptr<RSMotionPathOption>& motionPathOption);
 
     /**
