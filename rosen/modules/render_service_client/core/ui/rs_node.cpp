@@ -2852,6 +2852,22 @@ bool RSNode::AnimationCallback(AnimationId animationId, AnimationCallbackEvent e
     return false;
 }
 
+void RSNode::RemoveAnimationByAnimationCallbackId(AnimationCallbackId animationCallbackId)
+{
+    std::vector<std::shared_ptr<RSAnimation>> toBeRemoved;
+    {
+        std::unique_lock<std::recursive_mutex> lock(animationMutex_);
+        for (const auto& [id, anim] : animations_) {
+            if (anim && anim->GetFinishCallbackId() == animationCallbackId) {
+                toBeRemoved.push_back(anim);
+            }
+        }
+    }
+    for (const auto& anim : toBeRemoved) {
+        RemoveAnimationInner(anim);
+    }
+}
+
 void RSNode::SetPaintOrder(bool drawContentLast)
 {
     drawContentLast_ = drawContentLast;

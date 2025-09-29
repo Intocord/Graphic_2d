@@ -5212,6 +5212,50 @@ HWTEST_F(RSNodeTest, RemoveAnimation, TestSize.Level1)
 }
 
 /**
+ * @tc.name: RemoveAnimationByAnimationCallbackId001
+ * @tc.desc: test results of RemoveAnimationByAnimationCallbackId
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeTest, RemoveAnimationByAnimationCallbackId001, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    auto rsAnimation = std::make_shared<RSAnimation>();
+    auto finishCallback = std::make_shared<AnimationFinishCallback>(std::function<void()>());
+    rsAnimation->SetFinishCallback(finishCallback);
+    EXPECT_TRUE(rsNode->animations_.empty());
+    rsNode->AddAnimationInner(rsAnimation);
+    EXPECT_FALSE(rsNode->animations_.empty());
+
+    AnimationCallbackId callbackId = 0;
+
+    rsNode->RemoveAnimationByAnimationCallbackId(callbackId);
+    EXPECT_FALSE(rsNode->animations_.empty());
+
+    callbackId = finishCallback->GetId();
+    rsNode->RemoveAnimationByAnimationCallbackId(callbackId);
+    EXPECT_TRUE(rsNode->animations_.empty());
+}
+
+/**
+ * @tc.name: RemoveAnimationByAnimationCallbackId002
+ * @tc.desc: test results of RemoveAnimationByAnimationCallbackId
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeTest, RemoveAnimationByAnimationCallbackId002, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    EXPECT_TRUE(rsNode->animations_.empty());
+    rsNode->animations_.emplace(0, nullptr);
+    EXPECT_FALSE(rsNode->animations_.empty());
+
+    AnimationCallbackId callbackId = 0;
+    rsNode->RemoveAnimationByAnimationCallbackId(callbackId);
+    EXPECT_FALSE(rsNode->animations_.empty());
+}
+
+/**
  * @tc.name: SetMotionPathOption
  * @tc.desc: test results of SetMotionPathOption
  * @tc.type: FUNC

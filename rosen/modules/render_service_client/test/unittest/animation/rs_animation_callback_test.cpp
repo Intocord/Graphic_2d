@@ -83,5 +83,59 @@ HWTEST_F(AnimationCallbackTest, Execute002, TestSize.Level1)
     EXPECT_TRUE(finishCallback1 != nullptr);
     GTEST_LOG_(INFO) << "AnimationCallbackTest Execute002 end";
 }
+
+/**
+ * @tc.name: GenerateId
+ * @tc.desc: Verify the GenerateId of AnimationCallback
+ * @tc.type:FUNC
+ */
+HWTEST_F(AnimationCallbackTest, GenerateId, TestSize.Level1)
+{
+    auto& currentId = *(uint32_t*)(&AnimationCallback::GenerateId);
+    currentId = UINT32_MAX;
+
+    AnimationCallbackId id = AnimationCallback::GenerateId();
+    EXPECT_EQ((id & 0xFFFFFFFF), UINT32_MAX);
+}
+
+/**
+ * @tc.name: EnsureExecute
+ * @tc.desc: Verify the EnsureExecute of AnimationFinishCallback
+ * @tc.type:FUNC
+ */
+HWTEST_F(AnimationCallbackTest, EnsureExecute, TestSize.Level1)
+{
+    auto finishCallback = std::make_shared<AnimationFinishCallback>(std::function<void()>());
+    finishCallback->callback_ = nullptr;
+    finishCallback->EnsureExecute();
+    EXPECT_TRUE(finishCallback != nullptr);
+}
+
+/**
+ * @tc.name: RemoveAnimations
+ * @tc.desc: Verify the RemoveAnimations of AnimationFinishCallback
+ * @tc.type:FUNC
+ */
+HWTEST_F(AnimationCallbackTest, RemoveAnimations, TestSize.Level1)
+{
+    auto node = RSCanvasNode::Create(false, false);
+    RSNodeMap::MutableInstance().RegisterNode(node);
+    auto finishCallback = std::make_shared<AnimationFinishCallback>(std::function<void()>());
+    auto uiContext = RSUIContextManager::MutableInstance().CreateRSUIContext();
+    auto rsAnimation = std::make_shared<RSAnimation>();
+    rsAnimation->SetFinishCallback(finishCallback);
+    EXPECT_TRUE(node->animations_.empty());
+    node->AddAnimationInner(rsAnimation);
+    EXPECT_FALSE(node->animations_.empty());
+
+    finishCallback->SetRSUIContext(uiContext);
+    finishCallback->AddRelatedNodeId(0);
+    finishCallback->RemoveAnimations();
+    EXPECT_FALSE(node->animations_.empty());
+
+    finishCallback->AddRelatedNodeId(node->GetId());
+    finishCallback->RemoveAnimations();
+    EXPECT_TRUE(node->animations_.empty());
+}
 } // namespace Rosen
 } // namespace OHOS
