@@ -21,6 +21,7 @@
 
 #include "animation/rs_animation_timing_protocol.h"
 #include "common/rs_macros.h"
+#include "ui/rs_ui_context.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -31,6 +32,11 @@ public:
 
 protected:
     std::function<void()> callback_;
+
+private:
+    static AnimationCallbackId GenerateId();
+
+    const AnimationCallbackId id_;
 };
 
 class RSC_EXPORT AnimationFinishCallback : public AnimationCallback {
@@ -40,6 +46,7 @@ public:
     ~AnimationFinishCallback() override = default;
     // Execute the callback function immediately, can only be called once.
     void Execute();
+    void EnsureExecute();
     bool IsValid();
     void SetAnimationBeenPaused()
     {
@@ -50,9 +57,18 @@ public:
         return hasAnimationBeenPaused;
     }
 
+    void SetRSUIContext(std::weak_ptr<RSUIContext> rsUIContext)
+    {
+        rsUIContext_ = rsUIContext;
+    }
+
     const FinishCallbackType finishCallbackType_;
+
 private:
+    void RemoveAnimations();
     bool hasAnimationBeenPaused = false;
+    std::unordered_set<NodeId> relatedNodeIds_;
+    std::weak_ptr<RSUIContext> rsUIContext_;
 };
 
 class RSC_EXPORT AnimationRepeatCallback {
