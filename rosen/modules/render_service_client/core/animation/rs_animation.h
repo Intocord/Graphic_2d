@@ -97,6 +97,12 @@ public:
 
     std::string DumpAnimation() const;
     virtual void DumpAnimationInfo(std::string& dumpInfo) const {}
+
+    AnimationCallbackId GetFinishCallbackId() const
+    {
+        return finishCallback_ ? finishCallback_->GetId() : 0;
+    }
+
 protected:
     enum class AnimationState {
         INITIALIZED,

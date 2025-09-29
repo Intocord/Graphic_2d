@@ -111,6 +111,50 @@ HWTEST_F(RSUIContextTest, DumpNodeTreeProcessorTest002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: RemoveAnimationByAnimationCallbackId001
+ * @tc.desc: test results of RemoveAnimationByAnimationCallbackId
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSUIContextTest, RemoveAnimationByAnimationCallbackId001, TestSize.Level1)
+{
+    auto uiContext = RSUIContextManager::MutableInstance().CreateRSUIContext();
+    auto rsAnimation = std::make_shared<RSAnimation>();
+    auto finishCallback = std::make_shared<AnimationFinishCallback>(std::function<void()>());
+    rsAnimation->SetFinishCallback(finishCallback);
+    EXPECT_TRUE(uiContext->animations_.empty());
+    uiContext->AddAnimationInner(rsAnimation);
+    EXPECT_FALSE(uiContext->animations_.empty());
+
+    AnimationCallbackId callbackId = 0;
+
+    uiContext->RemoveAnimationByAnimationCallbackId(callbackId);
+    EXPECT_FALSE(uiContext->animations_.empty());
+
+    callbackId = finishCallback->GetId();
+    uiContext->RemoveAnimationByAnimationCallbackId(callbackId);
+    EXPECT_TRUE(uiContext->animations_.empty());
+}
+
+/**
+ * @tc.name: RemoveAnimationByAnimationCallbackId002
+ * @tc.desc: test results of RemoveAnimationByAnimationCallbackId
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSUIContextTest, RemoveAnimationByAnimationCallbackId002, TestSize.Level1)
+{
+    auto uiContext = RSUIContextManager::MutableInstance().CreateRSUIContext();
+    EXPECT_TRUE(uiContext->animations_.empty());
+    uiContext->animations_.emplace(0, nullptr);
+    EXPECT_FALSE(uiContext->animations_.empty());
+
+    AnimationCallbackId callbackId = 0;
+    uiContext->RemoveAnimationByAnimationCallbackId(callbackId);
+    EXPECT_FALSE(uiContext->animations_.empty());
+}
+
+/**
  * @tc.name: DumpNodeTreeProcessorTest003
  * @tc.desc:
  * @tc.type:FUNC
