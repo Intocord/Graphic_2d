@@ -226,10 +226,10 @@ bool RSLuminanceControl::IsBrightnessInfoChanged(ScreenId screenId)
         rSLuminanceControlInterface_->IsBrightnessInfoChanged(screenId) : false;
 }
 
-bool RSLuminanceControl::IsForbidBt2020() const
+bool RSLuminanceControl::IsDemoRenderIntent() const
 {
     return (rSLuminanceControlInterface_ != nullptr) ?
-        rSLuminanceControlInterface_->IsForbidBt2020() : false;
+        rSLuminanceControlInterface_->IsDemoRenderIntent() : false;
 }
 } // namespace Rosen
 } // namespace OHOS

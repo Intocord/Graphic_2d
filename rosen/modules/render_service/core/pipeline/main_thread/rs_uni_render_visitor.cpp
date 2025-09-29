@@ -358,7 +358,7 @@ bool IsScreenSupportedWideColorGamut(ScreenId id, const sptr<RSScreenManager>& s
     return false;
 }
 
-void EraseGamutForBt2020Demo(std::vector<ScreenColorGamut>& mode)
+void EraseGamutForDemoRender(std::vector<ScreenColorGamut>& mode)
 {
     for (auto it = mode.begin(); it != mode.end();) {
         if (*it == ScreenColorGamut::COLOR_GAMUT_BT2020 ||
@@ -399,8 +399,8 @@ void RSUniRenderVisitor::HandleColorGamuts(RSScreenRenderNode& node)
         RS_LOGD("HandleColorGamuts GetScreenSupportedColorGamuts failed, ret=%{public}d", ret);
         node.SetColorSpace(GRAPHIC_COLOR_GAMUT_SRGB);
     } else {
-        if (RSLuminanceControl::Get().IsForbidBt2020()) {
-            EraseGamutForBt2020Demo(mode);
+        if (RSLuminanceControl::Get().IsDemoRenderIntent()) {
+            EraseGamutForDemoRender(mode);
         }
         node.SelectBestGamut(mode);
     }
