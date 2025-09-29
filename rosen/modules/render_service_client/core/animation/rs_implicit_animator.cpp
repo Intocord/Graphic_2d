@@ -36,6 +36,9 @@ int RSImplicitAnimator::OpenImplicitAnimation(const RSAnimationTimingProtocol& t
     const RSAnimationTimingCurve& timingCurve, std::shared_ptr<AnimationFinishCallback>&& finishCallback,
     std::shared_ptr<AnimationRepeatCallback>&& repeatCallback)
 {
+    if (finishCallback != nullptr) {
+        finishCallback->SetRSUIContext(rsUIContext_);
+    }
     globalImplicitParams_.push({ timingProtocol, timingCurve, std::move(finishCallback),
         std::move(repeatCallback) });
     implicitAnimations_.push({});
@@ -188,6 +191,9 @@ std::vector<std::shared_ptr<RSAnimation>> RSImplicitAnimator::CloseImplicitAnima
         }
         // this will actually create the RSRenderKeyframeAnimation
         keyframeAnimation->SetFinishCallback(finishCallback);
+        if (finishCallback) {
+            finishCallback->AddRelatedNodeId(animationInfo.first);
+        }
         if (isAddInteractiveAnimator_) {
             interactiveImplicitAnimations_.top().emplace_back(keyframeAnimation, target->GetId());
         }
@@ -197,6 +203,9 @@ std::vector<std::shared_ptr<RSAnimation>> RSImplicitAnimator::CloseImplicitAnima
     }
 
     for (const auto& [animation, nodeId] : currentAnimations) {
+        if (finishCallback) {
+            finishCallback->AddRelatedNodeId(nodeId);
+        }
         animation->SetFinishCallback(finishCallback);
         resultAnimations.emplace_back(animation);
         if (isAddInteractiveAnimator_) {
@@ -224,6 +233,7 @@ void RSImplicitAnimator::ProcessAnimationFinishCallbackGuaranteeTask()
         return;
     }
 
+    float durationParam = protocol.GetDuration();
     // estimate duration
     float duration = 0;
     if (curve.type_ == RSAnimationTimingCurve::CurveType::INTERPOLATING) {
@@ -236,18 +246,18 @@ void RSImplicitAnimator::ProcessAnimationFinishCallbackGuaranteeTask()
         duration = std::lroundf(model->EstimateDuration() * SECOND_TO_MILLISECOND) * protocol.GetRepeatCount() +
             protocol.GetStartDelay();
     }
-    duration *= RSSystemProperties::GetAnimationScale();
+    duration *= RSSystemProperties::GetAnimationScale() / protocol.GetSpeed();
     if (duration < EPSILON) {
         return;
     }
     auto callbackSafetyNetLambda = [weakCallback = std::weak_ptr<AnimationFinishCallback>(finishCallback),
-        type = curve.type_, duration]() -> void {
+        type = curve.type_, durationParam]() -> void {
         auto callback = weakCallback.lock();
         if (callback && callback->IsValid() && !callback->HasAnimationBeenPaused()) {
             ROSEN_LOGW("Animation finish callback is not executed in estimated time. params : type[%{public}d] "
-                       "duration[%{public}f]",
-                type, duration);
-            callback->Execute();
+                       "duration[%{public}f],callbackId[%{public}" PRIu64 "]",
+                type, durationParam, callback->GetId());
+            callback->RemoveAnimations();
         }
     };
     auto estimateDuration = std::max(duration * MULTIPLES_DURATION, MIN_DURATION);

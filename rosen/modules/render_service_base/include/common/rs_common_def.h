@@ -45,6 +45,7 @@ using ModifierId = uint64_t;
 using NodeId = uint64_t;
 using PropertyId = uint64_t;
 using SurfaceId = uint64_t;
+using AnimationCallbackId = uint64_t;
 
 constexpr uint32_t UNI_MAIN_THREAD_INDEX = UINT32_MAX;
 constexpr uint32_t UNI_RENDER_THREAD_INDEX = UNI_MAIN_THREAD_INDEX - 1;

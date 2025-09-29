@@ -16,6 +16,9 @@
 #include "gtest/gtest.h"
 
 #include "animation/rs_animation_callback.h"
+#include "pipeline/rs_node_map.h"
+#include "ui/rs_canvas_node.h"
+#include "ui/rs_ui_context_manager.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -82,6 +85,76 @@ HWTEST_F(AnimationCallbackTest, Execute002, TestSize.Level1)
     finishCallback1->Execute();
     EXPECT_TRUE(finishCallback1 != nullptr);
     GTEST_LOG_(INFO) << "AnimationCallbackTest Execute002 end";
+}
+
+/**
+ * @tc.name: RemoveAnimations
+ * @tc.desc: Verify the RemoveAnimations of AnimationFinishCallback
+ * @tc.type:FUNC
+ */
+HWTEST_F(AnimationCallbackTest, RemoveAnimations001, TestSize.Level1)
+{
+    auto uiContext = RSUIContextManager::MutableInstance().CreateRSUIContext();
+    auto node = RSCanvasNode::Create(false, false, uiContext);
+    auto finishCallback = std::make_shared<AnimationFinishCallback>([]() {});
+    EXPECT_TRUE(finishCallback->callback_ != nullptr);
+    auto rsAnimation = std::make_shared<RSAnimation>();
+    rsAnimation->SetFinishCallback(finishCallback);
+    EXPECT_TRUE(node->animations_.empty());
+    node->AddAnimationInner(rsAnimation);
+    EXPECT_FALSE(node->animations_.empty());
+
+    finishCallback->SetRSUIContext(uiContext);
+    finishCallback->AddRelatedNodeId(0);
+    finishCallback->RemoveAnimations();
+    EXPECT_FALSE(node->animations_.empty());
+
+    finishCallback->AddRelatedNodeId(node->GetId());
+    finishCallback->RemoveAnimations();
+    EXPECT_TRUE(node->animations_.empty());
+}
+
+/**
+ * @tc.name: RemoveAnimations
+ * @tc.desc: Verify the RemoveAnimations of AnimationFinishCallback
+ * @tc.type:FUNC
+ */
+HWTEST_F(AnimationCallbackTest, RemoveAnimations002, TestSize.Level1)
+{
+    auto uiContext = RSUIContextManager::MutableInstance().CreateRSUIContext();
+    auto node = RSCanvasNode::Create(false, false, uiContext);
+    auto finishCallback = std::make_shared<AnimationFinishCallback>(nullptr);
+    EXPECT_TRUE(finishCallback->callback_ == nullptr);
+
+    auto rsAnimation = std::make_shared<RSAnimation>();
+    rsAnimation->SetFinishCallback(finishCallback);
+    EXPECT_TRUE(node->animations_.empty());
+    node->AddAnimationInner(rsAnimation);
+    EXPECT_FALSE(node->animations_.empty());
+    finishCallback->RemoveAnimations();
+    EXPECT_FALSE(node->animations_.empty());
+}
+
+/**
+ * @tc.name: RemoveAnimations
+ * @tc.desc: Verify the RemoveAnimations of AnimationFinishCallback
+ * @tc.type:FUNC
+ */
+HWTEST_F(AnimationCallbackTest, RemoveAnimations003, TestSize.Level1)
+{
+    auto uiContext = RSUIContextManager::MutableInstance().CreateRSUIContext();
+    auto node = RSCanvasNode::Create(false, false, uiContext);
+    auto finishCallback = std::make_shared<AnimationFinishCallback>([]() {});
+    EXPECT_TRUE(finishCallback->callback_ != nullptr);
+    auto rsAnimation = std::make_shared<RSAnimation>();
+    rsAnimation->SetFinishCallback(finishCallback);
+    EXPECT_TRUE(node->animations_.empty());
+    node->AddAnimationInner(rsAnimation);
+    EXPECT_FALSE(node->animations_.empty());
+
+    finishCallback->AddRelatedNodeId(0);
+    finishCallback->RemoveAnimations();
+    EXPECT_FALSE(node->animations_.empty());
 }
 } // namespace Rosen
 } // namespace OHOS

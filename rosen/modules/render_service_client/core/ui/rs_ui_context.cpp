@@ -108,7 +108,24 @@ void RSUIContext::RemoveAnimationInner(const std::shared_ptr<RSAnimation>& anima
             animation->SetPropertyOnAllAnimationFinish();
         }
     }
+    animation->finishCallback_.reset();
     animations_.erase(animation->GetId());
+}
+
+void RSUIContext::RemoveAnimationByAnimationCallbackId(AnimationCallbackId animationCallbackId)
+{
+    std::vector<std::shared_ptr<RSAnimation>> toBeRemoved;
+    {
+        std::unique_lock<std::recursive_mutex> lock(animationMutex_);
+        for (const auto& [id, anim] : animations_) {
+            if (anim && anim->GetFinishCallbackId() == animationCallbackId) {
+                toBeRemoved.push_back(anim);
+            }
+        }
+    }
+    for (const auto& anim : toBeRemoved) {
+        RemoveAnimationInner(anim);
+    }
 }
 
 void RSUIContext::SetUITaskRunner(const TaskRunner& uiTaskRunner)
