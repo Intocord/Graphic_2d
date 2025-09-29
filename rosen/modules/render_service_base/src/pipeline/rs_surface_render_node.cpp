@@ -1729,18 +1729,6 @@ bool RSSurfaceRenderNode::IsSurfaceInStartingWindowStage() const
     return false;
 }
 
-bool RSSurfaceRenderNode::IsParentLeashWindowInScale() const
-{
-    auto parentPtr = this->GetParent().lock();
-    if (parentPtr != nullptr && parentPtr->IsInstanceOf<RSSurfaceRenderNode>()) {
-        auto surfaceParentPtr = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(parentPtr);
-        if (surfaceParentPtr->IsLeashWindow() && surfaceParentPtr->IsScale()) {
-            return true;
-        }
-    }
-    return false;
-}
-
 Occlusion::Rect RSSurfaceRenderNode::GetSurfaceOcclusionRect(bool isUniRender)
 {
     Occlusion::Rect occlusionRect;
@@ -1804,7 +1792,7 @@ void RSSurfaceRenderNode::AccumulateOcclusionRegion(Occlusion::Region& accumulat
     SetTreatedAsTransparent(false);
     // when a surfacenode is in animation (i.e. 3d animation), its dstrect cannot be trusted, we treated it as a full
     // transparent layer.
-    if ((GetAnimateState() || IsParentLeashWindowInScale()) && !isOcclusionInSpecificScenes_) {
+    if (GetAnimateState() && !isOcclusionInSpecificScenes_) {
         SetTreatedAsTransparent(true);
         return;
     }
@@ -2147,7 +2135,6 @@ void RSSurfaceRenderNode::ResetDrawingCacheStatusIfNodeStatic(
             return true;
         }
         node->SetDrawingCacheChanged(false);
-        node->GetFilterRectsInCache(allRects);
         return false;
     });
 }

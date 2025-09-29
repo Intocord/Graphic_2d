@@ -678,7 +678,6 @@ void RSNode::AddAnimationInner(const std::shared_ptr<RSAnimation>& animation)
     animations_.emplace(animation->GetId(), animation);
     animatingPropertyNum_[animation->GetPropertyId()]++;
     SetDrawNode();
-    SetDrawNodeType(DrawNodeType::DrawPropertyType);
 }
 
 void RSNode::RemoveAnimationInner(const std::shared_ptr<RSAnimation>& animation)
@@ -984,7 +983,6 @@ void RSNode::SetAlpha(float alpha)
     SetPropertyNG<ModifierNG::RSAlphaModifier, &ModifierNG::RSAlphaModifier::SetAlpha>(alpha);
     if (alpha < 1) {
         SetDrawNode();
-        SetDrawNodeType(DrawNodeType::DrawPropertyType);
     }
 }
 
@@ -1006,7 +1004,6 @@ void RSNode::SetBounds(const Vector4f& bounds)
     OnBoundsSizeChanged();
     if (bounds.x_ != 0 || bounds.y_ != 0) {
         SetDrawNode();
-        SetDrawNodeType(DrawNodeType::MergeableType);
     }
 }
 
@@ -1069,7 +1066,6 @@ void RSNode::SetFrame(const Vector4f& bounds)
     SetPropertyNG<ModifierNG::RSFrameModifier, &ModifierNG::RSFrameModifier::SetFrame>(bounds);
     if (bounds.x_ != 0 || bounds.y_ != 0) {
         SetDrawNode();
-        SetDrawNodeType(DrawNodeType::MergeableType);
     }
 }
 
@@ -1100,7 +1096,6 @@ void RSNode::SetFramePositionX(float positionX)
     frame.x_ = positionX;
     property->Set(frame);
     SetDrawNode();
-    SetDrawNodeType(DrawNodeType::MergeableType);
 }
 
 void RSNode::SetFramePositionY(float positionY)
@@ -1125,7 +1120,6 @@ void RSNode::SetFramePositionY(float positionY)
     frame.y_ = positionY;
     property->Set(frame);
     SetDrawNode();
-    SetDrawNodeType(DrawNodeType::MergeableType);
 }
 
 void RSNode::SetSandBox(std::optional<Vector2f> parentPosition)
@@ -1650,7 +1644,6 @@ void RSNode::SetParticleParams(std::vector<ParticleParams>& particleParams, cons
         particlesRenderParams.push_back(particleParams[i].SetParamsToRenderParticle());
     }
 
-    SetParticleDrawRegion(particleParams);
     auto property = std::make_shared<RSProperty<int>>();
     auto propertyId = property->GetId();
     auto uiAnimation = std::make_shared<RSDummyAnimation>();
@@ -1668,58 +1661,6 @@ void RSNode::SetParticleParams(std::vector<ParticleParams>& particleParams, cons
         std::unique_ptr<RSCommand> cmdForRemote =
             std::make_unique<RSAnimationCreateParticleNG>(GetId(), modifierId, animation);
         AddCommand(cmdForRemote, true, GetFollowType(), GetId());
-    }
-}
-
-void RSNode::SetParticleDrawRegion(std::vector<ParticleParams>& particleParams)
-{
-    Vector4f bounds = GetStagingProperties().GetBounds();
-    float boundsRight = bounds.x_ + bounds.z_;
-    float boundsBottom = bounds.y_ + bounds.w_;
-    size_t emitterCount = particleParams.size();
-    std::vector<float> left(emitterCount);
-    std::vector<float> top(emitterCount);
-    std::vector<float> right(emitterCount);
-    std::vector<float> bottom(emitterCount);
-    for (size_t i = 0; i < emitterCount; i++) {
-        auto particleType = particleParams[i].emitterConfig_.type_;
-        auto position = particleParams[i].emitterConfig_.position_;
-        auto emitSize = particleParams[i].emitterConfig_.emitSize_;
-        float scaleMax = particleParams[i].scale_.val_.end_;
-        if (particleType == ParticleType::POINTS) {
-            auto diameMax = particleParams[i].emitterConfig_.radius_ * 2 * scaleMax; // diameter = 2 * radius
-            left[i] = std::min(bounds.x_ - diameMax, bounds.x_ + position.x_ - diameMax);
-            top[i] = std::min(bounds.y_ - diameMax, bounds.y_ + position.y_ - diameMax);
-            right[i] = std::max(boundsRight + diameMax + diameMax, position.x_ + emitSize.x_ + diameMax + diameMax);
-            bottom[i] = std::max(boundsBottom + diameMax + diameMax, position.y_ + emitSize.y_ + diameMax + diameMax);
-        } else {
-            float imageSizeWidth = 0.f;
-            float imageSizeHeight = 0.f;
-            auto image = particleParams[i].emitterConfig_.image_;
-            auto imageSize = particleParams[i].emitterConfig_.imageSize_;
-            if (image == nullptr)
-                continue;
-            auto pixelMap = image->GetPixelMap();
-            if (pixelMap != nullptr) {
-                imageSizeWidth = std::max(imageSize.x_, static_cast<float>(pixelMap->GetWidth()));
-                imageSizeHeight = std::max(imageSize.y_, static_cast<float>(pixelMap->GetHeight()));
-            }
-            float imageSizeWidthMax = imageSizeWidth * scaleMax;
-            float imageSizeHeightMax = imageSizeHeight * scaleMax;
-            left[i] = std::min(bounds.x_ - imageSizeWidthMax, bounds.x_ + position.x_ - imageSizeWidthMax);
-            top[i] = std::min(bounds.y_ - imageSizeHeightMax, bounds.y_ + position.y_ - imageSizeHeightMax);
-            right[i] = std::max(boundsRight + imageSizeWidthMax + imageSizeWidthMax,
-                position.x_ + emitSize.x_ + imageSizeWidthMax + imageSizeWidthMax);
-            bottom[i] = std::max(boundsBottom + imageSizeHeightMax + imageSizeHeightMax,
-                position.y_ + emitSize.y_ + imageSizeHeightMax + imageSizeHeightMax);
-        }
-    }
-    if (emitterCount != 0) {
-        float l = *std::min_element(left.begin(), left.end());
-        float t = *std::min_element(top.begin(), top.end());
-        boundsRight = *std::max_element(right.begin(), right.end());
-        boundsBottom = *std::max_element(bottom.begin(), bottom.end());
-        SetDrawRegion(std::make_shared<RectF>(l - bounds.x_, t - bounds.y_, boundsRight - l, boundsBottom - t));
     }
 }
 
@@ -1759,7 +1700,6 @@ void RSNode::SetBackgroundColor(RSColor color)
         color);
     if (color.GetAlpha() > 0) {
         SetDrawNode();
-        SetDrawNodeType(DrawNodeType::DrawPropertyType);
     }
 }
 
@@ -3220,43 +3160,6 @@ bool RSNode::GetIsDrawn()
     return isDrawNode_;
 }
 
-
-/**
- * @brief Sets the drawing type of RSnode
- *
- * This function is used to set the corresponding draw type when
- * adding draw properties to RSnode, so that it is easy to identify
- * which draw nodes are really needed.
- *
- * @param nodeType The type of node that needs to be set.
- *
-*/
-void RSNode::SetDrawNodeType(DrawNodeType nodeType)
-{
-    // Assign values according to the priority rules
-    if (nodeType <= drawNodeType_) {
-        return;
-    }
-    drawNodeType_ = nodeType;
-    if (RSSystemProperties::ViewDrawNodeType()) {
-        SyncDrawNodeType(nodeType);
-    }
-}
-
-DrawNodeType RSNode::GetDrawNodeType() const
-{
-    return drawNodeType_;
-}
-
-void RSNode::SyncDrawNodeType(DrawNodeType nodeType)
-{
-    std::unique_ptr<RSCommand> command =
-        std::make_unique<RSSetDrawNodeType>(GetId(), nodeType);
-    if (AddCommand(command, true)) {
-        ROSEN_LOGD("RSNode::SyncDrawNodeType nodeType: %{public}d", nodeType);
-    }
-}
-
 void RSNode::SetUIFirstSwitch(RSUIFirstSwitch uiFirstSwitch)
 {
     CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
@@ -3400,17 +3303,6 @@ int32_t RSNode::CalcExpectedFrameRate(const std::string& scene, float speed)
 {
     auto preferredFps = RSFrameRatePolicy::GetInstance()->GetPreferredFps(scene, speed);
     return preferredFps;
-}
-
-void RSNode::SetOutOfParent(OutOfParentType outOfParent)
-{
-    CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
-    if (outOfParent != outOfParent_) {
-        outOfParent_ = outOfParent;
-
-        std::unique_ptr<RSCommand> command = std::make_unique<RSSetOutOfParent>(GetId(), outOfParent);
-        AddCommand(command, IsRenderServiceNode());
-    }
 }
 
 NodeId RSNode::GenerateId()
@@ -3919,16 +3811,6 @@ void RSNode::Dump(std::string& out) const
     out += isSuggestOpincNode_ ? "true" : "false";
     out += "], isUifirstNode[";
     out += isUifirstNode_ ? "true" : "false";
-    out += "], drawRegion[";
-    if (drawRegion_) {
-        out += "x:" + std::to_string(drawRegion_->GetLeft());
-        out += " y:" + std::to_string(drawRegion_->GetTop());
-        out += " width:" + std::to_string(drawRegion_->GetWidth());
-        out += " height:" + std::to_string(drawRegion_->GetHeight());
-    } else {
-        out += "null";
-    }
-    out += "], outOfParent[" + std::to_string(static_cast<int>(outOfParent_));
     out += "], hybridRenderCanvas[";
     out += hybridRenderCanvas_ ? "true" : "false";
     out += "], animations[";
@@ -4072,10 +3954,6 @@ void RSNode::AddModifier(const std::shared_ptr<ModifierNG::RSModifier> modifier)
             modifierType != ModifierNG::RSModifierType::BACKGROUND_COLOR &&
             modifierType != ModifierNG::RSModifierType::ALPHA) {
             SetDrawNode();
-            SetDrawNodeType(DrawNodeType::DrawPropertyType);
-            if (modifierType == ModifierNG::RSModifierType::TRANSFORM) {
-                SetDrawNodeType(DrawNodeType::GeometryPropertyType);
-            }
         }
         NotifyPageNodeChanged();
         modifiersNG_.emplace(modifier->GetId(), modifier);
