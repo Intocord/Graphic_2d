@@ -37,6 +37,7 @@
 #include "ui/rs_display_node.h"
 #include "ui/rs_node.h"
 #include "ui/rs_surface_node.h"
+#include "ui/rs_ui_context_manager.h"
 #include "ui/rs_ui_director.h"
 #include "ui_effect/effect/include/background_color_effect_para.h"
 #include "ui_effect/effect/include/border_light_effect_para.h"
@@ -5209,6 +5210,53 @@ HWTEST_F(RSNodeTest, RemoveAnimation, TestSize.Level1)
     rsNode->animations_.insert({ id, animation });
     rsNode->RemoveAnimation(animation);
     EXPECT_NE(animation, nullptr);
+}
+
+/**
+ * @tc.name: RemoveAnimationByAnimationCallbackId001
+ * @tc.desc: test results of RemoveAnimationByAnimationCallbackId
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeTest, RemoveAnimationByAnimationCallbackId001, TestSize.Level1)
+{
+    auto uiContext = RSUIContextManager::MutableInstance().CreateRSUIContext();
+    auto rsNode = RSCanvasNode::Create(false, false, uiContext);
+    auto rsAnimation = std::make_shared<RSAnimation>();
+    auto finishCallback = std::make_shared<AnimationFinishCallback>(std::function<void()>());
+    rsAnimation->SetFinishCallback(finishCallback);
+    EXPECT_TRUE(rsNode->animations_.empty());
+    rsNode->AddAnimationInner(rsAnimation);
+    EXPECT_FALSE(rsNode->animations_.empty());
+
+    AnimationCallbackId callbackId = 0;
+
+    rsNode->RemoveAnimationByAnimationCallbackId(callbackId);
+    EXPECT_FALSE(rsNode->animations_.empty());
+
+    callbackId = finishCallback->GetId();
+    rsNode->RemoveAnimationByAnimationCallbackId(callbackId);
+    EXPECT_TRUE(rsNode->animations_.empty());
+}
+
+/**
+ * @tc.name: RemoveAnimationByAnimationCallbackId002
+ * @tc.desc: test results of RemoveAnimationByAnimationCallbackId
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeTest, RemoveAnimationByAnimationCallbackId002, TestSize.Level1)
+{
+    auto uiContext = RSUIContextManager::MutableInstance().CreateRSUIContext();
+    auto rsNode = RSCanvasNode::Create(false, false, uiContext);
+    EXPECT_TRUE(rsNode->animations_.empty());
+    rsNode->animations_.emplace(0, nullptr);
+    EXPECT_FALSE(rsNode->animations_.empty());
+
+    AnimationCallbackId callbackId = 0;
+    rsNode->RemoveAnimationByAnimationCallbackId(callbackId);
+    EXPECT_FALSE(rsNode->animations_.empty());
+    rsNode->animations_.clear();
 }
 
 /**
