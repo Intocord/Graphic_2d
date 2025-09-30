@@ -67,6 +67,7 @@ public:
     MOCK_METHOD3(SetDisplayPerFrameParameterSmq,
                  int32_t(uint32_t, const std::string&, const std::vector<int8_t>&));
     MOCK_METHOD2(RegHwcEventCallback, int32_t(const RSHwcEventCallback&, void*));
+    MOCK_METHOD2(GetPanelPowerStatus, int32_t(uint32_t, RSPanelPowerStatus&));
     /* set & get device screen info end */
 
     /* set & get device layer info begin */
