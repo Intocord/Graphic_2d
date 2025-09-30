@@ -752,5 +752,16 @@ int32_t HdiDeviceImpl::RegHwcEventCallback(const RSHwcEventCallback& callback, v
     return g_composer->RegHwcEventCallback(callback, data);
 }
 
+int32_t HdiDeviceImpl::GetPanelPowerStatus(uint32_t screenId, RSPanelPowerStatus &status)
+{
+    CHECK_FUNC(g_composer);
+    Composer::V1_0::PanelPowerStatus hdiStatus = Composer::V1_0::PanelPowerStatus::PANEL_POWER_STATUS_ON;
+    int32_t ret = g_composer->GetPanelPowerStatus(screenId, hdiStatus);
+    if (ret == GRAPHIC_DISPLAY_SUCCESS) {
+        status = static_cast<RSPanelPowerStatus>(hdiStatus);
+    }
+    return ret;
+}
+
 } // namespace Rosen
 } // namespace OHOS
