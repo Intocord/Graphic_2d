@@ -2553,4 +2553,15 @@ HWTEST_F(RSRenderServiceConnectionStubTest, ClearSurfaceWatermarkStub001, TestSi
     res = connectionStub_->OnRemoteRequest(code, data2, reply, option);
 }
 
+/**
+ * @tc.name: test
+ * @tc.desc: Test test
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRenderServiceConnectionStubTest, testtesttest, TestSize.Level1)
+{
+    // do nothing
+}
+
 } // namespace OHOS::Rosen
