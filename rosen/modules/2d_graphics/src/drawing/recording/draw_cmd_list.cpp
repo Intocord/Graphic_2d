@@ -232,12 +232,15 @@ void DrawCmdList::MarshallingDrawOps()
     }
 }
 
-void DrawCmdList::ProfilerMarshallingDrawOps(Drawing::DrawCmdList *cmdlist, bool includeImageOps)
+void DrawCmdList::ProfilerMarshallingDrawOps(Drawing::DrawCmdList *cmdlist)
 {
     if (mode_ == DrawCmdList::UnmarshalMode::IMMEDIATE) {
         return;
     }
     if (!cmdlist) {
+        return;
+    }
+    if (!replacedOpListForVector_.empty()) {
         return;
     }
 
@@ -246,7 +249,9 @@ void DrawCmdList::ProfilerMarshallingDrawOps(Drawing::DrawCmdList *cmdlist, bool
         if (!op) {
             continue;
         }
+        op->SetNoImageMarshalling(true);
         op->Marshalling(*cmdlist);
+        op->SetNoImageMarshalling(false);
     }
 }
 

@@ -102,11 +102,10 @@ static std::string g_testDataFrame;
 static std::vector<RSRenderNode::SharedPtr> g_childOfDisplayNodes;
 static uint32_t g_recordParcelNumber = 0;
 static bool g_playbackImmediate = false;
-static std::mutex g_renderFrameMutex;
-static std::atomic<bool> g_renderFrameWorking = false;
 static std::unordered_map<std::string, std::string> g_recordRsMetric;
 static std::mutex g_mutexFirstFrameMarshalling;
 static std::mutex g_mutexJobMarshallingTick;
+static std::atomic<uint32_t> g_jobTickTaskCount = 0;
 } // namespace
 
 RSContext* RSProfiler::context_ = nullptr;
@@ -133,7 +132,8 @@ void RSProfiler::JobMarshallingKillPid(pid_t pid)
         list = job->GetListForPid(pid);
     }
     for (auto nodeId : list) {
-        JobMarshallingTick(nodeId);
+        // save without drawcmdmodifiers
+        JobMarshallingTick(nodeId, true);
     }
 }
 
@@ -142,12 +142,11 @@ void RSProfiler::JobMarshallingKillPidEnd()
     g_mutexFirstFrameMarshalling.unlock();
 }
 
-void RSProfiler::JobMarshallingTick(NodeId nodeId)
+void RSProfiler::JobMarshallingTick(NodeId nodeId, bool skipDrawCmdModifiers)
 {
     auto& jobGlobal = GetMarshallingJob();
 
-    std::unique_lock<std::mutex> lockRenderFrame(g_renderFrameMutex);
-    std::unique_lock<std::mutex> lockJob(g_mutexJobMarshallingTick);
+    std::unique_lock<std::mutex> lockJob(g_mutexJobMarshallingTick); // JobMarshallingTick call from different threads
 
     auto job = jobGlobal;
     if (!job) {
@@ -161,7 +160,7 @@ void RSProfiler::JobMarshallingTick(NodeId nodeId)
     if (!nodeId) {
         nodeId = job->GetNextUnfinished();
         if (!nodeId) {
-            RSProfiler::SendMessageBase("ERROR: no next NodeId");
+            // ERROR: no next NodeId
             return;
         }
     }
@@ -177,7 +176,7 @@ void RSProfiler::JobMarshallingTick(NodeId nodeId)
 
     SetSubMode(SubMode::WRITE_EMUL);
     DisableSharedMemory();
-    MarshalNode(*node, ssData, fileVersion);
+    MarshalNode(*node, ssData, fileVersion, skipDrawCmdModifiers, true);
     EnableSharedMemory();
     SetSubMode(SubMode::NONE);
 
@@ -186,26 +185,42 @@ void RSProfiler::JobMarshallingTick(NodeId nodeId)
     if (!job->GetUnfinishedCount()) {
         std::string data = job->GetNodeData();
         g_recordFile.InsertHeaderData(job->offsetNodes, data);
-        SendMessageBase("FirstFrameMarshalling FINISHED!!! size=" + std::to_string(data.size()));
         jobGlobal = nullptr;
     }
+}
+
+std::shared_ptr<ProfilerMarshallingJob> RSProfiler::GetJobForExecution()
+{
+    auto& jobGlobal = GetMarshallingJob();
+    std::shared_ptr<ProfilerMarshallingJob> job = nullptr;
+    {
+        std::unique_lock<std::mutex> lockJob(g_mutexJobMarshallingTick);
+        job = jobGlobal;
+    }
+    if (job && job->GetUnfinishedCount() && job->marshallingTick) {
+        return job;
+    }
+    return nullptr;
 }
 
 void RSProfiler::MarshalFirstFrameNodesLoop()
 {
     while (true) {
-        auto& jobGlobal = GetMarshallingJob();
-        std::shared_ptr<ProfilerMarshallingJob> job = nullptr;
-        {
-            std::unique_lock<std::mutex> lockJob(g_mutexJobMarshallingTick);
-            job = jobGlobal;
-        }
-        if (job && job->GetUnfinishedCount() && job->marshallingTick) {
+        auto job = GetJobForExecution();
+        if (job) {
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
-            if (g_renderFrameWorking) {
+            if (g_jobTickTaskCount) {
                 continue;
             }
-            job->marshallingTick(0);
+            g_jobTickTaskCount++;
+            ScheduleTask([]() {
+                g_jobTickTaskCount--;
+                // executes in main thread when mainLoop is sleeping
+                auto job = GetJobForExecution();
+                if (job) {
+                    job->marshallingTick(0, false);
+                }
+            });
         } else {
             break;
         }
@@ -543,9 +558,10 @@ void RSProfiler::OnWorkModeChanged()
         RecordStop(ArgList());
         PlaybackStop(ArgList());
 
-        g_recordFile.Close();
         g_playbackFile.Close();
-        Utils::FileDelete(RSFile::GetDefaultPath());
+        if (GetMode() == Mode::NONE) {
+            Utils::FileDelete(RSFile::GetDefaultPath());
+        }
     }
 }
 
@@ -557,6 +573,10 @@ void RSProfiler::ProcessSignalFlag()
 
     signalFlagChanged_--;
     if (!signalFlagChanged_) {
+        if (GetMode() == Mode::SAVING) {
+            signalFlagChanged_ = 2;
+            return;
+        }
         bool newEnabled = RSSystemProperties::GetProfilerEnabled();
         bool newBetaRecord = RSSystemProperties::GetBetaRecordingMode() != 0;
         HRPD("Profiler flags changed enabled=%{public}d beta_record=%{public}d", newEnabled ? 1 : 0,
@@ -659,17 +679,10 @@ void RSProfiler::OnParallelRenderBegin()
     }
 
     g_frameRenderBeginTimestamp = RawNowNano();
-
-    g_renderFrameMutex.lock();
-    g_renderFrameWorking = true;
 }
 
 void RSProfiler::OnParallelRenderEnd(uint32_t frameNumber)
 {
-    if (g_renderFrameWorking) {
-        g_renderFrameWorking = false;
-        g_renderFrameMutex.unlock();
-    }
     g_renderServiceRenderCpuId = Utils::GetCpuId();
     const uint64_t frameLengthNanosecs = RawNowNano() - g_frameRenderBeginTimestamp;
     CalcNodeWeigthOnFrameEnd(frameLengthNanosecs);
@@ -979,7 +992,8 @@ std::string RSProfiler::FirstFrameMarshalling(uint32_t fileVersion)
     if (IsBetaRecordStarted()) {
         jobGlobal = std::make_shared<ProfilerMarshallingJob>();
         if (jobGlobal) {
-            jobGlobal->marshallingTick = std::bind(RSProfiler::JobMarshallingTick, std::placeholders::_1);
+            jobGlobal->marshallingTick =
+                std::bind(RSProfiler::JobMarshallingTick, std::placeholders::_1, std::placeholders::_2);
         }
     }
 
@@ -1925,6 +1939,9 @@ void RSProfiler::RecordStop(const ArgList& args)
         SendMessage("Network: record_vsync_range %" PRIu64 "%" PRIu64, g_recordMinVsync, g_recordMaxVsync); // DO NOT TOUCH!
 
         SetMode(Mode::NONE);
+        if (!IsEnabled()) {
+            Utils::FileDelete(RSFile::GetDefaultPath());
+        }
     });
 
     if (args.Includes("WAITFORFINISH")) {
@@ -2247,16 +2264,6 @@ void RSProfiler::ProcessCommands()
 uint32_t RSProfiler::GetFrameNumber()
 {
     return g_frameNumber;
-}
-
-bool RSProfiler::IsRenderFrameWorking()
-{
-    return g_renderFrameWorking;
-}
-
-std::mutex& RSProfiler::RenderFrameMutexGet()
-{
-    return g_renderFrameMutex;
 }
 
 void RSProfiler::BlinkNodeUpdate()

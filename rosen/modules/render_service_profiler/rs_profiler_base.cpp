@@ -712,7 +712,8 @@ void RSProfiler::MarshalTree(const RSRenderNode& node, std::stringstream& data, 
     }
 }
 
-void RSProfiler::MarshalNode(const RSRenderNode& node, std::stringstream& data, uint32_t fileVersion)
+void RSProfiler::MarshalNode(const RSRenderNode& node, std::stringstream& data, uint32_t fileVersion,
+    bool skipDrawCmdModifiers, bool isBetaRecording)
 {
     const RSRenderNodeType nodeType = node.GetType();
     data.write(reinterpret_cast<const char*>(&nodeType), sizeof(nodeType));
@@ -767,7 +768,7 @@ void RSProfiler::MarshalNode(const RSRenderNode& node, std::stringstream& data, 
         data.write(reinterpret_cast<const char*>(&isRepaintBoundary), sizeof(isRepaintBoundary));
     }
 
-    MarshalNodeModifiers(node, data, fileVersion);
+    MarshalNodeModifiers(node, data, fileVersion, skipDrawCmdModifiers, isBetaRecording);
 }
 
 static void MarshalRenderModifier(const ModifierNG::RSRenderModifier& modifier, std::stringstream& data)
@@ -808,22 +809,27 @@ static void MarshalRenderModifier(const ModifierNG::RSRenderModifier& modifier, 
     }
 }
 
-static void MarshalDrawCmdModifiers(ModifierNG::RSRenderModifier& modifier, bool includeImages, std::stringstream& data)
+static uint32_t MarshalDrawCmdModifiers(
+    ModifierNG::RSRenderModifier& modifier, bool skipDrawCmdModifiers, std::stringstream& data)
 {
     auto propertyType = ModifierNG::ModifierTypeConvertor::GetPropertyType(modifier.GetType());
     auto oldCmdList = modifier.Getter<Drawing::DrawCmdListPtr>(propertyType, nullptr);
+    if (oldCmdList && skipDrawCmdModifiers) {
+        return 0;
+    }
     if (!oldCmdList) {
         MarshalRenderModifier(modifier, data);
-        return;
+        return 1;
     }
 
     auto newCmdList = std::make_shared<Drawing::DrawCmdList>(
         oldCmdList->GetWidth(), oldCmdList->GetHeight(), Drawing::DrawCmdList::UnmarshalMode::IMMEDIATE);
-    oldCmdList->ProfilerMarshallingDrawOps(newCmdList.get(), includeImages);
+    oldCmdList->ProfilerMarshallingDrawOps(newCmdList.get());
     newCmdList->PatchTypefaceIds(oldCmdList);
     modifier.Setter<Drawing::DrawCmdListPtr>(propertyType, newCmdList);
     MarshalRenderModifier(modifier, data);
     modifier.Setter<Drawing::DrawCmdListPtr>(propertyType, oldCmdList);
+    return 1;
 }
 
 static std::shared_ptr<ModifierNG::RSRenderModifier> CreateSnapshotModifier(const RSRenderNode& node, uint32_t version)
@@ -850,43 +856,36 @@ static std::shared_ptr<ModifierNG::RSRenderModifier> CreateSnapshotModifier(cons
     return ModifierNG::RSRenderModifier::MakeRenderModifier(ModifierNG::RSModifierType::CONTENT_STYLE, property);
 }
 
-void RSProfiler::MarshalNodeModifiers(const RSRenderNode& node, std::stringstream& data, uint32_t fileVersion)
+void RSProfiler::MarshalNodeModifiers(const RSRenderNode& node, std::stringstream& data, uint32_t fileVersion,
+    bool skipDrawCmdModifiers, bool isBetaRecording)
 {
-    const auto snapshot = CreateSnapshotModifier(node, fileVersion);
+    data.write(reinterpret_cast<const char*>(&node.instanceRootNodeId_), sizeof(node.instanceRootNodeId_));
+    data.write(reinterpret_cast<const char*>(&node.firstLevelNodeId_), sizeof(node.firstLevelNodeId_));
 
-    uint32_t modifierNGCount = snapshot ? 1u : 0u;
+    uint32_t modifierNGCount = 0;
+    long long countOffset = data.tellp();
+    data.write(reinterpret_cast<const char*>(&modifierNGCount), sizeof(modifierNGCount));
+
     for (const auto& slot : node.GetAllModifiers()) {
         for (auto& modifierNG : slot) {
-            if (!modifierNG || modifierNG->GetType() == ModifierNG::RSModifierType::PARTICLE_EFFECT ||
-                modifierNG->GetType() == ModifierNG::RSModifierType::INVALID) {
+            if (!modifierNG || modifierNG->GetType() == ModifierNG::RSModifierType::PARTICLE_EFFECT) {
                 continue;
             }
+            modifierNGCount += MarshalDrawCmdModifiers(*modifierNG, skipDrawCmdModifiers, data);
+        }
+    }
+
+    if (!isBetaRecording) {
+        const auto snapshot = CreateSnapshotModifier(node, fileVersion);
+        if (snapshot) {
+            MarshalRenderModifier(*snapshot, data); // mustn't be called in beta-recording mode
             modifierNGCount++;
         }
     }
 
-    data.write(reinterpret_cast<const char*>(&node.instanceRootNodeId_), sizeof(node.instanceRootNodeId_));
-    data.write(reinterpret_cast<const char*>(&node.firstLevelNodeId_), sizeof(node.firstLevelNodeId_));
+    data.seekp(countOffset, std::ios_base::beg);
     data.write(reinterpret_cast<const char*>(&modifierNGCount), sizeof(modifierNGCount));
-
-    const auto includeImageOps = !IsBetaRecordEnabled();
-    for (const auto& slot : node.GetAllModifiers()) {
-        for (auto& modifierNG : slot) {
-            if (!modifierNG || modifierNG->GetType() == ModifierNG::RSModifierType::PARTICLE_EFFECT ||
-                modifierNG->GetType() == ModifierNG::RSModifierType::INVALID) {
-                continue;
-            }
-            if (modifierNG->IsCustom()) {
-                MarshalDrawCmdModifiers(*modifierNG, includeImageOps, data);
-            } else {
-                MarshalRenderModifier(*modifierNG, data);
-            }
-        }
-    }
-
-    if (snapshot) {
-        MarshalRenderModifier(*snapshot, data);
-    }
+    data.seekp(0, std::ios_base::end);
 }
 
 static std::string CreateRenderSurfaceNode(RSContext& context,
@@ -1338,7 +1337,7 @@ void RSProfiler::MarshallingTouch(NodeId nodeId)
 {
     auto job = g_marshallingJob;
     if (job && job->GetUnfinishedCount() && job->marshallingTick) {
-        job->marshallingTick(nodeId);
+        job->marshallingTick(nodeId, false);
     }
 }
 
