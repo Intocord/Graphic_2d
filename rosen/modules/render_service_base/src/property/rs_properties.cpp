@@ -476,6 +476,19 @@ const Vector4f& RSProperties::GetCornerRadius() const
     return cornerRadius_ ? cornerRadius_.value() : Vector4fZero;
 }
 
+void RSProperties::SetCornerApplyType(int applyType)
+{
+    cornerApplyType_ = std::clamp<int>(applyType, 0, static_cast<int>(RSCornerApplyType::MAX));
+    isDrawn_ = true;
+    SetDirty();
+    contentDirty_ = true;
+}
+
+bool RSProperties::NeedCornerOptimization()
+{
+    return cornerApplyType_ != static_cast<int>(RSCornerApplyType::FAST);
+}
+
 void RSProperties::SetQuaternion(Quaternion quaternion)
 {
     boundsGeo_->SetQuaternion(quaternion);
