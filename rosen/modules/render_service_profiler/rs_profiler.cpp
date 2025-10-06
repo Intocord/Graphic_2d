@@ -207,23 +207,22 @@ void RSProfiler::MarshalFirstFrameNodesLoop()
 {
     while (true) {
         auto job = GetJobForExecution();
-        if (job) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
-            if (g_jobTickTaskCount) {
-                continue;
-            }
-            g_jobTickTaskCount++;
-            ScheduleTask([]() {
-                g_jobTickTaskCount--;
-                // executes in main thread when mainLoop is sleeping
-                auto job = GetJobForExecution();
-                if (job) {
-                    job->marshallingTick(0, false);
-                }
-            });
-        } else {
+        if (!job) {
             break;
         }
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        if (g_jobTickTaskCount) {
+            continue;
+        }
+        g_jobTickTaskCount++;
+        ScheduleTask([]() {
+            g_jobTickTaskCount--;
+            // executes in main thread when mainLoop is sleeping
+            auto job = GetJobForExecution();
+            if (job) {
+                job->marshallingTick(0, false);
+            }
+        });
     }
 }
 
@@ -574,7 +573,8 @@ void RSProfiler::ProcessSignalFlag()
     signalFlagChanged_--;
     if (!signalFlagChanged_) {
         if (GetMode() == Mode::SAVING) {
-            signalFlagChanged_ = 2;
+            constexpr int8_t flag = 2;
+            signalFlagChanged_ = flag;
             return;
         }
         bool newEnabled = RSSystemProperties::GetProfilerEnabled();

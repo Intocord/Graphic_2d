@@ -158,20 +158,21 @@ void RSProfiler::SaveBetaRecord()
             // rendering thread doesn't work
             constexpr int minMemoryNecessary = 32'000'000;
             auto ptr = new (std::nothrow) uint8_t[minMemoryNecessary];
-            if (ptr) {
-                delete[] ptr;
-                ScheduleTask([]() {
-                    // executes in main thread when mainLoop is sleeping
-                    if (!IsBetaRecordStarted() || !IsBetaRecordEnabled()) {
-                        return;
-                    }
-                    if (IsSecureScreen() || IsPowerOffScreen()) {
-                        return;
-                    }
-                    g_recordsTimestamp = Now();
-                    RecordStart(ArgList());
-                });
+            if (!ptr) {
+                return;
             }
+            delete[] ptr;
+            ScheduleTask([]() {
+                // executes in main thread when mainLoop is sleeping
+                if (!IsBetaRecordStarted() || !IsBetaRecordEnabled()) {
+                    return;
+                }
+                if (IsSecureScreen() || IsPowerOffScreen()) {
+                    return;
+                }
+                g_recordsTimestamp = Now();
+                RecordStart(ArgList());
+            });
         }
         return;
     }
