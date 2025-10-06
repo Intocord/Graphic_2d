@@ -27,7 +27,7 @@
 
 namespace OHOS::Rosen {
 
-static constexpr float INACTIVITY_THRESHOLD_SECONDS = 0.0f;
+static constexpr float INACTIVITY_THRESHOLD_SECONDS = 0.01f;
 static DeviceInfo g_deviceInfo;
 static std::mutex g_deviceInfoMutex;
 static std::atomic_bool g_started = false;
