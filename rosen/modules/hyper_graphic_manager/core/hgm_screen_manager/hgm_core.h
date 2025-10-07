@@ -321,6 +321,21 @@ public:
         return isDelayMode_;
     }
 
+    int64_t GetRSPhaseOffset() const
+    {
+        return rsPhaseOffset_;
+    }
+
+    int64_t GetAppPhaseOffset() const
+    {
+        return appPhaseOffset_;
+    }
+
+    bool IsVsyncOffsetCustomized() const
+    {
+        return isVsyncOffsetCustomized_;
+    }
+
     void SetMultiSelfOwnedScreenEnable(bool multiSelfOwnedScreenEnable)
     {
         multiSelfOwnedScreenEnable_.store(multiSelfOwnedScreenEnable);
@@ -384,6 +399,9 @@ private:
     std::atomic<bool> isForceRefresh_{ false };
     std::atomic<uint64_t> fastComposeTimeStampDiff_{ 0 };
     bool isDelayMode_ = true;
+    int64_t rsPhaseOffset_ = 0;
+    int64_t appPhaseOffset_ = 0;
+    bool isVsyncOffsetCustomized_ = false;
     bool ltpoEnabled_ = false;
     uint32_t maxTE_ = 0;
     uint32_t alignRate_ = 0;
