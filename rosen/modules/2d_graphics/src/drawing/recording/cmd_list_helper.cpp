@@ -62,8 +62,12 @@ static int ColorTypeToBytesPerPixel(ColorType colorType)
     }
 }
 
-OpDataHandle CmdListHelper::AddImageToCmdList(CmdList& cmdList, const Image& image)
+OpDataHandle CmdListHelper::AddImageToCmdList(CmdList& cmdList, const Image& image, bool noImageMarshalling)
 {
+    if (noImageMarshalling) {
+        std::shared_ptr<Image> emptyImage = std::make_shared<Image>();
+        return cmdList.AddImage(*emptyImage);
+    }
     return cmdList.AddImage(image);
 }
 
