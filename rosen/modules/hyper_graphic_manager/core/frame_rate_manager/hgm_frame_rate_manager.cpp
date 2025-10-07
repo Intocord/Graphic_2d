@@ -176,8 +176,14 @@ void HgmFrameRateManager::RegisterCoreCallbacksAndInitController(sptr<VSyncContr
             if (RSUniRenderJudgement::IsUniRender()) {
                 int64_t offset = HgmCore::Instance().IsDelayMode() ?
                     UNI_RENDER_VSYNC_OFFSET_DELAY_MODE : UNI_RENDER_VSYNC_OFFSET;
-                rsController->SetPhaseOffset(offset);
-                appController->SetPhaseOffset(offset);
+                int64_t rsPhaseOffset = offset;
+                int64_t appPhaseOffset = offset;
+                if (HgmCore::Instance().IsVsyncOffsetCustomized()) {
+                    rsPhaseOffset = HgmCore::Instance().GetRSPhaseOffset();
+                    appPhaseOffset = HgmCore::Instance().GetAppPhaseOffset();
+                }
+                rsController->SetPhaseOffset(rsPhaseOffset);
+                appController->SetPhaseOffset(appPhaseOffset);
             }
             CreateVSyncGenerator()->SetVSyncMode(VSYNC_MODE_LTPS);
         }

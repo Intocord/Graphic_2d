@@ -306,6 +306,21 @@ public:
         return isDelayMode_;
     }
 
+    int64_t GetRSPhaseOffset() const
+    {
+        return rsPhaseOffset_;
+    }
+
+    int64_t GetAppPhaseOffset() const
+    {
+        return appPhaseOffset_;
+    }
+
+    bool IsVsyncOffsetCustomized() const
+    {
+        return isVsyncOffsetCustomized_;
+    }
+
     void SetMultiSelfOwnedScreenEnable(bool multiSelfOwnedScreenEnable)
     {
         multiSelfOwnedScreenEnable_.store(multiSelfOwnedScreenEnable);
@@ -390,6 +405,9 @@ private:
     std::atomic<bool> multiSelfOwnedScreenEnable_{ false };
     std::atomic<bool> postHgmTaskFlag_{ true };
     std::unordered_map<ScreenId, bool> screenSwitchDssEnableMap_; // only called/used by RSHardwareThread
+    int64_t rsPhaseOffset_ = 0;
+    int64_t appPhaseOffset_ = 0;
+    bool isVsyncOffsetCustomized_ = false;
 
     friend class HWCParam;
 };

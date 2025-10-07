@@ -127,8 +127,14 @@ bool RSRenderService::Init()
         if (RSUniRenderJudgement::GetUniRenderEnabledType() == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
             offset = HgmCore::Instance().IsDelayMode() ? UNI_RENDER_VSYNC_OFFSET_DELAY_MODE : UNI_RENDER_VSYNC_OFFSET;
         }
-        rsVSyncController_ = new VSyncController(generator, offset);
-        appVSyncController_ = new VSyncController(generator, offset);
+        int64_t rsPhaseOffset = offset;
+        int64_t appPhaseOffset = offset;
+        if (HgmCore::Instance().IsVsyncOffsetCustomized()) {
+            rsPhaseOffset = HgmCore::Instance().GetRSPhaseOffset();
+            appPhaseOffset = HgmCore::Instance().GetAppPhaseOffset();
+        }
+        rsVSyncController_ = new VSyncController(generator, rsPhaseOffset);
+        appVSyncController_ = new VSyncController(generator, appPhaseOffset);
     } else {
         rsVSyncController_ = new VSyncController(generator, 0);
         appVSyncController_ = new VSyncController(generator, 0);
