@@ -616,12 +616,6 @@ public:
         commandExecuted_ = commandExecuted;
     }
 
-    std::recursive_mutex& GetSurfaceMutex() const;
-
-    uint32_t GetCacheSurfaceThreadIndex() const;
-
-    uint32_t GetCompletedSurfaceThreadIndex() const;
-
     bool IsScale() const
     {
         return isScale_;
@@ -630,8 +624,6 @@ public:
     {
         isScale_ = isScale;
     }
-
-    bool HasCachedTexture() const;
 
     void SetDrawRegion(const std::shared_ptr<RectF>& rect);
     const std::shared_ptr<RectF>& GetDrawRegion() const;
