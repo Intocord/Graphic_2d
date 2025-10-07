@@ -344,6 +344,29 @@ HWTEST_F(DrawCmdListTest, ProfilerMarshallingDrawOps, TestSize.Level1)
 }
 
 /**
+ * @tc.name: ProfilerMarshallingDrawOpsReplacedOpListForVectorIsNotEmpty
+ * @tc.desc: Test ProfilerMarshallingDrawOps when replacedOpListForVector_ is not empty
+ * @tc.type: FUNC
+ * @tc.require: IC2UAC
+ */
+HWTEST_F(DrawCmdListTest, ProfilerMarshallingDrawOpsReplacedOpListForVectorIsNotEmpty, TestSize.Level1)
+{
+    auto drawCmdList = new DrawCmdList(DrawCmdList::UnmarshalMode::DEFERRED);
+    auto secondDrawCmdList = new DrawCmdList(DrawCmdList::UnmarshalMode::DEFERRED);
+
+    Brush brush;
+    drawCmdList->drawOpItems_.emplace_back(std::make_shared<DrawBackgroundOpItem>(brush));
+    EXPECT_EQ(drawCmdList->drawOpItems_.size(), 1);
+
+    drawCmdList->replacedOpListForVector_.emplace_back();
+    drawCmdList->ProfilerMarshallingDrawOps(secondDrawCmdList);
+    EXPECT_FALSE(secondDrawCmdList->lastOpItemOffset_.has_value());
+
+    delete drawCmdList;
+    delete secondDrawCmdList;
+}
+
+/**
  * @tc.name: ProfilerMarshallingDrawOpsDoesNotCopyImmediateCmdList
  * @tc.desc: ProfilerMarshallingDrawOps does not copy drawOpItems_ when mode_ = IMMEDIATE
  * @tc.type: FUNC
