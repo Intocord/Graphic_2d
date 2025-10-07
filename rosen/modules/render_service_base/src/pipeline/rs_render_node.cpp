@@ -3740,29 +3740,6 @@ bool RSRenderNode::HasAnimation() const
 {
     return !animationManager_.animations_.empty();
 }
-std::recursive_mutex& RSRenderNode::GetSurfaceMutex() const
-{
-    return surfaceMutex_;
-}
-
-uint32_t RSRenderNode::GetCacheSurfaceThreadIndex() const
-{
-    return cacheSurfaceThreadIndex_;
-}
-uint32_t RSRenderNode::GetCompletedSurfaceThreadIndex() const
-{
-    return completedSurfaceThreadIndex_;
-}
-
-bool RSRenderNode::HasCachedTexture() const
-{
-#if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
-    std::scoped_lock<std::recursive_mutex> lock(surfaceMutex_);
-    return isTextureValid_;
-#else
-    return true;
-#endif
-}
 void RSRenderNode::SetDrawRegion(const std::shared_ptr<RectF>& rect)
 {
     if (rect && (rect->GetHeight() >= std::numeric_limits<uint16_t>::max() ||
