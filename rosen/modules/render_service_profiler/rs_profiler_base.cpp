@@ -668,16 +668,17 @@ void RSProfiler::MarshalNodes(const RSContext& context, std::stringstream& data,
 
     for (const auto& [_, subMap] : map.renderNodeMap_) {
         for (const auto& [_, node] : subMap) {
-            if (node != nullptr) {
-                if (job && node->GetId()) {
-                    job->AddNode(node->GetId());
-                } else {
-                    MarshalNode(*node, data, fileVersion);
-                }
-                std::shared_ptr<RSRenderNode> parent = node->GetParent().lock();
-                if (!parent && (node != rootRenderNode)) {
-                    nodes.emplace_back(node);
-                }
+            if (!node) {
+                continue;
+            }
+            if (job && node->GetId()) {
+                job->AddNode(node->GetId());
+            } else {
+                MarshalNode(*node, data, fileVersion);
+            }
+            std::shared_ptr<RSRenderNode> parent = node->GetParent().lock();
+            if (!parent && (node != rootRenderNode)) {
+                nodes.emplace_back(node);
             }
         }
     }

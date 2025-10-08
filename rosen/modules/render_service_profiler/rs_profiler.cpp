@@ -205,11 +205,8 @@ std::shared_ptr<ProfilerMarshallingJob> RSProfiler::GetJobForExecution()
 
 void RSProfiler::MarshalFirstFrameNodesLoop()
 {
-    while (true) {
-        auto job = GetJobForExecution();
-        if (!job) {
-            break;
-        }
+    auto job = GetJobForExecution();
+    while (job) {
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
         if (g_jobTickTaskCount) {
             continue;
@@ -223,6 +220,8 @@ void RSProfiler::MarshalFirstFrameNodesLoop()
                 job->marshallingTick(0, false);
             }
         });
+
+        job = GetJobForExecution();
     }
 }
 
@@ -1847,8 +1846,7 @@ void RSProfiler::RecordStart(const ArgList& args)
         g_recordFile.Create(path);
     }
 
-    g_recordMinVsync = 0;
-    g_recordMaxVsync = 0;
+    g_recordMinVsync = g_recordMaxVsync = 0;
 
     g_recordFile.AddLayer(); // add 0 layer
 

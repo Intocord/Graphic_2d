@@ -153,27 +153,28 @@ void RSProfiler::SaveBetaRecord()
     bool saveMustBeDone = recordLength > recordMaxLengthSeconds;
 
     if (IsNoneMode()) {
-        if (!g_animationCount && g_inactiveTimestamp + INACTIVITY_THRESHOLD_SECONDS < Now() &&
-            !IsSecureScreen() && !IsPowerOffScreen()) {
-            // rendering thread doesn't work
-            constexpr int minMemoryNecessary = 32'000'000;
-            auto ptr = new (std::nothrow) uint8_t[minMemoryNecessary];
-            if (!ptr) {
+        if (!(!g_animationCount && g_inactiveTimestamp + INACTIVITY_THRESHOLD_SECONDS < Now() && !IsSecureScreen() &&
+                !IsPowerOffScreen())) {
+            return;
+        }
+        // rendering thread doesn't work
+        constexpr int minMemoryNecessary = 32'000'000;
+        auto ptr = new (std::nothrow) uint8_t[minMemoryNecessary];
+        if (!ptr) {
+            return;
+        }
+        delete[] ptr;
+        ScheduleTask([]() {
+            // executes in main thread when mainLoop is sleeping
+            if (!IsBetaRecordStarted() || !IsBetaRecordEnabled()) {
                 return;
             }
-            delete[] ptr;
-            ScheduleTask([]() {
-                // executes in main thread when mainLoop is sleeping
-                if (!IsBetaRecordStarted() || !IsBetaRecordEnabled()) {
-                    return;
-                }
-                if (IsSecureScreen() || IsPowerOffScreen()) {
-                    return;
-                }
-                g_recordsTimestamp = Now();
-                RecordStart(ArgList());
-            });
-        }
+            if (IsSecureScreen() || IsPowerOffScreen()) {
+                return;
+            }
+            g_recordsTimestamp = Now();
+            RecordStart(ArgList());
+        });
         return;
     }
 
