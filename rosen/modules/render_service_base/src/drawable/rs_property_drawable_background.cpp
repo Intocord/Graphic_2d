@@ -334,6 +334,7 @@ Drawing::RecordingCanvas::DrawFunc RSBackgroundNGShaderDrawable::CreateDrawFunc(
         if (canvas == nullptr || ptr->visualEffectContainer_ == nullptr || rect == nullptr) {
             return;
         }
+        RSNGRenderShaderHelper::SetCachedBlurImage(ptr->stagingShader_, canvas);
         geRender->DrawShaderEffect(*canvas, *(ptr->visualEffectContainer_), *rect);
     };
 }
