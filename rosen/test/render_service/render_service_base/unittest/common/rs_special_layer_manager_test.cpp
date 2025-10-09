@@ -127,21 +127,22 @@ HWTEST_F(RSSpecialLayerManagerTest, SetWithScreen001, TestSize.Level1)
 }
 
 /**
- * @tc.name: AutoSpecialLayerStateRecover
- * @tc.desc: test class AutoSpecialLayerStateRecover RAII
+ * @tc.name: ResetWhiteListRootId001
+ * @tc.desc: test ResetWhiteListRootId while whiteListRootIds_ is empty
  * @tc.type: FUNC
- * @tc.require: issueICWXJS
+ * @tc.require: issue19858
  */
-HWTEST_F(RSSpecialLayerManagerTest, AutoSpecialLayerStateRecover, TestSize.Level1)
+HWTEST_F(RSSpecialLayerManagerTest, ResetWhiteListRootId001, TestSize.Level1)
 {
-    LeashPersistentId id1 = 1;
-    LeashPersistentId id2 = 2;
-    {
-        AutoSpecialLayerStateRecover aslsr1(id1);
-        ASSERT_EQ(RSSpecialLayerManager::GetCurWhiteListRootId(), id1);
-        AutoSpecialLayerStateRecover aslsr2(id2);
-        ASSERT_EQ(RSSpecialLayerManager::GetCurWhiteListRootId(), id2);
-    }
-    ASSERT_EQ(RSSpecialLayerManager::GetCurWhiteListRootId(), INVALID_LEASH_PERSISTENTID);
+    RSSpecialLayerManager::whiteListRootIds_ = {};
+    LeashPersistentId persistentId = 1;
+    RSSpecialLayerManager::ResetWhiteListRootId(persistentId);
+
+    RSSpecialLayerManager::SetWhiteListRootId(persistentId);
+    RSSpecialLayerManager::ResetWhiteListRootId(persistentId + 1);
+    ASSERT_FALSE(RSSpecialLayerManager::whiteListRootIds_.empty());
+
+    // restore 
+    RSSpecialLayerManager::whiteListRootIds_ = {};
 }
 } // namespace OHOS::Rosen
