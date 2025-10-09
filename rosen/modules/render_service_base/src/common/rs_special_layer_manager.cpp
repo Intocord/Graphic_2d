@@ -48,22 +48,34 @@ std::stack<LeashPersistentId> RSSpecialLayerManager::whiteListRootIds_ = {};
 
 void RSSpecialLayerManager::SetWhiteListRootId(LeashPersistentId id)
 {
+    if (id == INVALID_LEASH_PERSISTENTID) {
+        return;
+    }
     whiteListRootIds_.push(id);
+}
+
+void RSSpecialLayerManager::ResetWhiteListRootId(LeashPersistentId id)
+{
+    if (id == INVALID_LEASH_PERSISTENTID) {
+        return;
+    }
+    if (whiteListRootIds_.empty() || whiteListRootIds_.top() != id) {
+        return;
+    }
+    whiteListRootIds_.pop();
 }
 
 LeashPersistentId RSSpecialLayerManager::GetCurWhiteListRootId()
 {
     if (whiteListRootIds_.empty()) {
         return INVALID_LEASH_PERSISTENTID;
-    }
-    return whiteListRootIds_.top();
+    }	
+    return whiteListRootIds_.top();	
 }
 
-void RSSpecialLayerManager::ResetWhiteListRootId(LeashPersistentId id)
+bool RSSpecialLayerManager::IsWhiteListRootIdsEmpty()
 {
-    if (!whiteListRootIds_.empty() && whiteListRootIds_.top() == id) {
-        whiteListRootIds_.pop();
-    }
+    return whiteListRootIds_.empty();
 }
 
 bool RSSpecialLayerManager::Set(uint32_t type, bool is)
