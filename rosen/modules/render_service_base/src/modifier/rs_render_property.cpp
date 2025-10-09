@@ -25,7 +25,6 @@
 #include "effect/rs_render_shader_base.h"
 #include "modifier_ng/rs_render_modifier_ng.h"
 #include "pipeline/rs_render_node.h"
-#include "platform/common/rs_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -223,24 +222,6 @@ bool operator!=(
     }
 
     return !a->IsEqual(b);
-}
-
-template<typename T>
-bool RSRenderProperty<T>::OnUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val)
-{
-    auto ret = new RSRenderProperty<T>();
-    if (ret == nullptr) {
-        ROSEN_LOGE("%s Creating property failed", __PRETTY_FUNCTION__);
-        return false;
-    }
-    if (!RSMarshallingHelper::UnmarshallingPidPlusId(parcel, ret->id_) ||
-        !RSMarshallingHelper::Unmarshalling(parcel, ret->stagingValue_)) {
-        ROSEN_LOGE("%s Unmarshalling failed", __PRETTY_FUNCTION__);
-        delete ret;
-        return false;
-    }
-    val.reset(ret);
-    return true;
 }
 
 template<typename T>

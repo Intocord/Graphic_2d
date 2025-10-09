@@ -1,0 +1,22 @@
+diff a/rosen/modules/render_service_client/core/ui_effect/property/include/rs_ui_shader_base.h b/rosen/modules/render_service_client/core/ui_effect/property/include/rs_ui_shader_base.h	(rejected hunks)
+@@ -129,6 +129,20 @@ DECLARE_SHADER(ColorGradientEffect, COLOR_GRADIENT_EFFECT,
+     ADD_PROPERTY_TAG(ColorGradientEffect, Blend),
+     ADD_PROPERTY_TAG(ColorGradientEffect, BlendK)
+ );
++
++DECLARE_SHADER(HarmoniumEffect, HARMONIUM_EFFECT,
++    ADD_PROPERTY_TAG(HarmoniumEffect, Mask),
++    ADD_PROPERTY_TAG(HarmoniumEffect, TintColor),
++    ADD_PROPERTY_TAG(HarmoniumEffect, RipplePosition),
++    ADD_PROPERTY_TAG(HarmoniumEffect, RippleProgress),
++    ADD_PROPERTY_TAG(HarmoniumEffect, DistortProgress),
++    ADD_PROPERTY_TAG(HarmoniumEffect, DistortFactor),
++    ADD_PROPERTY_TAG(HarmoniumEffect, HighLightFactor),
++    ADD_PROPERTY_TAG(HarmoniumEffect, BlurImage),
++    ADD_PROPERTY_TAG(HarmoniumEffect, MaterialFactor),
++    ADD_PROPERTY_TAG(HarmoniumEffect, CornerRadius)
++);
++
+ #undef ADD_PROPERTY_TAG
+ #undef DECLARE_SHADER
+ 
