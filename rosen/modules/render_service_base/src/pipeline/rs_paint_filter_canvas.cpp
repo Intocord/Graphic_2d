@@ -889,14 +889,14 @@ void RSPaintFilterCanvasBase::Restore()
             for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
                 if ((*iter) != nullptr) {
                     (*iter)->Save();
-                    (*iter)->ClipRoundRect(data->rect_, Drawing::ClipOp::DIFFERENCE, true);
+                    (*iter)->ClipRoundRect(data->rRect_, Drawing::ClipOp::DIFFERENCE, true);
                     (*iter)->ResetMatrix();
                     for (auto& corner : data->data_) {
                         if (corner != nullptr && corner->image_ != nullptr && !corner->rect_.IsEmpty()) {
                             Drawing::Brush brush;
                             brush.SetBlendMode(Drawing::BlendMode::SRC);
                             (*iter)->AttachBrush(brush);
-                            (*iter)->DrawImageRect(*(corner->image_), corner->rRect_, Drawing::SamplingOptions());
+                            (*iter)->DrawImageRect(*(corner->image_), corner->rect_, Drawing::SamplingOptions());
                             (*iter)->DetachBrush();
                         }
                     }
@@ -1860,7 +1860,7 @@ std::shared_ptr<RSPaintFilterCanvasBase::CornerData> RSPaintFilterCanvas::Genera
     auto rect = rRect.GetRect();
     auto radius = rRect.GetCornerRadius(pos);
     Drawing::Rect relativeRect;
-    switch(pos) {
+    switch (pos) {
         case Drawing::RoundRect::CornerPos::TOP_LEFT_POS: {
             relativeRect = Drawing::Rect(rect.GetLeft(), rect.GetTop(), radius.GetX(), radius.GetY());
             break;
