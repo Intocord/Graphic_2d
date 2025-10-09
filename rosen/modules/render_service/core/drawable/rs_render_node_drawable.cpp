@@ -308,25 +308,46 @@ void RSRenderNodeDrawable::TraverseSubTreeAndDrawFilterWithClip(Drawing::Canvas&
     curDrawingCacheRoot_ = root;
 }
 
-bool RSRenderNodeDrawable::DealWithWhiteListNodes(Drawing::Canvas& canvas)
+bool RSRenderNodeDrawable::SkipDrawByWihteList(Drawing::Canvas& canvas)
+
 {
-    auto captureParam = RSUniRenderThread::GetCaptureParam();
+    // 1. if it's a sub thread drawing, don't skip draw
+    const auto& rscanvas = reinterpret_cast<RSPaintFilterCanvas*>(&canvas);
+    if (rscanvas == nullptr || rscanvas->GetIsParallelCanvas()) {
+        return false;
+    }
+
+    // 2. if it's neither on the security display nor on the mirror screen, don't skip draw
+    const auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
+    if (uniParam == nullptr) {
+        return false;
+    }
+    const auto& captureParam = RSUniRenderThread::GetCaptureParam();
+    if (!uniParam->IsSecurityDisplay() && !captureParam.isMirror_) {
+        return false;
+    }
+
+    // 3. if node is in the white list, don't filter the node
     const auto& whiteList = RSUniRenderThread::Instance().GetWhiteList();
-    if (!captureParam.isMirror_ || whiteList.empty() || captureParam.rootIdInWhiteList_ != INVALID_NODEID) {
+    if (CheckIfInWhiteList()) {
         return false;
     }
     
+    // 4. if node's child is in the white list, only draw children
     const auto& params = GetRenderParams();
-    if (!params) {
-        SetDrawSkipType(DrawSkipType::RENDER_PARAMS_NULL);
-        RS_LOGE("RSSurfaceRenderNodeDrawable::DealWithWhiteListNodes params is nullptr");
-        return true;
-    }
-    auto info = params->GetVirtualScreenWhiteListInfo();
-    if (info.find(captureParam.virtualScreenId_) != info.end()) {
-        DrawChildren(canvas, params->GetFrameRect());
+    if (params != nullptr) {
+        const auto& info = params->GetVirtualScreenWhiteListInfo();
+        if (info.find(captureParam.virtualScreenId_) != info.end()) {
+            DrawChildren(canvas, params->GetFrameRect());
+        }
     }
     return true;
+}
+
+bool RSRenderNodeDrawable::CheckIfInWhiteList()
+{
+    const auto& whiteList = RSUniRenderThread::Instance().GetWhiteList();
+    return whiteList.empty() ? true : !RSSpecialLayerManager::IsWhiteListRootIdsEmpty();
 }
 
 CM_INLINE void RSRenderNodeDrawable::CheckCacheTypeAndDraw(
