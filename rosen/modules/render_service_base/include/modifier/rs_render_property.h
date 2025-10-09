@@ -366,7 +366,8 @@ protected:
         return result;
     }
     static bool OnUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
-    static RSPropertyUnmarshallingFuncRegister unmarshallingFuncRegister_;
+    static RSPropertyUnmarshallingFuncRegister unmarshallingFuncRegister_ { false,
+        RSRenderProperty<T>::type_, RSRenderProperty<T>::OnUnmarshalling };
 
     friend class RSMarshallingHelper;
 };
@@ -506,7 +507,9 @@ private:
         return true;
     }
 
-    static RSRenderPropertyBase::RSPropertyUnmarshallingFuncRegister unmarshallingFuncRegister_;
+    static RSRenderPropertyBase::RSPropertyUnmarshallingFuncRegister unmarshallingFuncRegister_ {
+        true, RSRenderAnimatableProperty<T>::type_, RSRenderAnimatableProperty<T>::OnUnmarshalling
+    };
     friend class RSMarshallingHelper;
     friend class RSRenderPathAnimation;
     friend class RSRenderPropertyBase;
