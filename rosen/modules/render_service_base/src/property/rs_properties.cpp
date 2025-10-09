@@ -1314,6 +1314,16 @@ bool RSProperties::GetDistortionDirty() const
     return distortionEffectDirty_;
 }
 
+void RSProperties::SetMagnifierDirty(bool magnifierEffectDirty)
+{
+    magnifierEffectDirty_ = magnifierEffectDirty;
+}
+
+bool RSProperties::GetMagnifierDirty() const
+{
+    return magnifierEffectDirty_;
+}
+
 void RSProperties::SetFgBrightnessRates(const Vector4f& rates)
 {
     if (!fgBrightnessParams_.has_value()) {
@@ -1641,6 +1651,7 @@ void RSProperties::SetMagnifierParams(const std::shared_ptr<RSMagnifierParams>& 
 
     if (para) {
         isDrawn_ = true;
+        magnifierEffectDirty_ = ROSEN_GNE(magnifierPara_->factor_, 0.f);
     }
     SetDirty();
     filterNeedUpdate_ = true;
