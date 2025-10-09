@@ -609,6 +609,58 @@ HWTEST_F(RSRenderNodeDrawableTest, CheckRegionAndDrawWithoutFilter, TestSize.Lev
 
     drawable->CheckRegionAndDrawWithoutFilter(filterInfoVec, canvas, params);
     ASSERT_FALSE(drawable->filterInfoVec_.empty());
+
+    params.childHasVisibleEffect_ = true;
+    params.childHasVisibleFilter_ = false;
+    params.childHasVisibleHarmonium_ = false;
+    Drawing::Rect drawableBounds(0, 0, 100, 100);
+    params.SetBoundsRect(drawableBounds);
+ 
+    Drawing::Matrix identityMatrix;
+    rootDrawable->withoutFilterMatrixMap_[id] = identityMatrix;
+ 
+    Drawing::RectI filterRegion(500, 500, 600, 600);
+    std::vector<RSRenderNodeDrawableAdapter::FilterNodeInfo> filterInfoVec1 = {
+        RSRenderNodeDrawableAdapter::FilterNodeInfo(
+            300,
+            identityMatrix,
+            { filterRegion }
+        )
+    };
+ 
+    auto filterBegin = std::find_if(filterInfoVec1.begin(), filterInfoVec1.end(),
+        [nodeId = rootDrawable->GetLastDrawnFilterNodeId()](const auto& item) -> bool { 
+            return item.nodeId_ == nodeId; 
+        });
+    
+    if (filterBegin == filterInfoVec1.end()) {
+        filterBegin = filterInfoVec1.begin();
+    }
+ 
+    drawable->CheckRegionAndDrawWithoutFilter(filterInfoVec1, canvas, params);
+    ASSERT_FALSE(drawable->filterInfoVec_.empty());
+ 
+    params.childHasVisibleEffect_ = true;
+    drawable->CheckRegionAndDrawWithoutFilter(filterInfoVec1, canvas, params);
+    ASSERT_FALSE(drawable->filterInfoVec_.empty());
+ 
+    params.childHasVisibleEffect_ = false;
+    drawable->CheckRegionAndDrawWithoutFilter(filterInfoVec1, canvas, params);
+    ASSERT_FALSE(drawable->filterInfoVec_.empty());
+ 
+    params.childHasVisibleFilter_ = true;
+    drawable->CheckRegionAndDrawWithoutFilter(filterInfoVec1, canvas, params);
+    ASSERT_FALSE(drawable->filterInfoVec_.empty());
+    params.childHasVisibleFilter_ = false;
+    drawable->CheckRegionAndDrawWithoutFilter(filterInfoVec1, canvas, params);
+    ASSERT_FALSE(drawable->filterInfoVec_.empty());
+ 
+    params.childHasVisibleHarmonium_ = true;
+    drawable->CheckRegionAndDrawWithoutFilter(filterInfoVec1, canvas, params);
+    ASSERT_FALSE(drawable->filterInfoVec_.empty());
+    params.childHasVisibleHarmonium_ = false;
+    drawable->CheckRegionAndDrawWithoutFilter(filterInfoVec1, canvas, params);
+    ASSERT_FALSE(drawable->filterInfoVec_.empty());
 }
 
 /**
