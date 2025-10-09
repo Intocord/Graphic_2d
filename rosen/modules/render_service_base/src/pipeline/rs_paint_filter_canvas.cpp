@@ -883,26 +883,8 @@ void RSPaintFilterCanvasBase::Restore()
 {
 #ifdef SKP_RECORDING_ENABLED
     if (!clipRRectStack_.empty()) {
-        auto data = clipRRectStack_.top();
-        if ((*pCanvasList_.begin())->GetSaveCount() == data->saveCount_) {
-            clipRRectStack_.pop();
-            for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
-                if ((*iter) != nullptr) {
-                    (*iter)->Save();
-                    (*iter)->ClipRoundRect(data->rect_, Drawing::ClipOp::DIFFERENCE, true);
-                    (*iter)->ResetMatrix();
-                    for (auto& corner : data->data_) {
-                        if (corner != nullptr && corner->image_ != nullptr && !corner->rect_.IsEmpty()) {
-                            Drawing::Brush brush;
-                            brush.SetBlendMode(Drawing::BlendMode::SRC);
-                            (*iter)->AttachBrush(brush);
-                            (*iter)->DrawImageRect(*(corner->image_), corner->rRect_, Drawing::SamplingOptions());
-                            (*iter)->DetachBrush();
-                        }
-                    }
-                    (*iter)->Restore();
-                }
-            }
+        if (!pCanvasList.empty() && auto canvas = *pCanvasList.begin()) {
+            RestoreClipRRect(canvas->GetSaveCount());
         }
     }
     for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
@@ -912,18 +894,8 @@ void RSPaintFilterCanvasBase::Restore()
     }
 #else
     if (canvas_ != nullptr) {
-        if (!clipRRectStack_.empty() && canvas_->GetSaveCount() == clipRRectStack_.top()->saveCount_) {
-            auto data = clipRRectStack_.top();
-            clipRRectStack_.pop();
-            canvas_->Save();
-            canvas_->ClipRoundRect(data->rRect_, Drawing::ClipOp::DIFFERENCE, true);
-            canvas_->ResetMatrix();
-            for (auto& corner : data->data_) {
-                if (corner != nullptr && corner->image_ != nullptr && !corner->rect_.IsEmpty()) {
-                    canvas_->DrawImageRect(*(corner->image_), corner->rect_, Drawing::SamplingOptions());
-                }
-            }
-            canvas_->Restore();
+        if (!clipRRectStack_.empty()) {
+            RestoreClipRRect(canvas_->GetSaveCount());
         }
         canvas_->Restore();
     }
@@ -1845,10 +1817,47 @@ bool RSPaintFilterCanvas::GetDarkColorMode() const
     return isDarkColorMode_;
 }
 
-uint32_t RSPaintFilterCanvasBase::SaveClipRRect(std::shared_ptr<RSPaintFilterCanvasBase::ClipRRectData> data)
+uint32_t RSPaintFilterCanvasBase::SaveClipRRect(std::shared_ptr<ClipRRectData> data)
 {
     clipRRectStack_.push(data);
     return clipRRectStack_.size();
+}
+
+void RSPaintFilterCanvasBase::RestoreClipRRect(uint32_t saveCount)
+{
+    if (saveCount != clipRRectStack_.top()->saveCount_) {
+        return;
+    }
+    auto data = clipRRectStack_.top();
+    clipRRectStack_.pop();
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        auto canvas = *iter;
+        DrawOptimizationClipRRect(canvas, data);
+    }
+#else
+    DrawOptimizationClipRRect(canvas_, data);
+#endif
+}
+
+void RSPaintFilterCanvasBase::DrawOptimizationClipRRect(Drawing::Canvas* canvas, std::shared_ptr<ClipRRectData> data)
+{
+    if (canvas == nullptr || data == nullptr) {
+        return;
+    }
+    canvas->Save();
+    canvas->ClipRoundRect(data->rRect_, Drawing::ClipOp::DIFFERENCE, true);
+    canvas>ResetMatrix();
+    for (auto& corner : data->data_) {
+        if (corner != nullptr && corner->image_ != nullptr && !corner->rect_.IsEmpty()) {
+            Drawing::Brush brush;
+            brush.SetBlendMode(Drawing::BlendMode::SRC);
+            canvas>AttachBrush(brush);
+            canvas->DrawImageRect(*(corner->image_), corner->rect_, Drawing::SamplingOptions());
+            canvas->DetachBrush();
+        }
+    }
+    canvas->Restore();
 }
 
 std::shared_ptr<RSPaintFilterCanvasBase::CornerData> RSPaintFilterCanvas::GenerateCornerData(
@@ -1860,7 +1869,7 @@ std::shared_ptr<RSPaintFilterCanvasBase::CornerData> RSPaintFilterCanvas::Genera
     auto rect = rRect.GetRect();
     auto radius = rRect.GetCornerRadius(pos);
     Drawing::Rect relativeRect;
-    switch(pos) {
+    switch (pos) {
         case Drawing::RoundRect::CornerPos::TOP_LEFT_POS: {
             relativeRect = Drawing::Rect(rect.GetLeft(), rect.GetTop(), radius.GetX(), radius.GetY());
             break;
