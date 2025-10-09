@@ -1394,6 +1394,24 @@ HWTEST_F(RSRenderNodeTest2, CollectAndUpdateLocalDistortionEffectRecttest, TestS
 }
 
 /**
+ * @tc.name: CollectAndUpdateLocalMagnifierEffectRectTest
+ * @tc.desc: CollectAndUpdateLocalMagnifierEffectRect
+ * @tc.type: FUNC
+ * @tc.require: issue20188
+ */
+HWTEST_F(RSRenderNodeTest2, CollectAndUpdateLocalMagnifierEffectRectTest, TestSize.Level1)
+{
+    RSRenderNode node(id, context);
+    node.CollectAndUpdateLocalMagnifierEffectRect();
+    EXPECT_FALSE(node.renderProperties_.GetMagnifierDirty());
+
+    node.renderProperties_.SetMagnifierDirty(true);
+    EXPECT_TRUE(node.renderProperties_.GetMagnifierDirty());
+    node.CollectAndUpdateLocalMagnifierEffectRect();
+    EXPECT_FALSE(node.renderProperties_.GetMagnifierDirty());
+}
+
+/**
  * @tc.name: ChildrenBlurBehindWindowTest
  * @tc.desc: ChildrenBlurBehindWindowTest
  * @tc.type: FUNC

@@ -1656,6 +1656,17 @@ void RSRenderNode::CollectAndUpdateLocalDistortionEffectRect()
     selfDrawRect_ = selfDrawRect_.JoinRect(localDistortionEffectRect.ConvertTo<float>());
 }
 
+void RSRenderNode::CollectAndUpdateLocalMagnifierEffectRect()
+{
+    // update magnifier effect's dirty region if it changes
+    RectI localMagnifierEffectRect;
+    if (GetRenderProperties().GetMagnifierDirty()) {
+        RSPropertiesPainter::GetMagnifierEffectDirtyRect(localMagnifierEffectRect, GetRenderProperties());
+        GetMutableRenderProperties().SetMagnifierDirty(false);
+    }
+    selfDrawRect_ = selfDrawRect_.JoinRect(localMagnifierEffectRect.ConvertTo<float>());
+}
+
 void RSRenderNode::UpdateBufferDirtyRegion(RectF& selfDrawingNodeDirtyRect)
 {
 #ifndef ROSEN_CROSS_PLATFORM
@@ -1712,6 +1723,7 @@ bool RSRenderNode::UpdateSelfDrawRect(RectF& selfDrawingNodeDirtyRect)
     CollectAndUpdateLocalOutlineRect();
     CollectAndUpdateLocalPixelStretchRect();
     CollectAndUpdateLocalDistortionEffectRect();
+    CollectAndUpdateLocalMagnifierEffectRect();
     return !selfDrawRect_.IsNearEqual(prevSelfDrawRect);
 }
 
