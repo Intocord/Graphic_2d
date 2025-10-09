@@ -1,0 +1,56 @@
+diff a/rosen/modules/render_service_client/core/ui_effect/property/src/rs_ui_shader_base.cpp b/rosen/modules/render_service_client/core/ui_effect/property/src/rs_ui_shader_base.cpp	(rejected hunks)
+@@ -22,6 +22,8 @@
+ 
+ #include "ui_effect/property/include/rs_ui_mask_base.h"
+ 
++#include "ui_effect/effect/include/harmonium_effect_para.h"
++
+ namespace OHOS {
+ namespace Rosen {
+ using ShaderCreator = std::function<std::shared_ptr<RSNGShaderBase>()>;
+@@ -50,7 +52,11 @@ static std::unordered_map<RSNGEffectType, ShaderCreator> creatorLUT = {
+     {RSNGEffectType::COLOR_GRADIENT_EFFECT, [] {
+             return std::make_shared<RSNGColorGradientEffect>();
+         }
+-    }
++    },
++    {RSNGEffectType::HARMONIUM_EFFECT, [] {
++            return std::make_shared<RSNGHarmoniumEffect>();
++        }
++    },
+ };
+ 
+ namespace {
+@@ -160,11 +166,32 @@ std::shared_ptr<RSNGShaderBase> ConvertColorGradientEffectPara(std::shared_ptr<V
+ 
+     return colorGradientEffect;
+ }
++
++std::shared_ptr<RSNGShaderBase> ConvertHarmoniumEffectPara(std::shared_ptr<VisualEffectPara> effectPara)
++{
++    auto effect = RSNGShaderBase::Create(RSNGEffectType::HARMONIUM_EFFECT);
++    if (effect == nullptr || effectPara == nullptr) {
++        ROSEN_LOGE("ConvertHarmoniumEffectPara effect or effectPara is nullptr");
++        return nullptr;
++    }
++    auto harmoniumEffect = std::static_pointer_cast<RSNGHarmoniumEffect>(effect);
++    auto harmoniumEffectPara = std::static_pointer_cast<HarmoniumEffectPara>(effectPara);
++    harmoniumEffect->Setter<HarmoniumEffectMaskTag>(RSNGMaskBase::Create(harmoniumEffectPara->GetMask()));
++    harmoniumEffect->Setter<HarmoniumEffectRipplePositionTag>(harmoniumEffectPara->GetRipplePosition());
++    harmoniumEffect->Setter<HarmoniumEffectRippleProgressTag>(harmoniumEffectPara->GetRippleProgress());
++    harmoniumEffect->Setter<HarmoniumEffectTintColorTag>(harmoniumEffectPara->GetTintColor());
++    harmoniumEffect->Setter<HarmoniumEffectDistortProgressTag>(harmoniumEffectPara->GetDistortProgress());
++    harmoniumEffect->Setter<HarmoniumEffectDistortFactorTag>(harmoniumEffectPara->GetDistortFactor());
++    harmoniumEffect->Setter<HarmoniumEffectHighLightFactorTag>(harmoniumEffectPara->GetHighLightFactor());
++    harmoniumEffect->Setter<HarmoniumEffectMaterialFactorTag>(harmoniumEffectPara->GetMaterialFactor());
++    return harmoniumEffect;
++}
+ }
+ 
+ static std::unordered_map<VisualEffectPara::ParaType, ShaderConvertor> convertorLUT = {
+     { VisualEffectPara::ParaType::BORDER_LIGHT_EFFECT, ConvertBorderLightPara },
+     { VisualEffectPara::ParaType::COLOR_GRADIENT_EFFECT, ConvertColorGradientEffectPara },
++    { VisualEffectPara::ParaType::HARMONIUM_EFFECT, ConvertHarmoniumEffectPara },
+ };
+ 
+ std::shared_ptr<RSNGShaderBase> RSNGShaderBase::Create(RSNGEffectType type)

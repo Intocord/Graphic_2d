@@ -48,6 +48,10 @@ static std::unordered_map<RSNGEffectType, ShaderCreator> creatorLUT = {
             return std::make_shared<RSNGRenderColorGradientEffect>();
         }
     },
+    {RSNGEffectType::HARMONIUM_EFFECT, [] {
+            return std::make_shared<RSNGRenderHarmoniumEffect>();
+        }
+    },
     {RSNGEffectType::LIGHT_CAVE, [] {
             return std::make_shared<RSNGRenderLightCave>();
         }
@@ -143,6 +147,37 @@ void RSNGRenderShaderHelper::SetCornerRadius(std::shared_ptr<RSNGRenderShaderBas
         if (current->GetType() == RSNGEffectType::BORDER_LIGHT) {
             auto borderLightShader = std::static_pointer_cast<RSNGRenderBorderLight>(current);
             borderLightShader->Setter<BorderLightCornerRadiusRenderTag>(cornerRadius);
+        }
+        if (current->GetType() == RSNGEffectType::HARMONIUM_EFFECT) {
+            auto harmoniumEffect = std::static_pointer_cast<RSNGRenderHarmoniumEffect>(current);
+            harmoniumEffect->Setter<HarmoniumEffectCornerRadiusRenderTag>(cornerRadius);
+        }
+        current =  current->nextEffect_;
+    }
+}
+
+void RSNGRenderShaderHelper::SetCachedBlurImage(std::shared_ptr<RSNGRenderShaderBase> shader,
+                        Drawing::Canvas* canvas)
+{
+    auto current = shader;
+    while (current) {
+        if (current->GetType() == RSNGEffectType::HARMONIUM_EFFECT) {
+            auto paintFilterCanvas = static_cast<RSPaintFilterCanvas*>(canvas);
+            if (paintFilterCanvas == nullptr) {
+                ROSEN_LOGE("HarmoniumEffect paintFilterCanvas null");
+                return;
+            }
+            const auto& effectData = paintFilterCanvas->GetEffectData();
+            if (effectData == nullptr) {
+                ROSEN_LOGE("HarmoniumEffect effectData null");
+                return;
+            }
+            if (effectData->cachedImage_ == nullptr) {
+                ROSEN_LOGE("HarmoniumEffect effectData->cachedImage_ null");
+                return;
+            }
+            auto harmoniumEffect = std::static_pointer_cast<RSNGRenderHarmoniumEffect>(current);
+            harmoniumEffect->Setter<HarmoniumEffectBlurImageRenderTag>(effectData->cachedImage_);
         }
         current =  current->nextEffect_;
     }
