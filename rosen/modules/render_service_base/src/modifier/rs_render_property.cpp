@@ -795,14 +795,6 @@ void RSRenderProperty<std::shared_ptr<RSNGRenderMaskBase>>::Set(
     OnChange();
 }
 
-template<typename T>
-RSRenderPropertyBase::RSPropertyUnmarshallingFuncRegister RSRenderProperty<T>::unmarshallingFuncRegister_ { false,
-    RSRenderProperty<T>::type_, RSRenderProperty<T>::OnUnmarshalling };
-template<typename T>
-RSRenderPropertyBase::RSPropertyUnmarshallingFuncRegister RSRenderAnimatableProperty<T>::unmarshallingFuncRegister_ {
-    true, RSRenderAnimatableProperty<T>::type_, RSRenderAnimatableProperty<T>::OnUnmarshalling
-};
-
 // explicit instantiation
 #define DECLARE_PROPERTY(T, TYPE_ENUM) template class RSRenderProperty<T>;
 #define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) template class RSRenderAnimatableProperty<T>
