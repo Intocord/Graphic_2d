@@ -1170,6 +1170,7 @@ private:
     WeakPtr parent_;
     // including enlarged draw region
     RectF selfDrawRect_;
+    RectI localMagnifierEffectRect_;
     // map parentMatrix
     RectI absDrawRect_;
     RectF absDrawRectF_;
@@ -1255,6 +1256,7 @@ private:
     void CollectAndUpdateLocalPixelStretchRect();
     void CollectAndUpdateLocalForegroundEffectRect();
     void CollectAndUpdateLocalDistortionEffectRect();
+    void CollectAndUpdateLocalMagnifierEffectRect();
     // update drawrect based on self's info
     void UpdateBufferDirtyRegion(RectF& selfDrawingNodeDirtyRect);
     bool UpdateSelfDrawRect(RectF& selfDrawingNodeDirtyRect);
