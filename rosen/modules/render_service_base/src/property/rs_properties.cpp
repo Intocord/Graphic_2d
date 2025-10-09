@@ -1652,6 +1652,11 @@ const std::shared_ptr<RSMagnifierParams>& RSProperties::GetMagnifierPara() const
     return magnifierPara_;
 }
 
+bool RSProperties::GetMagnifierDirty() const
+{
+    return magnifierPara_ && ROSEN_GNE(magnifierPara_->factor_, 0.f);
+}
+
 const std::shared_ptr<RSLinearGradientBlurPara>& RSProperties::GetLinearGradientBlurPara() const
 {
     return linearGradientBlurPara_;
