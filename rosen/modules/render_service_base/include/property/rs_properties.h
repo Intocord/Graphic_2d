@@ -676,6 +676,8 @@ public:
     bool IsDistortionKValid() const;
     void SetDistortionDirty(bool distortionEffectDirty);
     bool GetDistortionDirty() const;
+    void SetMagnifierDirty(bool magnifierEffectDirty);
+    bool GetMagnifierDirty() const;
     std::string GetFgBrightnessDescription() const;
     std::string GetBgBrightnessDescription() const;
     std::string GetShadowBlenderDescription() const;
@@ -874,6 +876,7 @@ private:
     bool useShadowBatching_ = false;
     bool needSkipShadow_ = false;
     bool distortionEffectDirty_ = false;
+    bool magnifierEffectDirty_ = false;
     bool haveEffectRegion_ = false;
     bool isAttractionValid_ = false;
     bool bgBlurDisableSystemAdaptation = true;
