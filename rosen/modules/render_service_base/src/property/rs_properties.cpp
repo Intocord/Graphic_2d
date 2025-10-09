@@ -486,7 +486,10 @@ void RSProperties::SetCornerApplyType(int type)
 
 bool RSProperties::NeedCornerOptimization() const
 {
-    return cornerApplyType_ != static_cast<int>(RSCornerApplyType::FAST);
+    bool isSameRadius = ROSEN_EQ(cornerRadius_.x_, cornerRadius_.y_) &&
+                        ROSEN_EQ(cornerRadius_.y_, cornerRadius_.z_) &&
+                        ROSEN_EQ(cornerRadius_.z_, cornerRadius_.w_)
+    return isSameRadius && cornerApplyType_ != static_cast<int>(RSCornerApplyType::FAST);
 }
 
 void RSProperties::SetQuaternion(Quaternion quaternion)
