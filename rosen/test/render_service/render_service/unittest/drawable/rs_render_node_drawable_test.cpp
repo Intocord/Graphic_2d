@@ -30,6 +30,8 @@ using namespace OHOS::Rosen::DrawableV2;
 
 namespace OHOS::Rosen {
 constexpr NodeId DEFAULT_ID = 0xFFFF;
+constexpr int DEFAULT_CANVAS_WIDTH = 100;
+constexpr int DEFAULT_CANVAS_HEIGHT = 100;
 class RSRenderNodeDrawableTest : public testing::Test {
 public:
     static void SetUpTestCase();
@@ -679,12 +681,12 @@ HWTEST_F(RSRenderNodeDrawableTest, UpdateCacheSurfaceTest, TestSize.Level1)
 }
 
 /**
- * @tc.name: DealWithWhiteListNodes001
- * @tc.desc: Test If DealWithWhiteListNodes Can Run
+ * @tc.name: SkipDrawByWihteList001
+ * @tc.desc: Test If SkipDrawByWihteList Can Run
  * @tc.type: FUNC
  * @tc.require: issueICF7P6
  */
-HWTEST_F(RSRenderNodeDrawableTest, DealWithWhiteListNodes001, TestSize.Level1)
+HWTEST_F(RSRenderNodeDrawableTest, SkipDrawByWihteList001, TestSize.Level1)
 {
     NodeId nodeId = 1;
     auto node = std::make_shared<RSRenderNode>(nodeId);
@@ -696,14 +698,18 @@ HWTEST_F(RSRenderNodeDrawableTest, DealWithWhiteListNodes001, TestSize.Level1)
     params.isMirror_ = true;
     std::unordered_set<NodeId> whiteList = {nodeId};
     RSUniRenderThread::Instance().SetWhiteList(whiteList);
-    params.rootIdInWhiteList_ = INVALID_NODEID;
+    AutoSpecialLayerStateRecover whiteListRecover(INVALID_NODEID);
     RSUniRenderThread::SetCaptureParam(params);
 
+    // set render thread param
+    auto uniParams = std::make_unique<RSRenderThreadParams>();
+    RSUniRenderThread::Instance().Sync(std::move(uniParams));
+
     drawable->renderParams_ = nullptr;
-    ASSERT_TRUE(drawable->DealWithWhiteListNodes(canvas));
+    ASSERT_TRUE(drawable->SkipDrawByWihteList(canvas));
     ASSERT_EQ(drawable->GetRenderParams(), nullptr);
     drawable->renderParams_ = std::make_unique<RSRenderParams>(nodeId);
-    ASSERT_TRUE(drawable->DealWithWhiteListNodes(canvas));
+    ASSERT_TRUE(drawable->SkipDrawByWihteList(canvas));
 
     ScreenId screenid = 1;
     params.virtualScreenId_ = screenid;
@@ -711,21 +717,21 @@ HWTEST_F(RSRenderNodeDrawableTest, DealWithWhiteListNodes001, TestSize.Level1)
     info[screenid] = true;
     drawable->renderParams_->SetVirtualScreenWhiteListInfo(info);
     RSUniRenderThread::SetCaptureParam(params);
-    ASSERT_TRUE(drawable->DealWithWhiteListNodes(canvas));
+    ASSERT_TRUE(drawable->SkipDrawByWihteList(canvas));
 
     info.clear();
     info[screenid + 1] = true;
     drawable->renderParams_->SetVirtualScreenWhiteListInfo(info);
-    ASSERT_TRUE(drawable->DealWithWhiteListNodes(canvas));
+    ASSERT_TRUE(drawable->SkipDrawByWihteList(canvas));
 }
 
 /**
- * @tc.name: DealWithWhiteListNodes002
- * @tc.desc: Test If DealWithWhiteListNodes Can Run
+ * @tc.name: SkipDrawByWihteList002
+ * @tc.desc: Test If SkipDrawByWihteList Can Run
  * @tc.type: FUNC
  * @tc.require: issueICF7P6
  */
-HWTEST_F(RSRenderNodeDrawableTest, DealWithWhiteListNodes002, TestSize.Level1)
+HWTEST_F(RSRenderNodeDrawableTest, SkipDrawByWihteList002, TestSize.Level1)
 {
     NodeId nodeId = 1;
     auto node = std::make_shared<RSRenderNode>(nodeId);
@@ -738,18 +744,88 @@ HWTEST_F(RSRenderNodeDrawableTest, DealWithWhiteListNodes002, TestSize.Level1)
     params.isMirror_ = true;
     std::unordered_set<NodeId> whiteList = {nodeId};
     RSUniRenderThread::Instance().SetWhiteList(whiteList);
-    params.rootIdInWhiteList_ = nodeId;
+    AutoSpecialLayerStateRecover whiteListRecover(nodeId);
     RSUniRenderThread::SetCaptureParam(params);
-    ASSERT_FALSE(drawable->DealWithWhiteListNodes(canvas));
+    ASSERT_FALSE(drawable->SkipDrawByWihteList(canvas));
+
+    // set render thread param
+    auto uniParams = std::make_unique<RSRenderThreadParams>();
+    RSUniRenderThread::Instance().Sync(std::move(uniParams));
 
     params.isMirror_ = true;
     RSUniRenderThread::Instance().SetWhiteList({});
     RSUniRenderThread::SetCaptureParam(params);
-    ASSERT_FALSE(drawable->DealWithWhiteListNodes(canvas));
+    ASSERT_FALSE(drawable->SkipDrawByWihteList(canvas));
 
     params.isMirror_ = false;
     RSUniRenderThread::SetCaptureParam(params);
-    ASSERT_FALSE(drawable->DealWithWhiteListNodes(canvas));
+    ASSERT_FALSE(drawable->SkipDrawByWihteList(canvas));
+}
+
+/**
+ * @tc.name: SkipDrawByWihteList003
+ * @tc.desc: Test SkipDrawByWihteList for security display
+ * @tc.type: FUNC
+ * @tc.require: issue19858
+ */
+HWTEST_F(RSRenderNodeDrawableTest, SkipDrawByWihteList003, TestSize.Level2)
+{
+    // create drawable
+    NodeId nodeId = 1;
+    auto node = std::make_shared<RSRenderNode>(nodeId);
+    auto drawable = std::make_shared<RSRenderNodeDrawable>(std::move(node));
+    drawable->renderParams_ = std::make_unique<RSRenderParams>(nodeId);
+
+    // set capture param
+    CaptureParam params;
+    params.isMirror_ = false;
+    RSUniRenderThread::SetCaptureParam(params);
+
+    // set render thread param
+    auto uniParams = std::make_unique<RSRenderThreadParams>();
+    uniParams->SetSecurityDisplay(true);
+    RSUniRenderThread::Instance().Sync(std::move(uniParams));
+
+    Drawing::Canvas canvas(DEFAULT_CANVAS_WIDTH, DEFAULT_CANVAS_HEIGHT);
+    ASSERT_FALSE(drawable->SkipDrawByWihteList(canvas));
+}
+
+/**
+ * @tc.name: SkipDrawByWihteList004
+ * @tc.desc: Test SkipDrawByWihteList while renderThreadParams_ is nullptr
+ * @tc.type: FUNC
+ * @tc.require: issue19858
+ */
+HWTEST_F(RSRenderNodeDrawableTest, SkipDrawByWihteList004, TestSize.Level2)
+{
+    // create drawable
+    NodeId nodeId = 1;
+    auto node = std::make_shared<RSRenderNode>(nodeId);
+    auto drawable = std::make_shared<RSRenderNodeDrawable>(std::move(node));
+    drawable->renderParams_ = std::make_unique<RSRenderParams>(nodeId);
+
+    // set render thread param
+    RSRenderThreadParamsManager::Instance().renderThreadParams_ = nullptr;
+
+    Drawing::Canvas canvas(DEFAULT_CANVAS_WIDTH, DEFAULT_CANVAS_HEIGHT);
+    ASSERT_FALSE(drawable->SkipDrawByWihteList(canvas));
+}
+
+/**
+ * @tc.name: SkipDrawByWihteList005
+ * @tc.desc: Test SkipDrawByWihteList while canvas conversion fails
+ * @tc.type: FUNC
+ * @tc.require: issue19858
+ */
+HWTEST_F(RSRenderNodeDrawableTest, SkipDrawByWihteList005, TestSize.Level2)
+{
+    // create drawable
+    NodeId nodeId = 1;
+    auto node = std::make_shared<RSRenderNode>(nodeId);
+    auto drawable = std::make_shared<RSRenderNodeDrawable>(std::move(node));
+
+    Drawing::Canvas canvas(DEFAULT_CANVAS_WIDTH, DEFAULT_CANVAS_HEIGHT);
+    ASSERT_FALSE(drawable->SkipDrawByWihteList(canvas));
 }
 
 /**
