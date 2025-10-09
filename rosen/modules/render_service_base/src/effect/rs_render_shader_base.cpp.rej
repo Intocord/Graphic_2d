@@ -1,0 +1,14 @@
+diff a/rosen/modules/render_service_base/src/effect/rs_render_shader_base.cpp b/rosen/modules/render_service_base/src/effect/rs_render_shader_base.cpp	(rejected hunks)
+@@ -55,7 +55,11 @@ static std::unordered_map<RSNGEffectType, ShaderCreator> creatorLUT = {
+     {RSNGEffectType::COLOR_GRADIENT_EFFECT, [] {
+             return std::make_shared<RSNGRenderColorGradientEffect>();
+         }
+-    }
++    },
++    {RSNGEffectType::HARMONIUM_EFFECT, [] {
++            return std::make_shared<RSNGRenderHarmoniumEffect>();
++        }
++    },
+ };
+ 
+ std::shared_ptr<RSNGRenderShaderBase> RSNGRenderShaderBase::Create(RSNGEffectType type)
