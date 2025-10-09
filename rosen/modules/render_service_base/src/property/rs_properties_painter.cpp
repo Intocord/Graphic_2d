@@ -828,6 +828,24 @@ void RSPropertiesPainter::GetDistortionEffectDirtyRect(RectI& dirtyDistortionEff
     }
 }
 
+// calculate the magnifier effect's dirty area
+void RSPropertiesPainter::GetMagnifierEffectDirtyRect(RectI& dirtyMagnifierEffect, const RSProperties& properties)
+{
+    auto magnifierPara = properties.GetMagnifierPara();
+    if (!magnifierPara) {
+        return;
+    }
+    auto boundsRect = properties.GetBoundsRect();
+    auto scaledBounds = RectF(boundsRect.left_ + magnifierPara->offsetX_, boundsRect.top_ + magnifierPara->offsetY_,
+        boundsRect.width_, boundsRect.height_);
+    auto drawingRect = Rect2DrawingRect(scaledBounds);
+    dirtyMagnifierEffect.left_ = std::floor(drawingRect.GetLeft());
+    dirtyMagnifierEffect.top_ = std::floor(drawingRect.GetTop());
+    const float EXTENSION = static_cast<float>(PARAM_DOUBLE);
+    dirtyMagnifierEffect.width_ = static_cast<int>(std::ceil(drawingRect.GetWidth() + EXTENSION));
+    dirtyMagnifierEffect.height_ = static_cast<int>(std::ceil(drawingRect.GetHeight() + EXTENSION));
+}
+
 Drawing::ColorQuad RSPropertiesPainter::CalcAverageColor(std::shared_ptr<Drawing::Image> imageSnapshot)
 {
     // create a 1x1 SkPixmap
