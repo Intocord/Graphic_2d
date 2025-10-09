@@ -365,7 +365,20 @@ protected:
                       RSMarshallingHelper::Marshalling(parcel, stagingValue_);
         return result;
     }
-    static bool OnUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
+    static bool OnUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val)
+    {
+        auto ret = new RSRenderProperty<T>();
+        if (ret == nullptr) {
+            return false;
+        }
+        if (!RSMarshallingHelper::UnmarshallingPidPlusId(parcel, ret->id_) ||
+            !RSMarshallingHelper::Unmarshalling(parcel, ret->stagingValue_)) {
+            delete ret;
+            return false;
+        }
+        val.reset(ret);
+        return true;
+    }
     static RSPropertyUnmarshallingFuncRegister unmarshallingFuncRegister_;
 
     friend class RSMarshallingHelper;
