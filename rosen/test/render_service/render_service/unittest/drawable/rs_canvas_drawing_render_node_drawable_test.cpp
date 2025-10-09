@@ -431,7 +431,7 @@ HWTEST_F(RSCanvasDrawingRenderNodeDrawableTest, OnCapture001, TestSize.Level1)
     CaptureParam params;
     drawable->renderParams_ = nullptr;
     params.isMirror_ = true;
-    params.rootIdInWhiteList_ = INVALID_NODEID;
+    AutoSpecialLayerStateRecover whiteListRecover(INVALID_NODEID);
     std::unordered_set<NodeId> whiteList = {nodeId};
     RSUniRenderThread::Instance().SetWhiteList(whiteList);
     RSUniRenderThread::SetCaptureParam(params);
