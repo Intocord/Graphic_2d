@@ -1710,7 +1710,11 @@ bool RSSystemProperties::GetMemoryWatermarkEnabled()
 bool RSSystemProperties::GetNodeMemClearEnabled()
 {
     static bool enable = 
+<<<<<<< HEAD
     std::atoi((system::GetParameter("persist.sys.graphic.node.mem.clear.enable", "1")).c_str()) != 0;
+=======
+    std::atoi((system::GetParameter("persist.sys.graphic.node.mem.clear.enabled", "1")).c_str()) != 0;
+>>>>>>> 7b3ca861f9f18bf275639c9b974523e27b731464
     return enable;
 }
 } // namespace Rosen

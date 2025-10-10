@@ -2551,6 +2551,7 @@ HWTEST_F(RSRenderNodeTest2, ClearDrawableVec2Test001, TestSize.Level1)
     node->drawableVecNeedClear_ = true;
     node->GetDrawableVec(__func__)[static_cast<int8_t>(RSDrawableSlot::CONTENT_STYLE)] =
         std::make_shared<DrawableV2::RSBackgroundColorDrawable>();
+<<<<<<< HEAD
     node->ClearDrawableVec2();
     EXPECT_EQ(node->GetDrawableVec(__func__)[static_cast<int8_t>(RSDrawableSlot::CONTENT_STYLE)], nullptr);
 
@@ -2580,6 +2581,18 @@ HWTEST_F(RSRenderNodeTest2, ClearDrawableVec2Test001, TestSize.Level1)
         std::make_shared<DrawableV2::RSBackgroundColorDrawable>();
     node->ClearDrawableVec2();
     EXPECT_EQ(node->GetDrawableVec(__func__)[static_cast<int8_t>(RSDrawableSlot::OVERLAY)], nullptr);
+=======
+
+  
+
+    GetDrawableVec(__func__)[static_cast<int8_t>(RSDrawableSlot::CONTENT_STYLE)]
+           
+    GetDrawableVec(__func__)[static_cast<int8_t>(RSDrawableSlot::TRANSITION)]
+       
+    GetDrawableVec(__func__)[static_cast<int8_t>(RSDrawableSlot::BACKGROUND_STYLE)]
+    GetDrawableVec(__func__)[static_cast<int8_t>(RSDrawableSlot::FOREGROUND_STYLE)]
+    GetDrawableVec(__func__)[static_cast<int8_t>(RSDrawableSlot::OVERLAY)]
+>>>>>>> 7b3ca861f9f18bf275639c9b974523e27b731464
 }
 } // namespace Rosen
 } // namespace OHOS
