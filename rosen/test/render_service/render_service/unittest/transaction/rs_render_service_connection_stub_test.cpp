@@ -1219,7 +1219,7 @@ HWTEST_F(RSRenderServiceConnectionStubTest, TestRSRenderServiceConnectionStub041
         MessageParcel reply;
         MessageOption option;
         data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor());
-        uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_DP_EVENT_CALLBACK);        
+        uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_DP_EVENT_CALLBACK);
         data.WriteRemoteObject(nullptr);
         
         int res = connectionStub->OnRemoteRequest(code, data, reply, option);
@@ -1232,7 +1232,7 @@ HWTEST_F(RSRenderServiceConnectionStubTest, TestRSRenderServiceConnectionStub041
         MessageParcel reply;
         MessageOption option;
         data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor());
-        uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_DP_EVENT_CALLBACK);        
+        uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_DP_EVENT_CALLBACK);
         sptr<RSDisplayportEventCallbackStubMock> callback = new RSDisplayportEventCallbackStubMock();
         data.WriteRemoteObject(callback->AsObject());
         
