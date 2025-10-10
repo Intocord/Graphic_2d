@@ -26,6 +26,8 @@ ohos_unittest("RSRenderServiceBaseIpcCallBacksTest") {
     "buffer_available_callback_stub_test.cpp",
     "buffer_clear_callback_proxy_test.cpp",
     "buffer_clear_callback_stub_test.cpp",
+    "displayport_event_callback_proxy_test.cpp",
+    "displayport_event_callback_stub_test.cpp",
     "hgm_config_change_callback_proxy_test.cpp",
     "hgm_config_change_callback_stub_test.cpp",
     "rs_application_agent_proxy_test.cpp",

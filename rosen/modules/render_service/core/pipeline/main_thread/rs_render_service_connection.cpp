@@ -1045,7 +1045,6 @@ int32_t RSRenderServiceConnection::SetScreenSwitchingNotifyCallback(sptr<RSIScre
     int32_t status = screenManager_->SetScreenSwitchingNotifyCallback(callback);
     return status;
 }
-
 int32_t RSRenderServiceConnection::SetBrightnessInfoChangeCallback(sptr<RSIBrightnessInfoChangeCallback> callback)
 {
     if (mainThread_ == nullptr) {
@@ -1071,6 +1070,26 @@ int32_t RSRenderServiceConnection::GetBrightnessInfo(ScreenId screenId, Brightne
 {
     brightnessInfo = RSLuminanceControl::Get().GetBrightnessInfo(screenId);
     return StatusCode::SUCCESS;
+}
+
+int32_t RSRenderServiceConnection::SetDisplayportEventCallback(sptr<RSIDisplayportEventCallback> callback)
+{
+    if (!callback) {
+        RS_LOGE("RSRenderServiceConnection::SetDisplayportEventCallback callback is nullptr");
+        return INVALID_ARGUMENTS;
+    }
+    if (dpEventCallback_ == callback) {
+        RS_LOGE("RSRenderServiceConnection::SetDisplayportEventCallback dpEventCallback_  callback already set");
+        return INVALID_ARGUMENTS;
+    }
+    if (screenManager_ == nullptr) {
+        RS_LOGE("RSRenderServiceConnection::SetDisplayportEventCallback screenManager_  is nullptr");
+        return SCREEN_NOT_FOUND;
+    }
+    std::unique_lock<std::mutex> lock(mutex_);
+    int32_t status = screenManager_->RegisterDpEventCallback(callback);
+    dpEventCallback_ = callback;
+    return status;
 }
 
 uint32_t RSRenderServiceConnection::SetScreenActiveMode(ScreenId id, uint32_t modeId)

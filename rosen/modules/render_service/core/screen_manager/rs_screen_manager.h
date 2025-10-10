@@ -28,6 +28,7 @@
 
 #include <hdi_backend.h>
 #include <ipc_callbacks/screen_change_callback.h>
+#include <ipc_callbacks/displayport_event_callback.h>
 #include <ipc_callbacks/screen_switching_notify_callback.h>
 #include <refbase.h>
 #ifdef RS_SUBSCRIBE_SENSOR_ENABLE
@@ -77,6 +78,8 @@ public:
     virtual void RemoveScreenChangeCallback(const sptr<RSIScreenChangeCallback>& callback) = 0;
     virtual int32_t SetScreenSwitchingNotifyCallback(const sptr<RSIScreenSwitchingNotifyCallback>& callback) = 0;
     virtual void RegisterScreenNodeListener(std::shared_ptr<RSIScreenNodeListener> listener) = 0;
+    virtual int32_t RegisterDpEventCallback(const sptr<RSIDisplayportEventCallback>& callback) = 0;
+    virtual void UnregisterDpEventCallback() = 0;
 
     virtual void DisplayDump(std::string& dumpString) = 0;
     virtual void SurfaceDump(std::string& dumpString) = 0;
@@ -262,6 +265,8 @@ public:
     void RemoveScreenChangeCallback(const sptr<RSIScreenChangeCallback>& callback) override;
     int32_t SetScreenSwitchingNotifyCallback(const sptr<RSIScreenSwitchingNotifyCallback>& callback) override;
     void RegisterScreenNodeListener(std::shared_ptr<RSIScreenNodeListener> listener) override;
+    int32_t RegisterDpEventCallback(const sptr<RSIDisplayportEventCallback>& callback) override;
+    void UnregisterDpEventCallback() override;
 
     void DisplayDump(std::string& dumpString) override;
     void SurfaceDump(std::string& dumpString) override;
@@ -402,6 +407,9 @@ public:
     bool CheckVirtualScreenStatusChanged(ScreenId id) override;
     void RegisterHwcEvent(std::function<void()> func) override;
 
+    static void OnDpError(const std::shared_ptr<HdiOutput>& output, uint32_t eventId,
+                        const std::vector<int32_t>& eventData, void* data);
+
 private:
     RSScreenManager() = default;
     ~RSScreenManager() override = default;
@@ -410,6 +418,8 @@ private:
 
     static void OnHotPlug(std::shared_ptr<HdiOutput>& output, bool connected, void *data);
     void OnHotPlugEvent(std::shared_ptr<HdiOutput>& output, bool connected);
+
+    void OnDpErrorEvent(const std::shared_ptr<HdiOutput>& output, uint32_t eventId, const std::vector<int32_t>& eventData);
 
     static void OnRefresh(ScreenId id, void *data);
     void OnRefreshEvent(ScreenId id);
@@ -482,6 +492,7 @@ private:
     mutable std::shared_mutex screenSwitchingNotifyCallbackMutex_;
     sptr<RSIScreenSwitchingNotifyCallback> screenSwitchingNotifyCallback_;
     std::shared_ptr<RSIScreenNodeListener> screenNodeListener_;
+    sptr<RSIDisplayportEventCallback> displayportEventCallbacks_;
 
     std::atomic<bool> mipiCheckInFirstHotPlugEvent_ = false;
     std::atomic<bool> isHwcDead_ = false;

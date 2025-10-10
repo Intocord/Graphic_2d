@@ -20,6 +20,7 @@
 #include "pipeline/main_thread/rs_render_service_connection.h"
 #include "pipeline/rs_test_util.h"
 #include "platform/ohos/rs_render_service_connect_hub.h"
+#include "ipc_callbacks/displayport_event_callback_proxy.cpp"
 
 using namespace testing;
 using namespace testing::ext;
@@ -59,6 +60,85 @@ HWTEST_F(RSRenderServiceConnectionTest, GetMemoryGraphic001, TestSize.Level1)
     MemoryGraphic mem2;
     rsRenderServiceConnection->GetMemoryGraphic(0, mem2);
     ASSERT_EQ(mem2.GetGpuMemorySize(), 0);
+}
+
+/**
+* @tc.name  : SetDisplayportEventCallback_ShouldReturnInvalidArguments_WhenCallbackIsNull
+* @tc.number: SetDisplayportEventCallback_Test_001
+* @tc.desc  : 测试当传入的回调为nullptr时，函数应返回INVALID_ARGUMENTS
+*/
+HWTEST_F(RSRenderServiceConnectionTest, SetDisplayportEventCallback001, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    auto rsRenderServiceConnection = new RSRenderServiceConnection(
+        0, nullptr, mainThread, CreateOrGetScreenManager(), nullptr, nullptr);
+
+    EXPECT_EQ(rsRenderServiceConnection->SetDisplayportEventCallback(nullptr), INVALID_ARGUMENTS);
+    delete rsRenderServiceConnection;
+}
+
+/**
+* @tc.name  : SetDisplayportEventCallback_ShouldReturnInvalidArguments_WhenCallbackIsSameAsExisting
+* @tc.number: SetDisplayportEventCallback_Test_002
+* @tc.desc  : 测试当传入的回调与现有回调相同时，函数应返回INVALID_ARGUMENTS
+*/
+HWTEST_F(RSRenderServiceConnectionTest, SetDisplayportEventCallback002, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    auto callback = new RSDisplayEventCallbackProxy(nullptr);
+    auto rsRenderServiceConnection = new RSRenderServiceConnection(
+        0, nullptr, mainThread, CreateOrGetScreenManager(), nullptr, nullptr);
+    rsRenderServiceConnection->dpEventCallback_ = callback;
+
+    EXPECT_EQ(rsRenderServiceConnection->SetDisplayportEventCallback(callback), INVALID_ARGUMENTS);
+}
+
+/**
+* @tc.name  : SetDisplayportEventCallback_ShouldReturnScreenNotFound_WhenScreenManagerIsNull
+* @tc.number: SetDisplayportEventCallback_Test_003
+* @tc.desc  : 测试当screenManager_为nullptr时，函数应返回SCREEN_NOT_FOUND
+*/
+HWTEST_F(RSRenderServiceConnectionTest, SetDisplayportEventCallback003, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    auto rsRenderServiceConnection = new RSRenderServiceConnection(
+        0, nullptr, mainThread, nullptr, nullptr, nullptr);
+    auto callback = new RSDisplayEventCallbackProxy(nullptr);
+    EXPECT_EQ(rsRenderServiceConnection->SetDisplayportEventCallback(callback), SCREEN_NOT_FOUND);
+}
+
+/**
+* @tc.name  : SetDisplayportEventCallback_ShouldRegisterCallback_WhenCallbackIsValid
+* @tc.number: SetDisplayportEventCallback_Test_004
+* @tc.desc  : 测试当传入的回调有效时，函数应成功注册回调并返回正确的状态码
+*/
+HWTEST_F(RSRenderServiceConnectionTest, SetDisplayportEventCallback004, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    auto rsRenderServiceConnection = new RSRenderServiceConnection(
+        0, nullptr, mainThread, CreateOrGetScreenManager(), nullptr, nullptr);
+    rsRenderServiceConnection->dpEventCallback_ = nullptr;
+    
+    auto mockCallback = new RSDisplayEventCallbackProxy(nullptr);
+
+    EXPECT_EQ(rsRenderServiceConnection->SetDisplayportEventCallback(mockCallback), 0);
+}
+
+/**
+* @tc.name  : SetDisplayportEventCallback_ShouldUnregisterOldCallback_WhenNewCallbackIsSet
+* @tc.number: SetDisplayportEventCallback_Test_005
+* @tc.desc  : 测试当设置新回调时，函数应先注销旧回调，然后注册新回调
+*/
+HWTEST_F(RSRenderServiceConnectionTest, SetDisplayportEventCallback005, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    auto rsRenderServiceConnection = new RSRenderServiceConnection(
+        0, nullptr, mainThread, CreateOrGetScreenManager(), nullptr, nullptr);
+    auto oldCallback = new RSDisplayEventCallbackProxy(nullptr);
+    auto newCallback = new RSDisplayEventCallbackProxy(nullptr);
+    rsRenderServiceConnection->dpEventCallback_ = oldCallback;
+
+    EXPECT_EQ(rsRenderServiceConnection->SetDisplayportEventCallback(newCallback), 0);
 }
 
 /**

@@ -36,6 +36,7 @@
 #endif
 #include "ipc_callbacks/rs_surface_buffer_callback.h"
 #include "ipc_callbacks/screen_change_callback.h"
+#include "ipc_callbacks/displayport_event_callback.h"
 #include "ipc_callbacks/screen_switching_notify_callback.h"
 #include "ipc_callbacks/surface_capture_callback.h"
 #include "ipc_callbacks/rs_transaction_data_callback.h"
@@ -66,6 +67,7 @@ namespace Rosen {
 // normal callback functor for client users.
 using ScreenChangeCallback = std::function<void(ScreenId, ScreenEvent, ScreenChangeReason)>;
 using BrightnessInfoChangeCallback = std::function<void(ScreenId, BrightnessInfo)>;
+using DisplayportEventCallback = std::function<void(ScreenId, uint32_t, const std::vector<int32_t>&)>;
 using ScreenSwitchingNotifyCallback = std::function<void(bool)>;
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
 using PointerLuminanceChangeCallback = std::function<void(int32_t)>;
@@ -243,6 +245,8 @@ public:
 #endif
 
     int32_t SetScreenChangeCallback(const ScreenChangeCallback& callback);
+
+    int32_t SetDisplayportEventCallback(const DisplayportEventCallback &callback);
 
     int32_t SetScreenSwitchingNotifyCallback(const ScreenSwitchingNotifyCallback& callback);
 
@@ -576,6 +580,7 @@ private:
     std::mutex mapMutex_;
     std::map<NodeId, sptr<RSIBufferAvailableCallback>> bufferAvailableCbUIMap_;
     sptr<RSIScreenChangeCallback> screenChangeCb_ = nullptr;
+    sptr<RSIDisplayportEventCallback> dpEventCb_ = nullptr;
     sptr<RSIScreenSwitchingNotifyCallback> screenSwitchingNotifyCb_ = nullptr;
     sptr<RSISurfaceCaptureCallback> surfaceCaptureCbDirector_ = nullptr;
     std::unordered_map<std::pair<NodeId, RSSurfaceCaptureConfig>,

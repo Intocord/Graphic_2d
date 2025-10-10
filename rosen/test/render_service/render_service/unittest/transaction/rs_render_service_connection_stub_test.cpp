@@ -26,6 +26,7 @@
 #include "ipc_callbacks/rs_iframe_rate_linker_expected_fps_update_callback_ipc_interface_code.h"
 #include "ipc_callbacks/rs_iframe_rate_linker_expected_fps_update_callback.h"
 #include "ipc_callbacks/screen_change_callback_stub.h"
+#include "ipc_callbacks/displayport_event_callback_stub.h"
 #include "pipeline/render_thread/rs_composer_adapter.h"
 #include "pipeline/main_thread/rs_main_thread.h"
 #include "pipeline/main_thread/rs_render_service_connection.h"
@@ -239,6 +240,12 @@ public:
         ScreenChangeReason reason) override {};
 };
 
+class RSDisplayportEventCallbackStubMock : public RSDisplayportEventCallbackStub {
+public:
+    RSDisplayportEventCallbackStubMock() = default;
+    virtual ~RSDisplayportEventCallbackStubMock() = default;
+    void OnDpEventNotify(ScreenId id, uint32_t event,const std::vector<int32_t>& eventData) override {};
+};
 
 class RSFrameRateLinkerExpectedFpsUpdateCallbackStubMock : public RSFrameRateLinkerExpectedFpsUpdateCallbackStub {
 public:
@@ -1178,6 +1185,60 @@ HWTEST_F(RSRenderServiceConnectionStubTest, TestRSRenderServiceConnectionStub030
     data.WriteBool(true);
     int res = connectionStub_->OnRemoteRequest(code, data, reply, option);
     ASSERT_EQ(res, ERR_INVALID_STATE);
+}
+
+/**
+ * @tc.name: TestRSRenderServiceConnectionStub041
+ * @tc.desc: Test
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRenderServiceConnectionStubTest, TestRSRenderServiceConnectionStub041, TestSize.Level1)
+{
+    ASSERT_EQ(OnRemoteRequestTest(
+        static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_DP_EVENT_CALLBACK)), ERR_NULL_OBJECT);
+
+    sptr<RSRenderServiceConnectionStub> connectionStub =
+        new RSRenderServiceConnection(0, nullptr, mainThread_, CreateOrGetScreenManager(), token_->AsObject(), nullptr);
+
+    // case 1: no data
+    {
+        MessageParcel data;
+        MessageParcel reply;
+        MessageOption option;
+        data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor());
+        uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_DP_EVENT_CALLBACK);
+        
+        int res = connectionStub->OnRemoteRequest(code, data, reply, option);
+        ASSERT_EQ(res, ERR_NULL_OBJECT);
+    }
+
+    // case 2: remoteObject null
+    {
+        MessageParcel data;
+        MessageParcel reply;
+        MessageOption option;
+        data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor());
+        uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_DP_EVENT_CALLBACK);        
+        data.WriteRemoteObject(nullptr);
+        
+        int res = connectionStub->OnRemoteRequest(code, data, reply, option);
+        ASSERT_EQ(res, ERR_NULL_OBJECT);
+    }
+
+    // case 3: remoteObject not null
+    {
+        MessageParcel data;
+        MessageParcel reply;
+        MessageOption option;
+        data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor());
+        uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_DP_EVENT_CALLBACK);        
+        sptr<RSDisplayportEventCallbackStubMock> callback = new RSDisplayportEventCallbackStubMock();
+        data.WriteRemoteObject(callback->AsObject());
+        
+        int res = connectionStub->OnRemoteRequest(code, data, reply, option);
+        ASSERT_EQ(res, ERR_NONE);
+    }
 }
 
 /**

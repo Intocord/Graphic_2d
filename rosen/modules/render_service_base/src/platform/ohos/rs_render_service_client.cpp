@@ -34,6 +34,7 @@
 #include "ipc_callbacks/pointer_render/pointer_luminance_callback_stub.h"
 #include "ipc_callbacks/rs_surface_occlusion_change_callback_stub.h"
 #include "ipc_callbacks/screen_change_callback_stub.h"
+#include "ipc_callbacks/displayport_event_callback_stub.h"
 #include "ipc_callbacks/screen_switching_notify_callback_stub.h"
 #include "ipc_callbacks/surface_capture_callback_stub.h"
 #include "ipc_callbacks/buffer_available_callback_stub.h"
@@ -814,6 +815,38 @@ int32_t RSRenderServiceClient::SetScreenChangeCallback(const ScreenChangeCallbac
 
     screenChangeCb_ = new CustomScreenChangeCallback(callback);
     return renderService->SetScreenChangeCallback(screenChangeCb_);
+}
+
+class CustomDisplayportEventCallback : public RSDisplayportEventCallbackStub
+{
+public:
+    explicit CustomDisplayportEventCallback(const DisplayportEventCallback &callback) : cb_(callback) {}
+    ~CustomDisplayportEventCallback() override {};
+
+    void OnDpEventNotify(ScreenId id, uint32_t eventid, const std::vector<int32_t>& eventData) override
+    {
+        if (cb_ != nullptr) {
+            cb_(id, eventid, eventData);
+            ROSEN_LOGI("CustomDisplayportEventCallback::OnDpEventNotify cb_ success");
+        }
+    }
+
+private:
+    DisplayportEventCallback cb_;
+};
+
+int32_t RSRenderServiceClient::SetDisplayportEventCallback(const DisplayportEventCallback &callback)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService == nullptr) {
+        return RENDER_SERVICE_NULL;
+    }
+    if (dpEventCb_ != nullptr) {
+        delete dpEventCb_;
+        dpEventCb_ = nullptr;
+    }
+    dpEventCb_ = new CustomDisplayportEventCallback(callback);
+    return renderService->SetDisplayportEventCallback(dpEventCb_);
 }
 
 class CustomScreenSwitchingNotifyCallback : public RSScreenSwitchingNotifyCallbackStub

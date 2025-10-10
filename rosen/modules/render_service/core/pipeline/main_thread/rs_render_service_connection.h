@@ -141,6 +141,8 @@ private:
 
     int32_t SetScreenChangeCallback(sptr<RSIScreenChangeCallback> callback) override;
 
+    int32_t SetDisplayportEventCallback(sptr<RSIDisplayportEventCallback> callback) override;
+
     int32_t SetScreenSwitchingNotifyCallback(sptr<RSIScreenSwitchingNotifyCallback> callback) override;
 
     int32_t SetBrightnessInfoChangeCallback(sptr<RSIBrightnessInfoChangeCallback> callback) override;
@@ -523,6 +525,7 @@ private:
     // save all virtual screenIds created by this connection.
     std::unordered_set<ScreenId> virtualScreenIds_;
     sptr<RSIScreenChangeCallback> screenChangeCallback_;
+    sptr<RSIDisplayportEventCallback> dpEventCallback_;
     sptr<VSyncDistributor> appVSyncDistributor_;
 
 #ifdef RS_PROFILER_ENABLED

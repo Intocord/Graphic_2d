@@ -36,6 +36,15 @@ using namespace testing::ext;
 
 namespace OHOS {
 namespace Rosen {
+namespace {
+class MockRSDisplayportEventCallback : public IRemoteProxy<RSIDisplayportEventCallback> {
+public:
+    explicit MockRSDisplayportEventCallback() : IRemoteProxy<RSIDisplayportEventCallback>(nullptr) {};
+    virtual ~MockRSDisplayportEventCallback() noexcept = default;
+
+    void OnDpEventNotify(ScreenId id, uint32_t eventid, const std::vector<int32_t>& eventData) override {}
+};
+} // namespace
 class RSRenderServiceConnectionProxyTest : public testing::Test {
 public:
     static void SetUpTestCase();
@@ -467,6 +476,31 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, SetScreenActiveMode, TestSize.Level
     EXPECT_CALL(*remoteObject, SendRequest(_, _, _, _)).WillRepeatedly(testing::Return(0));
     auto ret = mockproxy->SetScreenActiveMode(id, modeId);
     EXPECT_EQ(ret, StatusCode::READ_PARCEL_ERR);
+}
+
+/**
+ * @tc.name: SetDisplayportEventCallback Test
+ * @tc.desc: SetDisplayportEventCallback Test
+ * @tc.type:FUNC
+ * @tc.require: issueI9KXXE
+ */
+HWTEST_F(RSRenderServiceConnectionProxyTest, SetDisplayportEventCallback, TestSize.Level1)
+{
+
+    sptr<RSIDisplayportEventCallback> callback = nullptr;
+    proxy->SetDisplayportEventCallback(callback);
+    auto samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
+    ASSERT_NE(samgr, nullptr);
+    auto remoteObject = samgr->GetSystemAbility(RENDER_SERVICE);
+    callback = iface_cast<RSIDisplayportEventCallback>(remoteObject);
+    proxy->SetDisplayportEventCallback(callback);
+    ASSERT_EQ(proxy->transactionDataIndex_, 0);
+
+    ASSERT_NE(proxy, nullptr);
+    sptr<MockRSDisplayportEventCallback> callback2 = nullptr;
+    ASSERT_NE(proxy->SetDisplayportEventCallback(callback), SUCCESS);
+    callback2 = new MockRSDisplayportEventCallback();
+    ASSERT_NE(proxy->SetDisplayportEventCallback(callback2), SUCCESS);
 }
 
 /**

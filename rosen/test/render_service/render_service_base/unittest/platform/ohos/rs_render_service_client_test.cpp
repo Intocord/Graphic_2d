@@ -637,6 +637,33 @@ HWTEST_F(RSClientTest, SetScreenChangeCallback001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetDisplayportEventCallback Test
+ * @tc.desc: SetDisplayportEventCallback Test
+ * @tc.type:FUNC
+ * @tc.require: issuesI9K7SJ
+ */
+HWTEST_F(RSClientTest, SetDisplayportEventCallback001, TestSize.Level1)
+{
+    ScreenId screenId = INVALID_SCREEN_ID;
+    uint32_t eventId = 100;
+    std::vector<int32_t> eventData;
+    auto callback = [&screenId, &eventId, &eventData]
+        (ScreenId id, uint32_t event, const std::vector<int32_t>& data) {
+        screenId = id;
+        eventId = event;
+        eventData = data;
+    };
+    int32_t status = rsClient->SetDisplayportEventCallback(callback);
+    EXPECT_EQ(status, StatusCode::SUCCESS);
+
+    //case: render service null
+    RSRenderServiceConnectHub::Destroy();
+    EXPECT_EQ(rsClient->SetDisplayportEventCallback(callback), StatusCode::RENDER_SERVICE_NULL);
+    RSRenderServiceConnectHub::Init();
+    
+}
+
+/**
  * @tc.name: SetScreenSwitchingNotifyCallback Test
  * @tc.desc: SetScreenSwitchingNotifyCallback Test
  * @tc.type:FUNC

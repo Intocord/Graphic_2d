@@ -171,6 +171,7 @@ ohos_shared_library("librender_service") {
     "core/transaction/rs_render_service_security_utils.cpp",
     "core/transaction/rs_render_service_stub.cpp",
     "core/transaction/rs_unmarshal_thread.cpp",
+    "core/feature/hwc/hwc_event_dispatcher.cpp",
   ]
 
   #feature_cfg

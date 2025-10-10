@@ -76,10 +76,6 @@ void RSUniHwcPrevalidateUtil::Init()
         RS_LOGW("[%{public}s]:handleEventFunc is nullptr", __func__);
         return;
     }
-    auto hdiBackend = HdiBackend::GetInstance();
-    if (hdiBackend && hdiBackend->RegHwcEventCallback(&RSUniHwcPrevalidateUtil::OnHwcEvent, this) != 0) {
-        RS_LOGW("[%{public}s]:Failed to register OnHwcEvent Func", __func__);
-    }
 }
  
 void RSUniHwcPrevalidateUtil::OnHwcEvent(

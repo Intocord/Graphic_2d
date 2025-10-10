@@ -396,6 +396,7 @@ RosenError HdiBackend::RegHwcEventCallback(RSHwcEventCallback func, void* data)
  
     RosenError retCode = InitDevice();
     if (retCode != ROSEN_ERROR_OK) {
+        HLOGE("sgq InitDevice failed, retCode is %{public}d", retCode);
         return retCode;
     }
  

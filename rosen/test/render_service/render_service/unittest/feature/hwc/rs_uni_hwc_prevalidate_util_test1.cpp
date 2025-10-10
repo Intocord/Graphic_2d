@@ -58,15 +58,40 @@ HWTEST_F(RSUniHwcPrevalidateUtilTest1, Init001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: Init002
+ * @tc.desc: test for Init when preValidateFunc_ is nullptr and preValidateFunc_ isn't nullptr
+ * @tc.type: FUNC
+ * @tc.require: issueIBQDHZ
+ */
+HWTEST_F(RSUniHwcPrevalidateUtilTest1, Init002, TestSize.Level1)
+{
+    g_preValidateFuncNull = true;
+    RSUniHwcPrevalidateUtil util1;
+    ASSERT_EQ(util1.preValidateFunc_, nullptr);
+    util1.Init();
+    
+    g_preValidateFuncNull = false;
+    RSUniHwcPrevalidateUtil util2;
+    ASSERT_NE(util2.preValidateFunc_, nullptr);
+    util2.Init();
+}
+
+/**
  * @tc.name: OnHwcEvent001
- * @tc.desc: test for OnHwcEvent when handleEventFunc_ isn't nullptr
+ * @tc.desc: test for OnHwcEvent when handleEventFunc_ isn't nullptr and is nullptr
  * @tc.type: FUNC
  * @tc.require: issueIBQDHZ
  */
 HWTEST_F(RSUniHwcPrevalidateUtilTest1, OnHwcEvent001, TestSize.Level1)
 {
-    RSUniHwcPrevalidateUtil util;
+    g_handleEventFuncNull = true;
+    RSUniHwcPrevalidateUtil util2;
     vector<int32_t> eventData;
+    ASSERT_EQ(util2.handleEventFunc_, nullptr);
+    util2.OnHwcEvent(0, 0, eventData, nullptr);
+
+    g_handleEventFuncNull = false;
+    RSUniHwcPrevalidateUtil util;
     ASSERT_NE(util.handleEventFunc_, nullptr);
     util.OnHwcEvent(0, 0, eventData, nullptr);
 }

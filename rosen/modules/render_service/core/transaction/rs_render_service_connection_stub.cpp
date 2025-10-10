@@ -93,6 +93,7 @@ static constexpr std::array descriptorCheckList = {
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::DISABLE_RENDER_CONTROL_SCREEN),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_DISPLAY_IDENTIFICATION_DATA),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_REFRESH_INFO_TO_SP),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_DP_EVENT_CALLBACK),
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_POINTER_COLOR_INVERSION_CONFIG),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_POINTER_COLOR_INVERSION_ENABLED),
@@ -977,6 +978,26 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             int32_t status = SetScreenSwitchingNotifyCallback(callback);
             if (!reply.WriteInt32(status)) {
                 RS_LOGE("RSRenderServiceConnectionStub::SET_SCREEN_SWITCHING_NOTIFY_CALLBACK Write status failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_DP_EVENT_CALLBACK): {
+            auto remoteObject = data.ReadRemoteObject();
+            if (remoteObject == nullptr) {
+                RS_LOGE("RSRenderServiceConnectionStub::OnRemoteRequest remoteObject == nullptr");
+                ret = ERR_NULL_OBJECT;
+                break;
+            }
+            sptr<RSIDisplayportEventCallback> cb = iface_cast<RSIDisplayportEventCallback>(remoteObject);
+            if (cb == nullptr) {
+                RS_LOGE("RSRenderServiceConnectionStub::OnRemoteRequest cb == nullptr");
+                ret = ERR_NULL_OBJECT;
+                break;
+            }
+            int32_t status = SetDisplayportEventCallback(cb);
+            if (!reply.WriteInt32(status)) {
+                RS_LOGE("RSRenderServiceConnectionStub::SET_DP_EVENT_CALLBACK Write status failed!");
                 ret = ERR_INVALID_REPLY;
             }
             break;

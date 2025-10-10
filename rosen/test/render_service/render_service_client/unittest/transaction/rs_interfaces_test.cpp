@@ -621,6 +621,21 @@ HWTEST_F(RSInterfacesTest, SetWindowContainer001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetDisplayportEventCallbackTest
+ * @tc.desc: test results of SetDisplayportEventCallback
+ * @tc.type: FUNC
+ * @tc.require: issueIBJFIK
+ */
+HWTEST_F(RSInterfacesTest, SetDisplayportEventCallbackTest, TestSize.Level1)
+{
+    RSInterfaces& instance = RSInterfaces::GetInstance();
+    instance.renderServiceClient_ = std::make_unique<RSRenderServiceClient>();
+
+    auto callback = [](ScreenId, uint32_t, const std::vector<int32_t>&) {};
+    EXPECT_EQ(instance.SetDisplayportEventCallback(callback), 0);
+}
+
+/**
  * @tc.name: GetPixelMapByProcessIdTest
  * @tc.desc: test results of GetPixelMapByProcessId
  * @tc.type: FUNC

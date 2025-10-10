@@ -206,6 +206,13 @@ public:
     int32_t SetScreenChangeCallback(const ScreenChangeCallback &callback);
 
     /**
+     * @brief Set Displayport Event callback.
+     * @param callback Callback of the Displayport Event status changed.
+     * @return Returns int32_t, return value == 0 success, otherwise, failed.
+     */
+    int32_t SetDisplayportEventCallback(const DisplayportEventCallback &callback);
+
+    /**
      * @brief Set screen switching status notify callback.
      * on the screen switching status is changed.
      * @param callback Callback of the screen switching status changed.

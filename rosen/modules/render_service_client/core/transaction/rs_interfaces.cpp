@@ -259,6 +259,11 @@ int32_t RSInterfaces::SetScreenChangeCallback(const ScreenChangeCallback &callba
     return renderServiceClient_->SetScreenChangeCallback(callback);
 }
 
+int32_t RSInterfaces::SetDisplayportEventCallback(const DisplayportEventCallback &callback)
+{
+    return renderServiceClient_->SetDisplayportEventCallback(callback);
+}
+
 int32_t RSInterfaces::SetScreenSwitchingNotifyCallback(const ScreenSwitchingNotifyCallback &callback)
 {
     ROSEN_LOGI("RSInterfaces::%{public}s", __func__);

@@ -23,6 +23,7 @@
 #include "screen_manager/rs_screen.h"
 #include "transaction/rs_interfaces.h"
 #include "mock_hdi_device.h"
+#include "ipc_callbacks/displayport_event_callback_proxy.cpp"
 
 using namespace testing;
 using namespace testing::ext;
@@ -4412,6 +4413,91 @@ HWTEST_F(RSScreenManagerTest, OnHotPlugEvent, TestSize.Level1)
     screenManagerImpl->RSScreenManager::OnHotPlugEvent(output, true);
     // case2: Same screenId event cover
     screenManagerImpl->RSScreenManager::OnHotPlugEvent(output, true);
+}
+
+/*
+ * @tc.name: OnDpError
+ * @tc.desc: Test OnDpError
+ * @tc.type: FUNC
+ * @tc.require: issueIC9IVH
+ */
+HWTEST_F(RSScreenManagerTest, OnDpError, TestSize.Level1)
+{
+    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
+        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    ASSERT_NE(screenManagerImpl, nullptr);
+    constexpr ScreenId mockScreenId = 1;
+    std::shared_ptr<HdiOutput> output = HdiOutput::CreateHdiOutput(mockScreenId);
+    constexpr uint32_t eventId = 100;
+    std::vector<int32_t> eventData;
+    void* data = nullptr;
+    // case1: add FirstEvent
+    screenManagerImpl->RSScreenManager::OnDpError(output, eventId, eventData, data);
+
+    //case2: output is null
+    screenManagerImpl->RSScreenManager::OnDpError(nullptr, eventId, eventData, data);
+
+    // case3: set instance_ null
+    OHOS::Rosen::impl::RSScreenManager::instance_ = nullptr;
+    screenManagerImpl->RSScreenManager::OnDpError(output, eventId, eventData, data);
+    OHOS::Rosen::impl::RSScreenManager::GetInstance();
+}
+
+/*
+ * @tc.name: OnDpErrorEvent
+ * @tc.desc: Test OnDpErrorEvent
+ * @tc.type: FUNC
+ * @tc.require: issueIC9IVH
+ */
+HWTEST_F(RSScreenManagerTest, OnDpErrorEvent, TestSize.Level1)
+{
+    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
+        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    ASSERT_NE(screenManagerImpl, nullptr);
+    constexpr ScreenId mockScreenId = 0;
+    std::shared_ptr<HdiOutput> output = HdiOutput::CreateHdiOutput(mockScreenId);
+    constexpr uint32_t eventId = 100;
+    std::vector<int32_t> eventData{1, 2, 3};
+    // case1: displayportEventCallbacks_ == nullptr
+    screenManagerImpl->RSScreenManager::OnDpErrorEvent(output, eventId, eventData);
+
+    // case2: displayportEventCallbacks_ != nullptr)
+    auto callback = new RSDisplayEventCallbackProxy(nullptr);
+    ASSERT_EQ(screenManagerImpl->RSScreenManager::RegisterDpEventCallback(callback), SUCCESS);
+    screenManagerImpl->RSScreenManager::OnDpErrorEvent(output, eventId, eventData);
+    delete callback;
+}
+
+/*
+ * @tc.name: RegisterDpEventCallback001
+ * @tc.desc: Test RegisterDpEventCallback
+ * @tc.type: FUNC
+ * @tc.require: issueIC9IVH
+ */
+HWTEST_F(RSScreenManagerTest, RegisterDpEventCallback001, TestSize.Level1)
+{
+    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
+        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    ASSERT_EQ(screenManagerImpl->RSScreenManager::RegisterDpEventCallback(nullptr), INVALID_ARGUMENTS);
+}
+
+/*
+ * @tc.name: UnregisterDpEventCallback001
+ * @tc.desc: Test UnregisterDpEventCallback
+ * @tc.type: FUNC
+ * @tc.require: issueIC9IVH
+ */
+HWTEST_F(RSScreenManagerTest, UnregisterDpEventCallback001, TestSize.Level1)
+{
+    auto callback = new RSDisplayEventCallbackProxy(nullptr);
+    ASSERT_NE(callback, nullptr);
+    sptr<OHOS::Rosen::impl::RSScreenManager> screenManagerImpl =
+        sptr<OHOS::Rosen::impl::RSScreenManager>::MakeSptr();
+    screenManagerImpl->RSScreenManager::UnregisterDpEventCallback();
+
+    screenManagerImpl->RSScreenManager::RegisterDpEventCallback(callback);
+    screenManagerImpl->RSScreenManager::UnregisterDpEventCallback();
+    delete callback;
 }
 
 /*

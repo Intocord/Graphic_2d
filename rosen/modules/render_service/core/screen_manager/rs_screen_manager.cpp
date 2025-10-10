@@ -397,6 +397,32 @@ void RSScreenManager::OnHotPlugEvent(std::shared_ptr<HdiOutput>& output, bool co
     mainThread->RequestNextVSync();
 }
 
+void RSScreenManager::OnDpError(const std::shared_ptr<HdiOutput>& output, uint32_t eventId,
+                                const std::vector<int32_t>& eventData, void* data)
+{
+    if (output == nullptr) {
+        HILOG_COMM_ERROR("OnDpError: output is nullptr.");
+        return;
+    }
+    RSScreenManager* screenManager = static_cast<RSScreenManager*>(RSScreenManager::GetInstance().GetRefPtr());
+    if (screenManager == nullptr) {
+        RS_LOGE("%{public}s: Failed to find RSScreenManager instance.", __func__);
+        return;
+    }
+    screenManager->OnDpErrorEvent(output, eventId, eventData);
+}
+
+void RSScreenManager::OnDpErrorEvent(const std::shared_ptr<HdiOutput>& output, uint32_t eventId,
+                                    const std::vector<int32_t>& eventData)
+{
+    ScreenId id = ToScreenId(output->GetScreenId());
+    if (displayportEventCallbacks_ == nullptr) {
+        RS_LOGE("RSScreenManager::OnDpErrorEvent displayportEventCallbacks_ is NULL.");
+        return;
+    }
+    displayportEventCallbacks_->OnDpEventNotify(id, eventId, eventData);
+}
+
 void RSScreenManager::OnRefresh(ScreenId id, void* data)
 {
     RSScreenManager* screenManager = nullptr;
@@ -2075,6 +2101,26 @@ void RSScreenManager::RegisterScreenNodeListener(std::shared_ptr<RSIScreenNodeLi
 
     std::lock_guard<std::shared_mutex> lock(screenChangeCallbackMutex_);
     screenNodeListener_ = listener;
+}
+
+int32_t RSScreenManager::RegisterDpEventCallback(const sptr<RSIDisplayportEventCallback>& callback)
+{
+    if (callback == nullptr) {
+        RS_LOGE("%{public}s: callback is NULL.", __func__);
+        return INVALID_ARGUMENTS;
+    }
+
+    displayportEventCallbacks_ = callback;
+    RS_LOGI("%{public}s: add a remote callback succeed.", __func__);
+    return SUCCESS;
+}
+
+void RSScreenManager::UnregisterDpEventCallback()
+{
+    if (displayportEventCallbacks_ != nullptr) {
+        displayportEventCallbacks_ = nullptr;
+        RS_LOGI("%{public}s: remove a remote callback succeed.", __func__);
+    }
 }
 
 void RSScreenManager::DisplayDump(std::string& dumpString)
