@@ -42,6 +42,8 @@ void RSScreenTest::SetUpTestCase()
         DoAll(SaveArg<1>(&Mock::HdiDeviceMock::powerStatusMock_), testing::Return(0)));
     EXPECT_CALL(*hdiDeviceMock_, GetScreenPowerStatus(mockScreenId_, _)).WillRepeatedly(
         DoAll(SetArgReferee<1>(ByRef(Mock::HdiDeviceMock::powerStatusMock_)), testing::Return(0)));
+    EXPECT_CALL(*hdiDeviceMock_, GetPanelPowerStatus(mockScreenId_, _)).WillRepeatedly(
+        DoAll(SetArgReferee<1>(ByRef(Mock::HdiDeviceMock::panelPowerStatusMock_)), testing::Return(0)));
 }
 void RSScreenTest::TearDownTestCase() {}
 void RSScreenTest::SetUp() {}
@@ -287,6 +289,32 @@ HWTEST_F(RSScreenTest, SetPowerStatus_004, testing::ext::TestSize.Level1)
     uint32_t status = GraphicDispPowerStatus::GRAPHIC_POWER_STATUS_OFF_ADVANCED;
     rsScreen->SetPowerStatus(status);
     ASSERT_EQ(rsScreen->GetPowerStatus(), status);
+}
+
+/*
+ * @tc.name: GetPanelPowerStatus_001
+ * @tc.desc: test GetPanelPowerStatus with mock HDI device
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSScreenTest, GetPanelPowerStatus_001, testing::ext::TestSize.Level1)
+{
+    ScreenId screenId = mockScreenId_;
+    auto hdiOutput = HdiOutput::CreateHdiOutput(screenId);
+    auto rsScreen = std::make_shared<impl::RSScreen>(screenId, false, hdiOutput, nullptr);
+    rsScreen->hdiScreen_->device_ = hdiDeviceMock_;
+    ASSERT_EQ(rsScreen->GetPanelPowerStatus(), PanelPowerStatus::PANEL_POWER_STATUS_ON);
+}
+
+/*
+ * @tc.name: GetPanelPowerStatus_002
+ * @tc.desc: test GetPanelPowerStatus with virtual screen
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSScreenTest, GetPanelPowerStatus_002, testing::ext::TestSize.Level1)
+{
+    VirtualScreenConfigs config;
+    auto virtualScreen = std::make_shared<impl::RSScreen>(config);
+    ASSERT_EQ(virtualScreen->GetPanelPowerStatus(), PanelPowerStatus::INVALID_PANEL_POWER_STATUS);
 }
 
 /*

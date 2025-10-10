@@ -131,6 +131,7 @@ public:
 
     virtual void SetScreenBacklight(ScreenId id, uint32_t level) = 0;
     virtual int32_t GetScreenBacklight(ScreenId id) const = 0;
+    virtual PanelPowerStatus GetPanelPowerStatus(ScreenId id) const = 0;
     virtual int32_t SetScreenConstraint(ScreenId id, uint64_t timestamp, ScreenConstraintType type) = 0;
 
     virtual int32_t SetPixelFormat(ScreenId id, GraphicPixelFormat pixelFormat) = 0;
@@ -315,6 +316,7 @@ public:
 
     void SetScreenBacklight(ScreenId id, uint32_t level) override;
     int32_t GetScreenBacklight(ScreenId id) const override;
+    PanelPowerStatus GetPanelPowerStatus(ScreenId id) const override;
     int32_t SetScreenConstraint(ScreenId id, uint64_t timestamp, ScreenConstraintType type) override;
 
     int32_t SetPixelFormat(ScreenId id, GraphicPixelFormat pixelFormat) override;

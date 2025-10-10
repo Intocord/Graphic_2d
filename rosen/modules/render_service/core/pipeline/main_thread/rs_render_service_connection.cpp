@@ -2015,6 +2015,29 @@ void RSRenderServiceConnection::SetScreenBacklight(ScreenId id, uint32_t level)
     }
 }
 
+ErrCode RSRenderServiceConnection::GetPanelPowerStatus(ScreenId screenId, uint32_t& status)
+{
+    if (!screenManager_) {
+        return ERR_INVALID_OPERATION;
+    }
+    std::function<uint32_t()> statusRequestTask = [screenManager = screenManager_, screenId]() {
+        return screenManager->GetPanelPowerStatus(screenId);
+    };
+    auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
+    if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
+        status = RSHardwareThread::Instance()
+                    .ScheduleTask(statusRequestTask)
+                    .get();
+    } else if (mainThread_ != nullptr) {
+        status = mainThread_
+                    ->ScheduleTask(statusRequestTask)
+                    .get();
+    } else {
+        return ERR_INVALID_VALUE;
+    }
+    return ERR_OK;
+}
+
 ErrCode RSRenderServiceConnection::RegisterBufferClearListener(
     NodeId id, sptr<RSIBufferClearCallback> callback)
 {

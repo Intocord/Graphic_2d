@@ -67,6 +67,7 @@ public:
     MOCK_METHOD3(SetDisplayPerFrameParameterSmq,
                  int32_t(uint32_t, const std::string&, const std::vector<int8_t>&));
     MOCK_METHOD2(RegHwcEventCallback, int32_t(const RSHwcEventCallback&, void*));
+    MOCK_METHOD2(GetPanelPowerStatus, int32_t(uint32_t, GraphicPanelPowerStatus&));
     /* set & get device screen info end */
 
     /* set & get device layer info begin */
@@ -108,6 +109,8 @@ public:
     MOCK_METHOD7(CommitAndGetReleaseFence, int32_t(uint32_t, sptr<SyncFence>&, int32_t&, bool&,
         std::vector<uint32_t>&, std::vector<sptr<SyncFence>>&, bool));
     MOCK_METHOD0(Destroy, void());
+
+    static GraphicPanelPowerStatus panelPowerStatusMock_;
 };
 } // namespace Mock
 } // namespace Rosen

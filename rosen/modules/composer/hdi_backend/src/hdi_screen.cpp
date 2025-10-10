@@ -303,5 +303,11 @@ int32_t HdiScreen::GetDisplayIdentificationData(uint8_t& outPort, std::vector<ui
     CHECK_DEVICE_NULL(device_);
     return device_->GetDisplayIdentificationData(screenId_, outPort, edidData);
 }
+
+int32_t HdiScreen::GetPanelPowerStatus(GraphicPanelPowerStatus &status)
+{
+    CHECK_DEVICE_NULL(device_);
+    return device_->GetPanelPowerStatus(screenId_, status);
+}
 } // namespace Rosen
 } // namespace OHOS

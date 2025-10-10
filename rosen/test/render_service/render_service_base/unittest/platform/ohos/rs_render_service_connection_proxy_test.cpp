@@ -665,6 +665,19 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, SetScreenPowerStatus, TestSize.Leve
 }
 
 /**
+ * @tc.name: GetPanelPowerStatus Test
+ * @tc.desc: GetPanelPowerStatus Test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRenderServiceConnectionProxyTest, GetPanelPowerStatus001, TestSize.Level1)
+{
+    ScreenId id = 1;
+    uint32_t panelPowerStatus = PanelPowerStatus::PANEL_POWER_STATUS_ON;
+    ASSERT_EQ(proxy->GetPanelPowerStatus(id, panelPowerStatus), ERR_INVALID_VALUE);
+}
+
+/**
  * @tc.name: RegisterApplicationAgent Test
  * @tc.desc: RegisterApplicationAgent Test
  * @tc.type:FUNC
