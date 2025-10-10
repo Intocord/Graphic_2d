@@ -105,5 +105,9 @@ void RSRenderParticleSystem::UpdateRippleField(const std::shared_ptr<ParticleRip
 {
     particleRippleFields_ = particleRippleFields;
 }
+void RSRenderParticleSystem::UpdateVelocityField(const std::shared_ptr<ParticleVelocityFields>& particleVelocityFields)
+{
+    particleVelocityFields_ = particleVelocityFields;
+}
 } // namespace Rosen
 } // namespace OHOS

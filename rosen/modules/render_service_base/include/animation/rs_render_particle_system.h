@@ -35,6 +35,7 @@ public:
     void UpdateEmitter(const std::vector<std::shared_ptr<ParticleRenderParams>>& particlesRenderParams);
     void UpdateNoiseField(const std::shared_ptr<ParticleNoiseFields>& particleNoiseFields);
     void UpdateRippleField(const std::shared_ptr<ParticleRippleFields>& particleRippleFields);
+    void UpdateVelocityField(const std::shared_ptr<ParticleVelocityFields>& particleVelocityFields);
     const std::vector<std::shared_ptr<RSRenderParticleEmitter>>& GetParticleEmitter() const
     {
         return emitters_;

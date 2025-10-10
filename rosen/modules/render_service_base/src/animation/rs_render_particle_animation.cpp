@@ -143,6 +143,18 @@ void RSRenderParticleAnimation::UpdateRippleField(const std::shared_ptr<Particle
         particleSystem_->UpdateRippleField(particleRippleFields);
     }
 }
+void RSRenderParticleAnimation::UpdateVelocityField(const std::shared_ptr<ParticleVelocityFields>& particleVelocityFields)
+{
+    if (particleVelocityFields == nullptr) {
+        return;
+    } else if (particleVelocityFields_ != nullptr && *particleVelocityFields_ == *particleVelocityFields) {
+        return;
+    }
+    particleVelocityFields_ = particleVelocityFields;
+    if (particleSystem_) {
+        particleSystem_->UpdateVelocityField(particleVelocityFields);
+    }
+}
 
 void RSRenderParticleAnimation::OnAttach()
 {
