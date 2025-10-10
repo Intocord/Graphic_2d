@@ -251,7 +251,8 @@ void RSRenderParticleEffector::UpdateAccelerationValue(
 
 void RSRenderParticleEffector::UpdatePosition(const std::shared_ptr<RSRenderParticle>& particle,
     const std::shared_ptr<ParticleNoiseFields>& particleNoiseFields,
-    const std::shared_ptr<ParticleRippleFields>& particleRippleFields, float deltaTime)
+    const std::shared_ptr<ParticleRippleFields>& particleRippleFields,
+    const std::shared_ptr<ParticleVelocityFields>& particleVelocityFields, float deltaTime)
 {
     if (particle == nullptr) {
         return;
@@ -263,6 +264,9 @@ void RSRenderParticleEffector::UpdatePosition(const std::shared_ptr<RSRenderPart
     }
     if (particleRippleFields != nullptr) {
         fieldForce += particleRippleFields->ApplyAllRippleFields(position, deltaTime);
+    }
+    if (particleVelocityFields != nullptr) {
+        fieldForce += particleVelocityFields->ApplyAllVelocityFields(position, deltaTime);
     }
     auto accelerationValue = particle->GetAccelerationValue();
     auto accelerationAngle = particle->GetAccelerationAngle();
@@ -298,7 +302,8 @@ void RSRenderParticleEffector::UpdateActiveTime(const std::shared_ptr<RSRenderPa
 // Apply effector to particle
 void RSRenderParticleEffector::Update(const std::shared_ptr<RSRenderParticle>& particle,
     const std::shared_ptr<ParticleNoiseFields>& particleNoiseFields,
-    const std::shared_ptr<ParticleRippleFields>& particleRippleFields, int64_t deltaTime)
+    const std::shared_ptr<ParticleRippleFields>& particleRippleFields,
+    const std::shared_ptr<ParticleVelocityFields>& particleVelocityFields, int64_t deltaTime)
 {
     if (particle == nullptr) {
         return;
@@ -310,7 +315,7 @@ void RSRenderParticleEffector::Update(const std::shared_ptr<RSRenderParticle>& p
     UpdateOpacity(particle, dt);
     UpdateScale(particle, dt);
     UpdateSpin(particle, dt);
-    UpdatePosition(particle, particleNoiseFields, particleRippleFields, dt);
+    UpdatePosition(particle, particleNoiseFields, particleRippleFields, particleVelocityFields, dt);
     UpdateActiveTime(particle, deltaTime);
 }
 

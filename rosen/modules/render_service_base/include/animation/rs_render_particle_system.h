@@ -46,8 +46,14 @@ public:
     const std::shared_ptr<ParticleRippleFields>& GetParticleRippleFields() const
     {
         return particleRippleFields_;
+        return particleVelocityFields_;
+    }
+    void SetParticleVelocityFields(const std::shared_ptr<ParticleVelocityFields>& particleVelocityFields)
+    {
+        particleVelocityFields_ = particleVelocityFields;
     }
 
+    std::shared_ptr<ParticleVelocityFields> particleVelocityFields_;
 private:
     std::vector<std::shared_ptr<ParticleRenderParams>> particlesRenderParams_ = {};
     std::vector<std::shared_ptr<RSRenderParticleEmitter>> emitters_ = {};

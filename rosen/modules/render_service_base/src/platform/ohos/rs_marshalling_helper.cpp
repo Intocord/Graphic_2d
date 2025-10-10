@@ -1480,6 +1480,62 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Particle
         val = rippleFields;
     }
     return success;
+
+bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<ParticleVelocityFields>& val)
+{
+    if (!val) {
+        ROSEN_LOGD("RSMarshallingHelper::Marshalling ParticleVelocityFields is nullptr");
+        bool flag = parcel.WriteInt32(-1);
+        if (!flag) {
+            ROSEN_LOGE("RSMarshallingHelper::Marshalling ParticleVelocityFields WriteInt32 failed");
+        }
+        return flag;
+    }
+    bool success = parcel.WriteInt32(1) && parcel.WriteUint32(static_cast<uint32_t>(val->velocityFields_.size()));
+    for (size_t i = 0; i < val->velocityFields_.size() && success; i++) {
+        success &= Marshalling(parcel, val->velocityFields_[i]);
+    }
+    if (!success) {
+        ROSEN_LOGE("RSMarshallingHelper::Marshalling ParticleVelocityFields failed");
+    }
+    return success;
+}
+
+bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<ParticleVelocityFields>& val)
+{
+    if (parcel.ReadInt32() == -1) {
+        val = nullptr;
+        return true;
+    }
+    uint32_t size = parcel.ReadUint32();
+    if (size > PARTICLE_EMMITER_UPPER_LIMIT) {
+        ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleVelocityFields size exceeds limit: %{public}u", size);
+        return false;
+    }
+    bool success = true;
+    std::shared_ptr<ParticleVelocityFields> velocityFields = std::make_shared<ParticleVelocityFields>();
+    if (!velocityFields) {
+        ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleVelocityFields failed to allocate memory");
+        return false;
+    }
+    for (size_t i = 0; i < size; i++) {
+        std::shared_ptr<ParticleVelocityField> velocityField;
+        success &= Unmarshalling(parcel, velocityField);
+        if (!success) {
+            ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleVelocityField failed at index %{public}zu", i);
+            return false;
+        }
+        if (!velocityField) {
+            ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ParticleVelocityField null at index %{public}zu", i);
+            return false;
+        }
+        velocityFields->AddVelocityField(velocityField);
+    }
+    if (success) {
+        val = velocityFields;
+    }
+    return success;
+}
 }
 
 bool RSMarshallingHelper::Marshalling(Parcel& parcel, const EmitterConfig& val)
@@ -3135,6 +3191,7 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Modifier
     val = ModifierNG::RSRenderModifier::Unmarshalling(parcel);
     return val != nullptr;
 }
+    EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<ParticleVelocityFields>)        
 
 #define MARSHALLING_AND_UNMARSHALLING(TEMPLATE)                                                    \
     template<typename T>                                                                           \

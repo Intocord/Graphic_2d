@@ -146,6 +146,7 @@ enum class RSModifierType : uint16_t {
     PARTICLE_EMITTER_UPDATER = 109,
     PARTICLE_NOISE_FIELD = 110,
     PARTICLE_RIPPLE_FIELD = 111,
+    PARTICLE_VELOCITY_FIELD = 112,
     FLY_OUT_DEGREE = 112,
     FLY_OUT_PARAMS = 113,
     DISTORTION_K = 114,
@@ -328,6 +329,7 @@ public:
             case RSModifierType::PARTICLE_EMITTER_UPDATER: return "ParticleEmitterUpdater";
             case RSModifierType::PARTICLE_NOISE_FIELD: return "ParticleNoiseField";
             case RSModifierType::PARTICLE_RIPPLE_FIELD: return "ParticleRippleField";
+            case RSModifierType::PARTICLE_VELOCITY_FIELD: return "ParticleVelocityField";
             case RSModifierType::DYNAMIC_DIM_DEGREE: return "DynamicDimDegree";
             case RSModifierType::MAGNIFIER_PARA: return "MagnifierPara";
             case RSModifierType::BACKGROUND_BLUR_RADIUS: return "BackgroundBlurRadius";

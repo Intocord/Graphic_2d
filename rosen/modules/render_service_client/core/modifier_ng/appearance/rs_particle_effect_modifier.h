@@ -35,6 +35,7 @@ public:
     void SetParticleNoiseFields(const std::shared_ptr<ParticleNoiseFields>& para);
     std::shared_ptr<ParticleNoiseFields> GetParticleNoiseFields() const;
     void SetParticleRippleFields(const std::shared_ptr<ParticleRippleFields>& para);
+    void SetParticleVelocityFields(const std::shared_ptr<ParticleVelocityFields>& para);
     std::shared_ptr<ParticleRippleFields> GetParticleRippleFields() const;
 };
 } // namespace OHOS::Rosen::ModifierNG

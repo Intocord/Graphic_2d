@@ -45,4 +45,13 @@ std::shared_ptr<ParticleRippleFields> RSParticleEffectModifier::GetParticleRippl
 {
     return Getter<std::shared_ptr<ParticleRippleFields>>(RSPropertyType::PARTICLE_RIPPLE_FIELD, {});
 }
+nvoid RSParticleEffectModifier::SetParticleVelocityFields(const std::shared_ptr<ParticleVelocityFields>& para)
+{
+    Setter<RSProperty, std::shared_ptr<ParticleVelocityFields>>(RSPropertyType::PARTICLE_VELOCITY_FIELD, para);
+}
+
+std::shared_ptr<ParticleVelocityFields> RSParticleEffectModifier::GetParticleVelocityFields() const
+{
+    return Getter<std::shared_ptr<ParticleVelocityFields>>(RSPropertyType::PARTICLE_VELOCITY_FIELD, {});
+}
 } // namespace OHOS::Rosen::ModifierNG

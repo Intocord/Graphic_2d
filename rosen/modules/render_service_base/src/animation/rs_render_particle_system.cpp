@@ -70,7 +70,7 @@ void RSRenderParticleSystem::UpdateParticle(
         if ((*it) == nullptr || !(*it)->IsAlive()) {
             it = activeParticles.erase(it);
         } else {
-            Update((*it), particleNoiseFields_, particleRippleFields_, deltaTime);
+            Update((*it), particleNoiseFields_, particleRippleFields_, particleVelocityFields_, deltaTime);
             ++it;
         }
     }

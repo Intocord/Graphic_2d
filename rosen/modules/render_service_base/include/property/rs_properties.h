@@ -23,6 +23,8 @@
 
 #include "animation/rs_render_particle.h"
 #include "animation/rs_particle_noise_field.h"
+#include "animation/rs_particle_ripple_field.h"
+#include "animation/rs_particle_velocity_field.h"
 #include "common/rs_macros.h"
 #include "common/rs_matrix3.h"
 #include "common/rs_obj_abs_geometry.h"
@@ -929,6 +931,7 @@ private:
     std::shared_ptr<RSMagnifierParams> magnifierPara_ = nullptr;
     std::shared_ptr<ParticleNoiseFields> particleNoiseFields_ = nullptr;
     std::shared_ptr<ParticleRippleFields> particleRippleFields_ = nullptr;
+    std::shared_ptr<ParticleVelocityFields> particleVelocityFields_ = nullptr;
     std::shared_ptr<RSBorder> border_ = nullptr;
     std::shared_ptr<RSBorder> outline_ = nullptr;
     std::shared_ptr<RSPath> clipPath_ = nullptr;
