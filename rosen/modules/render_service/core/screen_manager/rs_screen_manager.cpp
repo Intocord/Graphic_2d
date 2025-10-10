@@ -398,7 +398,7 @@ void RSScreenManager::OnHotPlugEvent(std::shared_ptr<HdiOutput>& output, bool co
 }
 
 void RSScreenManager::OnDpError(const std::shared_ptr<HdiOutput>& output, uint32_t eventId,
-                                const std::vector<int32_t>& eventData, void* data)
+    const std::vector<int32_t>& eventData, void* data)
 {
     if (output == nullptr) {
         HILOG_COMM_ERROR("OnDpError: output is nullptr.");
@@ -413,7 +413,7 @@ void RSScreenManager::OnDpError(const std::shared_ptr<HdiOutput>& output, uint32
 }
 
 void RSScreenManager::OnDpErrorEvent(const std::shared_ptr<HdiOutput>& output, uint32_t eventId,
-                                    const std::vector<int32_t>& eventData)
+    const std::vector<int32_t>& eventData)
 {
     ScreenId id = ToScreenId(output->GetScreenId());
     if (displayportEventCallbacks_ == nullptr) {

@@ -660,7 +660,6 @@ HWTEST_F(RSClientTest, SetDisplayportEventCallback001, TestSize.Level1)
     RSRenderServiceConnectHub::Destroy();
     EXPECT_EQ(rsClient->SetDisplayportEventCallback(callback), StatusCode::RENDER_SERVICE_NULL);
     RSRenderServiceConnectHub::Init();
-    
 }
 
 /**

@@ -486,7 +486,6 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, SetScreenActiveMode, TestSize.Level
  */
 HWTEST_F(RSRenderServiceConnectionProxyTest, SetDisplayportEventCallback, TestSize.Level1)
 {
-
     sptr<RSIDisplayportEventCallback> callback = nullptr;
     proxy->SetDisplayportEventCallback(callback);
     auto samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();

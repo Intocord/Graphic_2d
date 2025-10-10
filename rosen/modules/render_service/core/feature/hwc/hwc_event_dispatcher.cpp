@@ -57,9 +57,9 @@ void HwcEventDispatcher::Init()
 void HwcEventDispatcher::OnHwcEvent(
     uint32_t devId, uint32_t eventId, const std::vector<int32_t>& eventData, void* data)
 {
-    if(eventId <= PREVALIDATE_CALLBACK_MAX){
+    if (eventId <= PREVALIDATE_CALLBACK_MAX) {
         RSUniHwcPrevalidateUtil::GetInstance().OnHwcEvent(devId, eventId, eventData, data);
-    } else if(eventId == DISPLAY_LINK_EXCEPTION){
+    } else if (eventId == DISPLAY_LINK_EXCEPTION) {
         std::shared_ptr<HdiOutput> output = HdiOutput::CreateHdiOutput(static_cast<ScreenId>(devId));
         OHOS::Rosen::impl::RSScreenManager::OnDpError(output, eventId, eventData, data);
     }

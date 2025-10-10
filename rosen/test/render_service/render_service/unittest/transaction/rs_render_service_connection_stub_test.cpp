@@ -244,7 +244,7 @@ class RSDisplayportEventCallbackStubMock : public RSDisplayportEventCallbackStub
 public:
     RSDisplayportEventCallbackStubMock() = default;
     virtual ~RSDisplayportEventCallbackStubMock() = default;
-    void OnDpEventNotify(ScreenId id, uint32_t event,const std::vector<int32_t>& eventData) override {};
+    void OnDpEventNotify(ScreenId id, uint32_t event, const std::vector<int32_t>& eventData) override {};
 };
 
 class RSFrameRateLinkerExpectedFpsUpdateCallbackStubMock : public RSFrameRateLinkerExpectedFpsUpdateCallbackStub {
@@ -1197,7 +1197,7 @@ HWTEST_F(RSRenderServiceConnectionStubTest, TestRSRenderServiceConnectionStub041
 {
     ASSERT_EQ(OnRemoteRequestTest(
         static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_DP_EVENT_CALLBACK)), ERR_NULL_OBJECT);
-
+    auto mainThread_ = new RSMainThread();
     sptr<RSRenderServiceConnectionStub> connectionStub =
         new RSRenderServiceConnection(0, nullptr, mainThread_, CreateOrGetScreenManager(), token_->AsObject(), nullptr);
 

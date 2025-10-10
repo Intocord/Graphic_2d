@@ -419,7 +419,8 @@ private:
     static void OnHotPlug(std::shared_ptr<HdiOutput>& output, bool connected, void *data);
     void OnHotPlugEvent(std::shared_ptr<HdiOutput>& output, bool connected);
 
-    void OnDpErrorEvent(const std::shared_ptr<HdiOutput>& output, uint32_t eventId, const std::vector<int32_t>& eventData);
+    void OnDpErrorEvent(const std::shared_ptr<HdiOutput>& output, uint32_t eventId, 
+        const std::vector<int32_t>& eventData);
 
     static void OnRefresh(ScreenId id, void *data);
     void OnRefreshEvent(ScreenId id);

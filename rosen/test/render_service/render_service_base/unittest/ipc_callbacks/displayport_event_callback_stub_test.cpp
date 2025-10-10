@@ -25,7 +25,7 @@ class RSDisplayportEventCallbackStubMock : public RSDisplayportEventCallbackStub
 public:
     RSDisplayportEventCallbackStubMock() = default;
     virtual ~RSDisplayportEventCallbackStubMock() = default;
-    void OnDpEventNotify(ScreenId id, uint32_t eventid,const std::vector<int32_t>& eventData) override {};
+    void OnDpEventNotify(ScreenId id, uint32_t eventid, const std::vector<int32_t>& eventData) override {};
 };
 
 class RSDisplayportEventCallbackTest : public testing::Test {

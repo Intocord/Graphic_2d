@@ -26,7 +26,7 @@
 #include "feature/round_corner_display/rs_rcd_surface_render_node.h"
 #include "pipeline/rs_screen_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
-#include"rs_uni_hwc_prevalidate_util.h"
+#include "rs_uni_hwc_prevalidate_util.h"
 
 namespace OHOS {
 namespace Rosen {
