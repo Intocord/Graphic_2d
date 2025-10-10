@@ -31,8 +31,8 @@ class RSB_EXPORT ParticleRippleField {
 public:
     Vector2f center_;                    // Center position relative to region top-left
     float amplitude_ { 100.0f };         // A - amplitude
-    float wavelength_ { 50.0f };         // λ - wavelength (k = 2π/λ)
-    float waveSpeed_ { 200.0f };         // c - wave speed (ω = c*k)
+    float waveNumber_ { 0.126f };         // k - wave number
+    float angularFreq_ { 25.0f };         // ω - angular frequency
     float attenuation_ { 0.0f };         // a - attenuation coefficient
 
     // Region support
@@ -48,10 +48,10 @@ public:
 
     ParticleRippleField() = default;
 
-    explicit ParticleRippleField(const Vector2f& center, float amplitude, float wavelength,
-                                  float waveSpeed, float attenuation = 0.0f)
-        : center_(center), amplitude_(amplitude), wavelength_(wavelength),
-          waveSpeed_(waveSpeed), attenuation_(attenuation) {}
+    explicit ParticleRippleField(const Vector2f& center, float amplitude, float waveNumber,
+                                  float angularFreq, float attenuation = 0.0f)
+        : center_(center), amplitude_(amplitude), waveNumber_(waveNumber),
+          angularFreq_(angularFreq), attenuation_(attenuation) {}
     
     ParticleRippleField(const ParticleRippleField& field) = default;
     ParticleRippleField& operator=(const ParticleRippleField& field) = default;
@@ -67,8 +67,8 @@ public:
     {
         return (this->center_ == rhs.center_) &&
                ROSEN_EQ(this->amplitude_, rhs.amplitude_) &&
-               ROSEN_EQ(this->wavelength_, rhs.wavelength_) &&
-               ROSEN_EQ(this->waveSpeed_, rhs.waveSpeed_) &&
+               ROSEN_EQ(this->waveNumber_, rhs.waveNumber_) &&
+               ROSEN_EQ(this->angularFreq_, rhs.angularFreq_) &&
                ROSEN_EQ(this->attenuation_, rhs.attenuation_) &&
                (this->hasRegion_ == rhs.hasRegion_) &&
                (this->regionShape_ == rhs.regionShape_) &&

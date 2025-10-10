@@ -54,45 +54,9 @@ Vector2f ParticleRippleField::ApplyRippleField(const Vector2f& particlePos, floa
     return direction * force;
 }
 
-void ParticleRippleField::UpdateRipple(float deltaTime)
-{
-    if (!isActive_) {
-        return;
-    }
+void ParticleRippleField::UpdateRipple(float deltaTime){    if (!isActive_) {        return;    }    lifeTime_ += deltaTime;    // Update phase: φ = ωt    currentPhase_ = angularFreq_ * lifeTime_;}
 
-    lifeTime_ += deltaTime;
-
-    // Calculate wave number k = 2π/λ
-    float k = (2.0f * PI) / wavelength_;
-
-    // Calculate angular frequency ω = c*k
-    float omega = waveSpeed_ * k;
-
-    // Update phase: φ = ωt
-    currentPhase_ = omega * lifeTime_;
-}
-
-float ParticleRippleField::CalculateForceStrength(float distance)
-{
-    if (!isActive_ || ROSEN_EQ(amplitude_, 0.0f)) {
-        return 0.0f;
-    }
-
-    // Calculate wave number k = 2π/λ
-    float k = (2.0f * PI) / wavelength_;
-
-    // Wave equation: A * sin(kr - ωt) * e^(-ar)
-    // where φ = ωt (current phase), so: A * sin(kr - φ) * e^(-ar)
-    float phase = k * distance - currentPhase_;
-    float waveValue = std::sin(phase);
-
-    // Apply attenuation: e^(-ar)
-    float attenuationFactor = 1.0f;
-    if (attenuation_ > 0.0f) {
-        attenuationFactor = std::exp(-attenuation_ * distance);
-    }
-
-    return amplitude_ * waveValue * attenuationFactor;
+float ParticleRippleField::CalculateForceStrength(float distance){    if (!isActive_ || ROSEN_EQ(amplitude_, 0.0f)) {        return 0.0f;    }    // Wave equation: A * e^(-at) * sin(kx - ωt)    // where φ = ωt (current phase), so: A * e^(-at) * sin(kx - φ)    float phase = waveNumber_ * distance - currentPhase_;    float waveValue = std::sin(phase);    // Apply time-based attenuation: e^(-at)    float attenuationFactor = 1.0f;    if (attenuation_ > 0.0f) {        attenuationFactor = std::exp(-attenuation_ * lifeTime_);    }    return amplitude_ * attenuationFactor * waveValue;}
 }
 
 void ParticleRippleField::Reset()
@@ -157,8 +121,8 @@ void ParticleRippleField::Dump(std::string& out) const
     out += "ParticleRippleField[";
     out += "center:(" + std::to_string(center_.x_) + "," + std::to_string(center_.y_) + ")";
     out += " amplitude:" + std::to_string(amplitude_);
-    out += " wavelength:" + std::to_string(wavelength_);
-    out += " waveSpeed:" + std::to_string(waveSpeed_);
+    out += " waveNumber:" + std::to_string(waveNumber_);
+    out += " angularFreq:" + std::to_string(angularFreq_);
     out += " attenuation:" + std::to_string(attenuation_);
     out += " phase:" + std::to_string(currentPhase_);
     out += " lifeTime:" + std::to_string(lifeTime_);
