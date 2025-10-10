@@ -47,6 +47,9 @@ public:
     const std::shared_ptr<ParticleRippleFields>& GetParticleRippleFields() const
     {
         return particleRippleFields_;
+    }
+    const std::shared_ptr<ParticleVelocityFields>& GetParticleVelocityFields() const
+    {
         return particleVelocityFields_;
     }
     void SetParticleVelocityFields(const std::shared_ptr<ParticleVelocityFields>& particleVelocityFields)
