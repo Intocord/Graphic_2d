@@ -799,5 +799,9 @@ bool RSSystemProperties::GetBootCompleted()
 {
     return false;
 }
+bool RSSystemProperties::GetNodeMemClearEnabled()
+{
+    return false;
+}
 } // namespace Rosen
 } // namespace OHOS
