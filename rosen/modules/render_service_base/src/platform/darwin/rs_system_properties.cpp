@@ -801,6 +801,8 @@ bool RSSystemProperties::GetBootCompleted()
 }
 
 bool RSSystemProperties::GetClipRRectOptimizationEnabled()
+
+bool RSSystemProperties::GetNodeMemClearEnabled()
 {
     return false;
 }
