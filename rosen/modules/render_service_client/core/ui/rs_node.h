@@ -32,38 +32,23 @@
 #include <optional>
 #include <unordered_map>
 
-#include "recording/recording_canvas.h"
-#include "ui_effect/effect/include/background_color_effect_para.h"
-#include "ui_effect/effect/include/border_light_effect_para.h"
 #include "ui_effect/effect/include/visual_effect.h"
 #include "ui_effect/filter/include/filter.h"
-#include "ui_effect/filter/include/filter_blur_para.h"
-#include "ui_effect/filter/include/filter_distort_para.h"
-#include "ui_effect/filter/include/filter_fly_out_para.h"
-#include "ui_effect/filter/include/filter_hdr_para.h"
-#include "ui_effect/filter/include/filter_pixel_stretch_para.h"
-#include "ui_effect/filter/include/filter_radius_gradient_blur_para.h"
-#include "ui_effect/filter/include/filter_water_ripple_para.h"
 
 #include "animation/rs_animation_timing_curve.h"
 #include "animation/rs_animation_timing_protocol.h"
 #include "animation/rs_motion_path_option.h"
 #include "animation/rs_particle_params.h"
-#include "animation/rs_particle_ripple_field.h"
 #include "animation/rs_symbol_node_config.h"
 #include "animation/rs_transition_effect.h"
-#include "command/rs_animation_command.h"
 #include "common/rs_vector2.h"
 #include "common/rs_vector4.h"
 #include "modifier/rs_modifier_extractor.h"
-#include "modifier/rs_modifier_type.h"
 #include "modifier/rs_showing_properties_freezer.h"
 #include "modifier_ng/rs_modifier_ng_type.h"
-#include "pipeline/rs_recording_canvas.h"
 #include "property/rs_properties.h"
 #include "render/rs_mask.h"
 #include "render/rs_path.h"
-#include "transaction/rs_sync_transaction_handler.h"
 #include "transaction/rs_transaction_handler.h"
 
 namespace OHOS {
@@ -78,12 +63,14 @@ class RSAnimation;
 class RSCommand;
 class RSImplicitAnimParam;
 class RSImplicitAnimator;
-class RSModifier;
 class RSObjAbsGeometry;
 class RSUIContext;
 class RSNGFilterBase;
 class RSNGShaderBase;
+class RSNGMaskBase;
+class Blender;
 enum class CancelAnimationStatus;
+enum class AnimationCallbackEvent : uint16_t;
 
 namespace ModifierNG {
 class RSModifier;
@@ -409,7 +396,7 @@ public:
      * @param type The type of modifier to be applied during the drawing process.
      * @param func The drawing function to be executed on the node.
      */
-    virtual void DrawOnNode(RSModifierType type, DrawFunc func) {}
+    virtual void DrawOnNode(ModifierNG::RSModifierType type, DrawFunc func) {}
 
     /**
      * @brief Retrieves the staging properties associated with this node.
@@ -1313,7 +1300,6 @@ public:
     void SetBgBrightnessFract(const float& fract);
     void SetBorderLightShader(std::shared_ptr<VisualEffectPara> visualEffectPara);
 
-
     /**
      * @brief Sets the grey coefficient.
      *
@@ -1541,6 +1527,20 @@ public:
 
     void SetColorBlendApplyType(RSColorBlendApplyType colorBlendApplyType);
 
+    /**
+     * @brief Sets the flag to indicate the usage of SDF Union.
+     *
+     * @param useUnion Indicates whether to enable the SDF Union.
+     */
+    void SetUseUnion(bool useUnion);
+
+    /**
+     * @brief Sets the SDF Mask.
+     *
+     * @param mask SDF Mask (SDF Union OP mask, SDF Smooth Union OP Mask, SDF RRect Mask)
+     */
+    void SetSDFMask(const std::shared_ptr<RSNGMaskBase>& mask);
+
     // driven render was shelved, functions will be deleted soon [start]
     void MarkDrivenRender(bool flag) {}
     void MarkDrivenRenderItemIndex(int index) {}
@@ -1751,7 +1751,7 @@ public:
      */
     std::shared_ptr<RSUIContext> GetRSUIContext()
     {
-        return rsUIContext_.lock();
+        return rsUIContext_;
     }
     void SetUIContextToken();
 
@@ -1905,7 +1905,6 @@ protected:
      */
     void SetIsOnTheTree(bool flag);
 
-    std::array<std::shared_ptr<ModifierNG::RSModifier>, ModifierNG::MODIFIER_TYPE_COUNT> modifiersNGCreatedBySetter_;
 private:
     static NodeId GenerateId();
     static void InitUniRenderEnabled();
@@ -1975,7 +1974,6 @@ private:
     void SetShadowBlenderParams(const RSShadowBlenderPara& params);
 
     void NotifyPageNodeChanged();
-    void CheckModifierType(RSModifierType modifierType);
     bool AnimationCallback(AnimationId animationId, AnimationCallbackEvent event);
     bool HasPropertyAnimation(const PropertyId& id);
     std::vector<AnimationId> GetAnimationByPropertyId(const PropertyId& id);
@@ -1986,18 +1984,9 @@ private:
     void RemoveAnimationInner(const std::shared_ptr<RSAnimation>& animation);
     void CancelAnimationByProperty(const PropertyId& id, const bool needForceSync = false);
 
-
-    /**
-     * @brief Retrieves the modifier associated with the specified property ID.
-     *
-     * @param propertyId The identifier of the property whose modifier is to be retrieved.
-     * @return The shared pointer to the corresponding RSModifier,or nullptr if not found.
-     */
-    const std::shared_ptr<RSModifier> GetModifier(const PropertyId& propertyId);
     const std::shared_ptr<RSPropertyBase> GetProperty(const PropertyId& propertyId);
     void RegisterProperty(std::shared_ptr<RSPropertyBase> property);
     void UnregisterProperty(const PropertyId& propertyId);
-
 
     /**
      * @brief Called when the bounds size of the node has changed.
@@ -2009,6 +1998,8 @@ private:
     void SetParticleDrawRegion(std::vector<ParticleParams>& particleParams);
 
     void DetachUIFilterProperties(const std::shared_ptr<ModifierNG::RSModifier>& modifier);
+
+    std::shared_ptr<ModifierNG::RSModifier> GetModifierCreatedBySetter(ModifierNG::RSModifierType modifierType);
 
     /**
      * @brief Clears all modifiers associated with this node.
@@ -2043,15 +2034,13 @@ private:
     bool isUifirstEnable_ = false;
     bool isSkipCheckInMultiInstance_ = false;
     RSUIFirstSwitch uiFirstSwitch_ = RSUIFirstSwitch::NONE;
-    std::weak_ptr<RSUIContext> rsUIContext_;
+    std::shared_ptr<RSUIContext> rsUIContext_;
 
     RSModifierExtractor stagingPropertiesExtractor_;
     RSShowingPropertiesFreezer showingPropertiesFreezer_;
-    std::map<PropertyId, std::shared_ptr<RSModifier>> modifiers_;
     std::map<PropertyId, std::shared_ptr<RSPropertyBase>> properties_;
-    std::map<uint16_t, std::shared_ptr<RSModifier>> modifiersTypeMap_;
-    std::map<RSModifierType, std::shared_ptr<RSModifier>> propertyModifiers_;
     std::map<ModifierId, std::shared_ptr<ModifierNG::RSModifier>> modifiersNG_;
+    std::map<ModifierNG::RSModifierType, std::shared_ptr<ModifierNG::RSModifier>> modifiersNGCreatedBySetter_;
 
     std::shared_ptr<RectF> drawRegion_;
     OutOfParentType outOfParent_ = OutOfParentType::UNKNOWN;
@@ -2075,17 +2064,12 @@ private:
     friend class RSPropertyAnimation;
     friend class RSPathAnimation;
     friend class RSModifierExtractor;
-    friend class RSModifier;
     friend class ModifierNG::RSModifier;
     friend class ModifierNG::RSCustomModifier;
-    friend class RSBackgroundUIFilterModifier;
-    friend class RSForegroundUIFilterModifier;
     friend class RSKeyframeAnimation;
     friend class RSInterpolatingSpringAnimation;
     friend class RSImplicitCancelAnimationParam;
     friend class RSImplicitAnimator;
-    friend class RSGeometryTransModifier;
-    friend class RSExtendedModifier;
     friend class RSCurveAnimation;
     friend class RSAnimation;
     friend class ModifierNG::RSForegroundFilterModifier;
