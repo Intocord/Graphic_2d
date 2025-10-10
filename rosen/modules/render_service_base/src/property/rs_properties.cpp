@@ -1934,7 +1934,7 @@ const std::shared_ptr<ParticleNoiseFields>& RSProperties::GetParticleNoiseFields
 const std::shared_ptr<ParticleRippleFields>& RSProperties::GetParticleRippleFields() const
 {
     return particleRippleFields_;
-
+}
 const std::shared_ptr<ParticleVelocityFields>& RSProperties::GetParticleVelocityFields() const
 {
     return particleVelocityFields_;
