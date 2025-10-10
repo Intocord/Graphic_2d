@@ -266,6 +266,17 @@ public:
     {
         return childrenDirtyRect_;
     }
+
+    void SetUIFirstVisibleFilterRegion(const Occlusion::Region& region)
+    {
+        uifirstVisibleFilterRegion_ = region;
+    }
+
+    const Occlusion::Region& GetUifirstVisibleFilterRegion()
+    {
+        return uifirstVisibleFilterRegion_;
+    }
+
     const RectI& GetDstRect() const
     {
         return dstRect_;
@@ -788,6 +799,7 @@ private:
     bool needBilinearInterpolation_ = false;
     MultiThreadCacheType uiFirstFlag_ = MultiThreadCacheType::NONE;
     bool uiFirstParentFlag_ = false;
+    Occlusion::Region uifirstVisibleFilterRegion_;
     Color backgroundColor_ = RgbPalette::Transparent();
     bool isHwcEnabledBySolidLayer_ = false;
     RectI screenRect_;

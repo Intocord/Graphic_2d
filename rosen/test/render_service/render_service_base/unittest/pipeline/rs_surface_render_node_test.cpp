@@ -2805,5 +2805,28 @@ HWTEST_F(RSSurfaceRenderNodeTest, SetSurfaceBufferOpaqueTest, TestSize.Level1)
     ASSERT_FALSE(node->GetSurfaceBufferOpaque());
     ASSERT_EQ(node->GetBlendType(), GraphicBlendType::GRAPHIC_BLEND_SRCOVER);
 }
+
+/**
+ * @tc.name: SetUifirstVisibleFilterRegionTest
+ * @tc.desc: Test set visible filter region to surface node
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSSurfaceRenderNodeTest, SetUifirstVisibleFilterRegionTest, TestSize.Level1)
+{
+    auto node = std::make_shared<RSSurfaceRenderNode>(id, context);
+    Occlusion::Region region(Occlusion::Rect(100, 100, 500, 500));
+    node->addedToPendingSyncList_ = false;
+    node->SetUIFirstVisibleFilterRegion(region);
+    ASSERT_FALSE(node->addedToPendingSyncList_);
+
+    auto context = std::make_shared<RSContext>();
+    node->context_ = context;
+    node->stagingRenderParams_ = std::make_unique<RSSurfaceRenderParams>(id);
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(node->stagingRenderParams_.get());
+    ASSERT_TRUE(surfaceParams->GetUifirstVisibleFilterRegion().IsEmpty());
+    node->SetUIFirstVisibleFilterRegion(region);
+    ASSERT_TRUE(node->addedToPendingSyncList_);
+    ASSERT_FALSE(surfaceParams->GetUifirstVisibleFilterRegion().IsEmpty());
+}
 } // namespace Rosen
 } // namespace OHOS

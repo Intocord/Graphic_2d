@@ -1422,6 +1422,8 @@ public:
         return uifirstStartTime_;
     }
 
+    void SetUIFirstVisibleFilterRegion(const Occlusion::Region& region);
+
     RSBaseRenderNode::WeakPtr GetAncestorScreenNode() const
     {
         return ancestorScreenNode_;
