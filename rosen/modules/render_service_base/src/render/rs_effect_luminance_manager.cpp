@@ -111,9 +111,15 @@ static std::unordered_map<RSNGEffectType, FilterEDRChecker> edrFilterCheckerLUT 
     {RSNGEffectType::COLOR_GRADIENT, GetEnableEDREffectColorGradient},
     {RSNGEffectType::SOUND_WAVE, GetEnableEDREffectSoundWave},
 };
- 
+
+bool GetEnableEDRContourDiagonalFlowLight(std::shared_ptr<RSNGRenderShaderBase> renderShader)
+{
+    return renderShader != nullptr;
+}
+
 static std::unordered_map<RSNGEffectType, ShaderEDRChecker> edrShaderCheckerLUT = {
     {RSNGEffectType::COLOR_GRADIENT_EFFECT, GetEnableEDRShaderColorGradient},
+    {RSNGEffectType::CONTOUR_DIAGONAL_FLOW_LIGHT, GetEnableEDRContourDiagonalFlowLight}
 };
 
 std::mutex g_dataMutex;
