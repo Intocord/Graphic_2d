@@ -65,6 +65,9 @@ class RSMagnifierParams;
 class EmitterUpdater;
 class ParticleNoiseField;
 class ParticleNoiseFields;
+class ParticleRippleField;
+class ParticleRippleFields;
+class ParticleVelocityFields;
 template<typename T>
 class RenderParticleParaType;
 class AnnulusRegion;
@@ -81,6 +84,7 @@ class RSRenderPathAnimation;
 class RSRenderSpringAnimation;
 class RSRenderTransition;
 class RSRenderTransitionEffect;
+class RSRenderModifier;
 class RSRenderPropertyBase;
 template<typename T>
 class RSRenderProperty;
@@ -245,6 +249,9 @@ public:
     DECLARE_FUNCTION_OVERLOAD(std::vector<std::shared_ptr<EmitterUpdater>>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<ParticleNoiseField>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<ParticleNoiseFields>)
+    DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<ParticleRippleField>)
+    DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<ParticleRippleFields>)
+    DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<ParticleVelocityFields>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<RSNGRenderFilterBase>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<RSNGRenderMaskBase>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<RSNGRenderShaderBase>)
@@ -273,6 +280,7 @@ public:
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<RSRenderTransition>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<RSRenderTransitionEffect>)
 
+    DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<RSRenderModifier>)
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<ModifierNG::RSRenderModifier>)
 #undef DECLARE_FUNCTION_OVERLOAD
 
