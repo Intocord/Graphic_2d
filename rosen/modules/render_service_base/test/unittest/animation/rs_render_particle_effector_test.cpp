@@ -416,6 +416,7 @@ HWTEST_F(RSRenderParticleEffectorTest, UpdateAccelerationRandom001, TestSize.Lev
     ASSERT_TRUE(noiseFields != nullptr);
     ASSERT_TRUE(effector != nullptr);
     noiseFields->AddField(noiseField);
+    // test
     effector->Update(particle, noiseFields, activeTime);
     EXPECT_TRUE(particle->GetActiveTime() == 200000);
     GTEST_LOG_(INFO) << "RSRenderParticleEffectorTest UpdateAccelerationRandom001 end";
