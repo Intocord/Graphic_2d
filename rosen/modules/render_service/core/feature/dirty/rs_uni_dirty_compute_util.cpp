@@ -336,6 +336,22 @@ Occlusion::Region RSUniFilterDirtyComputeUtil::GetVisibleEffectRegion(RSRenderNo
     return childEffectRegion;
 }
 
+Occlusion::Region RSUniFilterDirtyComputeUtil::GetVisibleFilterRegion(const  RSSurfaceRenderNode& node)
+{
+    auto context = node.GetContext().lock();
+    Occlusion::Region childFilterRegion;
+    if (!context) {
+        RS_LOGE("GetVisibleFilterRegion node%{public}" PRIu64 " context is nullptr", node.GetId());
+        return childFilterRegion;
+    }
+    for (auto& nodeId : node.GetVisibleFilterChild()) {
+        if (auto& subNode = context->GetNodeMap().GetRenderNode<RSRenderNode>(nodeId)) {
+            childFilterRegion = childFilterRegion.OrSelf(Occlusion::Region(subNode->GetOldDirtyInSurface()));
+        }
+    }
+    return childFilterRegion;
+}
+
 void RSUniDirtyComputeUtil::UpdateVirtualExpandScreenAccumulatedParams(
     RSScreenRenderParams& params, DrawableV2::RSScreenRenderNodeDrawable& screenNodeDrawable,
     const sptr<RSScreenManager>& screenManager)

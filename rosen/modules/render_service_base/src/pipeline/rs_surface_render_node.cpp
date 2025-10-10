@@ -3837,5 +3837,15 @@ GraphicColorGamut RSSurfaceRenderNode::GamutCollector::DetermineGamutStandard(in
         return GRAPHIC_COLOR_GAMUT_SRGB;
     }
 }
+
+void RSSurfaceRenderNode::SetUifirstVisibleFilterRegion(const Occlusion::Region& region)
+{
+    auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
+    if (stagingSurfaceParams == nullptr) {
+        return;
+    }
+    stagingSurfaceParams->SetUifirstVisibleFilterRegion(region);
+    AddToPendingSyncList();
+}
 } // namespace Rosen
 } // namespace OHOS

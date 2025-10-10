@@ -809,4 +809,33 @@ HWTEST_F(RSUniDirtyComputeUtilTest, CheckCurrentFrameHasDirtyInVirtual001, TestS
     mirroredScreenDrawable = nullptr;
     displayDrawable = nullptr;
 }
+
+/**
+ * @tc.name: GetVisibleFilterRegion_001
+ * @tc.desc: test GetVisibleFilterRegion
+ * @tc.type: FUNC
+ * @tc.require: issue20192
+ */
+HWTEST_F(RSUniDirtyComputeUtilTest, GetVisibleFilterRegion_001, TestSize.Level1)
+{
+    NodeId id = 1;
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id);
+    ASSERT_NE(surfaceNode, nullptr);
+
+    Occlusion::Region filterRegion = RSUniFilterDirtyComputeUtil::GetVisibleFilterRegion(*surfaceNode);
+    ASSERT_TRUE(filterRegion.IsEmpty());
+
+    std::shared_ptr<RSContext> context = std::make_shared<RSContext>();
+    surfaceNode->context_ = context;
+    NodeId filterNodeId = 100;
+    auto filterNode = std::make_shared<RSRenderNode>(filterNodeId);
+    filterNode->SetOldDirtyInSurface(RectI(100, 100, 500, 500));
+    surfaceNode->visibleFilterChild_.push_back(filterNodeId);
+    filterRegion = RSUniFilterDirtyComputeUtil::GetVisibleFilterRegion(*surfaceNode);
+    ASSERT_TRUE(filterRegion.IsEmpty());
+
+    context->GetMutableNodeMap().RegisterRenderNode(filterNode);
+    filterRegion = RSUniFilterDirtyComputeUtil::GetVisibleFilterRegion(*surfaceNode);
+    ASSERT_FALSE(filterRegion.IsEmpty());
+}
 } // namespace OHOS::Rosen

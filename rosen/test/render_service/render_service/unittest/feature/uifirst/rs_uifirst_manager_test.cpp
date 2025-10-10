@@ -3248,4 +3248,19 @@ HWTEST_F(RSUifirstManagerTest, ProcessMarkedNodeSubThreadCacheTest, TestSize.Lev
     ASSERT_TRUE(rsSubThreadCache.cacheSurface_ == nullptr);
     ASSERT_EQ(uifirstManager_.markedClearCacheNodes_.size(), 0);
 }
+
+/**
+ * @tc.name: IsUIFirstDirtyEnabledTest
+ * @tc.desc: Test is uifirst dirty enabled
+ * @tc.type: FUNC
+ * @tc.require: issue20192
+ */
+HWTEST_F(RSUifirstManagerTest, IsUIFirstDirtyEnabledTest, TestSize.Level1)
+{
+    uifirstManager_.uifirstType_ = UiFirstCcmType::SINGLE;
+    EXPECT_FALSE(RSUifirstManager::Instance().IsUIFirstDirtyEnabled());
+
+    uifirstManager_.uifirstType_ = UiFirstCcmType::MULTI;
+    EXPECT_TRUE(RSUifirstManager::Instance().IsUIFirstDirtyEnabled());
+}
 }

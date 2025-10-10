@@ -551,8 +551,7 @@ bool RsSubThreadCache::UpdateCacheSurfaceDirtyManager(DrawableV2::RSSurfaceRende
 
 void RsSubThreadCache::UpdateUifirstDirtyManager(DrawableV2::RSSurfaceRenderNodeDrawable* surfaceDrawable)
 {
-    if (!(RSUifirstManager::Instance().GetUiFirstType() == UiFirstCcmType::MULTI &&
-        RSSystemProperties::GetUIFirstDirtyEnabled())) {
+    if (!RSUifirstManager::Instance().IsUIFirstDirtyEnabled()) {
         return;
     }
     if (!surfaceDrawable) {
@@ -629,7 +628,7 @@ bool RsSubThreadCache::GetCurDirtyRegionWithMatrix(const Drawing::Matrix& matrix
 }
 
 bool RsSubThreadCache::CalculateUifirstDirtyRegion(DrawableV2::RSSurfaceRenderNodeDrawable* surfaceDrawable,
-    Drawing::RectI& dirtyRect, bool isUifirstRootNode)
+    Drawing::RectI& dirtyRect, bool isUifirstRootNode, const Drawing::RectI& visibleFilterRect)
 {
     if (!surfaceDrawable) {
         RS_LOGE("CalculateUifirstDirtyRegion surfaceDrawable is nullptr");
@@ -652,6 +651,16 @@ bool RsSubThreadCache::CalculateUifirstDirtyRegion(DrawableV2::RSSurfaceRenderNo
     if (latestDirtyRect.IsEmpty()) {
         dirtyRect = {};
         return true;
+    }
+
+    RectI filterRect = RectI(visibleFilterRect.GetLeft(), visibleFilterRect.GetTop(), visibleFilterRect.GetWidth(),
+        visibleFilterRect.GetHeight());
+    // if dirty region intersect with visible filter, we should expand dirty region.
+    if (latestDirtyRect.Intersect(filterRect)) {
+        RS_TRACE_NAME_FMT("expand dirty region. latestDirtyRect[%d %d %d %d], filterRect[%d %d %d %d]",
+            latestDirtyRect.GetLeft(), latestDirtyRect.GetLeft(), latestDirtyRect.GetLeft(), latestDirtyRect.GetLeft(),
+            filterRect.GetLeft(), filterRect.GetLeft(), filterRect.GetLeft(), filterRect.GetLeft());
+        latestDirtyRect = latestDirtyRect.JoinRect(filterRect);
     }
     auto absDrawRect = surfaceParams->GetAbsDrawRect();
     if (absDrawRect.GetWidth() == 0 || absDrawRect.GetHeight() == 0 ||
@@ -685,8 +694,7 @@ bool RsSubThreadCache::CalculateUifirstDirtyRegion(DrawableV2::RSSurfaceRenderNo
 bool RsSubThreadCache::MergeUifirstAllSurfaceDirtyRegion(DrawableV2::RSSurfaceRenderNodeDrawable* surfaceDrawable,
     Drawing::RectI& dirtyRects)
 {
-    if (!(RSUifirstManager::Instance().GetUiFirstType() == UiFirstCcmType::MULTI &&
-        RSSystemProperties::GetUIFirstDirtyEnabled())) {
+    if (!RSUifirstManager::Instance().IsUIFirstDirtyEnabled()) {
         return false;
     }
     if (!surfaceDrawable) {
@@ -703,8 +711,14 @@ bool RsSubThreadCache::MergeUifirstAllSurfaceDirtyRegion(DrawableV2::RSSurfaceRe
         RS_LOGD("MergeUifirstAllSurfaceDirtyRegion not support");
         return false;
     }
+
+    const auto& visibleFilterRegion = surfaceParams->GetUifirstVisibleFilterRegion();
+    Drawing::RectI visibleFilterRect;
+    for (const Occlusion::Rect& rect : visibleFilterRegion.GetRegionRects()) {
+        visibleFilterRect.Join(Drawing::RectI(rect.left_, rect.top_, rect.right_, rect.bottom_));
+    }
     Drawing::RectI tempRect = {};
-    bool isCalculateSucc = CalculateUifirstDirtyRegion(surfaceDrawable, tempRect, true);
+    bool isCalculateSucc = CalculateUifirstDirtyRegion(surfaceDrawable, tempRect, true, visibleFilterRect);
     uifirstMergedDirtyRegion_.SetRect(tempRect);
     dirtyRects.Join(tempRect);
     for (const auto& nestedDrawable : surfaceDrawable->
@@ -713,7 +727,7 @@ bool RsSubThreadCache::MergeUifirstAllSurfaceDirtyRegion(DrawableV2::RSSurfaceRe
         if (surfaceNodeDrawable) {
             tempRect = {};
             isCalculateSucc = isCalculateSucc && surfaceNodeDrawable->GetRsSubThreadCache().
-                CalculateUifirstDirtyRegion(surfaceNodeDrawable.get(), tempRect, false);
+                CalculateUifirstDirtyRegion(surfaceNodeDrawable.get(), tempRect, false, visibleFilterRect);
             Drawing::Region resultRegion;
             resultRegion.SetRect(tempRect);
             uifirstMergedDirtyRegion_.Op(resultRegion, Drawing::RegionOp::UNION);
@@ -726,8 +740,7 @@ bool RsSubThreadCache::MergeUifirstAllSurfaceDirtyRegion(DrawableV2::RSSurfaceRe
 void RsSubThreadCache::UpadteAllSurfaceUifirstDirtyEnableState(DrawableV2::RSSurfaceRenderNodeDrawable* surfaceDrawable,
     bool isEnableDirtyRegion)
 {
-    if (!(RSUifirstManager::Instance().GetUiFirstType() == UiFirstCcmType::MULTI &&
-        RSSystemProperties::GetUIFirstDirtyEnabled())) {
+    if (!RSUifirstManager::Instance().IsUIFirstDirtyEnabled()) {
         return;
     }
     if (!surfaceDrawable) {
