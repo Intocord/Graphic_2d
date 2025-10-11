@@ -798,5 +798,10 @@ bool RSSystemProperties::GetBootCompleted()
 {
     return false;
 }
+
+bool RSSystemProperties::GetRSNodeExceedKillEnabled()
+{
+    return false;
+}
 } // namespace Rosen
 } // namespace OHOS

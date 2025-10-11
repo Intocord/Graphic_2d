@@ -1707,5 +1707,12 @@ bool RSSystemProperties::GetMemoryWatermarkEnabled()
     }
     return true;
 }
+
+bool RSSystemProperties::GetRSNodeExceedKillEnabled()
+{
+    static bool isPhone = system::GetParameter("const.product.devicetype", "phone") == "phone";
+    return isPhone;
+}
+
 } // namespace Rosen
 } // namespace OHOS
