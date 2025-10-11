@@ -90,7 +90,7 @@ std::shared_ptr<RSCanvasRenderNode> RSRenderNodeAllocator::CreateRSCanvasRenderN
     RS_LOGD("CreateRSCanvasRenderNode in pool, pool size:%{public}zu, id:%{public}" PRIu64 "",
         nodeAllocator_.size(), id);
     return std::shared_ptr<RSCanvasRenderNode>(new (front)RSCanvasRenderNode(id,
-        context, isTextureExportNode));
+        context, isTextureExportNode), RSRenderNodeAllocator::Instance().AddNodeToAllocator);
 }
 
 RSRenderNodeAllocator::DrawablePtr RSRenderNodeAllocator::CreateRSRenderNodeDrawable(
