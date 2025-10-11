@@ -1541,7 +1541,7 @@ HWTEST_F(NativeImageTest, OH_NativeImage_CreateWithSingleBufferMode001, Function
 }
 
 /*
- * Function: OH_NativeImage_Create_With_SingleBufferMode002
+ * Function: OH_NativeImage_CreateWithSingleBufferMode002
  * Type: Function
  * Rank: Important(1)
  * EnvConditions: N/A
@@ -1550,7 +1550,7 @@ HWTEST_F(NativeImageTest, OH_NativeImage_CreateWithSingleBufferMode001, Function
  *                  3. check nativeImage, and nativeImage is not nullptr
  * @tc.require: issueI5KG61
  */
-HWTEST_F(NativeImageTest, OH_NativeImage_Create_With_SingleBufferMode002, Function | MediumTest | Level1)
+HWTEST_F(NativeImageTest, OH_NativeImage_CreateWithSingleBufferMode002, Function | MediumTest | Level1)
 {
     // create with textureId
     uint32_t textureId = 1;
