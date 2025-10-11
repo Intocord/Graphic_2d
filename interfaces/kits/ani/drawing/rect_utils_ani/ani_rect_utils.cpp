@@ -53,12 +53,14 @@ ani_boolean AniRectUtils::Contains(ani_env* env, ani_object obj, ani_object aniR
 {
     Drawing::Rect drawingRect;
     if (!GetRectFromAniRectObj(env, aniRectObj, drawingRect)) {
-        AniThrowError(env, "AniRectUtils::Contains invalid params: aniRectObj. ");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+            "Incorrect parameter0 type. The type of left, top, right and bottom must be number.");
         return false;
     }
     Drawing::Rect otherRect;
     if (!GetRectFromAniRectObj(env, aniOtherRect, otherRect)) {
-        AniThrowError(env, "AniRectUtils::Contains invalid params: aniOtherRect. ");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+            "Incorrect parameter1 type. The type of left, top, right and bottom must be number.");
         return false;
     }
     bool isContains = drawingRect.Contains(otherRect);
@@ -70,7 +72,9 @@ void AniRectUtils::Inset(ani_env* env, ani_object obj, ani_object aniRectObj,
 {
     Drawing::Rect drawingRect;
     if (!GetRectFromAniRectObj(env, aniRectObj, drawingRect)) {
-        AniThrowError(env, "AniRectUtils::Inset invalid params: aniRectObj. ");
+        ThrowBusinessError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+            "Incorrect parameter0 type. The type of left, top, right and bottom must be number.");
+        return;
     }
 
     float originalLeft = drawingRect.GetLeft();
