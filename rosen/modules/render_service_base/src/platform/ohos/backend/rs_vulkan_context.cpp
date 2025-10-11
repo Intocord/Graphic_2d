@@ -883,7 +883,8 @@ VKAPI_ATTR VkResult RsVulkanContext::HookedVkQueueSubmit(VkQueue queue, uint32_t
         RS_LOGD("%{public}s queue", __func__);
         RS_OPTIONAL_TRACE_NAME_FMT("%s queue", __func__);
         VkResult ret = vkInterface.vkQueueSubmit(queue, submitCount, pSubmits, fence);
-        RSHDRPatternManager::Instance().MHCSubmitGPUTask(submitCount, pSubmits);
+        std::vector<void*> keys = RSHDRVulkanTask::GetWaitSemaphoreKeys(pSubmits);
+        RSHDRPatternManager::Instance().MHCSubmitGPUTask(keys);
         return ret;
     }
     RS_LOGE("%{public}s abnormal queue occured", __func__);

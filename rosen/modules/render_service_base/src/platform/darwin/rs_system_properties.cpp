@@ -799,11 +799,7 @@ bool RSSystemProperties::GetBootCompleted()
 {
     return false;
 }
-
 bool RSSystemProperties::GetNodeMemClearEnabled()
-
-bool RSSystemProperties::GetClipRRectOptimizationEnabled()
-
 {
     return false;
 }

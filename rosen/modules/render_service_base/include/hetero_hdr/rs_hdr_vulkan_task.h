@@ -37,8 +37,7 @@ public:
     static void SubmitWaitEventToGPU(uint64_t frameId);
     static void PrepareHDRSemaphoreVector(std::vector<GrBackendSemaphore>& semaphoreVec,
         std::shared_ptr<Drawing::Surface>& surface, std::vector<uint64_t>& frameIdVec);
-    static bool IsInterfaceTypeBasicRender();
-
+    static std::vector<void*> GetWaitSemaphoreKeys(VkSubmitInfo* pSubmits);
 private:
     RSHDRVulkanTask() = default;
     ~RSHDRVulkanTask() = default;

@@ -363,11 +363,6 @@ public:
         return childHasVisibleEffect_;
     }
     void SetChildHasVisibleEffect(bool val);
-    bool ChildHasVisibleHarmonium() const
-    {
-        return childHasVisibleHarmonium_;
-    }
-    void SetChildHasVisibleHarmonium(bool val);
     const std::vector<NodeId>& GetVisibleFilterChild() const
     {
         return visibleFilterChild_;
@@ -728,10 +723,10 @@ public:
 
     void MarkNonGeometryChanged();
 
-    virtual void ApplyModifiers();
+    void ApplyModifiers();
     void ApplyPositionZModifier();
     virtual void UpdateRenderParams();
-    void SetCrossNodeOffScreenStatus(CrossNodeOffScreenRenderDebugType isCrossNodeOffscreenOn);
+    void SetCrossNodeOffScreenStatus(CrossNodeOffScreenRenderDebugType isCrossNodeOffscreenOn_);
     void UpdateDrawingCacheInfoBeforeChildren(bool isScreenRotation);
     void UpdateDrawingCacheInfoAfterChildren(bool isInBlackList = false);
 
@@ -1107,7 +1102,6 @@ private:
     bool curFrameHasAnimation_ = false;
     bool childHasVisibleFilter_ = false;  // only collect visible children filter status
     bool childHasVisibleEffect_ = false;  // only collect visible children has useeffect
-    bool childHasVisibleHarmonium_ = false;
     bool hasChildrenOutOfRect_ = false;
 
     bool isSubTreeDirty_ = false;

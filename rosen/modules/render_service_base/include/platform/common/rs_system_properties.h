@@ -386,9 +386,7 @@ public:
     static bool GetMemoryWatermarkEnabled();
 
     static bool GetBootCompleted();
-
     static bool GetNodeMemClearEnabled();
-    static bool GetClipRRectOptimizationEnabled();
 
 private:
     RSSystemProperties() = default;

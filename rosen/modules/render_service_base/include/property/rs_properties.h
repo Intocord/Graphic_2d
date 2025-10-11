@@ -147,12 +147,6 @@ public:
 
     void SetCornerRadius(const Vector4f& cornerRadius);
     const Vector4f& GetCornerRadius() const;
-    void SetCornerApplyType(int type);
-    int GetCornerApplyType() const
-    {
-        return cornerApplyType_;
-    }
-    bool NeedCornerOptimization() const;
 
     void SetQuaternion(Quaternion quaternion);
     void SetRotation(float degree);
@@ -743,8 +737,6 @@ public:
         return illuminatedPtr_;
     }
 
-    bool HasHarmonium() const;
-
     void SetUseEffect(bool useEffect);
     bool GetUseEffect() const;
     void SetUseEffectType(int useEffectType);
@@ -873,7 +865,6 @@ private:
     bool needHwcFilter_ = false;
     bool needForceSubmit_ = false;
     bool useEffect_ = false;
-    bool hasHarmonium_ = false;
     bool useUnion_ = false;
     bool needDrawBehindWindow_ = false;
     bool alphaOffscreen_ = false;
@@ -951,7 +942,6 @@ private:
     std::optional<Vector4f> pixelStretch_;
     std::optional<Vector4f> pixelStretchPercent_;
     std::optional<Vector4f> cornerRadius_;
-    int cornerApplyType_ = 0;
     std::optional<RSShadow> shadow_;
 
     std::shared_ptr<Drawing::RuntimeEffect> shaderEffect_ = nullptr;

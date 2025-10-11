@@ -1229,11 +1229,6 @@ void RSNode::SetCornerRadius(const Vector4f& cornerRadius)
     SetPropertyNG<ModifierNG::RSBoundsClipModifier, &ModifierNG::RSBoundsClipModifier::SetCornerRadius>(cornerRadius);
 }
 
-void RSNode::SetCornerApplyType(RSCornerApplyType type)
-{
-    SetPropertyNG<ModifierNG::RSBoundsClipModifier, &ModifierNG::RSBoundsClipModifier::SetCornerApplyType>(type);
-}
-
 // transform
 void RSNode::SetRotation(const Quaternion& quaternion)
 {
@@ -2102,10 +2097,12 @@ void RSNode::SetVisualEffect(const VisualEffect* visualEffect)
         if (visualEffectPara == nullptr) {
             continue;
         }
-        if (visualEffectPara->GetParaType() == VisualEffectPara::BORDER_LIGHT_EFFECT ||
-            visualEffectPara->GetParaType() == VisualEffectPara::COLOR_GRADIENT_EFFECT ||
-            visualEffectPara->GetParaType() == VisualEffectPara::HARMONIUM_EFFECT) {
+        if (visualEffectPara->GetParaType() == VisualEffectPara::BORDER_LIGHT_EFFECT) {
             SetBackgroundNGShader(RSNGShaderBase::Create(visualEffectPara));
+        }
+        if (visualEffectPara->GetParaType() == VisualEffectPara::COLOR_GRADIENT_EFFECT) {
+            std::shared_ptr<RSNGShaderBase> headVisualEffect = RSNGShaderBase::Create(visualEffectPara);
+            SetBackgroundNGShader(headVisualEffect);
         }
         
         if (visualEffectPara->GetParaType() != VisualEffectPara::BACKGROUND_COLOR_EFFECT) {
