@@ -476,6 +476,22 @@ const Vector4f& RSProperties::GetCornerRadius() const
     return cornerRadius_ ? cornerRadius_.value() : Vector4fZero;
 }
 
+void RSProperties::SetCornerApplyType(int type)
+{
+    cornerApplyType_ = std::clamp<int>(type, 0, static_cast<int>(RSCornerApplyType::MAX));
+    isDrawn_ = true;
+    SetDirty();
+    contentDirty_ = true;
+}
+
+bool RSProperties::NeedCornerOptimization() const
+{
+    bool isSameRadius = ROSEN_EQ(GetCornerRadius().x_, GetCornerRadius().y_) &&
+                        ROSEN_EQ(GetCornerRadius().y_, GetCornerRadius().z_) &&
+                        ROSEN_EQ(GetCornerRadius().z_, GetCornerRadius().w_);
+    return isSameRadius && cornerApplyType_ != static_cast<int>(RSCornerApplyType::FAST);
+}
+
 void RSProperties::SetQuaternion(Quaternion quaternion)
 {
     boundsGeo_->SetQuaternion(quaternion);
@@ -3297,6 +3313,11 @@ int RSProperties::GetUseEffectType() const
     return useEffectType_;
 }
 
+bool RSProperties::HasHarmonium() const
+{
+    return hasHarmonium_;
+}
+
 void RSProperties::SetNeedDrawBehindWindow(bool needDrawBehindWindow)
 {
     needDrawBehindWindow_ = needDrawBehindWindow;
@@ -4588,6 +4609,10 @@ void RSProperties::UpdateBackgroundShader()
         RSNGRenderShaderHelper::SetRotationAngle(bgNGRenderShader_, rotationAngle);
         RSNGRenderShaderHelper::SetCornerRadius(bgNGRenderShader_, cornerRadius);
     }
+    if (bgNGRenderShader_ && bgNGRenderShader_->ContainsType(RSNGEffectType::HARMONIUM_EFFECT)) {
+        float cornerRadius = GetCornerRadius().x_;
+        RSNGRenderShaderHelper::SetCornerRadius(bgNGRenderShader_, cornerRadius);
+    }
 }
 
 void RSProperties::CalculatePixelStretch()
@@ -4712,6 +4737,10 @@ void RSProperties::SetBackgroundNGShader(const std::shared_ptr<RSNGRenderShaderB
     isDrawn_ = true;
     SetDirty();
     contentDirty_ = true;
+    hasHarmonium_ = false;
+    if (bgNGRenderShader_ && bgNGRenderShader_->ContainsType(RSNGEffectType::HARMONIUM_EFFECT)) {
+        hasHarmonium_ = true;
+    }
 }
 
 std::shared_ptr<RSNGRenderShaderBase> RSProperties::GetBackgroundNGShader() const
