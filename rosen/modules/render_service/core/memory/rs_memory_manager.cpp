@@ -105,8 +105,17 @@ uint64_t MemoryManager::totalMemoryReportTime_ = 0;
 
 void MemoryManager::DumpMemoryUsage(DfxString& log, std::string& type)
 {
+    DumpMemoryUsage(log, type, false);
+}
+
+void MemoryManager::DumpMemoryUsage(DfxString& log, std::string& type, bool isLite)
+{
     if (type.empty() || type == MEM_RS_TYPE) {
-        DumpRenderServiceMemory(log);
+        if (isLite){
+            DumpRenderServiceMemory(log, isLite);
+        } else {
+            DumpRenderServiceMemory(log);
+        }
     }
     if (type.empty() || type == MEM_CPU_TYPE) {
         DumpDrawingCpuMemory(log);
@@ -360,11 +369,29 @@ static std::tuple<uint64_t, std::string, RectI, bool> FindGeoById(uint64_t nodeI
     return { windowId, windowName, nodeFrameRect, false };
 }
 
+static std::tuple<uint64_t, std::string, RectI, bool> FindGeoByIdLite(uint64_t nodeId)
+{
+    const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+    auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
+    if (!node) {
+        return {0,"", RectI(), true};
+    }
+    return {0,"", RectI(), false};
+}
+
 void MemoryManager::DumpRenderServiceMemory(DfxString& log)
 {
+    DumpRenderServiceMemory(log, false);
+}
+void MemoryManager::DumpRenderServiceMemory(DfxString& log, bool isLite)
+{
     log.AppendFormat("\n----------\nRenderService caches:\n");
-    MemoryTrack::Instance().DumpMemoryStatistics(log, FindGeoById);
-    RSMainThread::Instance()->RenderServiceAllNodeDump(log);
+    if (isLite){
+        MemoryTrack::Instance().DumpMemoryStatistics(log, FindGeoByIdLite, isLite);
+    } else {
+        MemoryTrack::Instance().DumpMemoryStatistics(log, FindGeoById);
+        RSMainThread::Instance()->RenderServiceAllNodeDump(log);
+    }
     RSMainThread::Instance()->RenderServiceAllSurafceDump(log);
 #ifdef RS_ENABLE_VK
     RsVulkanMemStat& memStat = RsVulkanContext::GetSingleton().GetRsVkMemStat();
