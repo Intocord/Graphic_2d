@@ -268,24 +268,59 @@ float MemoryTrack::GetAppMemorySizeInMB()
 void MemoryTrack::DumpMemoryStatistics(DfxString& log,
     std::function<std::tuple<uint64_t, std::string, RectI, bool> (uint64_t)> func)
 {
+    DumpMemoryStatistics(log, func, false);
+}
+
+void MemoryTrack::DumpMemoryStatistics(DfxString& log,
+    std::function<std::tuple<uint64_t, std::string, RectI, bool> (uint64_t)> func, bool isLite)
+{
     std::lock_guard<std::mutex> lock(mutex_);
-    DumpMemoryPicStatistics(log, func);
-    DumpMemoryNodeStatistics(log);
+    if (isLite) {
+        DumpMemoryPicStatistics(log, func, isLite);
+        DumpMemoryNodeStatistics(log, isLite);
+    } else {
+        DumpMemoryPicStatistics(log, func);
+        DumpMemoryNodeStatistics(log);
+    }
 }
 
 void MemoryTrack::DumpMemoryNodeStatistics(DfxString& log)
 {
-    log.AppendFormat("\nRSRenderNode:\n");
+    DumpMemoryNodeStatistics(log, false);
+}
 
+void MemoryTrack::DumpMemoryNodeStatistics(DfxString& log, bool isLite)
+{
+    log.AppendFormat("\nRSRenderNode:\n");
     uint64_t totalSize = 0;
     int count = 0;
-    //calculate by byte
-    for (auto& [nodeId, info] : memNodeMap_) {
-        //total of all
-        totalSize += static_cast<uint64_t>(info.size);
-        count++;
+    if (!isLite) {
+        //calculate by byte
+        for (auto& [nodeId, info] : memNodeMap_) {
+            //total of all
+            totalSize += static_cast<uint64_t>(info.size);
+            count++;
+        }
+        log.AppendFormat("Total Node Size = %d KB (%d entries)\n", totalSize / BYTE_CONVERT, count);
+    } else {
+        std::unordered_map<int, int> pidCountMap;  // replace getNodeInfo
+        //calculate by byte
+        for (auto& [nodeId, info] : memNodeMap_) {
+            //total of all
+            totalSize += static_cast<uint64_t>(info.size);
+            count++;
+
+            pidCountMap[info.pid]++;
+        }
+        constexpr uint32_t nodeDumpStringLen = 8;
+        log.AppendFormat("Total Node Size = %d KB (%d entries)\n", totalSize / BYTE_CONVERT, count);
+        std::string log_str = "Pid" + std::string("\t") + "Count";
+        log.AppendFormat("%s\n", log_str.c_str());
+        for (const auto& [pid, pidCount] : pidCountMap) {
+            log_str = std::to_string(pid) + "\t" + std::to_string(pidCount);
+            log.AppendFormat("%s\n", log_str.c_str());
+        }
     }
-    log.AppendFormat("Total Node Size = %d KB (%d entries)\n", totalSize / BYTE_CONVERT, count);
 }
 
 void MemoryTrack::RemovePidRecord(const pid_t pid)
@@ -436,17 +471,21 @@ std::string MemoryTrack::GenerateDetail(MemoryInfo info, uint64_t wId, std::stri
         uid_str + "\t" + wname_str + "\t" + frame_str + nid_str;
 }
 
-void MemoryTrack::DumpMemoryPicStatistics(DfxString& log,
-    std::function<std::tuple<uint64_t, std::string, RectI, bool> (uint64_t)> func)
+
+void MemoryTrack::DumpMemoryPicStatistics(DfxString& log, MemoryFunc func)
+{
+    DumpMemoryPicStatistics(log, func, false);
+}
+
+void MemoryTrack::DumpMemoryPicStatistics(DfxString& log, MemoryFunc func, bool isLite)
 {
     log.AppendFormat("RSImageCache:\n");
-    log.AppendFormat("%s:\n", GenerateDumpTitle().c_str());
 
     int arrTotal[MEM_MAX_SIZE] = {0};
     int arrCount[MEM_MAX_SIZE] = {0};
     int arrWithoutDMATotal[MEM_MAX_SIZE] = {0};
     int arrWithoutDMACount[MEM_MAX_SIZE] = {0};
-    uint64_t totalSize = 0;
+    int64_t totalSize = 0;
     int count = 0;
     int totalWithoutDMASize = 0;
     int countWithoutDMA = 0;
@@ -456,7 +495,7 @@ void MemoryTrack::DumpMemoryPicStatistics(DfxString& log,
     int nullWithoutDMA = 0;
     //calculate by byte
     for (auto& [addr, info] : memPicRecord_) {
-        int size = static_cast<uint64_t>(info.size / BYTE_CONVERT); // k
+        int64_t size = static_cast<int64_t>(info.size / BYTE_CONVERT); // k
         //total of type
         arrTotal[info.type] += size;
         arrCount[info.type]++;
@@ -473,9 +512,12 @@ void MemoryTrack::DumpMemoryPicStatistics(DfxString& log,
         }
 
         auto [windowId, windowName, nodeFrameRect, isNodeNull] = func(info.nid);
-        log.AppendFormat("%s", GenerateDetail(info, windowId, windowName, nodeFrameRect).c_str());
-        if (info.type == MEMORY_TYPE::MEM_PIXELMAP) {
+        if(!isLite) {
+            log.AppendFormat("%s:\n", GenerateDumpTitle().c_str());
+            log.AppendFormat("%s", GenerateDetail(info, windowId, windowName, nodeFrameRect).c_str());
             log.AppendFormat("     %d\n", isNodeNull ? 1 : 0);
+        }
+        if (info.type == MEMORY_TYPE::MEM_PIXELMAP) {
             if (isNodeNull) {
                 totalNullNodeSize += size;
                 countNullNodes++;

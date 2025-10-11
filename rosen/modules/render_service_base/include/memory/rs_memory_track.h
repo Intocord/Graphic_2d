@@ -88,6 +88,8 @@ public:
     void RemoveNodeRecord(const NodeId id);
     void DumpMemoryStatistics(DfxString& log,
         std::function<std::tuple<uint64_t, std::string, RectI, bool> (uint64_t)> func);
+    void DumpMemoryStatistics(DfxString& log,
+        std::function<std::tuple<uint64_t, std::string, RectI, bool> (uint64_t)> func, bool isLite);
     void AddPictureRecord(const void* addr, MemoryInfo info);
     void AddPictureFdRecord(uint64_t uniqueId);
     void RemovePictureRecord(const void* addr);
@@ -109,6 +111,7 @@ public:
     void RegisterNodeMem(const pid_t pid, size_t size, MEMORY_TYPE type);
     void UnRegisterNodeMem(const pid_t pid, size_t size, MEMORY_TYPE type);
     size_t GetNodeMemoryOfPid(const pid_t pid, MEMORY_TYPE type);
+    using MemoryFunc = std::function<std::tuple<uint64_t, std::string, RectI, bool>(uint64_t)>;
 
 private:
     MemoryTrack() = default;
@@ -124,8 +127,9 @@ private:
     std::string GenerateDumpTitle();
     std::string GenerateDetail(MemoryInfo info, uint64_t windowId, std::string& windowName, RectI& nodeFrameRect);
     void DumpMemoryNodeStatistics(DfxString& log);
-    void DumpMemoryPicStatistics(DfxString& log,
-        std::function<std::tuple<uint64_t, std::string, RectI, bool> (uint64_t)> func);
+    void DumpMemoryNodeStatistics(DfxString& log, bool isLite);
+    void DumpMemoryPicStatistics(DfxString& log, MemoryFunc func);
+    void DumpMemoryPicStatistics(DfxString& log, MemoryFunc func, bool isLite);
     bool RemoveNodeFromMap(const NodeId id, pid_t& pid, size_t& size);
     void RemoveNodeOfPidFromMap(const pid_t pid, const size_t size, const NodeId id);
     std::mutex mutex_;
