@@ -83,8 +83,18 @@ void RSRenderNodeGC::NodeDestructorInner(RSRenderNode* ptr)
     if (ptr == nullptr) {
         return;
     }
-    AddNodeToBucket(ptr);
+    // AddNodeToBucket(ptr);
     DrawableV2::RSRenderNodeDrawableAdapter::RemoveDrawableFromCache(ptr->GetId());
+
+    if (RSRenderNodeAllocator::Instance().AddNodeToAllocator(ptr)) {
+        return;
+    }
+#if defined(__aarch64__)
+    auto* hook = reinterpret_cast<MemoryHook*>(ptr);
+    hook->Protect();
+#endif
+    delete ptr;
+    ptr = nullptr;
 }
 
 bool RSRenderNodeGC::IsBucketQueueEmpty()
@@ -173,7 +183,15 @@ void RSRenderNodeGC::ReleaseNodeMemory()
 
 void RSRenderNodeGC::DrawableDestructor(DrawableV2::RSRenderNodeDrawableAdapter* ptr)
 {
-    RSRenderNodeGC::Instance().DrawableDestructorInner(ptr);
+    // RSRenderNodeGC::Instance().DrawableDestructorInner(ptr);
+    if (ptr == nullptr) {
+        return;
+    }
+    if (RSRenderNodeAllocator::Instance().AddDrawableToAllocator(ptr)) {
+        return;
+    }
+    delete ptr;
+    ptr = nullptr;
 }
 
 void RSRenderNodeGC::DrawableDestructorInner(DrawableV2::RSRenderNodeDrawableAdapter* ptr)

@@ -495,10 +495,10 @@ void RSMainThread::Init()
         // release batched node from render tree (enabled by default, can be disabled in RSSystemProperties)
         RSRenderNodeGC::Instance().ReleaseFromTree();
         // release node memory
-        RSRenderNodeGC::Instance().ReleaseNodeMemory();
-        if (!isUniRender_) {
-            RSRenderNodeGC::Instance().ReleaseDrawableMemory();
-        }
+        // RSRenderNodeGC::Instance().ReleaseNodeMemory();
+        // if (!isUniRender_) {
+        //     RSRenderNodeGC::Instance().ReleaseDrawableMemory();
+        // }
         if (!RSImageCache::Instance().CheckUniqueIdIsEmpty()) {
             static std::function<void()> task = []() -> void {
                 RSImageCache::Instance().ReleaseUniqueIdList();
