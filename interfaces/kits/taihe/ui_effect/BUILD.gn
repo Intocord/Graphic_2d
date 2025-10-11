@@ -60,6 +60,7 @@ taihe_shared_library("uieffect_taihe_native") {
     "src/ani_constructor.cpp",
     "src/effect_taihe.cpp",
     "src/filter_taihe.cpp",
+    "src/mask_taihe.cpp",
     "src/ui_effect_taihe_utils.cpp",
   ]
 
@@ -76,6 +77,7 @@ taihe_shared_library("uieffect_taihe_native") {
     "hilog:libhilog",
     "runtime_core:ani",
     "runtime_core:libarkruntime",
+    "image_framework:image_taihe",
   ]
 
   if (rosen_is_ohos) {

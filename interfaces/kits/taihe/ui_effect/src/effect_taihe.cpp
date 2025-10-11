@@ -14,9 +14,12 @@
  */
 
 #include "effect_taihe.h"
+#include "mask_taihe.h"
 
 #include "effect/include/background_color_effect_para.h"
+#include "effect/include/border_light_effect_para.h"
 #include "effect/include/brightness_blender.h"
+#include "effect/include/color_gradient_effect_para.h"
 #include "effect/include/visual_effect.h"
 #include "ohos.graphics.uiEffect.BrightnessBlender.proj.1.hpp"
 #include "ohos.graphics.uiEffect.VisualEffect.proj.1.hpp"
@@ -62,6 +65,91 @@ VisualEffect VisualEffectImpl::backgroundColorBlender(BrightnessBlender const& b
     backgroundColorEffectPara->SetBlender(blender);
 
     nativeVisualEffect_->AddPara(backgroundColorEffectPara);
+    return make_holder<VisualEffectImpl, VisualEffect>(nativeVisualEffect_);
+}
+
+VisualEffect VisualEffectImpl::borderLight(uintptr_t lightPosition, uintptr_t lightColor, double lightIntensity,
+    double borderWidth)
+{
+    if (!IsSystemApp()) {
+        UIEFFECT_LOG_E("call borderLight failed, is not system app");
+        return make_holder<VisualEffectImpl, VisualEffect>(nativeVisualEffect_);
+    }
+
+    if (!IsVisualEffectValid()) {
+        UIEFFECT_LOG_E("VisualEffectImpl::borderLight failed, visual effect is invalid");
+        return make_holder<VisualEffectImpl, VisualEffect>(nativeVisualEffect_);
+    }
+
+    auto para = std::make_shared<OHOS::Rosen::BorderLightEffectPara>();
+
+    OHOS::Rosen::Vector3f lightPositionRes;
+    OHOS::Rosen::Vector4f lightColorRes;
+
+    if(!ConvertVector3fFromAniPoint3D(lightPosition, lightPositionRes)) {
+        return make_holder<VisualEffectImpl, VisualEffect>(nativeVisualEffect_);
+    }
+    if(!ConvertVector4fFromAniColor(lightColor, lightColorRes)) {
+        return make_holder<VisualEffectImpl, VisualEffect>(nativeVisualEffect_);
+    }
+    para->SetLightPosition(lightPositionRes);
+    para->SetLightColor(lightColorRes);
+    para->SetLightIntensity(static_cast<float>(lightIntensity));
+    para->SetLightWidth(static_cast<float>(borderWidth));
+
+    nativeVisualEffect_->AddPara(para);
+    return make_holder<VisualEffectImpl, VisualEffect>(nativeVisualEffect_);
+}
+
+VisualEffect VisualEffectImpl::colorGradient(array_view<Color> colors, array_view<uintptr_t> positions, array_view<double> strengths, optional_view<Mask> alphaMask)
+{
+    if (!IsSystemApp()) {
+        UIEFFECT_LOG_E("call colorGradient failed, is not system app");
+        return make_holder<VisualEffectImpl, VisualEffect>(nativeVisualEffect_);
+    }
+
+    if (!IsVisualEffectValid()) {
+        UIEFFECT_LOG_E("VisualEffectImpl::colorGradient failed, visual effect is invalid");
+        return make_holder<VisualEffectImpl, VisualEffect>(nativeVisualEffect_);
+    }
+
+    uint32_t arraySizeColor = colors.size();
+    uint32_t arraySizePos = positions.size();
+    uint32_t arraySizeStrength = strengths.size();
+    if (arraySizeColor != arraySizePos || arraySizeColor != arraySizeStrength || arraySizeStrength > NUM_12) {
+        UIEFFECT_LOG_E("CreateColorGradientEffect param Error");
+        return make_holder<VisualEffectImpl, VisualEffect>(nativeVisualEffect_);
+    }
+    auto para = std::make_shared<OHOS::Rosen::ColorGradientEffectPara>();
+
+    std::vector<OHOS::Rosen::Vector4f> colorValue;
+    std::vector<OHOS::Rosen::Vector2f> posValue;
+    std::vector<float> strengthValue;
+    colorValue.reserve(arraySizeColor);
+    posValue.reserve(arraySizeColor);
+    strengthValue.reserve(arraySizeColor);
+
+    OHOS::Rosen::Vector4f colorRes;
+    OHOS::Rosen::Vector2f posRes;
+    for (uint32_t i = 0; i < arraySizeColor; ++i) {
+        colorRes = OHOS::Rosen::Vector4f(colors[i].red, colors[i].green, colors[i].blue, colors[i].alpha);
+        if(!ConvertVector2fFromAniPoint(positions[i], posRes)) {
+            return make_holder<VisualEffectImpl, VisualEffect>(nativeVisualEffect_);
+        }
+        colorValue.emplace_back(colorRes);
+        posValue.emplace_back(posRes);
+        strengthValue.emplace_back(static_cast<float>(strengths[i]));
+    }
+    para->SetColors(colorValue);
+    para->SetPositions(posValue);
+    para->SetStrengths(strengthValue);
+    if (alphaMask.has_value()) {
+        MaskImpl* maskImpl = reinterpret_cast<MaskImpl*>(alphaMask.value()->GetImplPtr());
+        if (maskImpl && maskImpl->GetNativePtr()) {
+            para->SetMask(maskImpl->GetNativePtr()->GetMaskPara());
+        }
+    }
+    nativeVisualEffect_->AddPara(para);
     return make_holder<VisualEffectImpl, VisualEffect>(nativeVisualEffect_);
 }
 

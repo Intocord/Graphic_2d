@@ -34,6 +34,9 @@ public:
     ~VisualEffectImpl();
 
     VisualEffect backgroundColorBlender(BrightnessBlender const& brightnessBlender);
+    VisualEffect colorGradient(array_view<Color> colors, array_view<uintptr_t> positions, array_view<double> strengths,
+        optional_view<Mask> alphaMask);
+    VisualEffect borderLight(uintptr_t lightPosition, uintptr_t lightColor, double lightIntensity, double borderWidth);
 
 private:
     bool IsVisualEffectValid() const;
