@@ -739,6 +739,11 @@ int32_t HgmFrameRateManager::GetExpectedFrameRate(const RSPropertyUnit unit, flo
 int32_t HgmFrameRateManager::GetPreferredFps(const std::string& type, float velocityMM,
     float areaSqrMM, float lengthMM) const
 {
+    static bool isBeta = RSSystemProperties::GetVersionType() == "beta";
+    if (isBeta) {
+        RS_TRACE_NAME_FMT("GetPreferredFps: type: %s, speed: %f, area: %f, length: %f, Id: %s, Mode: %d",
+            type.c_str(), velocityMM, areaSqrMM, lengthMM, curScreenStrategyId_.c_str(), curRefreshRateMode_);
+    }
     auto& configData = HgmCore::Instance().GetPolicyConfigData();
     if (!configData) {
         return 0;
