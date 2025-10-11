@@ -84,11 +84,11 @@ void HdiDeviceImpl::Destroy()
 }
 
 /* set & get device screen info begin */
-int32_t HdiDeviceImpl::GetPanelPowerStatus(uint32_t devId, GraphicPanelPowerStatus &status)
+int32_t HdiDeviceImpl::GetPanelPowerStatus(uint32_t screenId, GraphicPanelPowerStatus &status)
 {
     CHECK_FUNC(g_composer);
     Composer::V1_3::PanelPowerStatus hdiStatus = Composer::V1_3::PanelPowerStatus::PANEL_POWER_STATUS_ON;
-    int32_t ret = g_composer->GetPanelPowerStatus(devId, hdiStatus);
+    int32_t ret = g_composer->GetPanelPowerStatus(screenId, hdiStatus);
     if (ret == GRAPHIC_DISPLAY_SUCCESS) {
         status = static_cast<GraphicPanelPowerStatus>(hdiStatus);
     }

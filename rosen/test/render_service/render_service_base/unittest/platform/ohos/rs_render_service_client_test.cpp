@@ -925,7 +925,7 @@ HWTEST_F(RSClientTest, SetScreenPowerStatus001, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require:
  */
-HWTEST_F(RSClientTest, GetPanelPowerStatus, TestSize.Level1)
+HWTEST_F(RSClientTest, GetPanelPowerStatus001, TestSize.Level1)
 {
     auto screenId = rsClient->GetDefaultScreenId();
     EXPECT_NE(screenId, INVALID_SCREEN_ID);
