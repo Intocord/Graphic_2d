@@ -25,7 +25,7 @@
 namespace OHOS {
 namespace Rosen {
 namespace {
-const std::string VIDEO_RATE_FLAG = "VIDEO_RATE";
+const std::string VIDEO_RATE_FLAG = "VIDEO_RATE"; 
 const std::string VIDEO_VOTE_FLAG = "VOTER_VIDEO";
 // USE DURATION TO DETERMINE BARRAGE AND UI
 constexpr uint64_t DANMU_MAX_INTERVAL_TIME = 50;
