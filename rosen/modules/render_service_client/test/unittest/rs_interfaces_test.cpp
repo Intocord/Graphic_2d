@@ -811,13 +811,12 @@ HWTEST_F(RSInterfacesTest, SetScreenBacklight002, Function | SmallTest | Level2)
 */
 HWTEST_F(RSInterfacesTest, GetPanelPowerStatus001, Function | SmallTest | Level2)
 {
-    constexpr uint64_t ENSURE_SETSCREEN_DONE_US = 50000;
     auto screenId = rsInterfaces->GetDefaultScreenId();
     EXPECT_NE(screenId, INVALID_SCREEN_ID);
 
     // set screen on
     rsInterfaces->SetScreenPowerStatus(screenId, ScreenPowerStatus::POWER_STATUS_ON);
-    usleep(ENSURE_SETSCREEN_DONE_US);
+    usleep(SET_REFRESHRATE_SLEEP_US); // wait 50000us to ensure SetScreenPowerStatus done.
     auto powerStatus = rsInterfaces->GetScreenPowerStatus(screenId);
     EXPECT_EQ(powerStatus, ScreenPowerStatus::POWER_STATUS_ON);
     auto panelPowerStatus = rsInterfaces->GetPanelPowerStatus(screenId);
@@ -825,7 +824,7 @@ HWTEST_F(RSInterfacesTest, GetPanelPowerStatus001, Function | SmallTest | Level2
 
     // set screen off
     rsInterfaces->SetScreenPowerStatus(screenId, ScreenPowerStatus::POWER_STATUS_OFF);
-    usleep(ENSURE_SETSCREEN_DONE_US);
+    usleep(SET_REFRESHRATE_SLEEP_US); // wait 50000us to ensure SetScreenPowerStatus done.
     powerStatus = rsInterfaces->GetScreenPowerStatus(screenId);
     EXPECT_EQ(powerStatus, ScreenPowerStatus::POWER_STATUS_OFF);
     panelPowerStatus = rsInterfaces->GetPanelPowerStatus(screenId);
