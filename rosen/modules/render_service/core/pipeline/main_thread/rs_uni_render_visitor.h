@@ -336,6 +336,8 @@ private:
 
     void UpdateChildBlurBehindWindowAbsMatrix(RSRenderNode& node);
 
+    // CollectSurfaceLockLayer
+
     friend class RSUniHwcVisitor;
     std::unique_ptr<RSUniHwcVisitor> hwcVisitor_;
 

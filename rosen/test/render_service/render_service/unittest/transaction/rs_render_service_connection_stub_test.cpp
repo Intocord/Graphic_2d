@@ -1692,6 +1692,7 @@ HWTEST_F(RSRenderServiceConnectionStubTest, FreezeScreenTest001, TestSize.Level2
     RSMainThread::Instance()->runner_ = runner;
     RSMainThread::Instance()->handler_ = handler;
 }
+// test
 
 /**
  * @tc.name: DropFrameByPid

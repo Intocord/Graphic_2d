@@ -2340,6 +2340,7 @@ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
                 if (!node->IsHardwareForcedDisabled()) {
                     node->MarkCurrentFrameHardwareEnabled();
                 }
+                // SetHasSurfaceLockLayer(xxx);
             }
             renderThreadParams_->selfDrawables_ = std::move(selfDrawables_);
             renderThreadParams_->hardwareEnabledTypeDrawables_ = std::move(hardwareEnabledDrwawables_);
@@ -2509,6 +2510,7 @@ bool RSMainThread::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNod
             RS_LOGE("DoDirectComposition: surfaceNode is null!");
             continue;
         }
+        // SetHasSurfaceLockLayer(xxx);
         RSHdrUtil::UpdateSurfaceNodeNit(*surfaceNode, screenId);
         screenNode->CollectHdrStatus(surfaceNode->GetVideoHdrStatus());
         auto surfaceHandler = surfaceNode->GetRSSurfaceHandler();
@@ -4727,6 +4729,7 @@ void RSMainThread::ResetHardwareEnabledState(bool isUniRender)
         doDirectComposition_ = isHardwareForcedDisabled_ ? false : RSSystemProperties::GetDoDirectCompositionEnabled();
         isHardwareEnabledBufferUpdated_ = false;
         hasProtectedLayer_ = false;
+        hasSurfaceLockLayer_ = false;
         hardwareEnabledNodes_.clear();
         hardwareEnabledDrwawables_.clear();
         ClearSelfDrawingNodes();
@@ -5419,5 +5422,7 @@ void RSMainThread::SetForceRsDVsync(const std::string& sceneId)
         rsVSyncDistributor_->ForceRsDVsync(sceneId);
     }
 }
+
+// void RSMainThread::SetHasSurfaceLockLayer(xxx)
 } // namespace Rosen
 } // namespace OHOS

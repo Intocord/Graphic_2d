@@ -3180,4 +3180,6 @@ HWTEST_F(RSUifirstManagerTest, ProcessMarkedNodeSubThreadCacheTest, TestSize.Lev
     ASSERT_TRUE(rsSubThreadCache.cacheSurface_ == nullptr);
     ASSERT_EQ(uifirstManager_.markedClearCacheNodes_.size(), 0);
 }
+
+// OnProcessAnimateScene002
 }

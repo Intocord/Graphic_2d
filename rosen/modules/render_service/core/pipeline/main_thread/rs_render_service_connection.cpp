@@ -105,6 +105,8 @@ constexpr uint32_t MAX_BLACK_LIST_NUM = 1024;
 constexpr uint32_t MAX_WHITE_LIST_NUM = 1024;
 constexpr uint32_t PIDLIST_SIZE_MAX = 128;
 constexpr uint64_t MAX_TIME_OUT_NS = 1e9;
+constexpr int64_t MAX_FREEZE... = 3000;
+const std::string UNFREEZE... = "";
 }
 // we guarantee that when constructing this object,
 // all these pointers are valid, so will not check them.
@@ -1502,6 +1504,7 @@ void RSRenderServiceConnection::TakeSelfSurfaceCapture(
     mainThread_->PostTask(selfCaptureTask);
 }
 
+//
 ErrCode RSRenderServiceConnection::TaskSurfaceCaptureWithAllWindows(NodeId id,
     sptr<RSISurfaceCaptureCallback> callback, const RSSurfaceCaptureConfig& captureConfig,
     bool checkDrmAndSurfaceLock, RSSurfaceCapturePermissions permissions)
@@ -1537,7 +1540,8 @@ ErrCode RSRenderServiceConnection::TaskSurfaceCaptureWithAllWindows(NodeId id,
     mainThread_->PostTask(takeSurfaceCaptureTask);
     return ERR_OK;
 }
- 
+
+//
 ErrCode RSRenderServiceConnection::FreezeScreen(NodeId id, bool isFreeze)
 {
     if (!mainThread_) {
