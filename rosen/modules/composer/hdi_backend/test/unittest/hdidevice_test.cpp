@@ -247,6 +247,14 @@ HWTEST_F(HdiDeviceTest, LayerFuncs002, Function | MediumTest| Level3)
     }
     EXPECT_EQ(HdiDeviceTest::hdiDevice_->CloseLayer(screenId, layerId), GRAPHIC_DISPLAY_FAILURE);
 }
+
+HWTEST_F(HdiDeviceTest, PanelPowerStatus001, Function | MediumTest| Level3)
+{
+    uint32_t screenId = 1;
+    GraphicPanelPowerStatus status;
+    EXPECT_CALL(*hdiDeviceMock_, GetPanelPowerStatus(_, _)).WillRepeatedly(testing::Return(GRAPHIC_DISPLAY_SUCCESS));
+    EXPECT_EQ(hdiDeviceMock_->GetPanelPowerStatus(screenId, status), GRAPHIC_DISPLAY_SUCCESS);
+}
 } // namespace
 } // namespace Rosen
 } // namespace OHOS

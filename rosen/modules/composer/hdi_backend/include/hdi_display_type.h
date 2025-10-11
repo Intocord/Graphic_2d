@@ -208,6 +208,12 @@ typedef void (*OnVBlankIdleCallback)(uint32_t devId, uint64_t ns, void *data);
  */
 typedef void (*RSHwcEventCallback)(uint32_t devId, uint32_t envId, const std::vector<int32_t>& eventData, void* data);
 
+typedef enum {
+    GRAPHIC_PANEL_POWER_STATUS_ON = 0,              /**< The panel power status is on. */
+    GRAPHIC_PANEL_POWER_STATUS_OFF = 1,             /**< The panel power status is off. */
+    GRAPHIC_PANEL_POWER_STATUS_BUTT,
+} GraphicPanelPowerStatus;
+
 #ifdef __cplusplus
 }
 #endif
