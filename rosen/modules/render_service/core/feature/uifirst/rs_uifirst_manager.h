@@ -248,6 +248,7 @@ private:
     bool GetDrawableDirtyRect(const std::shared_ptr<RSSurfaceRenderNode>& node, RectI& rect);
     void OnPurgePendingPostNodesInner(std::shared_ptr<RSSurfaceRenderNode>& node,
         bool staticContent, DrawableV2::RsSubThreadCache& subThreadCache);
+    bool CommonPendingNodePurge(PendingPostNodeMap::iterator& it);
     bool NeedPurgePendingPostNodesInner(
         PendingPostNodeMap::iterator& it, std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable>& drawable,
         bool cachedStaticContent);

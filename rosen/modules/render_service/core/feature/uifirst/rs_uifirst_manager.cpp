@@ -665,6 +665,16 @@ void RSUifirstManager::OnPurgePendingPostNodesInner(std::shared_ptr<RSSurfaceRen
     subThreadCache.SetUifirstSurfaceCacheContentStatic(staticContent);
 }
 
+bool RSUifirstManager::CommonPendingNodePurge(PendingPostNodeMap::iterator& it)
+{
+    auto& [id, node] = *it;
+    bool needPurge = RSUniRenderUtil::CheckRenderSkipIfScreenOff();
+    if (needPurge) {
+        AddProcessSkippedNode(id);
+    }
+    return needPurge;
+}
+
 bool RSUifirstManager::NeedPurgePendingPostNodesInner(
     PendingPostNodeMap::iterator& it, std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable>& drawable,
     bool cachedStaticContent)
@@ -680,7 +690,7 @@ bool RSUifirstManager::NeedPurgePendingPostNodesInner(
     needPurge = needPurge ||
         (NeedPurgeByBehindWindow(id, subThreadCache.HasCachedTexture(), node) && HandlePurgeBehindWindow(it));
 
-    needPurge = needPurge || RSUniRenderUtil::CheckRenderSkipIfScreenOff();
+    needPurge = needPurge || CommonPendingNodePurge(it);
     return needPurge;
 }
 
