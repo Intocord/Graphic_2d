@@ -1475,7 +1475,7 @@ HWTEST_F(RSScreenManagerTest, GetPanelPowerStatus_002, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST_F(RSScreenManagerTest, GetPanelPowerStatus_002, TestSize.Level1)
+HWTEST_F(RSScreenManagerTest, GetPanelPowerStatus_003, TestSize.Level1)
 {
     auto screenManager = CreateOrGetScreenManager();
     ASSERT_NE(nullptr, screenManager);
