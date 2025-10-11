@@ -1228,6 +1228,16 @@ HWTEST_F(RSPropertiesTest, SetGet003, TestSize.Level1)
     properties.shadow_ = shadow;
     properties.SetCornerRadius(corner);
     EXPECT_EQ(properties.filterNeedUpdate_, true);
+
+    properties.SetCornerRadius(1.0);
+    properties.SetCornerApplyType(static_cast<int>(RSCornerApplyType::OFFSCREEN));
+    ASSERT_EQ(static_cast<int>(RSCornerApplyType::OFFSCREEN), properties.GetCornerApplyType());
+    ASSERT_TRUE(properties.NeedCornerOptimization());
+
+    properties.SetCornerRadius({ 1.0, 2.0, 3.0, 4.0 });
+    properties.SetCornerApplyType(static_cast<int>(RSCornerApplyType::OFFSCREEN));
+    ASSERT_EQ(static_cast<int>(RSCornerApplyType::OFFSCREEN), properties.GetCornerApplyType());
+    ASSERT_FALSE(properties.NeedCornerOptimization());
 }
 
 /**
@@ -1245,6 +1255,11 @@ HWTEST_F(RSPropertiesTest, UpdateBackgroundShader003, TestSize.Level1)
  
     auto head = RSNGRenderShaderBase::Create(RSNGEffectType::BORDER_LIGHT);
     properties.bgNGRenderShader_ = head;
+    properties.UpdateBackgroundShader();
+
+    head = RSNGRenderShaderBase::Create(RSNGEffectType::HARMONIUM_EFFECT);
+    properties.bgNGRenderShader_ = head;
+    properties.SetBackgroundNGShader(head);
     properties.UpdateBackgroundShader();
  
     head = RSNGRenderShaderBase::Create(RSNGEffectType::AURORA_NOISE);
