@@ -48,7 +48,7 @@ bool TrySetScreenNodeByScreenId(RSContext& context, ScreenId id, Lambda&& lambda
 void DisplayNodeCommandHelper::Create(RSContext& context, NodeId id, const RSDisplayNodeConfig& config)
 {
     auto node = std::shared_ptr<RSLogicalDisplayRenderNode>(new RSLogicalDisplayRenderNode(id,
-        config, context.weak_from_this()), RSRenderNodeGC::NodeDestructor);
+        config, context.weak_from_this()));
     auto& nodeMap = context.GetMutableNodeMap();
     nodeMap.RegisterRenderNode(node);
 
@@ -67,7 +67,7 @@ std::shared_ptr<RSLogicalDisplayRenderNode> DisplayNodeCommandHelper::CreateWith
     RSContext& context, NodeId id, const RSDisplayNodeConfig& config)
 {
     auto node = std::shared_ptr<RSLogicalDisplayRenderNode>(new RSLogicalDisplayRenderNode(id, config,
-        context.weak_from_this()), RSRenderNodeGC::NodeDestructor);
+        context.weak_from_this()));
     return node;
 }
 

@@ -5368,7 +5368,7 @@ void RSMainThread::RSScreenNodeListener::OnScreenConnect(ScreenId id)
     auto task = [context = mainThread->context_, id]() {
         auto& nodeMap = context->GetMutableNodeMap();
         auto node = std::shared_ptr<RSScreenRenderNode>(new RSScreenRenderNode(GenerateUniqueNodeIdForRS(),
-            id, context->weak_from_this()), RSRenderNodeGC::NodeDestructor);
+            id, context->weak_from_this()));
         nodeMap.RegisterRenderNode(node);
         context->GetGlobalRootRenderNode()->AddChild(node);
 

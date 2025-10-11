@@ -27,7 +27,7 @@ namespace Rosen {
 void RootNodeCommandHelper::Create(RSContext& context, NodeId id, bool isTextureExportNode)
 {
     auto node = std::shared_ptr<RSRootRenderNode>(new RSRootRenderNode(id,
-        context.weak_from_this(), isTextureExportNode), RSRenderNodeGC::NodeDestructor);
+        context.weak_from_this(), isTextureExportNode));
     context.GetMutableNodeMap().RegisterRenderNode(node);
 }
 

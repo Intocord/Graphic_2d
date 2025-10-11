@@ -38,7 +38,7 @@ void SurfaceNodeCommandHelper::Create(RSContext& context, NodeId id, RSSurfaceNo
             return;
         }
         auto node = std::shared_ptr<RSSurfaceRenderNode>(new RSSurfaceRenderNode(id,
-            context.weak_from_this(), isTextureExportNode), RSRenderNodeGC::NodeDestructor);
+            context.weak_from_this(), isTextureExportNode));
         node->SetSurfaceNodeType(type);
         auto& nodeMap = context.GetMutableNodeMap();
         nodeMap.RegisterRenderNode(node);
@@ -58,7 +58,7 @@ void SurfaceNodeCommandHelper::CreateWithConfig(
         return;
     }
     auto node = std::shared_ptr<RSSurfaceRenderNode>(new RSSurfaceRenderNode(config,
-        context.weak_from_this()), RSRenderNodeGC::NodeDestructor);
+        context.weak_from_this()));
     context.GetMutableNodeMap().RegisterRenderNode(node);
 }
 
@@ -71,7 +71,7 @@ std::shared_ptr<RSSurfaceRenderNode> SurfaceNodeCommandHelper::CreateWithConfigI
         return nullptr;
     }
     auto node = std::shared_ptr<RSSurfaceRenderNode>(new RSSurfaceRenderNode(config,
-        context.weak_from_this()), RSRenderNodeGC::NodeDestructor);
+        context.weak_from_this()));
     node->SetUIExtensionUnobscured(unobscured);
     return node;
 }

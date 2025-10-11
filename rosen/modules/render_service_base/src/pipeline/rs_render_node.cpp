@@ -731,7 +731,7 @@ void RSRenderNode::AddCrossScreenChild(const SharedPtr& child, NodeId cloneNodeI
         .surfaceWindowType = SurfaceWindowType::DEFAULT_WINDOW
     };
     auto cloneNode = std::shared_ptr<RSSurfaceRenderNode>(new RSSurfaceRenderNode(config,
-        context->weak_from_this()), RSRenderNodeGC::NodeDestructor);
+        context->weak_from_this()));
     auto res = context->GetMutableNodeMap().RegisterRenderNode(cloneNode);
     if (!res) {
         ROSEN_LOGE("RSRenderNode::AddCrossScreenChild register clone node failed! id=%{public}"

@@ -82,7 +82,7 @@ std::shared_ptr<RSCanvasRenderNode> RSRenderNodeAllocator::CreateRSCanvasRenderN
         nodeAllocatorSpinlock_.unlock();
         RS_OPTIONAL_TRACE_NAME("CreateRSCanvasRenderNode nodeAllocator is empty.");
         return std::shared_ptr<RSCanvasRenderNode>(new RSCanvasRenderNode(id,
-            context, isTextureExportNode), RSRenderNodeGC::NodeDestructor);
+            context, isTextureExportNode));
     }
     auto front = nodeAllocator_.front();
     nodeAllocator_.pop();
@@ -90,7 +90,7 @@ std::shared_ptr<RSCanvasRenderNode> RSRenderNodeAllocator::CreateRSCanvasRenderN
     RS_LOGD("CreateRSCanvasRenderNode in pool, pool size:%{public}zu, id:%{public}" PRIu64 "",
         nodeAllocator_.size(), id);
     return std::shared_ptr<RSCanvasRenderNode>(new (front)RSCanvasRenderNode(id,
-        context, isTextureExportNode), RSRenderNodeGC::NodeDestructor);
+        context, isTextureExportNode));
 }
 
 RSRenderNodeAllocator::DrawablePtr RSRenderNodeAllocator::CreateRSRenderNodeDrawable(
