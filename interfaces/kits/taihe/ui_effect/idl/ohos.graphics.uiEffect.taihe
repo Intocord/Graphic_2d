@@ -14,10 +14,24 @@
  */
 
 @!namespace("@ohos.graphics.uiEffect", "uiEffect")
+from ohos.multimedia.image.image use PixelMap;
 
 @!sts_inject("""
 static { loadLibrary("uieffect_taihe_native.z"); }
 """)
+@!sts_inject_into_module("import common2D from '@ohos.graphics.common2D';")
+
+struct Color {
+  red: f64;
+  green: f64;
+  blue: f64;
+  alpha: f64;
+}
+
+enum FlyMode : i32 {
+  BOTTOM = 0,
+  TOP = 1,
+}
 
 enum TileMode: i32 {
     CLAMP = 0,
@@ -47,11 +61,66 @@ struct BrightnessBlender {
 interface Filter {
     blur(blurRadius: f64): Filter;
     pixelStretch(stretchSizes: Array<f64>, tileMode: TileMode): Filter;
+    distort(distortionK: f64): Filter;
+    bezierWarp(controlPoints: Array<@sts_type("common2D.Point") Opaque>): Filter;
+    flyInFlyOutEffect(degree: f64, flyMode: FlyMode): Filter;
+    waterRipple(progress: f64, waveCount: i32, x: f64, y: f64, rippleMode: WaterRippleMode): Filter;
+    hdrBrightnessRatio(ratio: f64): Filter;
+    maskTransition(alphaMask: Mask, @optional factor: Optional<f64>, @optional inverse: Optional<bool>): Filter;
+    directionLight(direction: @sts_type("common2D.Point3d") Opaque, color: Color, intensity: f64,
+        @optional mask: Optional<Mask>, @optional factor: Optional<f64>): Filter;
+    displacementDistort(displacementMap: Mask,
+        @optional factor: Optional<@sts_type("[double, double]") Opaque>): Filter;
+    variableRadiusBlur(radius: f64, radiusMap: Mask): Filter;
+    contentLight(lightPosition: @sts_type("common2D.Point3d") Opaque, lightColor: @sts_type("common2D.Color") Opaque,
+        lightIntensity: f64, @optional displacementMap: Optional<Mask>): Filter;
 }
+
+@class
+interface Mask {
+  GetImplPtr(): i64;
+}
+@static("Mask")
+function createRippleMask(center: @sts_type("common2D.Point") Opaque, radius: f64, width: f64,
+  @optional offset: Optional<f64>): Mask;
+
+@static("Mask")
+function createPixelMapMask(pixelMap: PixelMap, srcRect: @sts_type("common2D.Rect") Opaque,
+  dstRect: @sts_type("common2D.Rect") Opaque, @optional fillColor: Optional<Color>): Mask;
+
+@static("Mask")
+function createWaveGradientMask(center: @sts_type("common2D.Point") Opaque, width: f64, propagationRadius: f64,
+  blurRadius: f64, @optional turbulenceStrength: Optional<f64>): Mask;
+
+@static("Mask")
+function createRadialGradientMask(center: @sts_type("common2D.Point") Opaque, radiusX: f64, radiusY: f64,
+  gradients: Array<@sts_type("[double, double]") Opaque>): Mask;
 
 interface VisualEffect {
     backgroundColorBlender(blender: BrightnessBlender): VisualEffect;
+    colorGradient(colors: Array<Color>, positions: Array<@sts_type("common2D.Point") Opaque>, strengths: Array<f64>,
+        @optional alphaMask: Optional<Mask>): VisualEffect;
+    borderLight(lightPosition: @sts_type("common2D.Point3d") Opaque, lightColor: @sts_type("common2D.Color") Opaque,
+        lightIntensity: f64, borderWidth: f64): VisualEffect;
 }
+
+struct BrightnessBlenderParam {
+  cubicRate: f64;
+  quadraticRate: f64;
+  linearRate: f64;
+  degree: f64;
+  saturation: f64;
+  positiveCoefficient: @sts_type("[double, double, double]") Opaque;
+  negativeCoefficient: @sts_type("[double, double, double]") Opaque;
+  fraction: f64;
+}
+
+function createBrightnessBlender(param: BrightnessBlenderParam): BrightnessBlender;
+
+struct HdrBrightnessBlender {
+  @extends brightnessBlender: BrightnessBlender;
+}
+function createHdrBrightnessBlender(param: BrightnessBlenderParam): HdrBrightnessBlender;
 
 function createFilter(): Filter;
 function createEffect(): VisualEffect;
