@@ -266,6 +266,17 @@ public:
     {
         return childrenDirtyRect_;
     }
+
+    void SetUIFirstVisibleFilterRect(const RectI& rect)
+    {
+        uifirstVisibleFilterRect_ = rect;
+    }
+
+    const RectI& GetUifirstVisibleFilterRect()
+    {
+        return uifirstVisibleFilterRect_;
+    }
+
     const RectI& GetDstRect() const
     {
         return dstRect_;
@@ -802,6 +813,7 @@ private:
     uint32_t ancoFlags_ = 0;
     Vector4<int> regionToBeMagnified_;
     NodeId uifirstUseStarting_ = INVALID_NODEID;
+    RectI uifirstVisibleFilterRect_;
     Occlusion::Region transparentRegion_;
     Occlusion::Region roundedCornerRegion_;
     Occlusion::Region opaqueRegion_;
