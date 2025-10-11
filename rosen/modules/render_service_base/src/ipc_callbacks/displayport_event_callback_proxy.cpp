@@ -31,7 +31,7 @@ void RSDisplayEventCallbackProxy::OnDpEventNotify(ScreenId id, uint32_t event, c
     MessageParcel reply;
     MessageOption option;
 
-    if(!data.WriteInterfaceToken(RSIDisplayportEventCallback::GetDescriptor())) {
+    if (!data.WriteInterfaceToken(RSIDisplayportEventCallback::GetDescriptor())) {
         ROSEN_LOGE("RSDisplayEventCallbackProxy::OnDpEventNotify WriteInterfaceToken failed");
         return;
     }
