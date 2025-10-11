@@ -33,7 +33,10 @@ public:
     explicit VisualEffectImpl(std::shared_ptr<OHOS::Rosen::VisualEffect> visualEffect);
     ~VisualEffectImpl();
 
-    VisualEffect backgroundColorBlender(BrightnessBlender const& brightnessBlender);
+    VisualEffect BackgroundColorBlender(BrightnessBlender const& brightnessBlender);
+    VisualEffect ColorGradient(array_view<Color> colors, array_view<uintptr_t> positions, array_view<double> strengths,
+        optional_view<Mask> alphaMask);
+    VisualEffect BorderLight(uintptr_t lightPosition, uintptr_t lightColor, double lightIntensity, double borderWidth);
 
 private:
     bool IsVisualEffectValid() const;
