@@ -1846,6 +1846,33 @@ HWTEST_F(RSUifirstManagerTest, OnPurgePendingPostNodesInner, TestSize.Level1)
 }
 
 /**
+ * @tc.name: CommonPendingNodePurgeTest
+ * @tc.desc: Test CommonPendingNodePurge
+ * @tc.type: FUNC
+ * @tc.require: issue20223
+ */
+HWTEST_F(RSUifirstManagerTest, CommonPendingNodePurgeTest, TestSize.Level1)
+{
+    NodeId nodeId = 1;
+    auto surfaceRenderNode = std::make_shared<RSSurfaceRenderNode>(nodeId);
+    auto adapter = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(
+        DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(surfaceRenderNode));
+    std::unordered_map<NodeId, std::shared_ptr<RSSurfaceRenderNode>> map = { { nodeId, surfaceRenderNode } };
+    auto iter = map.begin();
+
+    ScreenId screenId = 1;
+    auto screenManager = CreateOrGetScreenManager();
+    OHOS::Rosen::impl::RSScreenManager& screenManagerImpl =
+        static_cast<OHOS::Rosen::impl::RSScreenManager&>(*screenManager);
+    screenManagerImpl.powerOffNeedProcessOneFrame_ = false;
+
+    screenManagerImpl.screenPowerStatus_[screenId] = ScreenPowerStatus::POWER_STATUS_ON;
+    EXPECT_FALSE(uifirstManager_.CommonPendingNodePurge(iter));
+    screenManagerImpl.screenPowerStatus_[screenId] = ScreenPowerStatus::POWER_STATUS_OFF;
+    EXPECT_TRUE(uifirstManager_.CommonPendingNodePurge(iter));
+}
+
+/**
  * @tc.name: NeedPurgePendingPostNodesInner
  * @tc.desc: Test NeedPurgePendingPostNodesInner
  * @tc.type: FUNC
