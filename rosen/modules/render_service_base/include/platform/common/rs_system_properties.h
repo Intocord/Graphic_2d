@@ -386,7 +386,7 @@ public:
     static bool GetMemoryWatermarkEnabled();
 
     static bool GetBootCompleted();
-
+    static bool GetRSNodeExceedKillEnabled();
 private:
     RSSystemProperties() = default;
 
