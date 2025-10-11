@@ -89,6 +89,9 @@ public:
             case RSNGEffectType::SDF_UNION_OP_MASK: return "SDFUnionOpMask";
             case RSNGEffectType::SDF_SMOOTH_UNION_OP_MASK: return "SDFSmoothUnionOpMask";
             case RSNGEffectType::SDF_RRECT_MASK: return "SDFRRectMask";
+            case RSNGEffectType::GASIFY_SCALE_TWIST: return "GasifyScaleTwist";
+            case RSNGEffectType::GASIFY_BLUR: return "GasifyBlur";
+            case RSNGEffectType::GASIFY: return "Gasify";
             default:
                 return "UNKNOWN";
         }
