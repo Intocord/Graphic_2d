@@ -387,6 +387,7 @@ public:
 
     static bool GetBootCompleted();
     static bool GetClipRRectOptimizationEnabled();
+    static bool GetRSNodeExceedKillEnabled();
 
 private:
     RSSystemProperties() = default;
