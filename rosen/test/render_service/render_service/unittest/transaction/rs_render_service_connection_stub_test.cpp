@@ -1665,6 +1665,27 @@ HWTEST_F(RSRenderServiceConnectionStubTest, SetScreenPowerStatusTest002, TestSiz
 }
 
 /**
+ * @tc.name: GetPanelPowerStatus001
+ * @tc.desc: Test GetPanelPowerStatus
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRenderServiceConnectionStubTest, GetPanelPowerStatus001, TestSize.Level1)
+{
+    constexpr uint64_t SCREEN_ID = 0;
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_PANEL_POWER_STATUS);
+    data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor());
+    data.WriteUint64(SCREEN_ID);
+    int res = connectionStub_->OnRemoteRequest(code, data, reply, option);
+    ASSERT_EQ(res, ERR_OK);
+    uint32_t panelPowerStatus;
+    ASSERT_EQ(reply.ReadUint32(panelPowerStatus), ERR_OK);
+}
+
+/**
  * @tc.name: SetScreenGamutMapTest001
  * @tc.desc: Test SetScreenGamutMap when ReadUint64 failed
  * @tc.type: FUNC

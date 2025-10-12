@@ -920,6 +920,34 @@ HWTEST_F(RSClientTest, SetScreenPowerStatus001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: GetPanelPowerStatus Test
+ * @tc.desc: GetPanelPowerStatus Test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSClientTest, GetPanelPowerStatus001, TestSize.Level1)
+{
+    auto screenId = rsClient->GetDefaultScreenId();
+    EXPECT_NE(screenId, INVALID_SCREEN_ID);
+
+    // set screen on
+    rsClient->SetScreenPowerStatus(screenId, ScreenPowerStatus::POWER_STATUS_ON);
+    usleep(SET_REFRESHRATE_SLEEP_US);
+    auto powerStatus = rsClient->GetScreenPowerStatus(screenId);
+    EXPECT_EQ(powerStatus, ScreenPowerStatus::POWER_STATUS_ON);
+    auto panelPowerStatus = rsClient->GetPanelPowerStatus(screenId);
+    EXPECT_EQ(panelPowerStatus, PanelPowerStatus::PANEL_POWER_STATUS_ON);
+
+    // set screen off
+    rsClient->SetScreenPowerStatus(screenId, ScreenPowerStatus::POWER_STATUS_OFF);
+    usleep(SET_REFRESHRATE_SLEEP_US);
+    powerStatus = rsClient->GetScreenPowerStatus(screenId);
+    EXPECT_EQ(powerStatus, ScreenPowerStatus::POWER_STATUS_OFF);
+    panelPowerStatus = rsClient->GetPanelPowerStatus(screenId);
+    EXPECT_EQ(panelPowerStatus, PanelPowerStatus::PANEL_POWER_STATUS_OFF);
+}
+
+/**
  * @tc.name: GetScreenSupportedModes Test
  * @tc.desc: GetScreenSupportedModes Test
  * @tc.type:FUNC

@@ -114,6 +114,12 @@ typedef enum : uint32_t {
     INVALID_POWER_STATUS,
 } ScreenPowerStatus;
 
+typedef enum {
+    PANEL_POWER_STATUS_ON = 0,
+    PANEL_POWER_STATUS_OFF,
+    INVALID_PANEL_POWER_STATUS,
+} PanelPowerStatus;
+
 typedef enum : uint32_t {
     DISP_INTF_HDMI = 0,
     DISP_INTF_LCD,
