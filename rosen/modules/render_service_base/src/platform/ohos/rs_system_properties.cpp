@@ -1713,5 +1713,11 @@ bool RSSystemProperties::GetClipRRectOptimizationEnabled()
     static bool enable = system::GetIntParameter("persist.sys.graphic.clipRRectOptimizationEnabled", 0) != 0;
     return enable;
 }
+
+bool RSSystemProperties::GetRSNodeExceedKillEnabled()
+{
+    static bool isPhone = system::GetParameter("const.product.devicetype", "phone") == "phone";
+    return isPhone;
+}
 } // namespace Rosen
 } // namespace OHOS
