@@ -206,7 +206,8 @@ void RSProfiler::MarshalFirstFrameNodesLoop()
 {
     auto job = GetJobForExecution();
     while (job) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        constexpr auto waitTime = 100;
+        std::this_thread::sleep_for(std::chrono::milliseconds(waitTime));
         if (g_jobTickTaskCount) {
             continue;
         }
@@ -1917,7 +1918,7 @@ void RSProfiler::RecordStop(const ArgList& args)
         g_recordFile.SetWriteTime(g_recordStartTime);
 
         // force finish first frame marshalling
-        while(GetMarshalFirstFrameThreadFlag()) {
+        while (GetMarshalFirstFrameThreadFlag()) {
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
 
