@@ -290,8 +290,26 @@ HWTEST_F(RSImplicitAnimationParamTest, CreateAnimation002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: CreateAnimation003
+ * @tc.desc: Verify the RSImplicitCurveAnimationParam CreateAnimation
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(RSImplicitAnimationParamTest, CreateAnimation003, TestSize.Level1)
+{
+    RSAnimationTimingProtocol timingProtocol;
+    RSAnimationTimingCurve timingCurve = RSAnimationTimingCurve::EASE_IN_OUT;
+    RSImplicitCurveAnimationParam param(timingProtocol, timingCurve);
+    auto property = std::make_shared<RSAnimatableProperty<float>>(1.f);
+    auto startValue = std::make_shared<RSAnimatableProperty<float>>(0.f);
+    auto endValue = std::make_shared<RSAnimatableProperty<float>>(1.f);
+    ASSERT_TRUE(param.CreateAnimation(property, startValue, endValue));
+}
+
+/**
  * @tc.name: CreateAnimation004
- * @tc.desc: Verify the RSImplicitKeyframeAnimationParam CreateAnimation
+ * @tc.desc: Verify the RSImplicitCurveAnimationParam CreateAnimation
  * @tc.type: FUNC
  * @tc.require:
  * @tc.author:
