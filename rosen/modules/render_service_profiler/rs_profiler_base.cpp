@@ -95,6 +95,7 @@ std::unordered_map<AnimationId, int64_t> RSProfiler::animationsTimes_;
 static TextureRecordType g_textureRecordType = TextureRecordType::LZ4;
 
 static std::shared_ptr<ProfilerMarshallingJob> g_marshallingJob;
+static bool g_MarshalFirstFrameThread = false;
 
 constexpr size_t GetParcelMaxCapacity()
 {
@@ -866,6 +867,9 @@ void RSProfiler::MarshalNodeModifiers(const RSRenderNode& node, std::stringstrea
     uint32_t modifierNGCount = 0;
     long long countOffset = data.tellp();
     data.write(reinterpret_cast<const char*>(&modifierNGCount), sizeof(modifierNGCount));
+    if (skipDrawCmdModifiers) {
+        return;
+    }
 
     for (const auto& slot : node.GetAllModifiers()) {
         for (auto& modifierNG : slot) {
@@ -1735,7 +1739,7 @@ std::string RSProfiler::UnmarshalSubTreeLo(RSContext& context, std::stringstream
 
 TextureRecordType RSProfiler::GetTextureRecordType()
 {
-    if (IsBetaRecordEnabled()) {
+    if (IsBetaRecordEnabled() || g_MarshalFirstFrameThread) {
         return TextureRecordType::ONE_PIXEL;
     }
     return g_textureRecordType;
@@ -1775,6 +1779,16 @@ bool RSProfiler::IsFirstFrameParcel(const Parcel& parcel)
 std::shared_ptr<ProfilerMarshallingJob>& RSProfiler::GetMarshallingJob()
 {
     return g_marshallingJob;
+}
+
+void RSProfiler::SetMarshalFirstFrameThreadFlag(bool flag)
+{
+    g_MarshalFirstFrameThread = flag;
+}
+
+bool RSProfiler::GetMarshalFirstFrameThreadFlag()
+{
+    return g_MarshalFirstFrameThread;
 }
 
 void RSProfiler::SurfaceOnDrawMatchOptimize(bool& useNodeMatchOptimize)

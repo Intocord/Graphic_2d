@@ -1118,7 +1118,7 @@ void DrawImageNineOpItem::Marshalling(DrawCmdList& cmdList)
 {
     OpDataHandle imageHandle;
     if (image_) {
-        imageHandle = CmdListHelper::AddImageToCmdList(cmdList, *image_, noImageMarshalling);
+        imageHandle = CmdListHelper::AddImageToCmdList(cmdList, *image_);
     }
     BrushHandle brushHandle;
     if (hasBrush_) {
@@ -1188,7 +1188,7 @@ void DrawImageLatticeOpItem::Marshalling(DrawCmdList& cmdList)
     GenerateHandleFromPaint(cmdList, paint_, paintHandle);
     OpDataHandle imageHandle;
     if (image_) {
-        imageHandle = CmdListHelper::AddImageToCmdList(cmdList, *image_, noImageMarshalling);
+        imageHandle = CmdListHelper::AddImageToCmdList(cmdList, *image_);
     }
     auto latticeHandle =  CmdListHelper::AddLatticeToCmdList(cmdList, lattice_);
     cmdList.AddOp<ConstructorHandle>(imageHandle, latticeHandle, dst_, filter_, paintHandle);
@@ -1269,7 +1269,7 @@ void DrawAtlasOpItem::Marshalling(DrawCmdList& cmdList)
     GenerateHandleFromPaint(cmdList, paint_, paintHandle);
     OpDataHandle imageHandle;
     if (atlas_) {
-        imageHandle = CmdListHelper::AddImageToCmdList(cmdList, *atlas_, noImageMarshalling);
+        imageHandle = CmdListHelper::AddImageToCmdList(cmdList, *atlas_);
     }
     auto xformData = CmdListHelper::AddVectorToCmdList<RSXform>(cmdList, xform_);
     auto texData = CmdListHelper::AddVectorToCmdList<Rect>(cmdList, tex_);
@@ -1405,7 +1405,7 @@ void DrawImageOpItem::Marshalling(DrawCmdList& cmdList)
     GenerateHandleFromPaint(cmdList, paint_, paintHandle);
     OpDataHandle imageHandle;
     if (image_) {
-        imageHandle = CmdListHelper::AddImageToCmdList(cmdList, *image_, noImageMarshalling);
+        imageHandle = CmdListHelper::AddImageToCmdList(cmdList, *image_);
     }
     cmdList.AddOp<ConstructorHandle>(imageHandle, px_, py_, samplingOptions_, paintHandle);
 }
@@ -1467,7 +1467,7 @@ void DrawImageRectOpItem::Marshalling(DrawCmdList& cmdList)
     GenerateHandleFromPaint(cmdList, paint_, paintHandle);
     OpDataHandle imageHandle;
     if (image_) {
-        imageHandle = CmdListHelper::AddImageToCmdList(cmdList, *image_, noImageMarshalling);
+        imageHandle = CmdListHelper::AddImageToCmdList(cmdList, *image_);
     }
     cmdList.AddOp<ConstructorHandle>(imageHandle, src_, dst_, sampling_, constraint_, paintHandle);
 }

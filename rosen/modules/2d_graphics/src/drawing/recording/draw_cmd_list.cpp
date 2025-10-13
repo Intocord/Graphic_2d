@@ -245,13 +245,12 @@ void DrawCmdList::ProfilerMarshallingDrawOps(Drawing::DrawCmdList *cmdlist)
     }
 
     std::lock_guard<std::recursive_mutex> lock(mutex_);
+    cmdlist->SetNoImageMarshallingFlag(true);
     for (auto& op : drawOpItems_) {
         if (!op) {
             continue;
         }
-        op->SetNoImageMarshalling(true);
         op->Marshalling(*cmdlist);
-        op->SetNoImageMarshalling(false);
     }
 }
 

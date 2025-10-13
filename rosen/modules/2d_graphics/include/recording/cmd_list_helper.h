@@ -37,7 +37,7 @@ public:
     CmdListHelper() = default;
     ~CmdListHelper() = default;
 
-    static OpDataHandle AddImageToCmdList(CmdList& cmdList, const Image& image, bool noImageMarshalling = false);
+    static OpDataHandle AddImageToCmdList(CmdList& cmdList, const Image& image);
     static OpDataHandle AddImageToCmdList(CmdList& cmdList, const std::shared_ptr<Image>& image);
     static std::shared_ptr<Image> GetImageFromCmdList(const CmdList& cmdList, const OpDataHandle& imageHandle);
     static OpDataHandle AddVerticesToCmdList(CmdList& cmdList, const Vertices& vertices);

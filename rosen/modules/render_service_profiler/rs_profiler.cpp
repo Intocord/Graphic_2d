@@ -84,7 +84,6 @@ static std::unordered_map<NodeId, uint32_t> g_mapNode2UpDownTime;
 static NodeId g_calcPerfNode = 0;
 static uint32_t g_calcPerfNodeTry = 0;
 static bool g_calcPerfNodeExcludeDown = false;
-static std::atomic<bool> g_MarshalFirstFrameThread = false;
 
 static std::vector<std::pair<std::shared_ptr<RSRenderNode>, std::vector<std::shared_ptr<RSRenderNode>>>>
     g_calcPerfSavedChildren;
@@ -183,7 +182,7 @@ void RSProfiler::JobMarshallingTick(NodeId nodeId, bool skipDrawCmdModifiers)
     job->MarkFinished(nodeId, ssData.str());
 
     if (!job->GetUnfinishedCount()) {
-        std::string data = job->GetNodeData();
+        std::string& data = job->GetNodeData();
         g_recordFile.InsertHeaderData(job->offsetNodes, data);
         jobGlobal = nullptr;
     }
@@ -207,13 +206,17 @@ void RSProfiler::MarshalFirstFrameNodesLoop()
 {
     auto job = GetJobForExecution();
     while (job) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
         if (g_jobTickTaskCount) {
             continue;
         }
         g_jobTickTaskCount++;
         ScheduleTask([]() {
             g_jobTickTaskCount--;
+            if (context_ && context_->animatingNodeList_.size()) {
+                // don't execute tick during animation
+                return;
+            }
             // executes in main thread when mainLoop is sleeping
             auto job = GetJobForExecution();
             if (job) {
@@ -1860,10 +1863,10 @@ void RSProfiler::RecordStart(const ArgList& args)
     }
 
     std::thread threadNodeMarshall([]() {
-        g_MarshalFirstFrameThread = true;
+        SetMarshalFirstFrameThreadFlag(true);
         // marshall nodes for first frame in parallel
         MarshalFirstFrameNodesLoop();
-        g_MarshalFirstFrameThread = false;
+        SetMarshalFirstFrameThreadFlag(false);
     });
     threadNodeMarshall.detach();
 
@@ -1914,7 +1917,7 @@ void RSProfiler::RecordStop(const ArgList& args)
         g_recordFile.SetWriteTime(g_recordStartTime);
 
         // force finish first frame marshalling
-        while (g_MarshalFirstFrameThread) {
+        while(GetMarshalFirstFrameThreadFlag()) {
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
 

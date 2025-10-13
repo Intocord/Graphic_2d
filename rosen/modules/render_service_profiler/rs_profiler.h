@@ -216,7 +216,7 @@ public:
     size_t offsetNodes;
 
 private:
-    std::unordered_map<NodeId, std::shared_ptr<std::string>> nodeData;
+    std::string nodeData;
     std::unordered_set<NodeId> unfinishedNodeList;
 
 public:
@@ -224,15 +224,12 @@ public:
     void AddNode(NodeId nodeId)
     {
         unfinishedNodeList.insert(nodeId);
-        nodeData[nodeId] = nullptr;
     }
 
     void MarkFinished(NodeId nodeId, std::string data)
     {
         unfinishedNodeList.erase(nodeId);
-        auto stringPtr = std::make_shared<std::string>();
-        *stringPtr = data;
-        nodeData[nodeId] = stringPtr;
+        nodeData += data;
     }
 
     bool IsUnfinished(NodeId nodeId)
@@ -253,16 +250,9 @@ public:
         return *unfinishedNodeList.begin();
     }
 
-    std::string GetNodeData()
+    std::string& GetNodeData()
     {
-        std::string retData;
-        for (const auto& item : nodeData) {
-            if (!item.second) {
-                continue;
-            }
-            retData += *item.second;
-        }
-        return retData;
+        return nodeData;
     }
 
     std::vector<NodeId> GetListForPid(pid_t pid)
@@ -586,6 +576,9 @@ public:
     RSB_EXPORT static bool IsFirstFrameParcel(const Parcel& parcel);
     RSB_EXPORT static void JobMarshallingTick(NodeId nodeId, bool skipDrawCmdModifiers = false);
     RSB_EXPORT static std::shared_ptr<ProfilerMarshallingJob>& GetMarshallingJob();
+
+    RSB_EXPORT static void SetMarshalFirstFrameThreadFlag(bool flag);
+    RSB_EXPORT static bool GetMarshalFirstFrameThreadFlag();
 
     RSB_EXPORT static void RsMetricClear();
     RSB_EXPORT static void RsMetricSet(std::string name, std::string value);
