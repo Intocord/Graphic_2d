@@ -15,6 +15,7 @@
 
 #include <gtest/gtest.h>
 #include "drawable/rs_property_drawable_foreground.h"
+#include "effect/rs_render_mask_base.h"
 #include "pipeline/rs_render_node.h"
 #include "render/rs_drawing_filter.h"
 #include "render/rs_foreground_effect_filter.h"
@@ -612,5 +613,43 @@ HWTEST_F(RSPropertyDrawableForegroundTest, DrawBorderTest001, TestSize.Level1)
 
     border->dashGap_.clear();
     borderDrawable->DrawBorder(properties, canvas, border, true);
+}
+
+/**
+ * @tc.name: DrawBorderTest002
+ * @tc.desc: DrawBorder test with sdf effect filter
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSPropertyDrawableForegroundTest, DrawBorderTest002, TestSize.Level1)
+{
+    NodeId id = 1;
+    RSRenderNode node(id);
+
+    std::shared_ptr<DrawableV2::RSBorderDrawable> borderDrawable = std::make_shared<DrawableV2::RSBorderDrawable>();
+
+    auto sdfMask = RSNGRenderMaskBase::Create(RSNGEffectType::SDF_UNION_OP_MASK);
+    EXPECT_NE(sdfMask, nullptr);
+    node.GetMutableRenderProperties().SetSDFMask(sdfMask);
+
+    auto foregroundFilter = std::make_shared<RSSDFEffectFilter>();
+    node.GetMutableRenderProperties().SetForegroundFilterCache(foregroundFilter);
+    node.GetMutableRenderProperties().SetForegroundFilter(foregroundFilter);
+
+    std::shared_ptr<RSBorder> border = std::make_shared<RSBorder>();
+    Color borderColor = Color();
+    Drawing::Color drawingColor(borderColor.GetRed(), borderColor.GetGreen(), borderColor.GetBlue(), borderColor.GetAlpha());
+    float borderWidth = 2.f;
+    border->colors_.emplace_back(borderColor);
+    border->widths_.emplace_back(borderWidth);
+    EXPECT_EQ(border->colors_.size(), 1);
+    EXPECT_EQ(border->widths_.size(), 1);
+
+    Drawing::Canvas canvas;
+    borderDrawable->DrawBorder(node.GetRenderProperties(), canvas, border, false);
+
+    EXPECT_TRUE(foregroundFilter->HasBorder());
+    EXPECT_EQ(foregroundFilter->GetBorderColor(), drawingColor);
+    EXPECT_EQ(foregroundFilter->GetBorderWidth(), borderWidth);
 }
 } // namespace OHOS::Rosen

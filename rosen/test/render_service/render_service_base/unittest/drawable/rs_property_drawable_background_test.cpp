@@ -20,6 +20,7 @@
 #include "surface_buffer_impl.h"
 
 #include "drawable/rs_property_drawable_background.h"
+#include "effect/rs_render_mask_base.h"
 #include "effect/rs_render_shader_base.h"
 #include "pipeline/rs_context.h"
 #include "pipeline/rs_effect_render_node.h"
@@ -116,6 +117,56 @@ HWTEST_F(RSRSBinarizationDrawableTest, RSShadowDrawable002, TestSize.Level1)
     drawable->elevation_ = 1.0f;
     drawFunc(filterCanvas.get(), rect.get());
     ASSERT_TRUE(true);
+}
+
+/**
+ * @tc.name: RSShadowDrawableOnUpdate001
+ * @tc.desc: Test RSShadowDrawable OnUpdate with sdf
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRSBinarizationDrawableTest, RSShadowDrawableOnUpdate001, TestSize.Level1)
+{
+    NodeId id = 1;
+    RSRenderNode node(id);
+
+    auto shadowDrawable = std::make_shared<DrawableV2::RSShadowDrawable>();
+    node.GetMutableRenderProperties().SetShadowRadius(50);
+
+    auto sdfMask = RSNGRenderMaskBase::Create(RSNGEffectType::SDF_UNION_OP_MASK);
+    EXPECT_NE(sdfMask, nullptr);
+    node.GetMutableRenderProperties().SetSDFMask(sdfMask);
+
+    auto foregroundFilter = std::make_shared<RSSDFEffectFilter>();
+    node.GetMutableRenderProperties().SetForegroundFilterCache(foregroundFilter);
+    node.GetMutableRenderProperties().SetForegroundFilter(foregroundFilter);
+
+    EXPECT_TRUE(shadowDrawable->OnUpdate());
+    EXPECT_TRUE(shadowDrawable->stagingDrawWithSDF_);
+}
+
+/**
+ * @tc.name: RSShadowDrawableCreateDrawFunc001
+ * @tc.desc: Test RSShadowDrawable CreateDrawFunc with sdf
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRSBinarizationDrawableTest, RSShadowDrawableOnUpdate001, TestSize.Level1)
+{
+    NodeId id = 1;
+    RSRenderNode node(id);
+
+    auto shadowDrawable = std::make_shared<DrawableV2::RSShadowDrawable>();
+    shadowDrawable->needSync_ = true;
+    shadowDrawable->stagingDrawWithSDF_ = true;
+    shadowDrawable->OnSync();
+
+    EXPECT_TRUE(shadowDrawable->drawWithSDF_);
+
+    auto drawFunc = shadowDrawable->CreateDrawFunc();
+    Drawing::Canvas canvas;
+    Drawing::Rect rect;
+    drawFunc(&canvas, &rect);
 }
 
 /**

@@ -53,8 +53,10 @@ HWTEST_F(RSRenderParamsTest, OnSync001, TestSize.Level1)
     auto renderParams = static_cast<RSRenderParams*>(target.get());
     RSRenderParams params(id);
     params.childHasVisibleEffect_ = true;
+    params.foregroundFilterCache_ = std::make_shared<RSFilter>(); // type_(FilterType::NONE)
     params.OnSync(target);
     EXPECT_EQ(params.childHasVisibleEffect_, renderParams->childHasVisibleEffect_);
+    EXPECT_EQ(params.foregroundFilterCache_, renderParams->foregroundFilterCache_);
 }
 
 /**

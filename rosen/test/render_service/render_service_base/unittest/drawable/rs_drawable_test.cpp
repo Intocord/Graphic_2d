@@ -63,6 +63,25 @@ HWTEST_F(RSDrawableTest, CalculateDirtySlots, TestSize.Level1)
 }
 
 /**
+ * @tc.name: CalculateDirtySlotsWithUnion with union
+ * @tc.desc: Test CalculateDirtySlots with union
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSDrawableTest, CalculateDirtySlotsWithUnion, TestSize.Level1)
+{
+    NodeId id = 1;
+    RSRenderNode node(id);
+    RSDrawable::Vec drawableVec;
+    std::shared_ptr<RSDrawable> drawable = std::make_shared<DrawableV2::RSBackgroundColorDrawable>();
+    drawableVec[static_cast<size_t>(RSDrawableSlot::BACKGROUND_COLOR)] = drawable;
+    ModifierNG::ModifierDirtyTypes dirtyTypesNG;
+    dirtyTypesNG.set(static_cast<int>(ModifierNG::RSModifierType::UNION), true);
+    auto dirtySlots = RSDrawable::CalculateDirtySlotsNG(dirtyTypesNG, drawableVec);
+    ASSERT_TRUE(dirtySlots.find(RSDrawableSlot::BACKGROUND_COLOR) != dirtySlots.end());
+}
+
+/**
  * @tc.name: UpdateDirtySlots
  * @tc.desc: Test UpdateDirtySlots
  * @tc.type:FUNC
