@@ -868,8 +868,7 @@ void RSProfiler::MarshalNodeModifiers(const RSRenderNode& node, std::stringstrea
         return;
     }
 
-    uint32_t modifierNGCount = snapshot ? 1u : 0u;
-    for (const auto& [_, slot] : node.GetAllModifiers()) {
+    for (const auto& slot : node.GetAllModifiers()) {
         for (auto& modifierNG : slot) {
             if (!modifierNG || modifierNG->GetType() == ModifierNG::RSModifierType::PARTICLE_EFFECT) {
                 continue;
@@ -889,25 +888,6 @@ void RSProfiler::MarshalNodeModifiers(const RSRenderNode& node, std::stringstrea
     data.seekp(countOffset, std::ios_base::beg);
     data.write(reinterpret_cast<const char*>(&modifierNGCount), sizeof(modifierNGCount));
     data.seekp(0, std::ios_base::end);
-
-    const auto includeImageOps = !IsBetaRecordEnabled();
-    for (const auto& [_, slot] : node.GetAllModifiers()) {
-        for (auto& modifierNG : slot) {
-            if (!modifierNG || modifierNG->GetType() == ModifierNG::RSModifierType::PARTICLE_EFFECT ||
-                modifierNG->GetType() == ModifierNG::RSModifierType::INVALID) {
-                continue;
-            }
-            if (modifierNG->IsCustom()) {
-                MarshalDrawCmdModifiers(*modifierNG, includeImageOps, data);
-            } else {
-                MarshalRenderModifier(*modifierNG, data);
-            }
-        }
-    }
-
-    if (snapshot) {
-        MarshalRenderModifier(*snapshot, data);
-    }
 }
 
 static std::string CreateRenderSurfaceNode(RSContext& context,
