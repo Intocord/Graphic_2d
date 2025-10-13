@@ -105,6 +105,8 @@ constexpr uint32_t MAX_BLACK_LIST_NUM = 1024;
 constexpr uint32_t MAX_WHITE_LIST_NUM = 1024;
 constexpr uint32_t PIDLIST_SIZE_MAX = 128;
 constexpr uint64_t MAX_TIME_OUT_NS = 1e9;
+constexpr int64_t MAX_FREEZE_SCREEN_TIME = 3000;
+const std::string UNFREEZE_SCREEN_TASK_NAME = "UNFREEZE_SCREEN_TASK";
 }
 // we guarantee that when constructing this object,
 // all these pointers are valid, so will not check them.
@@ -1502,7 +1504,7 @@ void RSRenderServiceConnection::TakeSelfSurfaceCapture(
     mainThread_->PostTask(selfCaptureTask);
 }
 
-ErrCode RSRenderServiceConnection::TaskSurfaceCaptureWithAllWindows(NodeId id,
+ErrCode RSRenderServiceConnection::TakeSurfaceCaptureWithAllWindows(NodeId id,
     sptr<RSISurfaceCaptureCallback> callback, const RSSurfaceCaptureConfig& captureConfig,
     bool checkDrmAndSurfaceLock, RSSurfaceCapturePermissions permissions)
 {
@@ -1526,18 +1528,25 @@ ErrCode RSRenderServiceConnection::TaskSurfaceCaptureWithAllWindows(NodeId id,
             RS_LOGE("%{public}s failed, displayNode is nullptr", __func__);
             return;
         }
+        if (checkDrmAndSurfaceLock && RSMainThread::Instance()->HasDRMOrSurfaceLockLayer()) {
+            if (callback) {
+                callback->OnSurfaceCapture(id, captureConfig, nullptr);
+            }
+            RS_LOGE("%{public}s DRM or surfacelock layer exists", __func__);
+            return;
+        }
         RSSurfaceCaptureParam captureParam;
         captureParam.id = id;
         captureParam.config = captureConfig;
         captureParam.isSystemCalling = hasPermission;
-        captureParam.secExemption = hasPermission;
+        captureParam.needCaptureSpecialLayer = hasPermission;
         RSSurfaceCaptureTaskParallel::CheckModifiers(id, captureConfig.useCurWindow);
         RSSurfaceCaptureTaskParallel::Capture(callback, captureParam);
     };
     mainThread_->PostTask(takeSurfaceCaptureTask);
     return ERR_OK;
 }
- 
+
 ErrCode RSRenderServiceConnection::FreezeScreen(NodeId id, bool isFreeze)
 {
     if (!mainThread_) {
@@ -1555,6 +1564,24 @@ ErrCode RSRenderServiceConnection::FreezeScreen(NodeId id, bool isFreeze)
             return;
         }
         screenNode->SetForceFreeze(isFreeze);
+
+        // cancel previous task, and unfreeze screen after 3 seconds in case unfreeze fail
+        std::string taskName(UNFREEZE_SCREEN_TASK_NAME + std::to_string(id));
+        RSMainThread::Instance()->RemoveTask(taskName);
+        if (!isFreeze) {
+            return;
+        }
+        auto unfreezeScreenTask = [screenId = screenNode->GetId()]() -> void {
+            RS_LOGW("unfreeze screen[%{public}" PRIu64 "] by timer", screenId);
+            RS_TRACE_NAME_FMT("UnfreezeScreen[%lld]", screenId);
+            auto screenNode = RSBaseRenderNode::ReinterpretCast<RSScreenRenderNode>(
+                RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode(screenId));
+            if (screenNode) {
+                screenNode->SetForceFreeze(false);
+            }
+        };
+        RSMainThread::Instance()->PostTask(unfreezeScreenTask, taskName, MAX_FREEZE_SCREEN_TIME,
+            AppExecFwk::EventQueue::Priority::IMMEDIATE);
     };
     mainThread_->PostTask(setScreenFreezeTask);
     return ERR_OK;
