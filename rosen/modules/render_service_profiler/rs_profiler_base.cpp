@@ -869,7 +869,7 @@ void RSProfiler::MarshalNodeModifiers(const RSRenderNode& node, std::stringstrea
     }
 
     for (const auto& slot : node.GetAllModifiers()) {
-        for (auto& [_, modifierNG] : slot) {
+        for (const auto& [_, modifierNG] : slot) {
             if (!modifierNG || modifierNG->GetType() == ModifierNG::RSModifierType::PARTICLE_EFFECT) {
                 continue;
             }
