@@ -363,6 +363,11 @@ public:
         return childHasVisibleEffect_;
     }
     void SetChildHasVisibleEffect(bool val);
+    bool ChildHasVisibleHarmonium() const
+    {
+        return childHasVisibleHarmonium_;
+    }
+    void SetChildHasVisibleHarmonium(bool val);
     const std::vector<NodeId>& GetVisibleFilterChild() const
     {
         return visibleFilterChild_;
@@ -723,10 +728,10 @@ public:
 
     void MarkNonGeometryChanged();
 
-    void ApplyModifiers();
+    virtual void ApplyModifiers();
     void ApplyPositionZModifier();
     virtual void UpdateRenderParams();
-    void SetCrossNodeOffScreenStatus(CrossNodeOffScreenRenderDebugType isCrossNodeOffscreenOn_);
+    void SetCrossNodeOffScreenStatus(CrossNodeOffScreenRenderDebugType isCrossNodeOffscreenOn);
     void UpdateDrawingCacheInfoBeforeChildren(bool isScreenRotation);
     void UpdateDrawingCacheInfoAfterChildren(bool isInBlackList = false);
 
@@ -1102,6 +1107,7 @@ private:
     bool curFrameHasAnimation_ = false;
     bool childHasVisibleFilter_ = false;  // only collect visible children filter status
     bool childHasVisibleEffect_ = false;  // only collect visible children has useeffect
+    bool childHasVisibleHarmonium_ = false;
     bool hasChildrenOutOfRect_ = false;
 
     bool isSubTreeDirty_ = false;
@@ -1204,7 +1210,11 @@ private:
     std::unordered_set<NodeId> visibleEffectChild_;
     Drawing::Matrix oldMatrix_;
     Drawing::Matrix oldAbsMatrix_;
-    RSDrawable::Vec drawableVec_;
+#ifdef RS_ENABLE_MEMORY_DOWNTREE
+    mutable std::unique_ptr<RSDrawable::Vec> drawableVec_;
+#else
+    mutable RSDrawable::Vec drawableVec_;
+#endif
     RSAnimationManager animationManager_;
     RSOpincCache opincCache_;
     std::unordered_set<NodeId> subtreeParallelNodes_;
@@ -1277,6 +1287,19 @@ private:
 
     void ResetAndApplyModifiers();
 
+    void InitRenderDrawableAndDrawableVec();
+
+    bool IsNodeMemClearEnable()
+    {
+#ifdef NOT_BUILDFOR_OHOS_SDK
+        return RSSystemProperties::GetNodeMemClearEnable() && GetType() == RSRenderNodeType::CANVAS_NODE
+        && RSProperties::IS_UNI_RENDER && !isTextureExportNode_;
+#else
+        return false;
+#endif
+    }
+
+    RSDrawable::Vec& GetDrawableVec(const char*) const;
     friend class DrawFuncOpItem;
     friend class RSContext;
     friend class RSMainThread;

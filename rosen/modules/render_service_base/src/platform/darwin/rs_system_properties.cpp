@@ -799,5 +799,15 @@ bool RSSystemProperties::GetBootCompleted()
 {
     return false;
 }
+
+bool RSSystemProperties::GetClipRRectOptimizationEnabled()
+{
+    return false;
+}
+
+bool RSSystemProperties::GetNodeMemClearEnabled()
+{
+    return false;
+}
 } // namespace Rosen
 } // namespace OHOS
