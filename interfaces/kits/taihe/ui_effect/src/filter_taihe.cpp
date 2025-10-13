@@ -384,4 +384,6 @@ Filter createFilter()
 
 // NOLINTBEGIN
 TH_EXPORT_CPP_API_createFilter(createFilter);
+TH_EXPORT_CPP_API_createHdrBrightnessBlender(createHdrBrightnessBlender);
+TH_EXPORT_CPP_API_createBrightnessBlender(createBrightnessBlender);
 // NOLINTEND
