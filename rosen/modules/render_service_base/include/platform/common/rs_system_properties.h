@@ -390,7 +390,8 @@ public:
     static bool GetClipRRectOptimizationEnabled();
 
     static bool GetNodeMemClearEnabled();
-
+    
+    static bool GetRSNodeExceedKillEnabled();
 
 private:
     RSSystemProperties() = default;
