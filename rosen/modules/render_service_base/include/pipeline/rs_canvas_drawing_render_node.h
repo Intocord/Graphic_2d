@@ -76,6 +76,7 @@ public:
 
     void ApplyModifiers() override;
     bool CheckCachedOp();
+    bool HasCachedOp() const;
 
 private:
     explicit RSCanvasDrawingRenderNode(

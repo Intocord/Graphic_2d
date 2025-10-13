@@ -391,6 +391,9 @@ Drawing::Bitmap RSCanvasDrawingRenderNode::GetBitmap(const uint64_t tid)
     if (!image_->AsLegacyBitmap(bitmap)) {
         RS_LOGE("RSCanvasDrawingRenderNode::GetBitmap: asLegacyBitmap failed");
     }
+    if (cachedOpCount_ > 0) {
+        RS_LOGW("RSCanvasDrawingRenderNode::GetBitmap: has unused OP, bitmap may be incorrect.");
+    }
     return bitmap;
 }
 
@@ -419,6 +422,9 @@ bool RSCanvasDrawingRenderNode::GetPixelmap(std::shared_ptr<Media::PixelMap> pix
         return false;
     }
 
+    if (cachedOpCount_ > 0) {
+        RS_LOGW("RSCanvasDrawingRenderNode::GetPixelmap: has unused OP, pixelMap may be incorrect.");
+    }
     Drawing::ImageInfo info = Drawing::ImageInfo { pixelmap->GetWidth(), pixelmap->GetHeight(),
         Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_PREMUL };
     if (!drawCmdList) {
@@ -735,6 +741,11 @@ bool RSCanvasDrawingRenderNode::CheckCachedOp()
         return true;
     }
     return false;
+}
+
+bool RSCanvasDrawingRenderNode::HasCachedOp() const
+{
+    return cachedOpCount_ > 0;
 }
 } // namespace Rosen
 } // namespace OHOS
