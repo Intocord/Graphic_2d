@@ -92,6 +92,8 @@ bool TypefaceFuzzTest002(const uint8_t* data, size_t size)
  * 1. MakeFromStream(std::unique_ptr<MemoryStream> memoryStream)
  * 2. MakeFromStream(std::unique_ptr<MemoryStream> memoryStream,
  *       const FontArguments& fontArguments);
+ * 3. MakeFromAshmem(const uint8_t* data, uint32_t size, uint32_t hash, const std::string& name);
+ * 4. MakeFromAshmem(int32_t fd, uint32_t size);
  */
 bool TypefaceFuzzTest003(const uint8_t* data, size_t size)
 {
@@ -115,8 +117,11 @@ bool TypefaceFuzzTest003(const uint8_t* data, size_t size)
     args.SetCollectionIndex(index);
     std::shared_ptr<Typeface> typeface2 = Typeface::MakeFromStream(std::move(memoryStream), args);
     std::shared_ptr<Typeface> typeface3 = Typeface::MakeFromStream(nullptr, args);
+    std::shared_ptr<Typeface> typeface4 =
+        Typeface::MakeFromAshmem(reinterpret_cast<const uint8_t*>(fontData), length, 0, "");
+    std::shared_ptr<Typeface> typeface5 = Typeface::MakeFromAshmem(GetObject<int32_t>(), GetObject<uint32_t>());
     if (fontData != nullptr) {
-        delete [] fontData;
+        delete[] fontData;
         fontData = nullptr;
     }
     return true;
