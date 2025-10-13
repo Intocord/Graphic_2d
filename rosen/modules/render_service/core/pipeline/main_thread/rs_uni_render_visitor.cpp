@@ -1261,7 +1261,7 @@ void RSUniRenderVisitor::QuickPrepareSurfaceRenderNode(RSSurfaceRenderNode& node
     }
     HandleTunnelLayerId(node);
     PrepareForMultiScreenViewSurfaceNode(node);
-    /// CollectSurfaceLockLayer(xxx);
+    CollectSurfaceLockLayer(node);
     RS_OPTIONAL_TRACE_END_LEVEL(TRACE_LEVEL_PRINT_NODEID);
 }
 
@@ -3638,6 +3638,21 @@ void RSUniRenderVisitor::UpdateChildBlurBehindWindowAbsMatrix(RSRenderNode& node
     }
 }
 
-// CollectSurfaceLockLayer
+void RSUniRenderVisitor::CollectSurfaceLockLayer(RSSurfaceRenderNode& node)
+{
+    bool isSurfaceLockLayer = node.GetFixRotationByUser();
+    auto hardwareEnabledNodes = node.GetChildHardwareEnabledNodes();
+    for (auto surfaceNode : hardwareEnabledNodes) {
+        auto surfaceNodePtr = surfaceNode.lock();
+        if (!surfaceNodePtr || !(surfaceNodePtr->IsOnTheTree())) {
+            continue;
+        }
+        isSurfaceLockLayer = isSurfaceLockLayer || surfaceNodePtr->GetFixRotationByUser();
+        if (isSurfaceLockLayer) {
+            break;
+        }
+    }
+    RSMainThread::Instance()->SetHasSurfaceLockLayer(isSurfaceLockLayer);
+}
 } // namespace Rosen
 } // namespace OHOS

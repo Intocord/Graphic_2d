@@ -1447,15 +1447,15 @@ HWTEST_F(RSRenderServiceConnectionStubTest, GetScreenHDRStatus003, TestSize.Leve
 }
 
 /**
- * @tc.name: TaskSurfaceCaptureWithAllWindowsTest001
- * @tc.desc: Test TaskSurfaceCaptureWithAllWindows for success
+ * @tc.name: TakeSurfaceCaptureWithAllWindowsTest001
+ * @tc.desc: Test TakeSurfaceCaptureWithAllWindows for success
  * @tc.type: FUNC
  * @tc.require: issueICQ74B
  */
-HWTEST_F(RSRenderServiceConnectionStubTest, TaskSurfaceCaptureWithAllWindowsTest001, TestSize.Level2)
+HWTEST_F(RSRenderServiceConnectionStubTest, TakeSurfaceCaptureWithAllWindowsTest001, TestSize.Level2)
 {
     ASSERT_NE(connectionStub_, nullptr);
-
+ 
     bool checkDrmAndSurfaceLock = false;
     NodeId displayNodeId = 123;
     MessageParcel data;
@@ -1495,12 +1495,12 @@ HWTEST_F(RSRenderServiceConnectionStubTest, TaskSurfaceCaptureWithAllWindowsTest
 }
 
 /**
- * @tc.name: TaskSurfaceCaptureWithAllWindowsTest002
- * @tc.desc: Test TaskSurfaceCaptureWithAllWindows for task execution
+ * @tc.name: TakeSurfaceCaptureWithAllWindowsTest002
+ * @tc.desc: Test TakeSurfaceCaptureWithAllWindows
  * @tc.type: FUNC
  * @tc.require: issueICQ74B
  */
-HWTEST_F(RSRenderServiceConnectionStubTest, TaskSurfaceCaptureWithAllWindowsTest002, TestSize.Level2)
+HWTEST_F(RSRenderServiceConnectionStubTest, TakeSurfaceCaptureWithAllWindowsTest002, TestSize.Level2)
 {
     constexpr uint32_t TIME_OF_CAPTURE_TASK = 100000;
     auto runner = RSMainThread::Instance()->runner_;
@@ -1516,30 +1516,30 @@ HWTEST_F(RSRenderServiceConnectionStubTest, TaskSurfaceCaptureWithAllWindowsTest
     connection->mainThread_ = nullptr;
     RSSurfaceCaptureConfig captureConfig;
     RSSurfaceCapturePermissions permissions;
-    auto ret = connection->TaskSurfaceCaptureWithAllWindows(0, nullptr, captureConfig, false, permissions);
+    auto ret = connection->TakeSurfaceCaptureWithAllWindows(0, nullptr, captureConfig, false, permissions);
     EXPECT_EQ(ret, ERR_PERMISSION_DENIED);
     sptr<RSISurfaceCaptureCallback> callback = new RSSurfaceCaptureCallbackStubMock();
     ASSERT_NE(callback, nullptr);
-    ret = connection->TaskSurfaceCaptureWithAllWindows(0, callback, captureConfig, false, permissions);
+    ret = connection->TakeSurfaceCaptureWithAllWindows(0, callback, captureConfig, false, permissions);
     EXPECT_EQ(ret, ERR_PERMISSION_DENIED);
 
     ASSERT_NE(mainThread, nullptr);
     connection->mainThread_ = mainThread;
     permissions.screenCapturePermission = false;
     permissions.isSystemCalling = false;
-    ret = connection->TaskSurfaceCaptureWithAllWindows(0, nullptr, captureConfig, false, permissions);
+    ret = connection->TakeSurfaceCaptureWithAllWindows(0, nullptr, captureConfig, false, permissions);
     EXPECT_EQ(ret, ERR_PERMISSION_DENIED);
     permissions.screenCapturePermission = true;
     permissions.isSystemCalling = false;
-    ret = connection->TaskSurfaceCaptureWithAllWindows(0, callback, captureConfig, false, permissions);
+    ret = connection->TakeSurfaceCaptureWithAllWindows(0, callback, captureConfig, false, permissions);
     EXPECT_EQ(ret, ERR_PERMISSION_DENIED);
 
     permissions.screenCapturePermission = true;
     permissions.isSystemCalling = true;
-    ret = connection->TaskSurfaceCaptureWithAllWindows(0, nullptr, captureConfig, false, permissions);
+    ret = connection->TakeSurfaceCaptureWithAllWindows(0, nullptr, captureConfig, false, permissions);
     usleep(TIME_OF_CAPTURE_TASK);
     EXPECT_EQ(ret, ERR_NONE);
-    ret = connection->TaskSurfaceCaptureWithAllWindows(0, callback, captureConfig, false, permissions);
+    ret = connection->TakeSurfaceCaptureWithAllWindows(0, callback, captureConfig, false, permissions);
     usleep(TIME_OF_CAPTURE_TASK);
     EXPECT_EQ(ret, ERR_NONE);
 
@@ -1551,13 +1551,13 @@ HWTEST_F(RSRenderServiceConnectionStubTest, TaskSurfaceCaptureWithAllWindowsTest
     ASSERT_NE(displayNode, nullptr);
     auto& nodeMap = connection->mainThread_->GetContext().GetMutableNodeMap();
     EXPECT_TRUE(nodeMap.RegisterRenderNode(displayNode));
-    ret = connection->TaskSurfaceCaptureWithAllWindows(displayNodeId, nullptr, captureConfig, false, permissions);
+    ret = connection->TakeSurfaceCaptureWithAllWindows(displayNodeId, nullptr, captureConfig, false, permissions);
     usleep(TIME_OF_CAPTURE_TASK);
     EXPECT_EQ(ret, ERR_NONE);
-    ret = connection->TaskSurfaceCaptureWithAllWindows(displayNodeId, callback, captureConfig, false, permissions);
+    ret = connection->TakeSurfaceCaptureWithAllWindows(displayNodeId, callback, captureConfig, false, permissions);
     usleep(TIME_OF_CAPTURE_TASK);
     EXPECT_EQ(ret, ERR_NONE);
-    ret = connection->TaskSurfaceCaptureWithAllWindows(displayNodeId, callback, captureConfig, false, permissions);
+    ret = connection->TakeSurfaceCaptureWithAllWindows(displayNodeId, callback, captureConfig, false, permissions);
     usleep(TIME_OF_CAPTURE_TASK);
     EXPECT_EQ(ret, ERR_NONE);
 
@@ -1566,12 +1566,12 @@ HWTEST_F(RSRenderServiceConnectionStubTest, TaskSurfaceCaptureWithAllWindowsTest
 }
 
 /**
- * @tc.name: TaskSurfaceCaptureWithAllWindowsTest003
- * @tc.desc: Test TaskSurfaceCaptureWithAllWindows for failures
+ * @tc.name: TakeSurfaceCaptureWithAllWindowsTest003
+ * @tc.desc: Test TakeSurfaceCaptureWithAllWindows
  * @tc.type: FUNC
  * @tc.require: issueICQ74B
  */
-HWTEST_F(RSRenderServiceConnectionStubTest, TaskSurfaceCaptureWithAllWindowsTest003, TestSize.Level2)
+HWTEST_F(RSRenderServiceConnectionStubTest, TakeSurfaceCaptureWithAllWindowsTest003, TestSize.Level2)
 {
     ASSERT_NE(connectionStub_, nullptr);
     MessageParcel data1;
@@ -1621,9 +1621,9 @@ HWTEST_F(RSRenderServiceConnectionStubTest, TaskSurfaceCaptureWithAllWindowsTest
 
 /**
  * @tc.name: FreezeScreenTest001
- * @tc.desc: Test FreezeScreen to freeze or unfreeze screen
+ * @tc.desc: Test FreezeScreen
  * @tc.type: FUNC
- * @tc.require: issueICS2J8
+ * @tc.require: issueICQ74B
  */
 HWTEST_F(RSRenderServiceConnectionStubTest, FreezeScreenTest001, TestSize.Level2)
 {
@@ -1692,7 +1692,104 @@ HWTEST_F(RSRenderServiceConnectionStubTest, FreezeScreenTest001, TestSize.Level2
     RSMainThread::Instance()->runner_ = runner;
     RSMainThread::Instance()->handler_ = handler;
 }
-// test
+
+/**
+ * @tc.name: FreezeScreenTest002
+ * @tc.desc: Test FreezeScreen to freeze or unfreeze screen
+ * @tc.type: FUNC
+ * @tc.require: issueICUQ08
+ */
+HWTEST_F(RSRenderServiceConnectionStubTest, FreezeScreenTest002, TestSize.Level2)
+{
+    constexpr uint32_t TIME_OF_FREEZE_TASK = 100000;
+    ASSERT_NE(connectionStub_, nullptr);
+    auto runner = RSMainThread::Instance()->runner_;
+    auto handler = RSMainThread::Instance()->handler_;
+    RSMainThread::Instance()->runner_ = AppExecFwk::EventRunner::Create("FreezeScreenTest002");
+    ASSERT_NE(RSMainThread::Instance()->runner_, nullptr);
+    RSMainThread::Instance()->handler_ = std::make_shared<AppExecFwk::EventHandler>(RSMainThread::Instance()->runner_);
+    ASSERT_NE(RSMainThread::Instance()->handler_, nullptr);
+    RSMainThread::Instance()->runner_->Run();
+    sptr<RSRenderServiceConnection> connection = iface_cast<RSRenderServiceConnection>(connectionStub_);
+    ASSERT_NE(connection, nullptr);
+    NodeId displayNodeId = 896;
+    NodeId screenNodeId = 54;
+    ScreenId screenId = 1;
+    RSDisplayNodeConfig displayNodeConfig;
+    std::shared_ptr<RSLogicalDisplayRenderNode> displayNode = std::shared_ptr<RSLogicalDisplayRenderNode>(
+        new RSLogicalDisplayRenderNode(displayNodeId, displayNodeConfig), RSRenderNodeGC::NodeDestructor);
+    ASSERT_NE(displayNode, nullptr);
+    std::shared_ptr<RSScreenRenderNode> screenNode = std::shared_ptr<RSScreenRenderNode>(
+        new RSScreenRenderNode(screenNodeId, screenId), RSRenderNodeGC::NodeDestructor);
+    ASSERT_NE(screenNode, nullptr);
+    displayNode->SetParent(screenNode);
+    auto& nodeMap = connection->mainThread_->GetContext().GetMutableNodeMap();
+    EXPECT_TRUE(nodeMap.RegisterRenderNode(displayNode));
+    EXPECT_TRUE(nodeMap.RegisterRenderNode(screenNode));
+    auto res = connection->FreezeScreen(displayNodeId, false);
+    usleep(TIME_OF_FREEZE_TASK);
+    ASSERT_EQ(res, ERR_OK);
+    res = connection->FreezeScreen(displayNodeId, true);
+    usleep(TIME_OF_FREEZE_TASK);
+    ASSERT_EQ(res, ERR_OK);
+
+    RSMainThread::Instance()->runner_ = runner;
+    RSMainThread::Instance()->handler_ = handler;
+}
+
+/**
+ * @tc.name: TakeSurfaceCaptureWithAllWindowsTest004
+ * @tc.desc: Test TakeSurfaceCaptureWithAllWindows for drm/surfacelock
+ * @tc.type: FUNC
+ * @tc.require: issueICUQ08
+ */
+HWTEST_F(RSRenderServiceConnectionStubTest, TakeSurfaceCaptureWithAllWindowsTest004, TestSize.Level2)
+{
+    constexpr uint32_t TIME_OF_CAPTURE_TASK = 100000;
+    auto runner = RSMainThread::Instance()->runner_;
+    auto handler = RSMainThread::Instance()->handler_;
+    RSMainThread::Instance()->runner_ = AppExecFwk::EventRunner::Create("TaskSurfaceCaptureWithAllWindowsTest004");
+    ASSERT_NE(RSMainThread::Instance()->runner_, nullptr);
+    RSMainThread::Instance()->handler_ = std::make_shared<AppExecFwk::EventHandler>(RSMainThread::Instance()->runner_);
+    ASSERT_NE(RSMainThread::Instance()->handler_, nullptr);
+    RSMainThread::Instance()->runner_->Run();
+    sptr<RSRenderServiceConnection> connection = iface_cast<RSRenderServiceConnection>(connectionStub_);
+    ASSERT_NE(connection, nullptr);
+
+    RSSurfaceCaptureConfig captureConfig;
+    RSSurfaceCapturePermissions permissions;
+    permissions.screenCapturePermission = true;
+    permissions.isSystemCalling = true;
+    NodeId displayNodeId = 45;
+    RSDisplayNodeConfig displayNodeConfig;
+    std::shared_ptr<RSLogicalDisplayRenderNode> displayNode = std::shared_ptr<RSLogicalDisplayRenderNode>(
+        new RSLogicalDisplayRenderNode(displayNodeId, displayNodeConfig), RSRenderNodeGC::NodeDestructor);
+    ASSERT_NE(displayNode, nullptr);
+    auto& nodeMap = connection->mainThread_->GetContext().GetMutableNodeMap();
+    EXPECT_TRUE(nodeMap.RegisterRenderNode(displayNode));
+    auto ret = connection->TakeSurfaceCaptureWithAllWindows(displayNodeId, nullptr, captureConfig, false, permissions);
+    usleep(TIME_OF_CAPTURE_TASK);
+    EXPECT_EQ(ret, ERR_NONE);
+    RSMainThread::Instance()->SetHasSurfaceLockLayer(false);
+    RSMainThread::Instance()->hasProtectedLayer_ = false;
+    RSMainThread::Instance()->hasSurfaceLockLayer_ = false;
+    EXPECT_FALSE(RSMainThread::Instance()->HasDRMOrSurfaceLockLayer());
+    ret = connection->TakeSurfaceCaptureWithAllWindows(displayNodeId, nullptr, captureConfig, true, permissions);
+    usleep(TIME_OF_CAPTURE_TASK);
+    EXPECT_EQ(ret, ERR_NONE);
+    RSMainThread::Instance()->hasProtectedLayer_ = true;
+    RSMainThread::Instance()->hasSurfaceLockLayer_ = true;
+    ret = connection->TakeSurfaceCaptureWithAllWindows(displayNodeId, nullptr, captureConfig, true, permissions);
+    usleep(TIME_OF_CAPTURE_TASK);
+    EXPECT_EQ(ret, ERR_NONE);
+    sptr<RSISurfaceCaptureCallback> callback = new RSSurfaceCaptureCallbackStubMock();
+    ret = connection->TakeSurfaceCaptureWithAllWindows(displayNodeId, callback, captureConfig, true, permissions);
+    usleep(TIME_OF_CAPTURE_TASK);
+    EXPECT_EQ(ret, ERR_NONE);
+
+    RSMainThread::Instance()->runner_ = runner;
+    RSMainThread::Instance()->handler_ = handler;
+}
 
 /**
  * @tc.name: DropFrameByPid

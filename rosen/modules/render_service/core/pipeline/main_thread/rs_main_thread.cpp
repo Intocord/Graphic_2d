@@ -2340,7 +2340,7 @@ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
                 if (!node->IsHardwareForcedDisabled()) {
                     node->MarkCurrentFrameHardwareEnabled();
                 }
-                // SetHasSurfaceLockLayer(xxx);
+                SetHasSurfaceLockLayer(node->GetFixRotationByUser());
             }
             renderThreadParams_->selfDrawables_ = std::move(selfDrawables_);
             renderThreadParams_->hardwareEnabledTypeDrawables_ = std::move(hardwareEnabledDrwawables_);
@@ -2510,7 +2510,7 @@ bool RSMainThread::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNod
             RS_LOGE("DoDirectComposition: surfaceNode is null!");
             continue;
         }
-        // SetHasSurfaceLockLayer(xxx);
+        SetHasSurfaceLockLayer(surfaceNode->GetFixRotationByUser());
         RSHdrUtil::UpdateSurfaceNodeNit(*surfaceNode, screenId);
         screenNode->CollectHdrStatus(surfaceNode->GetVideoHdrStatus());
         auto surfaceHandler = surfaceNode->GetRSSurfaceHandler();
@@ -5423,6 +5423,14 @@ void RSMainThread::SetForceRsDVsync(const std::string& sceneId)
     }
 }
 
-// void RSMainThread::SetHasSurfaceLockLayer(xxx)
+void RSMainThread::SetHasSurfaceLockLayer(bool hasSurfaceLockLayer)
+{
+    hasSurfaceLockLayer_ = hasSurfaceLockLayer_ || hasSurfaceLockLayer;
+}
+
+bool RSMainThread::HasDRMOrSurfaceLockLayer() const
+{
+    return hasSurfaceLockLayer_ || hasProtectedLayer_;
+}
 } // namespace Rosen
 } // namespace OHOS
