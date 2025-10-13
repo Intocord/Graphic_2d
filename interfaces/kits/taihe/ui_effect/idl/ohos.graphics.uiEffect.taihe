@@ -14,7 +14,7 @@
  */
 
 @!namespace("@ohos.graphics.uiEffect", "uiEffect")
-from ohos.multimedia.image.image use PixelMap;
+from ohos.multimedia.image use PixelMap;
 
 @!sts_inject("""
 static { loadLibrary("uieffect_taihe_native.z"); }
