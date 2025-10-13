@@ -47,6 +47,21 @@ void FontMgrTest::SetUp() {}
 void FontMgrTest::TearDown() {}
 
 /**
+ * @tc.name:LoadDynamicFont001
+ * @tc.desc: Test LoadDynamicFont
+ * @tc.type: FUNC
+ * @tc.require: I91F9L
+ */
+HWTEST_F(FontMgrTest, LoadDynamicFont001, TestSize.Level0)
+{
+    const std::string family = "family";
+    std::shared_ptr<FontMgr> mgr = FontMgr::CreateDynamicFontMgr();
+    ASSERT_NE(mgr, nullptr);
+    EXPECT_TRUE(mgr->LoadDynamicFont(family, Typeface::MakeDefault()));
+    EXPECT_TRUE(mgr->LoadDynamicFont(family, nullptr));
+}
+
+/**
  * @tc.name:LoadDynamicFont002
  * @tc.desc: Test LoadDynamicFont
  * @tc.type: FUNC

@@ -141,6 +141,7 @@ bool FontMgrFuzzTest004(const uint8_t* data, size_t size)
         dataText[i] =  GetObject<uint8_t>();
     }
     fontMgr->LoadDynamicFont(str, dataText, dataLength);
+    fontMgr->LoadDynamicFont(str, Typeface::MakeFromStream(std::make_unique<MemoryStream>(dataText, dataLength)));
     if (dataText != nullptr) {
         delete [] dataText;
         dataText = nullptr;
