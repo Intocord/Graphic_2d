@@ -62,6 +62,7 @@ bool ConvertVector2fFromAniPoint(uintptr_t point, OHOS::Rosen::Vector2f& values)
 bool ConvertVector3fFromAniPoint3D(uintptr_t point3D, OHOS::Rosen::Vector3f& values);
 bool ConvertVector4fFromAniRect(uintptr_t rect, OHOS::Rosen::Vector4f& values);
 bool ConvertVector4fFromAniColor(uintptr_t color, OHOS::Rosen::Vector4f& values);
+bool IsAniTuple(uintptr_t opaque);
 
 } // namespace ANI::UIEffect
 

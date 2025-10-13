@@ -25,6 +25,7 @@ copy_taihe_idl("copy_uieffect_taihe") {
   sources = [
     "$graphic_2d_root/interfaces/kits/taihe/ui_effect/idl/ohos.graphics.uiEffect.taihe",
   ]
+  external_deps = ["image_framework:copy_image_taihe"]
 }
 
 ohos_taihe("run_taihe") {
@@ -78,6 +79,7 @@ taihe_shared_library("uieffect_taihe_native") {
     "runtime_core:ani",
     "runtime_core:libarkruntime",
     "image_framework:image_taihe",
+    "image_framework:image",
   ]
 
   if (rosen_is_ohos) {
