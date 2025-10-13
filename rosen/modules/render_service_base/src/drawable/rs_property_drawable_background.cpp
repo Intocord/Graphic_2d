@@ -95,7 +95,8 @@ bool RSShadowDrawable::OnUpdate(const RSRenderNode& node)
     stagingRadius_ = properties.GetShadowRadius();
     needSync_ = true;
 
-    if (auto sdfEffectFilter = properties.GetSDFEffectFilter()) {
+    const std::shared_ptr<RSSDFEffectFilter> sdfEffectFilter = properties.GetSDFEffectFilter();
+    if (sdfEffectFilter) {
         stagingDrawWithSDF_ = true;
         Drawing::Color color(
             stagingColor_.GetRed(), stagingColor_.GetGreen(), stagingColor_.GetBlue(), stagingColor_.GetAlpha());
