@@ -100,11 +100,14 @@ void RSRenderServiceVisitor::PrepareLogicalDisplayRenderNode(RSLogicalDisplayRen
     ScreenInfo curScreenInfo = screenManager->QueryScreenInfo(node.GetScreenId());
     int32_t logicalScreenWidth = static_cast<int32_t>(node.GetRenderProperties().GetFrameWidth());
     int32_t logicalScreenHeight = static_cast<int32_t>(node.GetRenderProperties().GetFrameHeight());
+    RS_LOGE("yejiang PrepareLogicalDisplayRenderNode logicalScreenWidth:%{public}d, logicalScreenHeight:%{public}d",
+        logicalScreenWidth, logicalScreenHeight);
     if (logicalScreenWidth <= 0 || logicalScreenHeight <= 0) {
         logicalScreenWidth = static_cast<int32_t>(curScreenInfo.width);
         logicalScreenHeight = static_cast<int32_t>(curScreenInfo.height);
     }
     if (node.IsMirrorDisplay()) {
+        RS_LOGE("yejiang PrepareLogicalDisplayRenderNode IsMirrorDisplay");
         auto mirrorSource = node.GetMirrorSource();
         auto existingSource = mirrorSource.lock();
         if (!existingSource) {
@@ -117,11 +120,11 @@ void RSRenderServiceVisitor::PrepareLogicalDisplayRenderNode(RSLogicalDisplayRen
         PrepareChildren(*existingSource);
         return;
     }
-    auto rotation = node.GetRotation();
-    RS_LOGE("yejiang PrepareLogicalDisplayRenderNode rotation:%{public}" PRIu32, static_cast<uint32_t>(rotation));
-    if (rotation == ScreenRotation::ROTATION_90 || rotation == ScreenRotation::ROTATION_270) {
-        std::swap(logicalScreenWidth, logicalScreenHeight);
-    }
+    // auto rotation = node.GetRotation();
+    // RS_LOGE("yejiang PrepareLogicalDisplayRenderNode rotation:%{public}" PRIu32, static_cast<uint32_t>(rotation));
+    // if (rotation == ScreenRotation::ROTATION_90 || rotation == ScreenRotation::ROTATION_270) {
+    //     std::swap(logicalScreenWidth, logicalScreenHeight);
+    // }
     CreateCanvas(logicalScreenWidth, logicalScreenHeight);
     PrepareChildren(node);
 }
@@ -288,6 +291,8 @@ void RSRenderServiceVisitor::ProcessSurfaceRenderNode(RSSurfaceRenderNode& node)
 
 void RSRenderServiceVisitor::CreateCanvas(int32_t width, int32_t height, bool isMirrored)
 {
+    RS_LOGE("yejiang CreateCanvas width:%{public}d height:%{public}d isMirrored:%{public}s",
+        width, height, isMirrored ? "true" : "false");
     drawingCanvas_ = std::make_unique<Drawing::Canvas>(width, height);
     canvas_ = std::make_shared<RSPaintFilterCanvas>(drawingCanvas_.get());
     Drawing::Rect tmpRect(0, 0, width, height);
