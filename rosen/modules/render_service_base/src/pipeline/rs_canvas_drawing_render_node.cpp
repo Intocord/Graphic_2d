@@ -391,8 +391,8 @@ Drawing::Bitmap RSCanvasDrawingRenderNode::GetBitmap(const uint64_t tid)
     if (!image_->AsLegacyBitmap(bitmap)) {
         RS_LOGE("RSCanvasDrawingRenderNode::GetBitmap: asLegacyBitmap failed");
     }
-    if (cachedOpCount_ > 0) {
-        RS_LOGW("RSCanvasDrawingRenderNode::GetBitmap: has unused OP, bitmap may be incorrect.");
+    if (HasCachedOp()) {
+        RS_LOGE("RSCanvasDrawingRenderNode::GetBitmap: has unused OP, bitmap may be incorrect.");
     }
     return bitmap;
 }
@@ -422,8 +422,8 @@ bool RSCanvasDrawingRenderNode::GetPixelmap(std::shared_ptr<Media::PixelMap> pix
         return false;
     }
 
-    if (cachedOpCount_ > 0) {
-        RS_LOGW("RSCanvasDrawingRenderNode::GetPixelmap: has unused OP, pixelMap may be incorrect.");
+    if (HasCachedOp()) {
+        RS_LOGE("RSCanvasDrawingRenderNode::GetPixelmap: has unused OP, pixelMap may be incorrect.");
     }
     Drawing::ImageInfo info = Drawing::ImageInfo { pixelmap->GetWidth(), pixelmap->GetHeight(),
         Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_PREMUL };
@@ -520,7 +520,7 @@ void RSCanvasDrawingRenderNode::InitRenderParams()
 
 CM_INLINE void RSCanvasDrawingRenderNode::ApplyModifiers()
 {
-    if (cachedOpCount_ > 0 && !dirtyTypesNG_.test(static_cast<size_t>(ModifierNG::RSModifierType::CONTENT_STYLE))) {
+    if (HasCachedOp() && !dirtyTypesNG_.test(static_cast<size_t>(ModifierNG::RSModifierType::CONTENT_STYLE))) {
         dirtyTypesNG_.set(static_cast<int>(ModifierNG::RSModifierType::CONTENT_STYLE), true);
         std::lock_guard<std::mutex> lock(drawCmdListsMutex_);
         size_t opCount = 0;
@@ -580,18 +580,17 @@ void RSCanvasDrawingRenderNode::ApplyCachedCmdList(size_t& opCount)
 {
     while (!outOfLimitCmdList_.empty() && opCount < OP_COUNT_LIMIT_PER_FRAME) {
         auto drawCmdList = outOfLimitCmdList_.front();
+        outOfLimitCmdList_.pop_front();
         auto opItemSize = drawCmdList->GetOpItemSize();
         auto lastOpCount = opCount;
         opCount += opItemSize;
         if (opCount > OP_COUNT_LIMIT_PER_FRAME) {
-            outOfLimitCmdList_.pop_front();
             SplitDrawCmdList(OP_COUNT_LIMIT_PER_FRAME - lastOpCount, drawCmdList, false);
             break;
         }
         drawCmdListsNG_[ModifierNG::RSModifierType::CONTENT_STYLE].emplace_back(drawCmdList);
         cachedOpCount_ -= opItemSize;
         opCountAfterReset_ += opItemSize;
-        outOfLimitCmdList_.pop_front();
     }
 }
 
@@ -736,7 +735,7 @@ bool RSCanvasDrawingRenderNode::GetIsPostPlaybacked()
 
 bool RSCanvasDrawingRenderNode::CheckCachedOp()
 {
-    if (cachedOpCount_ > 0) {
+    if (HasCachedOp()) {
         SetDirty(true);
         return true;
     }

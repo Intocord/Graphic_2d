@@ -529,7 +529,7 @@ Drawing::Bitmap RSCanvasDrawingRenderNodeDrawable::GetBitmap(Drawing::GPUContext
     if (auto renderNode = renderNode_.lock()) {
         auto canvasDrawingRenderNode = std::static_pointer_cast<const RSCanvasDrawingRenderNode>(renderNode);
         if (canvasDrawingRenderNode->HasCachedOp()) {
-            RS_LOGW("RSCanvasDrawingRenderNodeDrawable::GetBitmap: has unused OP, bitmap may be incorrect.");
+            RS_LOGE("RSCanvasDrawingRenderNodeDrawable::GetBitmap: has unused OP, bitmap may be incorrect.");
         }
     }
 #if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
@@ -592,7 +592,7 @@ bool RSCanvasDrawingRenderNodeDrawable::GetPixelmap(const std::shared_ptr<Media:
     if (auto renderNode = renderNode_.lock()) {
         auto canvasDrawingRenderNode = std::static_pointer_cast<const RSCanvasDrawingRenderNode>(renderNode);
         if (canvasDrawingRenderNode->HasCachedOp()) {
-            RS_LOGW("RSCanvasDrawingRenderNodeDrawable::GetPixelmap: has unused OP, pixelMap may be incorrect.");
+            RS_LOGE("RSCanvasDrawingRenderNodeDrawable::GetPixelmap: has unused OP, pixelMap may be incorrect.");
         }
     }
     Drawing::ImageInfo info = Drawing::ImageInfo { pixelmap->GetWidth(), pixelmap->GetHeight(),
