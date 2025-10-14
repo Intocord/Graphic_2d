@@ -1187,7 +1187,6 @@ HWTEST_F(RSSurfaceRenderNodeTest, QuerySubAssignable002, TestSize.Level2)
     if (RSUniRenderJudgement::IsUniRender()) {
         node->InitRenderParams();
     }
-    node->SetHasFilter(true);
     
     ASSERT_EQ(node->QuerySubAssignable(false), false);
 }
@@ -1209,9 +1208,8 @@ HWTEST_F(RSSurfaceRenderNodeTest, QuerySubAssignable003, TestSize.Level2)
         node->InitRenderParams();
         childNode->InitRenderParams();
     }
-    childNode->SetHasFilter(true);
     node->SetChildHasVisibleFilter(true);
-    
+
     ASSERT_EQ(node->QuerySubAssignable(false), false);
 }
 
@@ -1233,10 +1231,9 @@ HWTEST_F(RSSurfaceRenderNodeTest, QuerySubAssignable004, TestSize.Level2)
         node->InitRenderParams();
         childNode->InitRenderParams();
     }
-    childNode->SetHasFilter(true);
     node->SetChildHasVisibleFilter(true);
     node->SetAbilityBGAlpha(MAX_ALPHA);
-    
+
     ASSERT_EQ(node->QuerySubAssignable(false), true);
 }
 
@@ -2003,7 +2000,7 @@ HWTEST_F(RSSurfaceRenderNodeTest, CheckValidFilterCacheFullyCoverTargetTest, Tes
     EXPECT_FALSE(node->isFilterCacheStatusChanged_);
     auto drawable = std::make_shared<DrawableV2::RSFilterDrawable>();
     drawable->stagingCacheManager_->isFilterCacheValid_ = true;
-    filterNode.drawableVec_[static_cast<uint32_t>(RSDrawableSlot::BACKGROUND_FILTER)] = drawable;
+    filterNode.GetDrawableVec(__func__)[static_cast<uint32_t>(RSDrawableSlot::BACKGROUND_FILTER)] = drawable;
     node->isFilterCacheFullyCovered_ = false;
     node->CheckValidFilterCacheFullyCoverTarget(filterNode, targetRect);
     EXPECT_FALSE(node->isFilterCacheStatusChanged_);
@@ -2136,12 +2133,12 @@ HWTEST_F(RSSurfaceRenderNodeTest, UpdateFilterCacheStatusIfNodeStatic, TestSize.
     node->filterNodes_.emplace_back(mockNode2);
     auto mockNode3 = std::make_shared<RSRenderNode>(id + 3);
     mockNode3->isOnTheTree_ = true;
-    mockNode3->GetMutableRenderProperties().backgroundFilter_ = std::make_shared<RSFilter>();
+    mockNode3->GetMutableRenderProperties().GetEffect().backgroundFilter_ = std::make_shared<RSFilter>();
     node->filterNodes_.emplace_back(mockNode3);
     auto mockNode4 = std::make_shared<RSRenderNode>(id + 4);
     mockNode4->isOnTheTree_ = true;
     mockNode4->GetMutableRenderProperties().needFilter_ = true;
-    mockNode4->GetMutableRenderProperties().filter_ = std::make_shared<RSFilter>();
+    mockNode4->GetMutableRenderProperties().GetEffect().filter_ = std::make_shared<RSFilter>();
     node->filterNodes_.emplace_back(mockNode4);
     std::shared_ptr<RSRenderNode> mockNode5 = nullptr;
     node->filterNodes_.emplace_back(mockNode5);
@@ -2150,7 +2147,7 @@ HWTEST_F(RSSurfaceRenderNodeTest, UpdateFilterCacheStatusIfNodeStatic, TestSize.
     std::shared_ptr<RSRenderNode> mockNode6 = std::make_shared<RSEffectRenderNode>(id + 6);
     mockNode6->isOnTheTree_ = true;
     mockNode6->GetMutableRenderProperties().needFilter_ = true;
-    mockNode6->GetMutableRenderProperties().backgroundFilter_ = std::make_shared<RSFilter>();
+    mockNode6->GetMutableRenderProperties().GetEffect().backgroundFilter_ = std::make_shared<RSFilter>();
     node->filterNodes_.emplace_back(mockNode6);
     node->UpdateFilterCacheStatusIfNodeStatic(RectI(0, 0, 100, 100), false);
     ASSERT_NE(node->filterNodes_.size(), 0);
@@ -2715,7 +2712,7 @@ HWTEST_F(RSSurfaceRenderNodeTest, DealWithDrawBehindWindowTransparentRegion002, 
 
     auto regionBeforeProcess = Occlusion::Region{Occlusion::Rect{defaultLargeRect}};
     testNode->opaqueRegion_ = regionBeforeProcess;
-    testNode->GetMutableRenderProperties().backgroundFilter_ = std::make_shared<RSFilter>();
+    testNode->GetMutableRenderProperties().GetEffect().backgroundFilter_ = std::make_shared<RSFilter>();
     testNode->drawBehindWindowRegion_ = defaultSmallRect;
     testNode->childrenBlurBehindWindow_ = { INVALID_NODEID };
 
@@ -2794,16 +2791,19 @@ HWTEST_F(RSSurfaceRenderNodeTest, SetTopLayerZOrderTest, TestSize.Level1)
  * @tc.name: SetSurfaceBufferOpaqueTest
  * @tc.desc: SetSurfaceBufferOpaque and GetSurfaceBufferOpaque
  * @tc.type: FUNC
- * @tc.require:
  */
 HWTEST_F(RSSurfaceRenderNodeTest, SetSurfaceBufferOpaqueTest, TestSize.Level1)
 {
     auto node = std::make_shared<RSSurfaceRenderNode>(id, context);
+    node->SetSurfaceBufferOpaque(true);
     node->stagingRenderParams_ = std::make_unique<RSRenderParams>(id);
     node->SetSurfaceBufferOpaque(true);
+    node->SetSurfaceBufferOpaque(true);
     ASSERT_EQ(node->GetSurfaceBufferOpaque(), true);
+    ASSERT_EQ(node->GetBlendType(), GraphicBlendType::GRAPHIC_BLEND_NONE);
     node->SetSurfaceBufferOpaque(false);
     ASSERT_FALSE(node->GetSurfaceBufferOpaque());
+    ASSERT_EQ(node->GetBlendType(), GraphicBlendType::GRAPHIC_BLEND_SRCOVER);
 }
 } // namespace Rosen
 } // namespace OHOS

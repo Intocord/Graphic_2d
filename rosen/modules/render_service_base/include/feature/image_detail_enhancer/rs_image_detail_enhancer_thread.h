@@ -20,6 +20,7 @@
 #include <unordered_map>
 #include <mutex>
 
+#include "common/rs_common_hook.h"
 #include "common/rs_macros.h"
 #include "event_handler.h"
 #include "pipeline/rs_draw_cmd.h"
@@ -63,18 +64,22 @@ private:
     void SetProcessReady(uint64_t imageId, bool flag);
     bool GetProcessReady(uint64_t imageId) const;
     bool IsSizeSupport(int srcWidth, int srcHeight, int dstWidth, int dstHeight);
+    bool GetSharpness(RSImageDetailEnhanceAlgoParams& param, float scaleRatio, float& sharpness);
 
 #if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
     bool IsTypeSupport(const std::shared_ptr<Media::PixelMap>& pixelMap);
     std::shared_ptr<Drawing::Image> ScaleByHDSampler(int dstWidth, int dstHeight,
-        std::shared_ptr<Drawing::Surface>& newSurface, std::shared_ptr<Drawing::Canvas>& newCanvas,
-        const std::shared_ptr<Drawing::Image>& srcImage);
+        sptr<SurfaceBuffer>& dstSurfaceBuffer, const std::shared_ptr<Drawing::Image>& srcImage);
     std::shared_ptr<Drawing::Image> ScaleByAAE(sptr<SurfaceBuffer>& dstSurfaceBuffer,
-        const std::shared_ptr<Drawing::Image>& srcImage, std::shared_ptr<Drawing::Canvas>& newCanvas);
+        const std::shared_ptr<Drawing::Image>& srcImage);
     void ExecuteTaskAsync(int dstWidth, int dstHeight, const std::shared_ptr<Drawing::Image>& image,
         uint64_t nodeId, uint64_t imageId);
 #endif
 
+    bool isParamValidate_ = false;
+    RSImageDetailEnhanceParams params_ = {};
+    RSImageDetailEnhanceAlgoParams slrParams_{};
+    RSImageDetailEnhanceAlgoParams esrParams_{};
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
     std::unordered_map<uint64_t, std::shared_ptr<Drawing::Image>> outImageMap_ = {};
@@ -93,8 +98,8 @@ public:
     sptr<SurfaceBuffer> CreateSurfaceBuffer(int width, int height);
     std::shared_ptr<Drawing::Surface> InitSurface(int dstWidth, int dstHeight, sptr<SurfaceBuffer>& dstSurfaceBuffer,
         const std::shared_ptr<Drawing::Image>& image);
-    std::shared_ptr<Drawing::Image> MakeImageFromSurfaceBuffer(std::shared_ptr<Drawing::Canvas>& canvas,
-        sptr<SurfaceBuffer>& surfaceBuffer, const std::shared_ptr<Drawing::Image>& image);
+    std::shared_ptr<Drawing::Image> MakeImageFromSurfaceBuffer(sptr<SurfaceBuffer>& surfaceBuffer,
+        const std::shared_ptr<Drawing::Image>& image);
     Drawing::ColorType GetColorTypeWithVKFormat(VkFormat vkFormat);
 #endif
 };

@@ -22,12 +22,23 @@
 #include <string>
 #include <vector>
 
+#include "feature/composite_layer/rs_composite_layer_utils.h"
 #include "feature/hyper_graphic_manager/rs_frame_rate_policy.h"
 #include "rs_trace.h"
 #include "sandbox_utils.h"
+#include "ui_effect/effect/include/background_color_effect_para.h"
+#include "ui_effect/effect/include/border_light_effect_para.h"
+#include "ui_effect/filter/include/filter_blur_para.h"
+#include "ui_effect/filter/include/filter_distort_para.h"
+#include "ui_effect/filter/include/filter_fly_out_para.h"
+#include "ui_effect/filter/include/filter_hdr_para.h"
+#include "ui_effect/filter/include/filter_pixel_stretch_para.h"
+#include "ui_effect/filter/include/filter_radius_gradient_blur_para.h"
+#include "ui_effect/filter/include/filter_water_ripple_para.h"
 #include "ui_effect/mask/include/ripple_mask_para.h"
 #include "ui_effect/property/include/rs_ui_filter_base.h"
 #include "ui_effect/property/include/rs_ui_shader_base.h"
+#include "ui_effect/property/include/rs_ui_mask_base.h"
 
 #include "animation/rs_animation.h"
 #include "animation/rs_animation_callback.h"
@@ -42,7 +53,6 @@
 #include "common/rs_obj_abs_geometry.h"
 #include "common/rs_optional_trace.h"
 #include "common/rs_vector4.h"
-#include "feature/composite_layer/rs_composite_layer_utils.h"
 #include "modifier/rs_modifier_manager_map.h"
 #include "modifier/rs_property.h"
 #include "modifier_ng/appearance/rs_alpha_modifier.h"
@@ -60,6 +70,7 @@
 #include "modifier_ng/appearance/rs_point_light_modifier.h"
 #include "modifier_ng/appearance/rs_shadow_modifier.h"
 #include "modifier_ng/appearance/rs_use_effect_modifier.h"
+#include "modifier_ng/appearance/rs_union_modifier.h"
 #include "modifier_ng/appearance/rs_visibility_modifier.h"
 #include "modifier_ng/background/rs_background_color_modifier.h"
 #include "modifier_ng/background/rs_background_image_modifier.h"
@@ -82,6 +93,7 @@
 #include "render/rs_filter.h"
 #include "render/rs_material_filter.h"
 #include "render/rs_path.h"
+#include "transaction/rs_sync_transaction_handler.h"
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_canvas_drawing_node.h"
 #include "ui/rs_canvas_node.h"
@@ -1217,6 +1229,11 @@ void RSNode::SetCornerRadius(const Vector4f& cornerRadius)
     SetPropertyNG<ModifierNG::RSBoundsClipModifier, &ModifierNG::RSBoundsClipModifier::SetCornerRadius>(cornerRadius);
 }
 
+void RSNode::SetCornerApplyType(RSCornerApplyType type)
+{
+    SetPropertyNG<ModifierNG::RSBoundsClipModifier, &ModifierNG::RSBoundsClipModifier::SetCornerApplyType>(type);
+}
+
 // transform
 void RSNode::SetRotation(const Quaternion& quaternion)
 {
@@ -1498,6 +1515,7 @@ void RSNode::SetRSUIContext(std::shared_ptr<RSUIContext> rsUIContext)
     // step3 register node to new nodeMap and move the command to the new RSUIContext
     RegisterNodeMap();
     if (preUIContext != nullptr) {
+        preUIContext->MoveModifier(rsUIContext, GetId());
         auto preTransaction = preUIContext->GetRSTransaction();
         auto curTransaction = rsUIContext->GetRSTransaction();
         if (preTransaction && curTransaction) {
@@ -1723,6 +1741,17 @@ void RSNode::SetParticleNoiseFields(const std::shared_ptr<ParticleNoiseFields>& 
 {
     SetPropertyNG<ModifierNG::RSParticleEffectModifier, &ModifierNG::RSParticleEffectModifier::SetParticleNoiseFields>(
         para);
+}
+void RSNode::SetParticleRippleFields(const std::shared_ptr<ParticleRippleFields>& para)
+{
+    SetPropertyNG<ModifierNG::RSParticleEffectModifier, &ModifierNG::RSParticleEffectModifier::SetParticleRippleFields>(
+        para);
+}
+
+void RSNode::SetParticleVelocityFields(const std::shared_ptr<ParticleVelocityFields>& para)
+{
+    SetPropertyNG<ModifierNG::RSParticleEffectModifier,
+        &ModifierNG::RSParticleEffectModifier::SetParticleVelocityFields>(para);
 }
 
 // foreground
@@ -2084,12 +2113,10 @@ void RSNode::SetVisualEffect(const VisualEffect* visualEffect)
         if (visualEffectPara == nullptr) {
             continue;
         }
-        if (visualEffectPara->GetParaType() == VisualEffectPara::BORDER_LIGHT_EFFECT) {
+        if (visualEffectPara->GetParaType() == VisualEffectPara::BORDER_LIGHT_EFFECT ||
+            visualEffectPara->GetParaType() == VisualEffectPara::COLOR_GRADIENT_EFFECT ||
+            visualEffectPara->GetParaType() == VisualEffectPara::HARMONIUM_EFFECT) {
             SetBackgroundNGShader(RSNGShaderBase::Create(visualEffectPara));
-        }
-        if (visualEffectPara->GetParaType() == VisualEffectPara::COLOR_GRADIENT_EFFECT) {
-            std::shared_ptr<RSNGShaderBase> headVisualEffect = RSNGShaderBase::Create(visualEffectPara);
-            SetBackgroundNGShader(headVisualEffect);
         }
         
         if (visualEffectPara->GetParaType() != VisualEffectPara::BACKGROUND_COLOR_EFFECT) {
@@ -2567,6 +2594,26 @@ void RSNode::SetAlwaysSnapshot(bool enable)
         enable);
 }
 
+void RSNode::SetUseUnion(bool useUnion)
+{
+    SetPropertyNG<ModifierNG::RSUnionModifier, &ModifierNG::RSUnionModifier::SetUseUnion>(useUnion);
+}
+
+void RSNode::SetSDFMask(const std::shared_ptr<RSNGMaskBase>& mask)
+{
+    if (!mask) {
+        std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
+        CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
+        auto modifier = GetModifierCreatedBySetter(ModifierNG::RSModifierType::UNION);
+        if (modifier == nullptr || !modifier->HasProperty(ModifierNG::RSPropertyType::SDF_MASK)) {
+            return;
+        }
+        modifier->DetachProperty(ModifierNG::RSPropertyType::SDF_MASK);
+        return;
+    }
+    SetPropertyNG<ModifierNG::RSUnionModifier, &ModifierNG::RSUnionModifier::SetSDFMask>(mask);
+}
+
 void RSNode::SetUseShadowBatching(bool useShadowBatching)
 {
     SetPropertyNG<ModifierNG::RSShadowModifier, &ModifierNG::RSShadowModifier::SetUseShadowBatching>(useShadowBatching);
@@ -2826,18 +2873,18 @@ bool RSNode::AnimationCallback(AnimationId animationId, AnimationCallbackEvent e
         ROSEN_LOGE("Failed to callback animation[%{public}" PRIu64 "], animation is null!", animationId);
         return false;
     }
-    if (event == FINISHED) {
+    if (event == AnimationCallbackEvent::FINISHED) {
         RemoveAnimationInner(animation);
         animation->CallFinishCallback();
         return true;
-    } else if (event == REPEAT_FINISHED) {
+    } else if (event == AnimationCallbackEvent::REPEAT_FINISHED) {
         animation->CallRepeatCallback();
         return true;
-    } else if (event == LOGICALLY_FINISHED) {
+    } else if (event == AnimationCallbackEvent::LOGICALLY_FINISHED) {
         animation->CallLogicallyFinishCallback();
         return true;
     }
-    ROSEN_LOGE("Failed to callback animation event[%{public}d], event is null!", event);
+    ROSEN_LOGE("Failed to callback animation event[%{public}d], event is null!", static_cast<int>(event));
     return false;
 }
 
@@ -2877,9 +2924,6 @@ void RSNode::DoFlushModifier()
             std::unique_ptr<RSCommand> command =
                 std::make_unique<RSAddModifierNG>(GetId(), modifier->CreateRenderModifier());
             AddCommand(command, IsRenderServiceNode(), GetFollowType(), GetId());
-            if (modifier->IsCustom()) {
-                std::static_pointer_cast<ModifierNG::RSCustomModifier>(modifier)->ClearDrawCmdList();
-            }
         }
     }
 }
@@ -3874,17 +3918,9 @@ void RSNode::DumpModifiers(std::string& out) const
         if (modifier == nullptr) {
             continue;
         }
-        auto customModifier =
-            modifier->IsCustom() ? std::static_pointer_cast<ModifierNG::RSCustomModifier>(modifier) : nullptr;
-        if (customModifier != nullptr) {
-            customModifier->UpdateDrawCmdList();
-        }
         auto renderModifier = modifier->CreateRenderModifier();
         if (renderModifier != nullptr) {
             renderModifier->Dump(modifierInfo, ",");
-        }
-        if (customModifier != nullptr) {
-            customModifier->ClearDrawCmdList();
         }
     }
     if (!modifierInfo.empty()) {
@@ -4089,9 +4125,6 @@ void RSNode::AddModifier(const std::shared_ptr<ModifierNG::RSModifier> modifier)
         std::unique_ptr<RSCommand> cmdForRemote =
             std::make_unique<RSAddModifierNG>(id_, modifier->CreateRenderModifier());
         AddCommand(cmdForRemote, true, GetFollowType(), id_);
-    }
-    if (modifier->IsCustom()) {
-        std::static_pointer_cast<ModifierNG::RSCustomModifier>(modifier)->ClearDrawCmdList();
     }
 }
 

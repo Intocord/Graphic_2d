@@ -44,10 +44,12 @@ bool RSUniRenderVirtualProcessor::InitForRenderThread(DrawableV2::RSScreenRender
 
     auto screenManager = CreateOrGetScreenManager();
     if (screenManager == nullptr) {
+        RS_LOGE("RSUniRenderVirtualProcessor::%{public}s: ScreenManager is nullptr", __func__);
         return false;
     }
     auto params = static_cast<RSScreenRenderParams*>(screenDrawable.GetRenderParams().get());
     if (!params) {
+        RS_LOGE("RSUniRenderVirtualProcessor::%{public}s: ScreenParams is nullptr", __func__);
         return false;
     }
 
@@ -473,6 +475,24 @@ void RSUniRenderVirtualProcessor::MergeMirrorFenceToHardwareEnabledDrawables()
     }
 }
 
+void RSUniRenderVirtualProcessor::SetVirtualScreenFenceToRenderThread()
+{
+    if (renderFrame_ == nullptr) {
+        RS_LOGE("RSUniRenderVirtualProcessor::%{public}s renderFrame_ null!", __func__);
+        return;
+    }
+    auto acquireFence = renderFrame_->GetAcquireFence();
+    if (!acquireFence || !acquireFence->IsValid()) {
+        RS_LOGE("RSUniRenderVirtualProcessor::%{public}s acquireFence not valid!", __func__);
+        return;
+    }
+    RSUniRenderThread::Instance().SetAcquireFence(acquireFence);
+    RS_TRACE_NAME_FMT("RSUniRenderVirtualProcessor::%s: screen: %" PRIu64 " fence set to render thread!",
+            __func__, virtualScreenId_);
+    RS_LOGD("RSUniRenderVirtualProcessor::%{public}s: screen: %{public}" PRIu64 " fence set to render thread!",
+        __func__, virtualScreenId_);
+}
+
 void RSUniRenderVirtualProcessor::PostProcess()
 {
     if (renderFrame_ == nullptr || renderEngine_ == nullptr) {
@@ -486,6 +506,7 @@ void RSUniRenderVirtualProcessor::PostProcess()
     if (isMirror_) {
         MergeMirrorFenceToHardwareEnabledDrawables();
     }
+    SetVirtualScreenFenceToRenderThread();
     RS_LOGD("RSUniRenderVirtualProcessor::PostProcess, FlushFrame succeed.");
     RS_OPTIONAL_TRACE_NAME_FMT("RSUniRenderVirtualProcessor::PostProcess, FlushFrame succeed.");
 }
@@ -527,6 +548,8 @@ void RSUniRenderVirtualProcessor::Fill(RSPaintFilterCanvas& canvas,
         mirrorScaleX_ = mirrorWidth / mainWidth;
         mirrorScaleY_ = mirrorHeight / mainHeight;
         canvas.Scale(mirrorScaleX_, mirrorScaleY_);
+        RS_LOGD("RSUniRenderVirtualProcessor::Fill: scaleX: %{public}f, scaleY: %{public}f",
+            mirrorScaleX_, mirrorScaleY_);
     }
 }
 
@@ -565,7 +588,8 @@ void RSUniRenderVirtualProcessor::UniScale(RSPaintFilterCanvas& canvas,
 
     canvas.Scale(mirrorScaleX_, mirrorScaleY_);
     canvas.Translate(startX, startY);
-    RS_LOGD("RSUniRenderVirtualProcessor::UniScale: Translate startX: %{public}f, startY: %{public}f", startX, startY);
+    RS_LOGD("RSUniRenderVirtualProcessor::UniScale: Translate startX: %{public}f, startY: %{public}f"
+        " scaleX: %{public}f, scaleY: %{public}f", startX, startY, mirrorScaleX_, mirrorScaleY_);
 }
 
 bool RSUniRenderVirtualProcessor::EnableSlrScale()

@@ -160,7 +160,7 @@ bool RSInterfaces::SetWatermark(const std::string& name, std::shared_ptr<Media::
         return false;
     }
     if (watermark && (watermark->IsAstc() || watermark->GetCapacity() > WATERMARK_PIXELMAP_SIZE_LIMIT)) {
-        ROSEN_LOGE("SetWatermark failed, watermark[%{public}d, %{public}d] is error",
+        ROSEN_LOGE("SetWatermark failed, watermark[%{public}d, %{public}u] is error",
             watermark->IsAstc(), watermark->GetCapacity());
         return false;
     }
@@ -180,7 +180,7 @@ uint32_t RSInterfaces::SetSurfaceWatermark(pid_t pid, const std::string &name,
         return SurfaceWatermarkStatusCode::WATER_MARK_NAME_ERROR;
     }
     if (watermark && watermark->IsAstc()) {
-        ROSEN_LOGE("SetSurfaceWatermark failed, watermark[%{public}d, %{public}d] is error",
+        ROSEN_LOGE("SetSurfaceWatermark failed, watermark[%{public}d, %{public}u] is error",
             watermark->IsAstc(), watermark->GetCapacity());
         return SurfaceWatermarkStatusCode::WATER_MARK_IMG_ASTC_ERROR;
     }
@@ -263,6 +263,17 @@ int32_t RSInterfaces::SetScreenSwitchingNotifyCallback(const ScreenSwitchingNoti
 {
     ROSEN_LOGI("RSInterfaces::%{public}s", __func__);
     return renderServiceClient_->SetScreenSwitchingNotifyCallback(callback);
+}
+
+int32_t RSInterfaces::SetBrightnessInfoChangeCallback(const BrightnessInfoChangeCallback& callback)
+{
+    ROSEN_LOGI("RSInterfaces::%{public}s", __func__);
+    return renderServiceClient_->SetBrightnessInfoChangeCallback(callback);
+}
+
+int32_t RSInterfaces::GetBrightnessInfo(ScreenId screenId, BrightnessInfo& brightnessInfo)
+{
+    return renderServiceClient_->GetBrightnessInfo(screenId, brightnessInfo);
 }
 
 int32_t RSInterfaces::GetPixelMapByProcessId(std::vector<PixelMapInfo>& pixelMapInfoVector, pid_t pid)
@@ -367,9 +378,9 @@ bool RSInterfaces::TakeSurfaceCapture(NodeId id,
 }
 
 #ifndef ROSEN_ARKUI_X
-void RSInterfaces::SetScreenActiveMode(ScreenId id, uint32_t modeId)
+uint32_t RSInterfaces::SetScreenActiveMode(ScreenId id, uint32_t modeId)
 {
-    renderServiceClient_->SetScreenActiveMode(id, modeId);
+    return renderServiceClient_->SetScreenActiveMode(id, modeId);
 }
 #endif // !ROSEN_ARKUI_X
 void RSInterfaces::SetScreenRefreshRate(ScreenId id, int32_t sceneId, int32_t rate)

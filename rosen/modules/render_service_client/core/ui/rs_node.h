@@ -32,18 +32,8 @@
 #include <optional>
 #include <unordered_map>
 
-#include "recording/recording_canvas.h"
-#include "ui_effect/effect/include/background_color_effect_para.h"
-#include "ui_effect/effect/include/border_light_effect_para.h"
 #include "ui_effect/effect/include/visual_effect.h"
 #include "ui_effect/filter/include/filter.h"
-#include "ui_effect/filter/include/filter_blur_para.h"
-#include "ui_effect/filter/include/filter_distort_para.h"
-#include "ui_effect/filter/include/filter_fly_out_para.h"
-#include "ui_effect/filter/include/filter_hdr_para.h"
-#include "ui_effect/filter/include/filter_pixel_stretch_para.h"
-#include "ui_effect/filter/include/filter_radius_gradient_blur_para.h"
-#include "ui_effect/filter/include/filter_water_ripple_para.h"
 
 #include "animation/rs_animation_timing_curve.h"
 #include "animation/rs_animation_timing_protocol.h"
@@ -51,17 +41,14 @@
 #include "animation/rs_particle_params.h"
 #include "animation/rs_symbol_node_config.h"
 #include "animation/rs_transition_effect.h"
-#include "command/rs_animation_command.h"
 #include "common/rs_vector2.h"
 #include "common/rs_vector4.h"
 #include "modifier/rs_modifier_extractor.h"
 #include "modifier/rs_showing_properties_freezer.h"
 #include "modifier_ng/rs_modifier_ng_type.h"
-#include "pipeline/rs_recording_canvas.h"
 #include "property/rs_properties.h"
 #include "render/rs_mask.h"
 #include "render/rs_path.h"
-#include "transaction/rs_sync_transaction_handler.h"
 #include "transaction/rs_transaction_handler.h"
 
 namespace OHOS {
@@ -80,7 +67,10 @@ class RSObjAbsGeometry;
 class RSUIContext;
 class RSNGFilterBase;
 class RSNGShaderBase;
+class RSNGMaskBase;
+class Blender;
 enum class CancelAnimationStatus;
+enum class AnimationCallbackEvent : uint16_t;
 
 namespace ModifierNG {
 class RSModifier;
@@ -575,6 +565,14 @@ public:
     void SetCornerRadius(const Vector4f& cornerRadius);
 
     /**
+     * @brief Sets the corner apply type of the node.
+     *
+     * @param type The type applied to each rounded corner, when the four corner radius are different,
+     * the offscreen type cannot be enabled.
+     */
+    void SetCornerApplyType(RSCornerApplyType type);
+
+    /**
      * @brief Sets the rotation of the node.
      *
      * @param quaternion A Quaternion representing the rotation to be applied to the node.
@@ -856,6 +854,8 @@ public:
         std::vector<ParticleParams>& particleParams, const std::function<void()>& finishCallback = nullptr);
     void SetEmitterUpdater(const std::vector<std::shared_ptr<EmitterUpdater>>& para);
     void SetParticleNoiseFields(const std::shared_ptr<ParticleNoiseFields>& para);
+    void SetParticleRippleFields(const std::shared_ptr<ParticleRippleFields>& para);
+    void SetParticleVelocityFields(const std::shared_ptr<ParticleVelocityFields>& para);
 
     /**
      * @brief Sets the foreground color of the node.
@@ -1534,6 +1534,20 @@ public:
     void SetColorBlendMode(RSColorBlendMode colorBlendMode);
 
     void SetColorBlendApplyType(RSColorBlendApplyType colorBlendApplyType);
+
+    /**
+     * @brief Sets the flag to indicate the usage of SDF Union.
+     *
+     * @param useUnion Indicates whether to enable the SDF Union.
+     */
+    void SetUseUnion(bool useUnion);
+
+    /**
+     * @brief Sets the SDF Mask.
+     *
+     * @param mask SDF Mask (SDF Union OP mask, SDF Smooth Union OP Mask, SDF RRect Mask)
+     */
+    void SetSDFMask(const std::shared_ptr<RSNGMaskBase>& mask);
 
     // driven render was shelved, functions will be deleted soon [start]
     void MarkDrivenRender(bool flag) {}

@@ -18,14 +18,15 @@
 #include <algorithm>
 #include <string>
 
-#include "common/rs_obj_abs_geometry.h"
 #include "command/rs_canvas_node_command.h"
 #include "command/rs_node_command.h"
-#include "platform/common/rs_log.h"
+#include "common/rs_obj_abs_geometry.h"
 #include "common/rs_obj_geometry.h"
 #include "common/rs_optional_trace.h"
 #include "pipeline/rs_draw_cmd_list.h"
 #include "pipeline/rs_node_map.h"
+#include "pipeline/rs_recording_canvas.h"
+#include "platform/common/rs_log.h"
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_ui_context.h"
 #ifdef RS_ENABLE_VK
@@ -153,6 +154,7 @@ void RSCanvasNode::FinishRecording()
         std::make_unique<RSCanvasNodeUpdateRecording>(GetId(), recording, modifierType);
     AddCommand(command, IsRenderServiceNode());
     recordingUpdated_ = true;
+    drawCmdList_ = recording;
 }
 
 void RSCanvasNode::DrawOnNode(ModifierNG::RSModifierType type, DrawFunc func)
@@ -178,6 +180,7 @@ void RSCanvasNode::DrawOnNode(ModifierNG::RSModifierType type, DrawFunc func)
         std::make_unique<RSCanvasNodeUpdateRecording>(GetId(), recording, static_cast<uint16_t>(type));
     if (AddCommand(command, IsRenderServiceNode())) {
         recordingUpdated_ = true;
+        drawCmdList_ = recording;
     }
 }
 

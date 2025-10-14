@@ -241,6 +241,7 @@ void RSRenderServiceConnection::CleanAll(bool toDelete) noexcept
             connection->CleanRenderNodes();
             connection->CleanFrameRateLinkers();
             connection->CleanFrameRateLinkerExpectedFpsCallbacks();
+            connection->CleanBrightnessInfoChangeCallbacks();
         }).wait();
     mainThread_->ScheduleTask(
         [weakThis = wptr<RSRenderServiceConnection>(this)]() {
@@ -1045,21 +1046,49 @@ int32_t RSRenderServiceConnection::SetScreenSwitchingNotifyCallback(sptr<RSIScre
     return status;
 }
 
-void RSRenderServiceConnection::SetScreenActiveMode(ScreenId id, uint32_t modeId)
+int32_t RSRenderServiceConnection::SetBrightnessInfoChangeCallback(sptr<RSIBrightnessInfoChangeCallback> callback)
+{
+    if (mainThread_ == nullptr) {
+        return INVALID_ARGUMENTS;
+    }
+    auto task = [this, &callback]() {
+        auto& context = mainThread_->GetContext();
+        return context.SetBrightnessInfoChangeCallback(remotePid_, callback);
+    };
+    return mainThread_->ScheduleTask(task).get();
+}
+
+void RSRenderServiceConnection::CleanBrightnessInfoChangeCallbacks() noexcept
+{
+    if (mainThread_ == nullptr) {
+        return;
+    }
+    auto& context = mainThread_->GetContext();
+    context.SetBrightnessInfoChangeCallback(remotePid_, nullptr);
+}
+
+int32_t RSRenderServiceConnection::GetBrightnessInfo(ScreenId screenId, BrightnessInfo& brightnessInfo)
+{
+    brightnessInfo = RSLuminanceControl::Get().GetBrightnessInfo(screenId);
+    return StatusCode::SUCCESS;
+}
+
+uint32_t RSRenderServiceConnection::SetScreenActiveMode(ScreenId id, uint32_t modeId)
 {
     if (!screenManager_) {
-        return;
+        return StatusCode::SCREEN_MANAGER_NULL;
     }
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
         return RSHardwareThread::Instance().ScheduleTask(
-            [=]() { screenManager_->SetScreenActiveMode(id, modeId); }).wait();
+            [=]() { return screenManager_->SetScreenActiveMode(id, modeId); }).get();
 #endif
     } else if (mainThread_ != nullptr) {
         return mainThread_->ScheduleTask(
-            [=]() { screenManager_->SetScreenActiveMode(id, modeId); }).wait();
+            [=]() { return screenManager_->SetScreenActiveMode(id, modeId); }).get();
     }
+    return StatusCode::RS_CONNECTION_ERROR;
 }
 
 void RSRenderServiceConnection::SetScreenRefreshRate(ScreenId id, int32_t sceneId, int32_t rate)
@@ -1619,7 +1648,7 @@ ErrCode RSRenderServiceConnection::TakeSurfaceCaptureWithAllWindows(NodeId id,
         captureParam.id = id;
         captureParam.config = captureConfig;
         captureParam.isSystemCalling = hasPermission;
-        captureParam.ignoreSpecialLayer = hasPermission;
+        captureParam.needCaptureSpecialLayer = hasPermission;
         RSSurfaceCaptureTaskParallel::CheckModifiers(id, captureConfig.useCurWindow);
         RSSurfaceCaptureTaskParallel::Capture(callback, captureParam);
     };
@@ -3016,27 +3045,27 @@ bool RSRenderServiceConnection::NotifySoftVsyncRateDiscountEvent(uint32_t pid,
 
     std::vector<uint64_t> linkerIds = appVSyncDistributor_->GetVsyncNameLinkerIds(pid, name);
     if (linkerIds.empty()) {
-        RS_LOGW("NotifySoftVsyncRateDiscountEvent: pid=%{public}d linkerIds is nullptr.",
+        RS_LOGW("NotifySoftVsyncRateDiscountEvent: pid=%{public}u linkerIds is nullptr.",
             pid);
         return false;
     }
 
     auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
     if (frameRateMgr == nullptr) {
-        RS_LOGW("NotifySoftVsyncRateDiscountEvent: pid=%{public}d frameRateMgr is nullptr.",
+        RS_LOGW("NotifySoftVsyncRateDiscountEvent: pid=%{public}u frameRateMgr is nullptr.",
             pid);
         return false;
     }
 
     if (!frameRateMgr->SetVsyncRateDiscountLTPO(linkerIds, rateDiscount)) {
-        RS_LOGW("NotifySoftVsyncRateDiscountEvent: pid=%{public}d Set LTPO fail.",
+        RS_LOGW("NotifySoftVsyncRateDiscountEvent: pid=%{public}u Set LTPO fail.",
             pid);
         return false;
     }
 
     VsyncError ret = appVSyncDistributor_->SetVsyncRateDiscountLTPS(pid, name, rateDiscount);
     if (ret != VSYNC_ERROR_OK) {
-        RS_LOGW("NotifySoftVsyncRateDiscountEvent: pid=%{public}d Set LTPS fail.",
+        RS_LOGW("NotifySoftVsyncRateDiscountEvent: pid=%{public}u Set LTPS fail.",
             pid);
         return false;
     }

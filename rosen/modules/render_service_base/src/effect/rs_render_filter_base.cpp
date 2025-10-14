@@ -28,7 +28,6 @@
 namespace OHOS {
 namespace Rosen {
 using FilterCreator = std::function<std::shared_ptr<RSNGRenderFilterBase>()>;
-
 static std::unordered_map<RSNGEffectType, FilterCreator> creatorLUT = {
     {RSNGEffectType::BLUR, [] {
             return std::make_shared<RSNGRenderBlurFilter>();
@@ -72,6 +71,18 @@ static std::unordered_map<RSNGEffectType, FilterCreator> creatorLUT = {
     },
     {RSNGEffectType::CONTENT_LIGHT, [] {
             return std::make_shared<RSNGRenderContentLightFilter>();
+        }
+    },
+    {RSNGEffectType::GASIFY_SCALE_TWIST, [] {
+            return std::make_shared<RSNGRenderGasifyScaleTwistFilter>();
+        }
+    },
+    {RSNGEffectType::GASIFY_BLUR, [] {
+            return std::make_shared<RSNGRenderGasifyBlurFilter>();
+        }
+    },
+    {RSNGEffectType::GASIFY, [] {
+            return std::make_shared<RSNGRenderGasifyFilter>();
         }
     }
 };
@@ -119,21 +130,21 @@ std::shared_ptr<RSNGRenderFilterBase> RSNGRenderFilterBase::Create(RSNGEffectTyp
 void RSNGRenderFilterBase::UpdateCacheData(std::shared_ptr<Drawing::GEVisualEffect>& src,
                                            std::shared_ptr<Drawing::GEVisualEffect>& dest)
 {
-    RSUIFilterHelper::UpdateCacheData(src, dest);
+    RSNGRenderFilterHelper::UpdateCacheData(src, dest);
 }
 
-void RSUIFilterHelper::GenerateGEVisualEffect(std::shared_ptr<RSNGRenderFilterBase>& filter)
+void RSNGRenderFilterHelper::GenerateGEVisualEffect(std::shared_ptr<RSNGRenderFilterBase>& filter)
 {
     if (filter) {
         filter->GenerateGEVisualEffect();
     }
 }
 
-void RSUIFilterHelper::UpdateToGEContainer(std::shared_ptr<RSNGRenderFilterBase>& filter,
+void RSNGRenderFilterHelper::UpdateToGEContainer(std::shared_ptr<RSNGRenderFilterBase>& filter,
     std::shared_ptr<Drawing::GEVisualEffectContainer>& container)
 {
     if (!filter || !container) {
-        RS_LOGE("RSUIFilterHelper::UpdateToGEContainer: filter or container nullptr");
+        RS_LOGE("RSNGRenderFilterHelper::UpdateToGEContainer: filter or container nullptr");
         return;
     }
 
@@ -144,7 +155,7 @@ void RSUIFilterHelper::UpdateToGEContainer(std::shared_ptr<RSNGRenderFilterBase>
     }
 }
 
-bool RSUIFilterHelper::CheckEnableEDR(std::shared_ptr<RSNGRenderFilterBase>& filter)
+bool RSNGRenderFilterHelper::CheckEnableEDR(std::shared_ptr<RSNGRenderFilterBase>& filter)
 {
     auto current = filter;
     while (current) {
@@ -156,15 +167,15 @@ bool RSUIFilterHelper::CheckEnableEDR(std::shared_ptr<RSNGRenderFilterBase>& fil
     return false;
 }
 
-void RSUIFilterHelper::UpdateCacheData(std::shared_ptr<Drawing::GEVisualEffect>& src,
-                                       std::shared_ptr<Drawing::GEVisualEffect>& dest)
+void RSNGRenderFilterHelper::UpdateCacheData(std::shared_ptr<Drawing::GEVisualEffect>& src,
+    std::shared_ptr<Drawing::GEVisualEffect>& dest)
 {
     if (src == nullptr) {
-        RS_LOGE("RSUIFilterHelper::UpdateCacheData: src is nullptr");
+        RS_LOGE("RSNGRenderFilterHelper::UpdateCacheData: src is nullptr");
         return;
     }
     if (dest == nullptr) {
-        RS_LOGE("RSUIFilterHelper::UpdateCacheData: dest is nullptr");
+        RS_LOGE("RSNGRenderFilterHelper::UpdateCacheData: dest is nullptr");
         return;
     }
     auto srcImpl = src->GetImpl();
@@ -172,7 +183,7 @@ void RSUIFilterHelper::UpdateCacheData(std::shared_ptr<Drawing::GEVisualEffect>&
     bool typeMismatch = srcImpl == nullptr || destImpl == nullptr ||
                         srcImpl->GetFilterType() != destImpl->GetFilterType();
     if (typeMismatch) {
-        RS_LOGE("RSUIFilterHelper::UpdateCacheData: effect impl type mismatch");
+        RS_LOGE("RSNGRenderFilterHelper::UpdateCacheData: effect impl type mismatch");
         return;
     }
 
@@ -182,7 +193,7 @@ void RSUIFilterHelper::UpdateCacheData(std::shared_ptr<Drawing::GEVisualEffect>&
     }
 }
 
-void RSUIFilterHelper::SetRotationAngle(std::shared_ptr<RSNGRenderFilterBase>& filter,
+void RSNGRenderFilterHelper::SetRotationAngle(std::shared_ptr<RSNGRenderFilterBase>& filter,
     const Vector3f& rotationAngle)
 {
     auto current = filter;

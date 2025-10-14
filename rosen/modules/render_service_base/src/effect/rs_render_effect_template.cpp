@@ -62,7 +62,7 @@ void RSNGRenderEffectHelper::UpdateVisualEffectParamImpl(Drawing::GEVisualEffect
 }
 
 void RSNGRenderEffectHelper::UpdateVisualEffectParamImpl(Drawing::GEVisualEffect& geFilter,
-    const std::string& desc, const VectorVector2F& value)
+    const std::string& desc, const std::vector<Vector2f>& value)
 {
     geFilter.SetParam(desc, value);
 }
@@ -76,6 +76,22 @@ void RSNGRenderEffectHelper::UpdateVisualEffectParamImpl(Drawing::GEVisualEffect
 
 void RSNGRenderEffectHelper::UpdateVisualEffectParamImpl(Drawing::GEVisualEffect& geFilter,
     const std::string& desc, const std::vector<float>& value)
+{
+    geFilter.SetParam(desc, value);
+}
+
+void RSNGRenderEffectHelper::UpdateVisualEffectParamImpl(Drawing::GEVisualEffect& geFilter,
+    const std::string& desc, const RRect& value)
+{
+    OHOS::Rosen::Drawing::GERRect geRRect(value.rect_.left_, value.rect_.top_,
+                                          value.rect_.width_, value.rect_.height_,
+                                          value.radius_->x_, value.radius_->y_);
+
+    geFilter.SetParam(desc, geRRect);
+}
+
+void RSNGRenderEffectHelper::UpdateVisualEffectParamImpl(Drawing::GEVisualEffect& geFilter,
+    const std::string& desc, std::shared_ptr<Drawing::Image> value)
 {
     geFilter.SetParam(desc, value);
 }
@@ -115,7 +131,7 @@ void RSNGRenderEffectHelper::CalculatePropTagHashImpl(uint32_t& hash, std::share
     hash = hashFunc_(&maskHash, sizeof(maskHash), hash);
 }
 
-void RSNGRenderEffectHelper::CalculatePropTagHashImpl(uint32_t& hash, const VectorVector2F& value)
+void RSNGRenderEffectHelper::CalculatePropTagHashImpl(uint32_t& hash, const std::vector<Vector2f>& value)
 {
     for (const auto& vec : value) {
         hash = hashFunc_(vec.data_, Vector2f::DATA_SIZE, hash);
@@ -138,6 +154,17 @@ void RSNGRenderEffectHelper::CalculatePropTagHashImpl(uint32_t& hash, const std:
     for (size_t i = 0; i < value.size(); i++) {
         hash = hashFunc_(&value[i], sizeof(float), hash);
     }
+}
+
+void RSNGRenderEffectHelper::CalculatePropTagHashImpl(uint32_t& hash, const RRect& value)
+{
+    hash = hashFunc_(&value, sizeof(RRect), hash);
+}
+
+void RSNGRenderEffectHelper::CalculatePropTagHashImpl(uint32_t& hash, std::shared_ptr<Drawing::Image> value)
+{
+    auto imageUniqueID = value->GetUniqueID();
+    hash = hashFunc_(&imageUniqueID, sizeof(imageUniqueID), hash);
 }
 
 std::shared_ptr<Drawing::GEVisualEffect> RSNGRenderEffectHelper::CreateGEVisualEffect(RSNGEffectType type)

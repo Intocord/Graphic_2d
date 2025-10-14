@@ -1471,7 +1471,6 @@ HWTEST_F(RSMainThreadTest, CheckParallelSubThreadNodesStatus, TestSize.Level1)
     node1->cacheProcessStatus_ = CacheProcessStatus::DOING;
     node1->name_ = "node1";
     node1->nodeType_ = RSSurfaceNodeType::APP_WINDOW_NODE;
-    node1->hasAbilityComponent_ = true;
     node1->abilityNodeIds_.emplace(10);
     node1->abilityNodeIds_.emplace(11);
     auto node2 = std::make_shared<RSSurfaceRenderNode>(2);
@@ -1482,7 +1481,6 @@ HWTEST_F(RSMainThreadTest, CheckParallelSubThreadNodesStatus, TestSize.Level1)
     node3->cacheProcessStatus_ = CacheProcessStatus::DOING;
     node3->name_ = "node3";
     node3->nodeType_ = RSSurfaceNodeType::APP_WINDOW_NODE;
-    node3->hasAbilityComponent_ = false;
     // create child nodes
     auto childNode1 = std::make_shared<RSSurfaceRenderNode>(3);
     childNode1->name_ = "childNode1";
@@ -4192,21 +4190,6 @@ HWTEST_F(RSMainThreadTest, AddVirtualScreenBlackList, TestSize.Level1)
 }
 
 /**
- * @tc.name: IsDrawingGroupChanged
- * @tc.desc: IsDrawingGroupChanged Test, not Classify By Root
- * @tc.type: FUNC
- * @tc.require: issueI7HDVG
- */
-HWTEST_F(RSMainThreadTest, IsDrawingGroupChanged, TestSize.Level1)
-{
-    auto mainThread = RSMainThread::Instance();
-    ASSERT_NE(mainThread, nullptr);
-    NodeId id = 1;
-    auto node = std::make_shared<RSRenderNode>(id);
-    mainThread->IsDrawingGroupChanged(*node);
-}
-
-/**
  * @tc.name: CheckAndUpdateInstanceContentStaticStatus003
  * @tc.desc: CheckAndUpdateInstanceContentStaticStatus Test, nullptr
  * @tc.type: FUNC
@@ -5468,16 +5451,16 @@ HWTEST_F(RSMainThreadTest, OnCommitDumpClientNodeTree, TestSize.Level2)
 }
 
 /**
- * @tc.name: TraverseCanvasDrawingNodesNotOnTree
- * @tc.desc: test TraverseCanvasDrawingNodesNotOnTree
+ * @tc.name: TraverseCanvasDrawingNodes
+ * @tc.desc: test TraverseCanvasDrawingNodes
  * @tc.type: FUNC
  * @tc.require: issueIB56EL
  */
-HWTEST_F(RSMainThreadTest, TraverseCanvasDrawingNodesNotOnTree, TestSize.Level2)
+HWTEST_F(RSMainThreadTest, TraverseCanvasDrawingNodes, TestSize.Level2)
 {
     auto mainThread = RSMainThread::Instance();
     ASSERT_NE(mainThread, nullptr);
-    mainThread->TraverseCanvasDrawingNodesNotOnTree();
+    mainThread->TraverseCanvasDrawingNodes();
 }
 
 /**
@@ -5693,7 +5676,8 @@ HWTEST_F(RSMainThreadTest, DumpMem001, TestSize.Level2)
     std::string dumpString;
     std::string type = "";
     pid_t pid = 0;
-    mainThread->DumpMem(argSets, dumpString, type, pid);
+    bool isLite = false;
+    mainThread->DumpMem(argSets, dumpString, type, pid, isLite);
     ASSERT_TRUE(dumpString.find("dumpMem") != std::string::npos);
 }
 
@@ -5710,9 +5694,50 @@ HWTEST_F(RSMainThreadTest, DumpMem002, TestSize.Level2)
     mainThread->isUniRender_ = true;
     std::unordered_set<std::u16string> argSets;
     std::string dumpString;
+    std::string type = "";
+    pid_t pid = 0;
+    bool isLite = true;
+    mainThread->DumpMem(argSets, dumpString, type, pid, isLite);
+    ASSERT_TRUE(dumpString.find("dumpMem") != std::string::npos);
+}
+
+/**
+ * @tc.name: DumpMem003
+ * @tc.desc: test DumpMem
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMainThreadTest, DumpMem003, TestSize.Level2)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    mainThread->isUniRender_ = true;
+    std::unordered_set<std::u16string> argSets;
+    std::string dumpString;
     std::string type = "gpu";
     pid_t pid = 0;
-    mainThread->DumpMem(argSets, dumpString, type, pid);
+    bool isLite = false;
+    mainThread->DumpMem(argSets, dumpString, type, pid, isLite);
+    ASSERT_TRUE(dumpString.find("dumpMem") != std::string::npos);
+}
+
+/**
+ * @tc.name: DumpMem004
+ * @tc.desc: test DumpMem
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMainThreadTest, DumpMem004, TestSize.Level2)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    mainThread->isUniRender_ = true;
+    std::unordered_set<std::u16string> argSets;
+    std::string dumpString;
+    std::string type = "gpu";
+    pid_t pid = 0;
+    bool isLite = true;
+    mainThread->DumpMem(argSets, dumpString, type, pid, isLite);
     ASSERT_TRUE(dumpString.find("dumpMem") != std::string::npos);
 }
 

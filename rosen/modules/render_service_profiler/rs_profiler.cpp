@@ -1574,10 +1574,7 @@ void RSProfiler::PrintNodeCacheLo(const std::shared_ptr<RSRenderNode>& node)
                                              : drawingCacheTypes[drawingCacheType]);
     usual += (cacheType == RSDrawingCacheType::DISABLED_CACHE) ? 1 : 0;
 
-    DumpParameter(nodeStr, usual, "HasCachedTexture", node->HasCachedTexture());
     DumpParameter(nodeStr, usual, "DrawInGroup", node->IsSuggestedDrawInGroup());
-    DumpParameter(nodeStr, usual, "CacheSurfaceValid", node->IsCacheSurfaceValid());
-    DumpParameter(nodeStr, usual, "CacheCompletedSurfaceValid", node->IsCacheCompletedSurfaceValid());
     if (constexpr int usualParamCnt = 6; usual >= usualParamCnt) {
         return;
     }
@@ -2550,7 +2547,7 @@ uint64_t RSProfiler::GetRootNodeId()
             }
         }
         if (const auto children = node->GetChildren()) {
-            for (const auto child: *children) {
+            for (const auto& child: *children) {
                 nodes.push(child);
             }
         }
