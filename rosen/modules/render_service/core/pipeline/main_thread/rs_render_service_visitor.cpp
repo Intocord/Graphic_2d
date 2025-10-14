@@ -82,8 +82,8 @@ void RSRenderServiceVisitor::PrepareScreenRenderNode(RSScreenRenderNode& node)
     //     logicalScreenHeight = static_cast<int32_t>(curScreenInfo.height);
     // }
 
-    // auto& boundsGeoPtr = (node.GetRenderProperties().GetBoundsGeometry());
-    // RSBaseRenderUtil::SetNeedClient(boundsGeoPtr && boundsGeoPtr->IsNeedClientCompose());
+    auto& boundsGeoPtr = (node.GetRenderProperties().GetBoundsGeometry());
+    RSBaseRenderUtil::SetNeedClient(boundsGeoPtr && boundsGeoPtr->IsNeedClientCompose());
     // CreateCanvas(logicalScreenWidth, logicalScreenHeight);
     PrepareChildren(node);
     node.GetCurAllSurfaces().clear();
@@ -118,6 +118,7 @@ void RSRenderServiceVisitor::PrepareLogicalDisplayRenderNode(RSLogicalDisplayRen
         return;
     }
     auto rotation = node.GetRotation();
+    RS_LOGE("yejiang PrepareLogicalDisplayRenderNode rotation:%{public}" PRIu32, static_cast<uint32_t>(rotation));
     if (rotation == ScreenRotation::ROTATION_90 || rotation == ScreenRotation::ROTATION_270) {
         std::swap(logicalScreenWidth, logicalScreenHeight);
     }

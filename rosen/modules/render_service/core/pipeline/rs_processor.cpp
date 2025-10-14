@@ -26,6 +26,7 @@
 #include "params/rs_screen_render_params.h"
 #include "params/rs_logical_display_render_params.h"
 #include "pipeline/rs_screen_render_node.h"
+#include "pipeline/rs_logical_display_render_node.h"
 #include "platform/common/rs_log.h"
 
 #ifdef SOC_PERF_ENABLE
@@ -104,6 +105,23 @@ bool RSProcessor::Init(RSScreenRenderNode& node, int32_t offsetX, int32_t offset
     offsetY_ = offsetY;
     mirroredId_ = mirroredId;
     screenInfo_ = screenManager->QueryScreenInfo(node.GetScreenId());
+
+    auto children = node.GetChildrenList();
+    RS_LOGE("yejiang GetChildrenList size:%{public}zu", children.size());
+    if (!children.empty()) {
+        std::shared_ptr<RSLogicalDisplayRenderNode> displayNode = nullptr;
+        for (const auto& child : children) {
+            if (auto node = child.lock()) {
+                displayNode = node->ReinterpretCastTo<RSLogicalDisplayRenderNode>();
+                RS_LOGE("yejiang Init child node id:%{public}" PRIu64, node->GetId());
+                RS_LOGE("yejiang Init rotaion %{public}" PRIu32, static_cast<uint32_t>(displayNode->GetRotation()));
+                break;
+            }
+        }
+        if (displayNode) {
+            screenInfo_.rotation = displayNode->GetRotation();
+        }
+    }
 
     auto mirrorNode = node.GetMirrorSource().lock();
     CalculateScreenTransformMatrix(mirrorNode ? *mirrorNode : node);
