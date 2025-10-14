@@ -105,6 +105,20 @@ bool RSProcessor::Init(RSScreenRenderNode& node, int32_t offsetX, int32_t offset
     mirroredId_ = mirroredId;
     screenInfo_ = screenManager->QueryScreenInfo(node.GetScreenId());
 
+    auto children = node.GetChildrenList();
+    if (!children.empty()) {
+        std::shared_ptr<RSLogicalDisplayRenderNode> displayNode = nullptr;
+        for (const auto& child : children) {
+            if (auto node = child.lock()) {
+                displayNode = node->ReinterpretCastTo<RSLogicalDisplayRenderNode>();
+                break;
+            }
+        }
+        if (displayNode) {
+            screenInfo_.rotation = displayNode->GetRotation();
+        }
+    }
+
     auto mirrorNode = node.GetMirrorSource().lock();
     CalculateScreenTransformMatrix(mirrorNode ? *mirrorNode : node);
 
