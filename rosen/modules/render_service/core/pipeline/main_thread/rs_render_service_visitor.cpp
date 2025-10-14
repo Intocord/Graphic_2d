@@ -284,8 +284,9 @@ void RSRenderServiceVisitor::CreateCanvas(int32_t width, int32_t height, bool is
 {
     drawingCanvas_ = std::make_unique<Drawing::Canvas>(width, height);
     canvas_ = std::make_shared<RSPaintFilterCanvas>(drawingCanvas_.get());
+    RS_LOGE("hsc: CreateCanvas width: %{public}d, height: %{public}d", width, height);
     Drawing::Rect tmpRect(0, 0, width, height);
-    canvas_->ClipRect(tmpRect, Drawing::ClipOp::INTERSECT, false);
+    // canvas_->ClipRect(tmpRect, Drawing::ClipOp::INTERSECT, false);
     if (!isMirrored) {
         Drawing::Matrix matrix;
         matrix.Translate(offsetX_ * -1, offsetY_ * -1);
