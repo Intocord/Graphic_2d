@@ -789,6 +789,15 @@ Drawing::RecordingCanvas::DrawFunc RSUseEffectDrawable::CreateDrawFunc() const
             if (!drawable) {
                 return;
             }
+            // When the drawing area of a useEffect node is empty in the current frame,
+            // it won't be collected by the effect node(RSRenderNode::UpdateVisibleEffectChild).
+            // However, if useEffect is within a node group, it will still be drawn with an empty drawing area,
+            // causing an increase in RSPropertyDrawableUtils::DrawBackgroundEffect g_blurCnt and
+            // triggering frequency boosting. so add check for rect: skip rendering when empty to reduce blur count.
+            if (*rect.IsEmpty()) {
+                RS_TRACE_NAME_FMT("RSPropertyDrawableUtils::DrawUseEffect empty rect");
+                return;
+            }
             RS_TRACE_NAME_FMT("RSPropertyDrawableUtils::DrawUseEffect Fallback");
             RSAutoCanvasRestore arc(paintFilterCanvas, RSPaintFilterCanvas::SaveType::kEnv);
             bool disableFilterCache = paintFilterCanvas->GetDisableFilterCache();
