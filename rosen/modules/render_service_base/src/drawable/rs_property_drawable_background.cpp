@@ -789,6 +789,10 @@ Drawing::RecordingCanvas::DrawFunc RSUseEffectDrawable::CreateDrawFunc() const
             if (!drawable) {
                 return;
             }
+            if (*rect.IsEmpty()) {
+                RS_TRACE_NAME_FMT("RSPropertyDrawableUtils::DrawUseEffect empty rect");
+                return;
+            }
             RS_TRACE_NAME_FMT("RSPropertyDrawableUtils::DrawUseEffect Fallback");
             RSAutoCanvasRestore arc(paintFilterCanvas, RSPaintFilterCanvas::SaveType::kEnv);
             bool disableFilterCache = paintFilterCanvas->GetDisableFilterCache();
