@@ -35,6 +35,8 @@ public:
 
     static std::shared_ptr<Drawing::ColorSpace> ColorSpaceToDrawingColorSpace(
         ColorManager::ColorSpaceName colorSpaceName);
+    static GraphicColorGamut DrawingColorSpaceToGraphicColorGamut(
+        const std::shared_ptr<Drawing::ColorSpace>& colorSpace);
     static GraphicColorGamut ColorSpaceNameToGraphicGamut(OHOS::ColorManager::ColorSpaceName name);
     static GraphicColorGamut SelectBigGamut(GraphicColorGamut gamut1, GraphicColorGamut gamut2);
 
