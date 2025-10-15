@@ -278,7 +278,7 @@ ani_object AniFontDescriptor::GetFontDescriptorByFullName(ani_env* env, ani_stri
     ret = ParseFontDescriptorToAni(env, resultDesc, descAniObj);
     if (ret != ANI_OK) {
         TEXT_LOGE("Failed to parse FontDescSharedPtr,ret %{public}d", ret);
-        return AniTextUtils::CreateAniUndefined(env);
+        return AniTextUtils::CreateAniObject(env, ANI_CLASS_FONT_DESCRIPTOR, ":");
     }
     return descAniObj;
 }
