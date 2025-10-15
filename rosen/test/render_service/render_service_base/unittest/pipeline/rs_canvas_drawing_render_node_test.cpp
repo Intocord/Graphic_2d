@@ -412,6 +412,9 @@ HWTEST_F(RSCanvasDrawingRenderNodeTest, GetPixelmapSurfaceImgValidTest, TestSize
     EXPECT_FALSE(rsCanvasDrawingRenderNode->GetPixelmap(pixelmap, &rect, tid, drawCmdList));
 
     tid = rsCanvasDrawingRenderNode->GetTid();
+    rsCanvasDrawingRenderNode->cachedOpCount_ = 1;
+    EXPECT_FALSE(rsCanvasDrawingRenderNode->GetPixelmap(pixelmap, &rect, tid, drawCmdList));
+    rsCanvasDrawingRenderNode->cachedOpCount_ = 0;
     EXPECT_FALSE(rsCanvasDrawingRenderNode->GetPixelmap(pixelmap, &rect, tid, drawCmdList));
 
 #if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
@@ -667,12 +670,10 @@ HWTEST_F(RSCanvasDrawingRenderNodeTest, ContentStyleSlotUpdateTest, TestSize.Lev
 
     node->waitSync_ = false;
     node->isOnTheTree_ = false;
-    node->isNeverOnTree_ = true;
     node->ContentStyleSlotUpdate();
 
     node->waitSync_ = false;
     node->isOnTheTree_ = false;
-    node->isNeverOnTree_ = false;
     node->isTextureExportNode_ = true;
     node->ContentStyleSlotUpdate();
 }
