@@ -372,12 +372,7 @@ Occlusion::Region RSUniRenderUtil::MergeVisibleDirtyRegionInVirtual(
     RSScreenRenderParams& screenParams, bool isSecScreen)
 {
     Occlusion::Region allSurfaceVisibleDirtyRegion;
-    sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
-    if (screenManager == nullptr) {
-        RS_LOGE("RSUniRenderUtil::MergeVisibleDirtyRegionInVirtual, failed to get screen manager!");
-        return allSurfaceVisibleDirtyRegion;
-    }
-    auto curBlackList = screenManager->GetVirtualScreenBlackList(screenParams.GetScreenId());
+    auto curBlackList = screenParams.GetScreenProperty().GetBlackList();
     for (auto it = allSurfaceNodeDrawables.rbegin(); it != allSurfaceNodeDrawables.rend(); ++it) {
         auto surfaceNodeDrawable = std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(*it);
         if (surfaceNodeDrawable == nullptr) {
@@ -1031,7 +1026,7 @@ std::vector<GrBackendSemaphore> RSUniRenderUtil::PrepareHdrSemaphoreVector(GrBac
 #endif
 
 void RSUniRenderUtil::OptimizedFlushAndSubmit(std::shared_ptr<Drawing::Surface>& surface,
-    Drawing::GPUContext* const grContext, bool optFenceWait)
+    Drawing::GPUContext* const grContext, bool optFenceWait, sptr<SyncFence>& acquireFence)
 {
     if (!surface || !grContext) {
         RS_LOGE("RSUniRenderUtil::OptimizedFlushAndSubmit cacheSurface or grContext are nullptr");
@@ -1078,6 +1073,26 @@ void RSUniRenderUtil::OptimizedFlushAndSubmit(std::shared_ptr<Drawing::Surface>&
         drawingFlushInfo.finishedContext = destroyInfo;
         surface->Flush(&drawingFlushInfo);
         grContext->Submit();
+
+        if (acquireFence) {
+            int fenceFd = -1;
+            auto backendTexture = surface->GetBackendTexture().GetTextureInfo().GetVKTextureInfo();;
+
+            auto err = RsVulkanContext::HookedVkQueueSignalReleaseImageOHOS(
+                vkContext.GetQueue(), 1, &semaphore,
+                backendTexture ? backendTexture->vkImage : VK_NULL_HANDLE /* VkImage */, &fenceFd);
+            if (err != VK_SUCCESS) {
+                if (err == VK_ERROR_DEVICE_LOST) {
+                    vkContext.DestroyAllSemaphoreFence();
+                }
+                RsVulkanInterface::CallbackSemaphoreInfo::DestroyCallbackRefsFromRS(destroyInfo);
+                destroyInfo = nullptr;
+                ROSEN_LOGE("QueueSignalReleaseImageOHOS failed %{public}d", err);
+                return;
+            }
+            acquireFence = SyncFence::MergeFence("OptimizedFlushAndSubmit", acquireFence, sptr<SyncFence>(new SyncFence(::dup(fenceFd))));
+        }
+
         DestroySemaphoreInfo::DestroySemaphore(destroyInfo);
         
         std::vector<uint64_t> frameIdVec = RSHDRPatternManager::Instance().MHCGetFrameIdForGpuTask();
@@ -1250,6 +1265,7 @@ void RSUniRenderUtil::FlushDmaSurfaceBuffer(Media::PixelMap* pixelMap)
 
 bool RSUniRenderUtil::CheckRenderSkipIfScreenOff(bool extraFrame, std::optional<ScreenId> screenId)
 {
+    /*
     if (!RSSystemProperties::GetSkipDisplayIfScreenOffEnabled()) {
         return false;
     }
@@ -1274,6 +1290,8 @@ bool RSUniRenderUtil::CheckRenderSkipIfScreenOff(bool extraFrame, std::optional<
     } else {
         return !screenManager->GetPowerOffNeedProcessOneFrame();
     }
+    */
+   return false;
 }
 
 #ifdef FRAME_AWARE_TRACE

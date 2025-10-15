@@ -344,7 +344,9 @@ void RSHdrManager::PostHdrSubTasks()
         return;
     }
 
-    uint64_t curFrameId = OHOS::Rosen::HgmCore::Instance().GetVsyncId();
+    // TODO: HGM to be deleted, need to be adapted
+    // uint64_t curFrameId = OHOS::Rosen::HgmCore::Instance().GetVsyncId();
+    uint64_t curFrameId = 1;
     RSHDRPatternManager::Instance().MHCSetVsyncId(curFrameId);
     RSHdrManager::Instance().FindParentLeashWindowNode();
 

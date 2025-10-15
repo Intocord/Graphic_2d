@@ -716,89 +716,6 @@ uint32_t HgmFrameRateManager::CalcRefreshRate(const ScreenId id, const FrameRate
     return refreshRate;
 }
 
-int32_t HgmFrameRateManager::GetExpectedFrameRate(const RSPropertyUnit unit, float velocityPx,
-    int32_t areaPx, int32_t lengthPx) const
-{
-    static const std::map<RSPropertyUnit, std::string> typeMap = {
-        {RSPropertyUnit::PIXEL_POSITION, "translate"},
-        {RSPropertyUnit::PIXEL_SIZE, "scale"},
-        {RSPropertyUnit::RATIO_SCALE, "scale"},
-        {RSPropertyUnit::ANGLE_ROTATION, "rotation"}
-    };
-    if (auto it = typeMap.find(unit); it != typeMap.end()) {
-        return GetPreferredFps(it->second, PixelToMM(velocityPx), SqrPixelToSqrMM(areaPx), PixelToMM(lengthPx));
-    }
-    return 0;
-}
-
-int32_t HgmFrameRateManager::GetPreferredFps(const std::string& type, float velocityMM,
-    float areaSqrMM, float lengthMM) const
-{
-    auto& configData = HgmCore::Instance().GetPolicyConfigData();
-    if (!configData) {
-        return 0;
-    }
-    if (ROSEN_EQ(velocityMM, 0.f)) {
-        return 0;
-    }
-    const auto curScreenStrategyId = curScreenStrategyId_;
-    const std::string settingMode = std::to_string(curRefreshRateMode_);
-    if (configData->screenConfigs_.find(curScreenStrategyId) == configData->screenConfigs_.end() ||
-        configData->screenConfigs_[curScreenStrategyId].find(settingMode) ==
-        configData->screenConfigs_[curScreenStrategyId].end()) {
-        return 0;
-    }
-    auto& screenSetting = configData->screenConfigs_[curScreenStrategyId][settingMode];
-    auto matchFunc = [velocityMM](const auto& pair) {
-        return velocityMM >= pair.second.min && (velocityMM < pair.second.max || pair.second.max == -1);
-    };
-
-    // find result if it's small size animation
-    bool needCheck = screenSetting.smallSizeArea > 0 && screenSetting.smallSizeLength > 0;
-    bool matchArea = areaSqrMM > 0 && areaSqrMM < screenSetting.smallSizeArea;
-    bool matchLength = lengthMM > 0 && lengthMM < screenSetting.smallSizeLength;
-    if (needCheck && matchArea && matchLength &&
-        screenSetting.smallSizeAnimationDynamicSettings.find(type) !=
-        screenSetting.smallSizeAnimationDynamicSettings.end()) {
-        auto& config = screenSetting.smallSizeAnimationDynamicSettings[type];
-        auto iter = std::find_if(config.begin(), config.end(), matchFunc);
-        if (iter != config.end()) {
-            RS_OPTIONAL_TRACE_NAME_FMT("GetPreferredFps (small size): type: %s, speed: %f, area: %f, length: %f,"
-                "rate: %d", type.c_str(), velocityMM, areaSqrMM, lengthMM, iter->second.preferredFps);
-            return iter->second.preferredFps;
-        }
-    }
-
-    // it's not a small size animation or current small size config don't cover it, find result in normal config
-    if (screenSetting.animationDynamicSettings.find(type) != screenSetting.animationDynamicSettings.end()) {
-        auto& config = screenSetting.animationDynamicSettings[type];
-        auto iter = std::find_if(config.begin(), config.end(), matchFunc);
-        if (iter != config.end()) {
-            RS_OPTIONAL_TRACE_NAME_FMT("GetPreferredFps: type: %s, speed: %f, area: %f, length: %f, rate: %d",
-                type.c_str(), velocityMM, areaSqrMM, lengthMM, iter->second.preferredFps);
-            return iter->second.preferredFps;
-        }
-    }
-    return 0;
-}
-
-template<typename T>
-float HgmFrameRateManager::PixelToMM(T pixel)
-{
-    auto& hgmCore = HgmCore::Instance();
-    sptr<HgmScreen> hgmScreen = hgmCore.GetScreen(hgmCore.GetActiveScreenId());
-    if (hgmScreen && hgmScreen->GetPpi() > 0.f) {
-        return pixel / hgmScreen->GetPpi() * INCH_2_MM;
-    }
-    return 0.f;
-}
-
-template<typename T>
-float HgmFrameRateManager::SqrPixelToSqrMM(T sqrPixel)
-{
-    return PixelToMM(PixelToMM(sqrPixel));
-}
-
 void HgmFrameRateManager::HandleLightFactorStatus(pid_t pid, int32_t state)
 {
     // based on the light determine whether allowed to reduce the screen refresh rate to avoid screen flicker
@@ -830,6 +747,7 @@ void HgmFrameRateManager::HandlePackageEvent(pid_t pid, const std::vector<std::s
     HgmEventDistributor::Instance()->HandlePackageEvent(packageList);
     MarkVoteChange("VOTER_SCENE");
     UpdateAppSupportedState();
+    HgmEnergyConsumptionPolicy::Instance().SetCurrentPkgName(packageList);
 }
 
 void HgmFrameRateManager::HandleRefreshRateEvent(pid_t pid, const EventInfo& eventInfo)
@@ -867,11 +785,15 @@ void HgmFrameRateManager::HandleRefreshRateEvent(pid_t pid, const EventInfo& eve
 void HgmFrameRateManager::HandleTouchEvent(pid_t pid, int32_t touchStatus, int32_t touchCnt)
 {
     HGM_LOGD("HandleTouchEvent status:%{public}d", touchStatus);
+    RS_LOGI("dmulti_process HandleTouchEvent status:%{public}d", touchStatus);
+    RS_TRACE_NAME_FMT("dmulti_process HgmFrameRateManager::HandleTouchEvent start status:%d", touchStatus);
     if (frameVoter_.GetVoterGamesEffective() && touchManager_.GetState() == TouchState::DOWN_STATE) {
+        RS_LOGI("dmulti_process HgmFrameRateManager::HandleTouchEvent down return");
         return;
     }
     if (frameVoter_.GetVoterGamesEffective() &&
         (touchStatus ==  TOUCH_MOVE || touchStatus ==  TOUCH_BUTTON_DOWN || touchStatus ==  TOUCH_BUTTON_UP)) {
+            RS_LOGI("dmulti_process HgmFrameRateManager::HandleTouchEvent move return");
         return;
     }
     HgmTaskHandleThread::Instance().PostTask([this, pid, touchStatus, touchCnt]() {
@@ -977,6 +899,7 @@ void HgmFrameRateManager::HandleRefreshRateMode(int32_t refreshRateMode)
     multiAppStrategy_.CalcVote();
     HgmCore::Instance().SetLtpoConfig();
     HgmConfigCallbackManager::GetInstance()->SyncHgmConfigChangeCallback();
+    SyncHgmConfigUpdateCallback();
     UpdateAppSupportedState();  // sync app state config when RefreshRateMode changed
 }
 
@@ -1144,6 +1067,7 @@ void HgmFrameRateManager::UpdateScreenFrameRate()
     hgmCore.SetLtpoConfig();
     MarkVoteChange();
     HgmConfigCallbackManager::GetInstance()->SyncHgmConfigChangeCallback();
+    SyncHgmConfigUpdateCallback();
 
     // hgm warning: use !isLtpo_ instead after GetDisplaySupportedModes ready
     if (curScreenStrategyId_.find("LTPO") == std::string::npos) {
@@ -1355,6 +1279,7 @@ VoteInfo HgmFrameRateManager::ProcessRefreshRateVote()
     auto [min, max] = voteRange;
     SetResultVoteInfo(resultVoteInfo, min, max);
     ProcessAdaptiveSync(resultVoteInfo.voterName);
+    AdaptiveVsyncUpdateCallback();
 
     auto sampler = CreateVSyncSampler();
     sampler->SetAdaptive(isAdaptive_.load() == SupportASStatus::SUPPORT_AS);
@@ -1430,7 +1355,7 @@ void HgmFrameRateManager::UpdateEnergyConsumptionConfig()
 }
 
 bool HgmFrameRateManager::UpdateUIFrameworkDirtyNodes(
-    std::vector<std::weak_ptr<RSRenderNode>>& uiFwkDirtyNodes, uint64_t timestamp)
+    const std::unordered_map<std::string, pid_t>& uiFrameworkDirtyNodeNameMap, uint64_t timestamp)
 {
     timestamp_ = timestamp;
     HgmEnergyConsumptionPolicy::Instance().CheckOnlyVideoCallExist();
@@ -1438,31 +1363,19 @@ bool HgmFrameRateManager::UpdateUIFrameworkDirtyNodes(
         surfaceData_.clear();
         return false;
     }
-    std::unordered_map<std::string, pid_t> uiFrameworkDirtyNodeName;
-    for (auto iter = uiFwkDirtyNodes.begin(); iter != uiFwkDirtyNodes.end();) {
-        auto renderNode = iter->lock();
-        if (renderNode == nullptr) {
-            iter = uiFwkDirtyNodes.erase(iter);
-        } else {
-            if (renderNode->IsDirty()) {
-                uiFrameworkDirtyNodeName[renderNode->GetNodeName()] = ExtractPid(renderNode->GetId());
-            }
-            ++iter;
-        }
-    }
 
-    if (uiFrameworkDirtyNodeName.empty() && surfaceData_.empty() &&
+    if (uiFrameworkDirtyNodeNameMap.empty() && surfaceData_.empty() &&
         (timestamp - lastPostIdleDetectorTaskTimestamp_) < BUFFER_IDLE_TIME_OUT) {
         return false;
     }
-    HgmTaskHandleThread::Instance().PostTask([this, uiFrameworkDirtyNodeName, timestamp,
+    HgmTaskHandleThread::Instance().PostTask([this, uiFrameworkDirtyNodeNameMap, timestamp,
                                               surfaceData = surfaceData_]() {
         for (const auto& [surfaceName, pid, uiFwkType] : surfaceData) {
             if (multiAppStrategy_.CheckPidValid(pid, true)) {
                 idleDetector_.UpdateSurfaceTime(surfaceName, timestamp, pid, uiFwkType);
             }
         }
-        for (const auto& [uiFwkDirtyNodeName, pid] : uiFrameworkDirtyNodeName) {
+        for (const auto& [uiFwkDirtyNodeName, pid] : uiFrameworkDirtyNodeNameMap) {
             if (multiAppStrategy_.CheckPidValid(pid, true)) {
                 idleDetector_.UpdateSurfaceTime(uiFwkDirtyNodeName, timestamp, pid, UIFWKType::FROM_UNKNOWN);
             }
@@ -1471,32 +1384,6 @@ bool HgmFrameRateManager::UpdateUIFrameworkDirtyNodes(
     surfaceData_.clear();
     lastPostIdleDetectorTaskTimestamp_ = timestamp;
     return true;
-}
-
-bool HgmFrameRateManager::HandleGameNode(const RSRenderNodeMap& nodeMap)
-{
-    bool isGameSelfNodeOnTree = false;
-    bool isOtherSelfNodeOnTree = false;
-    std::string gameNodeName = GetGameNodeName();
-    nodeMap.TraverseSurfaceNodes(
-        [&isGameSelfNodeOnTree, &gameNodeName, &isOtherSelfNodeOnTree]
-        (const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) mutable {
-            if (surfaceNode == nullptr) {
-                return;
-            }
-            if (surfaceNode->IsOnTheTree() &&
-                surfaceNode->GetSurfaceNodeType() == RSSurfaceNodeType::SELF_DRAWING_NODE) {
-                if (gameNodeName == surfaceNode->GetName()) {
-                    isGameSelfNodeOnTree = true;
-                } else {
-                    isOtherSelfNodeOnTree = true;
-                }
-            }
-        });
-    RS_TRACE_NAME_FMT("HgmFrameRateManager::HandleGameNode, game node on tree: %d, other node no tree: %d",
-                      isGameSelfNodeOnTree, isOtherSelfNodeOnTree);
-    isGameNodeOnTree_.store(isGameSelfNodeOnTree && !isOtherSelfNodeOnTree);
-    return isGameSelfNodeOnTree && !isOtherSelfNodeOnTree;
 }
 
 void HgmFrameRateManager::HandleAppStrategyConfigEvent(pid_t pid, const std::string& pkgName,
@@ -1634,6 +1521,59 @@ bool HgmFrameRateManager::SetVsyncRateDiscountLTPO(const std::vector<uint64_t>& 
         UpdateSoftVSync(false);
     });
     return true;
+}
+
+void HgmFrameRateManager::SetHgmConfigUpdateCallback(
+    std::function<void(std::shared_ptr<RPHgmConfigData>, bool, bool, int32_t)> hgmConfigUpdateCallback)
+{
+    hgmConfigUpdateCallback_ = hgmConfigUpdateCallback;
+    SyncHgmConfigUpdateCallback();
+}
+
+void HgmFrameRateManager::SyncHgmConfigUpdateCallback() {
+    auto data = std::make_shared<RPHgmConfigData>();
+    const auto curScreenStrategyId = curScreenStrategyId_;
+    const std::string settingMode = std::to_string(curRefreshRateMode_);
+    auto& hgmCore = HgmCore::Instance();
+    auto configData = hgmCore.GetPolicyConfigData();
+    if (configData == nullptr) {
+        HgmConfigUpdateCallback(data,
+            hgmCore.GetLtpoEnabled(), hgmCore.IsDelayMode(), hgmCore.GetPipelineOffsetPulseNum());
+        return;
+    }
+
+    if (configData->screenConfigs_.find(curScreenStrategyId) == configData->screenConfigs_.end() ||
+        configData->screenConfigs_[curScreenStrategyId].find(settingMode) ==
+        configData->screenConfigs_[curScreenStrategyId].end()) {
+        HgmConfigUpdateCallback(data,
+            hgmCore.GetLtpoEnabled(), hgmCore.IsDelayMode(), hgmCore.GetPipelineOffsetPulseNum());
+        return;
+    }
+    auto& screenSetting = configData->screenConfigs_[curScreenStrategyId][settingMode];
+    auto screen = hgmCore.GetActiveScreen();
+    if (screen != nullptr) {
+        data->SetPpi(screen->GetPpi());
+        data->SetXDpi(screen->GetXDpi());
+        data->SetYDpi(screen->GetYDpi());
+    }
+    data->SetSmallSizeArea(screenSetting.smallSizeArea);
+    data->SetSmallSizeLength(screenSetting.smallSizeLength);
+    data->SetComponentPowerConfig(screenSetting.componentPowerConfig);
+    data->SetVideoSwitch(configData->videoFrameRateVoteSwitch_);
+    for (auto& [animType, dynamicSetting] : screenSetting.smallSizeAnimationDynamicSettings) {
+        for (auto& [animName, dynamicConfig] : dynamicSetting) {
+            data->AddSmallSizeAnimDynamicItem({
+                animType, animName, dynamicConfig.min, dynamicConfig.max, dynamicConfig.preferredFps});
+        }
+    }
+    for (auto& [animType, dynamicSetting] : screenSetting.animationDynamicSettings) {
+        for (auto& [animName, dynamicConfig] : dynamicSetting) {
+            data->AddAnimDynamicItem({
+                animType, animName, dynamicConfig.min, dynamicConfig.max, dynamicConfig.preferredFps});
+        }
+    }
+    HgmConfigUpdateCallback(data,
+        hgmCore.GetLtpoEnabled(), hgmCore.IsDelayMode(), hgmCore.GetPipelineOffsetPulseNum());
 }
 } // namespace Rosen
 } // namespace OHOS

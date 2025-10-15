@@ -31,6 +31,7 @@
 #include "pipeline/main_thread/rs_main_thread.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "pipeline/main_thread/rs_uni_render_visitor.h"
+#include "render_context/new_render_context/render_context_gl.h"
 #include "rs_trace.h"
 
 #ifdef RES_SCHED_ENABLE
@@ -45,7 +46,7 @@ RSSubThread::~RSSubThread()
 {
     RS_LOGI("~RSSubThread():%{public}d", threadIndex_);
     PostSyncTask([this]() {
-        DestroyShareEglContext();
+        renderContext_->DestroyShareContext();
     });
 }
 
@@ -119,42 +120,6 @@ float RSSubThread::GetAppGpuMemoryInMB()
         total = MemoryManager::GetAppGpuMemoryInMB(grContext_.get());
     });
     return total;
-}
-
-void RSSubThread::CreateShareEglContext()
-{
-    if (renderContext_ == nullptr) {
-        RS_LOGE("renderContext_ is nullptr");
-        return;
-    }
-#ifdef RS_ENABLE_GL
-    if (RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
-        return;
-    }
-    eglShareContext_ = renderContext_->CreateShareContext();
-    if (eglShareContext_ == EGL_NO_CONTEXT) {
-        RS_LOGE("eglShareContext_ is EGL_NO_CONTEXT");
-        return;
-    }
-    if (!eglMakeCurrent(renderContext_->GetEGLDisplay(), EGL_NO_SURFACE, EGL_NO_SURFACE, eglShareContext_)) {
-        RS_LOGE("eglMakeCurrent failed");
-        return;
-    }
-#endif
-}
-
-void RSSubThread::DestroyShareEglContext()
-{
-#ifdef RS_ENABLE_GL
-    if (RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
-        return;
-    }
-    if (renderContext_ != nullptr) {
-        eglDestroyContext(renderContext_->GetEGLDisplay(), eglShareContext_);
-        eglShareContext_ = EGL_NO_CONTEXT;
-        eglMakeCurrent(renderContext_->GetEGLDisplay(), EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
-    }
-#endif
 }
 
 NodeId RSSubThread::GetSubAppNodeId(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable,
@@ -254,7 +219,7 @@ std::shared_ptr<Drawing::GPUContext> RSSubThread::CreateShareGrContext()
     RS_TRACE_NAME("CreateShareGrContext");
 #ifdef RS_ENABLE_GL
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
-        CreateShareEglContext();
+        renderContext_->CreateShareContext();
         auto gpuContext = std::make_shared<Drawing::GPUContext>();
         Drawing::GPUContextOptions options;
         auto handler = std::make_shared<MemoryHandler>();
@@ -331,15 +296,18 @@ void RSSubThread::DrawableCacheWithSkImage(std::shared_ptr<DrawableV2::RSSurface
     rscanvas->SetHdrOn(rsSubThreadCache.GetHDRPresent());
     rscanvas->SetIsDrawingCache(true);
     rscanvas->Save();
+
+    RSUniRenderThread::Instance().OnDrawStart();
     rsSubThreadCache.SubDraw(nodeDrawable.get(), *rscanvas);
     rscanvas->Restore();
     bool optFenceWait = (RSUifirstManager::Instance().GetUiFirstType() == UiFirstCcmType::MULTI &&
         !rsSubThreadCache.IsHighPostPriority()) ? false : true;
-    RSUniRenderUtil::OptimizedFlushAndSubmit(cacheSurface, grContext_.get(), optFenceWait);
+    sptr<SyncFence> acquireFence = SyncFence::InvalidFence();
+    RSUniRenderUtil::OptimizedFlushAndSubmit(cacheSurface, grContext_.get(), optFenceWait, acquireFence);
+    RSUniRenderThread::Instance().OnDrawEnd(acquireFence);
     rsSubThreadCache.UpdateCacheSurfaceInfo(nodeDrawable);
     rsSubThreadCache.UpdateBackendTexture();
     rsSubThreadCache.SetCacheBehindWindowData(rscanvas->GetCacheBehindWindowData());
-
     // uifirst_debug dump img, run following commands to grant permissions before dump, otherwise dump maybe fail:
     // 1. hdc shell mount -o rw,remount /
     // 2. hdc shell setenforce 0 # close selinux temporarily

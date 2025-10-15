@@ -70,6 +70,7 @@ private:
     std::shared_ptr<Rosen::RSSurfaceNode> rsSurfaceNode_;
     std::shared_ptr<Rosen::RSCanvasNode> rsCanvasNode_;
     std::shared_ptr<Rosen::RSUIDirector> rsUIDirector_;
+    sptr<IRemoteObject> connectToRender_;
     std::shared_ptr<Rosen::Drawing::Typeface> tf_;
     std::shared_ptr<Rosen::VSyncReceiver> receiver_;
     std::shared_ptr<OHOS::AppExecFwk::EventHandler> compileHandler_;

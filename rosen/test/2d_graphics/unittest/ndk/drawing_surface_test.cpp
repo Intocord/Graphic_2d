@@ -24,7 +24,7 @@
 #include "drawing_error_code.h"
 #include "drawing_gpu_context.h"
 #include "drawing_surface.h"
-#include "drawing_surface_utils.h"
+#include "render_context/render_context.h"
 
 #ifdef RS_ENABLE_VK
 #include "platform/ohos/backend/rs_vulkan_context.h"
@@ -247,11 +247,13 @@ HWTEST_F(NativeDrawingSurfaceTest, NativeDrawingSurfaceTest_Utils, TestSize.Leve
     const int32_t width = 500;
     const int32_t height = 500;
     ImageInfo imageInfo(width, height, COLORTYPE_RGBA_8888, ALPHATYPE_OPAQUE);
-    std::shared_ptr<Drawing::Surface> surface = DrawingSurfaceUtils::CreateFromWindow(nullptr, imageInfo, window_);
+    auto renderContext = RenderContext::Create();
+    EXPECT_NE(renderContext, nullptr);
+    std::shared_ptr<Drawing::Surface> surface = renderContext-> CreateFromWindow(nullptr, imageInfo, window_);
     EXPECT_EQ(surface_, nullptr);
-    surface = DrawingSurfaceUtils::CreateFromWindow(nullptr, imageInfo, nullptr);
+    surface = renderContext->CreateFromWindow(nullptr, imageInfo, nullptr);
     EXPECT_EQ(surface_, nullptr);
-    bool ret = DrawingSurfaceUtils::FlushSurface(nullptr);
+    bool ret = renderContext->FlushSurface(nullptr);
     EXPECT_EQ(ret, false);
 }
 } // namespace Drawing

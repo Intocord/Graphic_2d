@@ -1,0 +1,40 @@
+/*
+ * Copyright (c) 2025-2025 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#ifndef RENDER_SERVICE_COMPOSER_BASE_PIPELINE_RS_RENDER_COMPOSER_AGENT_H
+#define RENDER_SERVICE_COMPOSER_BASE_PIPELINE_RS_RENDER_COMPOSER_AGENT_H
+
+#include "rs_render_composer.h"
+#include "rs_layer_transaction_data.h"
+
+namespace OHOS::Rosen {
+class RSRenderComposerAgent {
+public:
+    RSRenderComposerAgent(std::shared_ptr<RSRenderComposer> rsRenderComposer);
+    ~RSRenderComposerAgent() = default;
+
+    void SetComposerToRenderConnection(sptr<RSIComposerToRenderConnection> conn);
+    void ComposerProcess(std::shared_ptr<RSLayerTransactionData> transactionData);
+    void OnScreenConnected(const std::shared_ptr<HdiOutput>& output, const sptr<RSScreenProperty>& property);
+    void OnScreenDisconnected();
+    void ClearFrameBuffers();
+    void CleanLayerBufferBySurfaceId(uint64_t surfaceId);
+    void OnScreenVBlankIdleCallback(ScreenId screenId, uint64_t timestamp);
+private:
+    std::shared_ptr<RSRenderComposer> rsRenderComposer_;
+};
+} // namespace OHOS::Rosen
+
+#endif // RENDER_SERVICE_COMPOSER_BASE_PIPELINE_RS_RENDER_COMPOSER_AGENT_H

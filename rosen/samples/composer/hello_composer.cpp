@@ -260,7 +260,7 @@ void HelloComposer::Draw()
         }
 
         curOutput_ = outputMap_[screenId];
-        curOutput_->SetLayerInfo(layerVec);
+        curOutput_->SetRSLayers(layerVec);
 
         GraphicIRect damageRect;
         damageRect.x = 0;

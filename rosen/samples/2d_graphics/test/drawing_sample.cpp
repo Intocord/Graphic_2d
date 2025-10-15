@@ -156,7 +156,7 @@ void DrawingSample::Draw()
                 std::vector<LayerInfoPtr> layerVec;
                 layerVec.emplace_back(drawLayer->GetHdiLayer());
                 curOutput_ = outputMap_[screenId];
-                curOutput_->SetLayerInfo(layerVec);
+                curOutput_->SetRSLayers(layerVec);
 
                 GraphicIRect damageRect;
                 damageRect.x = 0;

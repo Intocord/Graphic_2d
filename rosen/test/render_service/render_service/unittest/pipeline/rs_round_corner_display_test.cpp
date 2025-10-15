@@ -1687,11 +1687,7 @@ HWTEST_F(RSRoundCornerDisplayTest, RcdVisitorPrepareResourceBuffer, TestSize.Lev
     });
 
     auto rcdVisitor = std::make_shared<RSRcdRenderVisitor>();
-    auto rcdDrawable = std::static_pointer_cast<DrawableV2::RSRcdSurfaceRenderNodeDrawable>(rcdNode->renderDrawable_);
-    rcdNode->renderDrawable_ = nullptr;
     EXPECT_TRUE(!rcdVisitor->PrepareResourceBuffer(*rcdNode, layerInfo));
-
-    rcdNode->renderDrawable_ = rcdDrawable;
     EXPECT_TRUE(!rcdVisitor->PrepareResourceBuffer(*rcdNode, layerInfo));
 
     InitRcdRenderParams(rcdNode->renderDrawable_->renderParams_.get());
@@ -1739,10 +1735,7 @@ HWTEST_F(RSRoundCornerDisplayTest, RcdVisitorPrepareResourceBufferInvalid, TestS
     });
 
     auto rcdVisitor = std::make_shared<RSRcdRenderVisitor>();
-    auto rcdDrawable = std::static_pointer_cast<DrawableV2::RSRcdSurfaceRenderNodeDrawable>(rcdNode->renderDrawable_);
     EXPECT_TRUE(!rcdVisitor->PrepareResourceBuffer(*rcdNode, layerInfo));
-
-    InitRcdRenderParamsInvalid(rcdNode->renderDrawable_->renderParams_.get());
     std::shared_ptr<rs_rcd::RoundCornerLayer> layerInfoNull = nullptr;
     EXPECT_TRUE(!rcdVisitor->PrepareResourceBuffer(*rcdNode, layerInfoNull));
     EXPECT_TRUE(!rcdVisitor->PrepareResourceBuffer(*rcdNode, layerInfo));
@@ -1947,31 +1940,6 @@ HWTEST_F(RSRoundCornerDisplayTest, RcdSurfaceRenderNodeOnSyncTest, TestSize.Leve
     EXPECT_EQ(nodeParams->rcdBitmap_, drawableParams->rcdBitmap_);
     EXPECT_EQ(nodeParams->rcdEnabled_, drawableParams->rcdEnabled_);
     EXPECT_EQ(nodeParams->resourceChanged_, drawableParams->resourceChanged_);
-}
-
-/*
- * @tc.name: PrepareHardwareResourceTest
- * @tc.desc: Test RSRoundCornerDisplayTest.PrepareHardwareResourceTest
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(RSRoundCornerDisplayTest, PrepareHardwareResourceTest, TestSize.Level1)
-{
-    auto rcdRenderNode = RSRcdSurfaceRenderNode::Create(0, static_cast<RCDSurfaceType>(RCDSurfaceType::BOTTOM));
-    auto layerInfo = std::make_shared<rs_rcd::RoundCornerLayer>(rs_rcd::RoundCornerLayer{
-        "test",                              // fileName
-        1,                                   // offsetX
-        1,                                   // offsetY
-        "test.bin",                          // binFileName
-        10000,                               // bufferSize
-        2,                                   // cldWidth
-        2,                                   // cldHeight
-        std::make_shared<Drawing::Bitmap>()  // valid image
-    });
-    rcdRenderNode->PrepareHardwareResource(layerInfo);
-    auto drawable =
-        std::static_pointer_cast<DrawableV2::RSRcdSurfaceRenderNodeDrawable>(rcdRenderNode->renderDrawable_);
-    EXPECT_TRUE(drawable->surface_ != nullptr);
 }
 
 /*

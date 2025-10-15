@@ -25,7 +25,6 @@
 #else
 #include "include/gpu/GrBackendSurface.h"
 #endif
-#include "pipeline/hardware_thread/rs_hardware_thread.h"
 #include "pipeline/rs_task_dispatcher.h"
 #include "rs_trace.h"
 #include "common/rs_optional_trace.h"

@@ -81,7 +81,7 @@ public:
         uint32_t width,
         uint32_t height,
         sptr<Surface> surface,
-        ScreenId mirrorId = 0,
+        ScreenId associatedScreenId = 0,
         int flags = 0,
         std::vector<NodeId> whiteList = {});
 
@@ -205,6 +205,7 @@ public:
      */
     int32_t SetScreenChangeCallback(const ScreenChangeCallback &callback);
 
+    sptr<IRemoteObject> GetConnectToRenderToken(ScreenId screenId);
     /**
      * @brief Set screen switching status notify callback.
      * on the screen switching status is changed.
@@ -258,137 +259,6 @@ public:
      * @return return value == 0 success, otherwise, failed.
      */
     int32_t GetPixelMapByProcessId(std::vector<PixelMapInfo>& pixelMapInfoVector, pid_t pid);
-
-    /**
-     * @brief Get snapshot of surfaceNode.
-     * @param node Indicates which node, usually point to a window.
-     * @param callback When the snapshot is complete, the callback will be triggered.
-     * @param captureConfig Indicates the configuration items required for snapshot.
-     * @return return true if snaphot success, else return false.
-     */
-    bool TakeSurfaceCapture(std::shared_ptr<RSSurfaceNode> node, std::shared_ptr<SurfaceCaptureCallback> callback,
-        RSSurfaceCaptureConfig captureConfig = {});
-
-    /**
-     * @brief Get snapshot of surfaceNode, and security layer area is a drawn as a blur instead of white.
-     * @param node Indicates which node, usually point o a window.
-     * @param callback When the snapshot is complete, the callback will be triggered.
-     * @param blurRadius Indicates blur radius of blur area.
-     * @return return true if snaphot success, else return false.
-     */
-    bool TakeSurfaceCaptureWithBlur(std::shared_ptr<RSSurfaceNode> node,
-        std::shared_ptr<SurfaceCaptureCallback> callback, RSSurfaceCaptureConfig captureConfig = {},
-        float blurRadius = 1E-6);
-
-    /**
-     * @brief Take display node capture.
-     * @param node Display node.
-     * @param callback Callback to be called when capture is done.
-     * @param captureConfig Capture config, see RSSurfaceCaptureConfig.
-     * @return True if capture task is successfully created, false if failed.
-     */
-    bool TakeSurfaceCapture(std::shared_ptr<RSDisplayNode> node, std::shared_ptr<SurfaceCaptureCallback> callback,
-        RSSurfaceCaptureConfig captureConfig = {});
-
-    /**
-     * @brief Get snapshot of surfaceNode or displayNode by NodeId.
-     * @param id The id of surfaceNode or displayNode.
-     * @param callback When the snapshot is complete, the callback will be triggered.
-     * @param captureConfig Indicates the configuration items required for snapshot.
-     * @return return true if snaphot success, else return false.
-     */
-    bool TakeSurfaceCapture(NodeId id, std::shared_ptr<SurfaceCaptureCallback> callback,
-        RSSurfaceCaptureConfig captureConfig = {});
-
-    /**
-     * @brief Get component snapshot.
-     * @param node can be rootNode、surfaceNode、canvasNode、CanvasDrawingNode.
-     * @param callback When the snapshot is complete, the callback will be triggered.
-     * @param scaleX Indicates the scale of X-axis.
-     * @param scaleY Indicates the scale of Y-axis.
-     * @param isSync Indicates Whether wait until render is finished.
-     * @param specifiedAreaRect Indicates the range that user wants to clip the snapshot.
-     * @return return true if snaphot success, else return false.
-     */
-    bool TakeSurfaceCaptureForUI(std::shared_ptr<RSNode> node,
-        std::shared_ptr<SurfaceCaptureCallback> callback, float scaleX = 1.f, float scaleY = 1.f,
-        bool isSync = false, const Drawing::Rect& specifiedAreaRect = Drawing::Rect(0.f, 0.f, 0.f, 0.f));
-
-    /**
-     * @brief Get a list of pixelmap information, each node of the component node tree will have a pixelmap.
-     * @param node can be rootNode、surfaceNode、canvasNode、CanvasDrawingNode.
-     * @return return a vector of pair, the first element is the NodeId, the second element is the pixelmap.
-     */
-    std::vector<std::pair<NodeId, std::shared_ptr<Media::PixelMap>>>
-        TakeSurfaceCaptureSoloNodeList(std::shared_ptr<RSNode> node);
-    
-    /**
-     * @brief Get snapshot of surfaceNode, and security layer area is a drawn normally, not white.
-     * @param node Indicates which node, usually point to a window.
-     * @param callback When the snapshot is complete, the callback will be triggered.
-     * @param captureConfig Indicates the configuration items required for snapshot.
-     * @return return true if snaphot success, else return false.
-     */
-    bool TakeSelfSurfaceCapture(std::shared_ptr<RSSurfaceNode> node, std::shared_ptr<SurfaceCaptureCallback> callback,
-        RSSurfaceCaptureConfig captureConfig = {});
-
-    /**
-     * @brief Get snapshot of surfaceNode, and show the snapshot instead of surfaceNode.
-     * @param node Indicates which node, usually point to a window.
-     * @param isFreeze Indicates freeze or unfreeze this surfaceNode.
-     * @param callback When the snapshot is complete, the callback will be triggered.
-     * @param captureConfig Indicates the configuration items required for snapshot.
-     * @param blurRadius Indicates blur radius of blur area.
-     * @return return true if snaphot success, else return false.
-     */
-    bool SetWindowFreezeImmediately(std::shared_ptr<RSSurfaceNode> node, bool isFreeze,
-        std::shared_ptr<SurfaceCaptureCallback> callback, RSSurfaceCaptureConfig captureConfig = {},
-        float blurRadius = 1E-6);
-
-    /**
-     * @brief Take snapshot of displayNode.
-     * @param node Indicates a display node to be captured.
-     * @param callback Indicates callback to be triggered when snapshot is compeleted.
-     * @param captureConfig Indicates the configrutation items required for snapshot.
-     * @param checkDrmAndSurfaceLock Indicates the flag to check existing drm or surface lock window.
-     * @return return true if snaphot success, else return false.
-     */
-    bool TaskSurfaceCaptureWithAllWindows(std::shared_ptr<RSDisplayNode> node,
-        std::shared_ptr<SurfaceCaptureCallback> callback, RSSurfaceCaptureConfig captureConfig,
-        bool checkDrmAndSurfaceLock);
-
-    /**
-     * @brief Freeze or unfreeze screen.
-     * @param node Indicates a display node to freeze or unfreeze.
-     * @param isFreeze Indicates freeze or unfreeze the specified display node.
-     * @return return true if freeze or unfreeze success, else return false.
-     */
-    bool FreezeScreen(std::shared_ptr<RSDisplayNode> node, bool isFreeze);
-
-    /**
-     * @brief Get component snapshot Within the given node range.
-     * @param beginNode Indicates first child of snapshot.
-     * @param endNode Indicates end child of snapshot.
-     * @param useBeginNodeSize Indicates Whether use the size of begin node.
-     * @param callback When the snapshot is complete, the callback will be triggered.
-     * @param scaleX Indicates the scale of X-axis.
-     * @param scaleY Indicates the scale of Y-axis.
-     * @param isSync Indicates Whether wait until render is finished.
-     * @return return true if snaphot success, else return false.
-     */
-    bool TakeUICaptureInRange(std::shared_ptr<RSNode> beginNode, std::shared_ptr<RSNode> endNode, bool useBeginNodeSize,
-        std::shared_ptr<SurfaceCaptureCallback> callback, float scaleX, float scaleY, bool isSync);
-
-    /**
-     * @brief Simplify the original interfaces set boundaries for cursor movemonet and reduce the workload.
-     * @param rsNodeId Indicates id of node.
-     * @param positionX Indicates x coordinate position.
-     * @param positionY Indicates Y coordinate position.
-     * @param positionZ Indicates z coordinate position.
-     * @param positionW Indicates w coordinate position.
-     * @return return true if set success, else return false.
-     */
-    bool SetHwcNodeBounds(int64_t rsNodeId, float positionX, float positionY, float positionZ, float positionW);
 
     /**
      * @brief Register typeface.
@@ -1177,27 +1047,6 @@ public:
 
     bool RegisterTransactionDataCallback(uint64_t token, uint64_t timeStamp, std::function<void()> callback);
 
-    /**
-     * @brief Register a callback to listen for the state of the buffer held by the DrawSurfaceBuffer OpItem,
-     * such as when acquire is complete ir drawing is finished.
-     * @param pid Application process ID, which is usually the sequence id of the buffer.
-     * @param uid Unique ID, corresponding one-to-one with the buffer.
-     * @param callback It is triggered when buffer state changes.
-     * @return bool Returns true if successfully send to RS, otherwise false.
-     */
-    bool RegisterSurfaceBufferCallback(pid_t pid, uint64_t uid,
-        std::shared_ptr<SurfaceBufferCallback> callback);
-
-    /**
-     * @brief UnRegister the DrawSurfaceBuffer op callback that holds the buffer state.
-     * @param pid Application process ID, which is usually the sequence id of the buffer.
-     * @param uid Unique ID, corresponding one-to-one with the buffer.
-     * @return bool Returns true if successfully send to RS, otherwise false.
-     */
-    bool UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid);
-
-    void SetLayerTopForHWC(NodeId nodeId, bool isTop, uint32_t zOrder);
-
     // Make this node(nodeIdStr) should do DSS composition and set the layer to top. otherwise do GPU composition.
     /**
      * @brief Set selfdrawing component of stylus engine force use DSS.
@@ -1226,20 +1075,6 @@ public:
      * @brief Notify Screen Switched.
      */
     void NotifyScreenSwitched();
-
-    /**
-     * @brief Call RequestNextVsync to force refresh one frame with the interface.
-     */
-    void ForceRefreshOneFrameWithNextVSync();
-
-    /**
-     * @brief Register a canvasNode as a container for nodes on the desktop.
-     * It is a child node of displayNode to achieve unified scalling and other effects.
-     * @param nodeId The id of the canvasNode, which will be moved below the displayNode of its subtree
-     * and marked as windowcontainer.
-     * @param value Mark a node as windowContainer or not.
-     */
-    void SetWindowContainer(NodeId nodeId, bool value);
 
     /**
      * @brief Register selfdrawingNode rect change callback.
@@ -1283,15 +1118,6 @@ public:
 private:
     RSInterfaces();
     ~RSInterfaces() noexcept;
-    /**
-     * @brief Component snapshot for divided render.
-     * @param id The id of the component.
-     * @param callback Callback function.
-     * @param scaleX Indicates the scale of X-axis.
-     * @param scaleY Indicates the scale of Y-axis.
-     */
-    bool TakeSurfaceCaptureForUIWithoutUni(NodeId id, std::shared_ptr<SurfaceCaptureCallback> callback,
-        float scaleX, float scaleY);
 
     std::unique_ptr<RSRenderServiceClient> renderServiceClient_;
 };

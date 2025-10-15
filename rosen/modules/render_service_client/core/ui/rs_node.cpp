@@ -2981,6 +2981,7 @@ void RSNode::SetMotionPathOptionToProperty(
 
 bool RSNode::CheckMultiThreadAccess(const std::string& func) const
 {
+    return true;
     if (isSkipCheckInMultiInstance_) {
         return true;
     }

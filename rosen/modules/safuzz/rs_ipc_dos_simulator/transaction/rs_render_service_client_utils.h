@@ -249,10 +249,10 @@ public:
     ~CustomScreenChangeCallback() override {};
 
     void OnScreenChanged(ScreenId id, ScreenEvent event,
-        ScreenChangeReason reason) override
+        ScreenChangeReason reason, sptr<IRemoteObject> remoteObj = nullptr) override
     {
         if (cb_ != nullptr) {
-            cb_(id, event, reason);
+            cb_(id, event, reason, remoteObj);
         }
     }
 

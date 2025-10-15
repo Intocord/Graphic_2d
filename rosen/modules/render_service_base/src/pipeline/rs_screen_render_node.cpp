@@ -200,7 +200,9 @@ void RSScreenRenderNode::UpdateRenderParams()
     }
     screenParams->childDisplayCount_ = GetChildrenCount();
     screenParams->screenInfo_ = screenInfo_;
+    screenParams->rsScreenProperty_ = rsScreenProperty_;
     screenParams->logicalDisplayNodeDrawables_ = std::move(logicalDisplayNodeDrawables_);
+    screenParams->isVirtualSurfaceChanged_ = isVirtualSurfaceChanged_;
     screenParams->roundCornerSurfaceDrawables_.clear();
     if (rcdSurfaceNodeTop_ && rcdSurfaceNodeTop_->GetRenderDrawable() != nullptr) {
         screenParams->roundCornerSurfaceDrawables_.push_back(rcdSurfaceNodeTop_->GetRenderDrawable());
@@ -530,6 +532,29 @@ void RSScreenRenderNode::SetTargetSurfaceRenderNodeDrawable(DrawableV2::RSRender
     if (stagingRenderParams_->NeedSync()) {
         AddToPendingSyncList();
     }
+}
+
+void RSScreenRenderNode::CheckSurfaceChanged()
+{
+    if (!rsScreenProperty_.IsVirtual()) {
+        return;
+    }
+    auto& [hasSurface, lastSurfaceId] = virtualSurfaceState_;
+    auto curSurface = rsScreenProperty_.GetProducerSurface();
+    bool curHasSurface = (curSurface != nullptr);
+    if (hasSurface != curHasSurface || (curHasSurface && lastSurfaceId != curSurface->GetUniqueId())) {
+        hasSurface = curHasSurface;
+        lastSurfaceId = curSurface ? curSurface->GetUniqueId() : UINT64_MAX;
+        isVirtualSurfaceChanged_ = true;
+        return;
+    }
+
+    isVirtualSurfaceChanged_ = false;
+}
+
+bool RSScreenRenderNode::IsVirtualSurfaceChanged() const
+{
+    return isVirtualSurfaceChanged_;
 }
 
 void RSScreenRenderNode::SetHasMirrorScreen(bool hasMirrorScreen)

@@ -423,7 +423,7 @@ void HgmCore::NotifyScreenRectFrameRateChange(ScreenId id, const GraphicIRect& a
 }
 
 int32_t HgmCore::AddScreen(ScreenId id, int32_t defaultMode, ScreenSize& screenSize,
-    const std::vector<GraphicDisplayModeInfo>& supportedModes)
+    const std::vector<RSScreenModeInfo>& supportedModes)
 {
     // add a physical screen to hgm during hotplug event
     HILOG_COMM_INFO("HgmCore adding screen : " PUBI64 "", id);
@@ -454,7 +454,8 @@ int32_t HgmCore::AddScreen(ScreenId id, int32_t defaultMode, ScreenSize& screenS
     int32_t modeId = 0;
     int32_t result = EXEC_SUCCESS;
     for (const auto& mode : supportedModes) {
-        if (newScreen->AddScreenModeInfo(mode.width, mode.height, mode.freshRate, modeId) != EXEC_SUCCESS) {
+        if (newScreen->AddScreenModeInfo(mode.GetScreenWidth(), mode.GetScreenHeight(),
+            mode.GetScreenRefreshRate(), modeId) != EXEC_SUCCESS) {
             HGM_LOGW("failed to add a screen profile to the screen : %{public}" PRIu64, id);
             result = HGM_ERROR;
             continue;
@@ -594,5 +595,15 @@ int64_t HgmCore::GetIdealPeriod(uint32_t rate)
         return IDEAL_PERIOD[rate];
     }
     return 0;
+}
+
+void HgmCore::SetScreenManager(RSScreenManager* screenManager)
+{
+    screenManager_ = screenManager;
+}
+
+RSScreenManager* HgmCore::GetScreenManager()
+{
+    return screenManager_;
 }
 } // namespace OHOS::Rosen

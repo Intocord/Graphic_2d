@@ -20,6 +20,7 @@
 #include "common/rs_optional_trace.h"
 #include "display_engine/rs_luminance_control.h"
 #include "drawable/rs_surface_render_node_drawable.h"
+#include "feature/power_off_render_skip/rs_power_off_render_skip_manager.h"
 #include "feature/uifirst/rs_sub_thread_manager.h"
 #include "feature/uifirst/rs_uifirst_frame_rate_control.h"
 #include "feature/uifirst/rs_uifirst_manager.h"
@@ -1140,8 +1141,8 @@ void RSUifirstManager::MarkPostNodesPriority()
 // post in drawframe sync time
 void RSUifirstManager::PostUifistSubTasks()
 {
-    // if screen is power-off, uifirst sub thread can be suspended.
-    if (RSUniRenderUtil::CheckRenderSkipIfScreenOff()) {
+    // [TODO] This is changed now, be cautious for branch merging.
+    if (RSPowerOffRenderSkipManager::Instance().GetAllScreenRenderSkipStatus()) {
         return;
     }
     PurgePendingPostNodes();
