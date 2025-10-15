@@ -51,6 +51,22 @@ std::shared_ptr<Drawing::ColorSpace> RSColorSpaceUtil::ColorSpaceToDrawingColorS
     }
 }
 
+GraphicColorGamut RSColorSpaceUtil::DrawingColorSpaceToGraphicColorGamut(
+    const std::shared_ptr<Drawing::ColorSpace>& colorSpace)
+{
+    // Function only applicable to the target color space.
+    if (colorSpace == nullptr || colorSpace->IsSRGB()) {
+        return GRAPHIC_COLOR_GAMUT_SRGB;
+    } else if (colorSpace->Equals(Drawing::ColorSpace::CreateRGB(
+        Drawing::CMSTransferFuncType::SRGB, Drawing::CMSMatrixType::DCIP3))) {
+        return GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
+    } else if (olorSpace->Equals(Drawing::ColorSpace::CreateRGB(
+        Drawing::CMSTransferFuncType::SRGB, Drawing::CMSMatrixType::REC2020))) {
+        return GRAPHIC_COLOR_GAMUT_BT2020;
+    }
+    return GRAPHIC_COLOR_GAMUT_SRGB;
+}
+
 GraphicColorGamut RSColorSpaceUtil::ColorSpaceNameToGraphicGamut(OHOS::ColorManager::ColorSpaceName name)
 {
     using OHOS::ColorManager::ColorSpaceName;

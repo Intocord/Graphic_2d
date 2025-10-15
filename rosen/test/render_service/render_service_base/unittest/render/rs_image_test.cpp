@@ -86,6 +86,32 @@ static std::shared_ptr<Media::PixelMap> CreatePixelMap(int width, int height)
 }
 
 /**
+ * @tc.name: HDRConvert001
+ * @tc.desc: test HDRConvert when surface is nullptr
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSImageTest, HDRConvert001, TestSize.Level1)
+{
+    RSImage rsImage;
+    rsImage.srcRect_ = {1, 2, 3, 4}; // ensure that srcRect_.GetWidth() and srcRect_.GetHeight() are not negative number
+    Drawing::Canvas drawingCanvs;
+    RSPaintFilterCanvas canvas(&drawingCanvs);
+    Drawing::SamplingOptions samplingOptions;
+
+    auto pixelMap = CreatePixelMap(100, 100);
+    ASSERT_NE(pixelMap, nullptr);
+    pixelMap->imageInfo_.pixelFormat = PixelFormat::ASTC_4x4;
+    pixelMap->SetAstcHdr(true);
+    auto context = pixelMap->context_;
+    pixelMap->context_ = new SurfaceBufferImpl();
+    rsImage.pixelMap_ = pixelMap;
+    rsImage.image_ = std::make_shared<Drawing::Image>();
+    auto ret = rsImage.HDRConvert(samplingOptions, canvas);
+    EXPECT_FALSE(ret);
+    pixelMap->context_ = context;
+}
+
+/**
  * @tc.name: LifeCycle001
  * @tc.desc:
  * @tc.type:FUNC
