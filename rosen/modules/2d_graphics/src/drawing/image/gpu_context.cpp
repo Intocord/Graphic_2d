@@ -239,9 +239,9 @@ void GPUContext::GetUpdatedMemoryMap(std::unordered_map<pid_t, size_t> &out)
     impl_->GetUpdatedMemoryMap(out);
 }
 
-void GPUContext::InitGpuMemoryLimit(MemoryOverflowCalllback callback, uint64_t size)
+void GPUContext::InitGpuMemoryLimit(MemoryOverflowCalllback callBack, uint64_t size)
 {
-    impl_->InitGpuMemoryLimit(callback, size);
+    impl_->InitGpuMemoryLimit(callBack, size);
 }
 
 void GPUContext::ResetContext()
@@ -250,17 +250,24 @@ void GPUContext::ResetContext()
 }
 
 // subtree parallel feature interface
-// generate submit information
-void GPUContext::GenerateSubmitInfo(int seq)
+// generate draw op
+void GPUContext::FlushCommands(bool isMainCtx)
 {
-    impl_->GenerateSubmitInfo(seq);
+    impl_->FlushCommands(isMainCtx);
 }
 
 // subtree parallel feature interface
-// generate draw op
-void GPUContext::FlushCommands()
+// callback for wait other dependent draw finish
+void GPUContext::RegisterWaitSemCallback(const std::function<void(int seq)>& callBack, int seq)
 {
-    impl_->FlushCommands();
+    impl_->RegisterWaitSemCallback(callBack, seq);
+}
+
+// subtree parallel feature interface
+// unregister wait sem callback
+void GPUContext::UnRegisterWaitSemCallback()
+{
+    impl_->UnRegisterWaitSemCallback();
 }
 
 #ifdef RS_ENABLE_VK
