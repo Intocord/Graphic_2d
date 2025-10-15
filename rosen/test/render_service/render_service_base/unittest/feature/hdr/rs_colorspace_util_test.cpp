@@ -72,6 +72,35 @@ HWTEST_F(RSColorSpaceUtilTest, ColorSpaceToDrawingColorSpace001, TestSize.Level1
 }
 
 /**
+ * @tc.name: DrawingColorSpaceToGraphicColorGamut001
+ * @tc.desc: test Drawing::ColorSpace to GraphicColorGamut case
+ * @tc.type: FUNC
+ * @tc.require: ICUM49
+ */
+HWTEST_F(RSColorSpaceUtilTest, DrawingColorSpaceToGraphicColorGamut001, TestSize.Level1)
+{
+    GraphicColorGamut gamut = GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
+    gamut = RSColorSpaceUtil::DrawingColorSpaceToGraphicColorGamut(nullptr);
+    EXPECT_EQ(gamut, GRAPHIC_COLOR_GAMUT_SRGB);
+
+    auto colorspace = Drawing::ColorSpace::CreateSRGB();
+    gamut = RSColorSpaceUtil::DrawingColorSpaceToGraphicColorGamut(colorspace);
+    EXPECT_EQ(gamut, GRAPHIC_COLOR_GAMUT_SRGB);
+
+    colorspace = Drawing::ColorSpace::CreateRGB(Drawing::CMSTransferFuncType::SRGB, Drawing::CMSMatrixType::DCIP3);
+    gamut = RSColorSpaceUtil::DrawingColorSpaceToGraphicColorGamut(colorspace);
+    EXPECT_EQ(gamut, GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
+
+    colorspace = Drawing::ColorSpace::CreateRGB(Drawing::CMSTransferFuncType::SRGB, Drawing::CMSMatrixType::REC2020);
+    gamut = RSColorSpaceUtil::DrawingColorSpaceToGraphicColorGamut(colorspace);
+    EXPECT_EQ(gamut, GRAPHIC_COLOR_GAMUT_BT2020);
+
+    colorspace = Drawing::ColorSpace::CreateRGB(Drawing::CMSTransferFuncType::SRGB, Drawing::CMSMatrixType::ADOBE_RGB);
+    gamut = RSColorSpaceUtil::DrawingColorSpaceToGraphicColorGamut(colorspace);
+    EXPECT_EQ(gamut, GRAPHIC_COLOR_GAMUT_SRGB);
+}
+
+/**
  * @tc.name: ColorSpaceNameToGraphicGamut001
  * @tc.desc: test ColorSpaceName to GraphicColorGamut case
  * @tc.type:FUNC
