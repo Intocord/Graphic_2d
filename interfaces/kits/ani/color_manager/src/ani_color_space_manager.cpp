@@ -24,7 +24,7 @@ namespace ColorManager {
 static const std::string COLOR_SPACE_MANAGER_CLS_NAME =
     "@ohos.graphics.colorSpaceManager.colorSpaceManager.ColorSpaceManagerInner";
 static const std::string DOUBLE_CLS_NAME = "std.core.Double";
-static const std::string ERROR_CLS_NAME = "escompat.Error";
+static const std::string ERROR_CLS_NAME = "std.core.Error";
 
 static ani_error CreateAniError(ani_env *env, std::string&& errMsg)
 {

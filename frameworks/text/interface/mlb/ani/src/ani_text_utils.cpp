@@ -51,7 +51,7 @@ ani_status AniTextUtils::CreateBusinessError(ani_env* env, int32_t error, const 
     }
 
     ani_method aniCtor = nullptr;
-    static std::string methodSign = "C{std.core.String}C{escompat.ErrorOptions}:";
+    static std::string methodSign = "C{std.core.String}C{std.core.ErrorOptions}:";
     static std::string methodKey = "C{" + std::string(ANI_BUSINESS_ERROR) + "}" + methodSign;
     if (AniCacheManager::Instance().FindMethod(methodKey, aniCtor)) {
     } else if ((status = env->Class_FindMethod(aniClass, "<ctor>", methodSign.c_str(), &aniCtor)) == ANI_OK) {
