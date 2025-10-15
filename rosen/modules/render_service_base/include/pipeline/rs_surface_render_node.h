@@ -1426,7 +1426,6 @@ public:
     {
         return ancestorScreenNode_;
     }
-    bool QuerySubAssignable(bool isRotation);
     bool QueryIfAllHwcChildrenForceDisabledByFilter();
     bool GetHasSharedTransitionNode() const
     {
