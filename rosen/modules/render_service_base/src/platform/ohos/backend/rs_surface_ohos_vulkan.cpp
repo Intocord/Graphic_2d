@@ -166,6 +166,9 @@ bool RSSurfaceOhosVulkan::PreAllocateProtectedBuffer(int32_t width, int32_t heig
         mNativeWindow = CreateNativeWindowFromSurface(&producer_);
         ROSEN_LOGD("PreAllocateProtectedBuffer: create native window");
     }
+    if (producer_ != nullptr) {
+        producer_->SetQueueSize(4);
+    }
     for (int num = 0; num < PROTECTEDBUFFERSIZE; num++) {
         NativeWindowBuffer* nativeWindowBuffer = nullptr;
         int fenceFd = -1;
