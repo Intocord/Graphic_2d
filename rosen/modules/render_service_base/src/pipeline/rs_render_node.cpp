@@ -31,6 +31,7 @@
 #include "common/rs_optional_trace.h"
 #include "dirty_region/rs_gpu_dirty_collector.h"
 #include "dirty_region/rs_optimize_canvas_dirty_collector.h"
+#include "drawable/rs_drawable.h"
 #include "drawable/rs_misc_drawable.h"
 #include "drawable/rs_property_drawable_foreground.h"
 #include "drawable/rs_render_node_drawable_adapter.h"
@@ -80,7 +81,8 @@ const std::unordered_set<RSDrawableSlot> edrDrawableSlots = {
     RSDrawableSlot::BACKGROUND_FILTER,
     RSDrawableSlot::BACKGROUND_NG_SHADER,
     RSDrawableSlot::COMPOSITING_FILTER,
-    RSDrawableSlot::BLENDER
+    RSDrawableSlot::BLENDER,
+    RSDrawableSlot::POINT_LIGHT,
 };
 
 constexpr uint32_t SET_IS_ON_THE_TREE_THRESHOLD = 50;

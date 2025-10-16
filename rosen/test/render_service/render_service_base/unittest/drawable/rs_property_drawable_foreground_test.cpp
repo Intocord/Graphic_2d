@@ -14,8 +14,13 @@
  */
 
 #include <gtest/gtest.h>
+#include <memory>
+#include "gtest/hwext/gtest-ext.h"
+#include "gtest/hwext/gtest-tag.h"
+#include "third_party/libdrm/include/drm/drm.h"
 #include "drawable/rs_property_drawable_foreground.h"
 #include "pipeline/rs_render_node.h"
+#include "property/rs_properties.h"
 #include "render/rs_drawing_filter.h"
 #include "render/rs_foreground_effect_filter.h"
 #include "common/rs_obj_abs_geometry.h"
@@ -535,7 +540,7 @@ HWTEST_F(RSPropertyDrawableForegroundTest, DrawLightTest002, TestSize.Level1)
 
 /**
  * @tc.name: GetShaderTest001
- * @tc.desc: GetPhongShaderBuilder GetFeatheringBoardLightShaderBuilder test
+ * @tc.desc: GetPhongShaderBuilder GetFeatheringBorderLightShaderBuilder test
  * @tc.type: FUNC
  * @tc.require:issueI9SCBR
  */
@@ -546,12 +551,12 @@ HWTEST_F(RSPropertyDrawableForegroundTest, GetShaderTest001, TestSize.Level1)
         std::make_shared<DrawableV2::RSPointLightDrawable>(propertiesTest);
     EXPECT_NE(pointLightDrawableTest, nullptr);
     EXPECT_NE(pointLightDrawableTest->GetPhongShaderBuilder(), nullptr);
-    EXPECT_NE(pointLightDrawableTest->GetFeatheringBoardLightShaderBuilder(), nullptr);
+    EXPECT_NE(pointLightDrawableTest->GetFeatheringBorderLightShaderBuilder(), nullptr);
 }
 
 /**
  * @tc.name: GetShaderTest002
- * @tc.desc: GetPhongShaderBuilder GetFeatheringBoardLightShaderBuilder GetNormalLightShaderBuilder test
+ * @tc.desc: GetPhongShaderBuilder GetFeatheringBorderLightShaderBuilder GetNormalLightShaderBuilder test
  * @tc.type: FUNC
  * @tc.require:issueI9SCBR
  */
@@ -562,7 +567,7 @@ HWTEST_F(RSPropertyDrawableForegroundTest, GetShaderTest002, TestSize.Level1)
         std::make_shared<DrawableV2::RSPointLightDrawable>(propertiesTest);
     EXPECT_NE(pointLightDrawableTest, nullptr);
     EXPECT_NE(pointLightDrawableTest->GetPhongShaderBuilder(), nullptr);
-    EXPECT_NE(pointLightDrawableTest->GetFeatheringBoardLightShaderBuilder(), nullptr);
+    EXPECT_NE(pointLightDrawableTest->GetFeatheringBorderLightShaderBuilder(), nullptr);
     EXPECT_NE(pointLightDrawableTest->GetNormalLightShaderBuilder(), nullptr);
     static constexpr char shaderString[] = "";
     EXPECT_NE(pointLightDrawableTest->GetLightShaderBuilder<shaderString>(), nullptr);
@@ -570,7 +575,7 @@ HWTEST_F(RSPropertyDrawableForegroundTest, GetShaderTest002, TestSize.Level1)
 
 /**
  * @tc.name: MakeShaderTest001
- * @tc.desc: MakeFeatheringBoardLightShaderBuilder MakeNormalLightShaderBuilder test
+ * @tc.desc: MakeFeatheringBorderLightShaderBuilder MakeNormalLightShaderBuilder test
  * @tc.type: FUNC
  * @tc.require:issueI9SCBR
  */
@@ -580,10 +585,45 @@ HWTEST_F(RSPropertyDrawableForegroundTest, MakeShaderTest001, TestSize.Level1)
     std::shared_ptr<DrawableV2::RSPointLightDrawable> pointLightDrawableTest =
         std::make_shared<DrawableV2::RSPointLightDrawable>(propertiesTest);
     EXPECT_NE(pointLightDrawableTest, nullptr);
-    EXPECT_NE(pointLightDrawableTest->MakeFeatheringBoardLightShaderBuilder(), nullptr);
+    EXPECT_NE(pointLightDrawableTest->MakeFeatheringBorderLightShaderBuilder(), nullptr);
     EXPECT_NE(pointLightDrawableTest->MakeNormalLightShaderBuilder(), nullptr);
 }
 
+/**
+ * @tc.name: GetBrightnessMappingTest001
+ * @tc.desc: test results of GetBrightnessMapping
+ * @tc.type: FUNC
+ * @tc.require:issueI9SCBR
+*/
+HWTEST_F(RSPropertyDrawableForegroundTest, GetBrightnessMappingTest001, TestSize.Level1) 
+{
+    RSProperties propertiesTest;
+    std::shared_ptr<DrawableV2::RSPointLightDrawable> pointLightDrawableTest = 
+        std::make_shared<DrawableV2::RSPointLightDrawable>(propertiesTest);
+        EXPECT_NE(pointLightDrawableTest, nullptr);
+        EXPECT_EQ(pointLightDrawableTest->GetBrightnessMapping(10.0f, 4.0f), 4.0f);
+        EXPECT_EQ(pointLightDrawableTest->GetBrightnessMapping(1.5f, -1.0f), 0.0f);
+        EXPECT_NE(pointLightDrawableTest->GetBrightnessMapping(1.5f, 1.25f), 1.25f);
+        EXPECT_NE(pointLightDrawableTest->GetBrightnessMapping(1.5f, 1.1f), 1.1f);
+}
+
+/**
+ * @tc.name: CalcBezierResultYTest001
+ * @tc.desc: test results of CalcBezierResultY
+ * @tc.type: FUNC
+ * @tc.require:issueI9SCBR
+*/
+HWTEST_F(RSPropertyDrawableForegroundTest, CalcBezierResultYTest001, TestSize.Level1)
+{
+    RSProperties propertiesTest;
+    std::shared_ptr<DrawableV2::RSPointLightDrawable> pointLightDrawableTest = 
+        std::make_shared<DrawableV2::RSPointLightDrawable>(propertiesTest);
+    float y = 0.0f;
+    EXPECT_TRUE(pointLightDrawableTest->CalcBezierResultY({0.0f, 0.0f}, {1.0f, 1.0f}, {0.5f, 0.5f}, 0.5f, y));
+    EXPECT_FALSE(pointLightDrawableTest->CalcBezierResultY({0.0f, 0.0f}, {1.0f, 1.0f}, {2.0f, 2.0f}, 2.0f, y));
+    EXPECT_TRUE(pointLightDrawableTest->CalcBezierResultY({0.0f, 0.0f}, {1.0f, 1.0f}, {2.0f, 2.0f}, 1.0f, y));
+    EXPECT_TRUE(pointLightDrawableTest->CalcBezierResultY({4.0f, 4.0f}, {-1.0f, 1.0f}, {2.0f, 2.0f}, 2.0f, y));
+}
 /**
  * @tc.name: DrawBorderTest001
  * @tc.desc: DrawBorder test

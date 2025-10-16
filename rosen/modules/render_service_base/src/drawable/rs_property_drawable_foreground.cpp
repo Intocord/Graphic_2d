@@ -14,12 +14,22 @@
  */
 
 #include "drawable/rs_property_drawable_foreground.h"
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <stdint.h>
+#include <vector>
 
+#include "foundation/distributeddatamgr/kv_store/frameworks/libs/distributeddb/test/moduletest/common/distributeddb/include/distributeddb_data_generator.h"
+#include "foundation/distributedhardware/distributed_hardware_fwk/av_transport/av_trans_engine/plugin/plugins/av_trans_output/output_control/include/output_controller_constants.h"
 #include "ge_render.h"
 #include "ge_visual_effect.h"
 #include "ge_visual_effect_container.h"
+#include "gtest/gtest.h"
 
+#include "common/rs_common_def.h"
 #include "common/rs_obj_abs_geometry.h"
+#include "common/rs_vector2.h"
 #include "drawable/rs_property_drawable_utils.h"
 #include "effect/rs_render_shader_base.h"
 #include "memory/rs_tag_tracker.h"
@@ -27,6 +37,8 @@
 #include "pipeline/rs_render_node.h"
 #include "platform/common/rs_log.h"
 #include "property/rs_point_light_manager.h"
+#include "property/rs_properties_def.h"
+#include "render/rs_effect_luminance_manager.h"
 #include "render/rs_particles_drawable.h"
 
 namespace OHOS::Rosen {
@@ -114,6 +126,20 @@ constexpr char NORMAL_LIGHT_SHADER_STRING[](R"(
         return vec4(fragColor.rgb, clamp(fragColor.a, 0.0, 1.0));
     }
 )");
+
+// Bezier curves describing tone mapping rule, anchors define
+const std::vector<Vector2f> g_hdrCurveAnchors = {
+    {0.0f, 0.0f}, {0.75f, 0.75f}, {1.0f, 0.95f}, {1.25f, 0.97f},
+    {1.5f, 0.98f}, {1.75, 0.9875f}, {1.90f, 0.995f}, {2.0f, 1.0f},
+};
+
+// Bezier curves describing tone mapping rule, control points define
+const std::vector<Vector2f> g_hdcCurveControlPoint = {
+    {0.375f, 0.375f}, {0.875, 0.875f}, {1.125f, 0.9625f}, {1.375f, 0.9725f},
+    {1.625f, 0.98f}, {1.825f, 0.99f}, {1.95f, 0.998f}, // control points one less than anchor points
+};
+
+constexpr float SDR_LUMINANCE = 1.0f;
 } // namespace
 
 const bool FOREGROUND_FILTER_ENABLED = RSSystemProperties::GetForegroundFilterEnabled();
@@ -679,6 +705,10 @@ bool RSPointLightDrawable::OnUpdate(const RSRenderNode& node)
     if (!illuminatedPtr || !illuminatedPtr->IsIlluminatedValid()) {
         return false;
     }
+    enableEDREffect_ = illuminatedPtr->GetIlluminatedType() == IlluminatedType::NORMAL_BORDER_CONTENT;
+    if (enableEDREffect_) {
+        screenNodeId_ = node.GetScreenNodeId();
+    }
     return true;
 }
 
@@ -711,11 +741,85 @@ void RSPointLightDrawable::OnSync()
     if (properties_.GetBoundsGeometry()) {
         rect_ = properties_.GetBoundsGeometry()->GetAbsRect();
     }
+    if (enableEDREffect_) {
+        displayHeadroom_ = RSEffectLuminanceManager::GetInstance().GetDisplayHeadroom(screenNodeId_);
+    }
 }
 
-std::shared_ptr<Drawing::RuntimeShaderBuilder> RSPointLightDrawable::MakeFeatheringBoardLightShaderBuilder() const
+float RSPointLightDrawable::GetBrightnessMapping(float headroom, float input)
 {
-    auto builder = GetFeatheringBoardLightShaderBuilder();
+    if (ROSEN_GE(headroom, EFFECT_MAX_LUMINANCE)) {
+        return input;
+    }
+    int rangeIndex = -1;
+    const float epsilon = 1e-6f;
+    for (size_t i = 0; i < g_hdrCurveAnchors.size(); ++i) {
+        if (input <= g_hdrCurveAnchors[i].x_ + epsilon) {
+            rangeIndex = static_cast<int>(i) - 1;
+            break;
+        }
+    }
+    if (rangeIndex == -1) {
+        return 0.0f;
+    }
+    if (rangeIndex >= static_cast<int>(g_hdrCurveAnchors.size()) - 1) {
+        return headroom;
+    }
+    if (rangeIndex >= static_cast<int>(g_hdcCurveControlPoint.size())) {
+        return headroom;
+    }
+
+    // calculate new hdr bightness via bezier curve
+    Vector2f start = g_hdrCurveAnchors[rangeIndex];
+    Vector2f end = g_hdrCurveAnchors[rangeIndex + 1];
+    Vector2f control = g_hdcCurveControlPoint[rangeIndex];
+
+    float y = 0.0f;
+    if (CalcBezierResultY(start, end, control, input, y)) {
+        y = ((EFFECT_MAX_LUMINANCE - headroom) * y + (headroom - SDR_LUMINANCE) * input) / 
+            (EFFECT_MAX_LUMINANCE - SDR_LUMINANCE); // linear interpolation
+        return std::clamp(y, 0.0f, headroom);
+    }
+    return std::clamp(input, 0.0f, headroom);
+}
+
+bool RSPointLightDrawable::CalcBezierResultY(
+    const Vector2f& start, const Vector2f& end, const Vector2f& control, float x, float& y)
+{
+    // Solve quadratic beziier formula with root formula
+    const float a = start[0] - 2 * control[2] + end[0];
+    const float b = 2 * (control[0] - start[0]);
+    const float c = start[0] - x;
+    const float discriminant = b * b - 4 * a * c;
+
+    float t = 0.0f;
+    if (ROSEN_LNE(discriminant, 0.0f)) {
+        return false;
+    } else if (ROSEN_EQ(a, 0.0f)) {
+        t = -c / b;
+    } else {
+        const float sqrtD = std::sqrt(discriminant);
+        const float t1 = (-b + sqrtD) / (2.0 * a);
+        const float t2 = (-b - sqrtD) / (2.0 * a);
+        if (ROSEN_GE(t1, 0.0f) && ROSEN_LE(t1, 1.0f)) {
+            t = t1;
+        } else if (ROSEN_GE(t2, 0.0f) && ROSEN_LE(t2, 1.0f)) {
+            t = t2;
+        }
+    }
+
+    y = start[1] + t * (2.0f * (control[1] - start[1]) + t * (start[1] - 2.0f * control[1] + end[1]));
+    return true;
+}
+
+bool RSPointLightDrawable::NeedToneMapping(float supportHeadroom)
+{
+    return ROSEN_GNE(supportHeadroom, 0.0f) && ROSEN_LNE(supportHeadroom, EFFECT_MAX_LUMINANCE);
+}
+
+std::shared_ptr<Drawing::RuntimeShaderBuilder> RSPointLightDrawable::MakeFeatheringBorderLightShaderBuilder() const
+{
+    auto builder = GetFeatheringBorderLightShaderBuilder();
     if (!builder) {
         return nullptr;
     }
@@ -769,7 +873,7 @@ void RSPointLightDrawable::DrawLight(Drawing::Canvas* canvas) const
     if (illuminatedType_ == IlluminatedType::NORMAL_BORDER_CONTENT) {
         builder = MakeNormalLightShaderBuilder();
     } else if (illuminatedType_ == IlluminatedType::FEATHERING_BORDER) {
-        builder = MakeFeatheringBoardLightShaderBuilder();
+        builder = MakeFeatheringBorderLightShaderBuilder();
     } else {
         builder = GetPhongShaderBuilder();
     }
@@ -784,6 +888,7 @@ void RSPointLightDrawable::DrawLight(Drawing::Canvas* canvas) const
 
     auto iter = lightSourcesAndPosVec_.begin();
     auto cnt = 0;
+    bool needToneMapping = NeedToneMapping(displayHeadroom_);
     while (iter != lightSourcesAndPosVec_.end() && cnt < MAX_LIGHT_SOURCES) {
         auto lightPos = iter->second;
         auto lightIntensity = iter->first->GetLightIntensity();
@@ -793,7 +898,11 @@ void RSPointLightDrawable::DrawLight(Drawing::Canvas* canvas) const
         for (int i = 0; i < vectorLen; i++) {
             lightPosArray[cnt * vectorLen + i] = lightPos[i];
             viewPosArray[cnt * vectorLen + i] = lightPos[i];
-            lightColorArray[cnt * vectorLen + i] = lightColorVec[i] / UINT8_MAX;
+            float lightColorNorm = lightColorVec[i] / UINT8_MAX;
+            if (enableEDREffect_ && needToneMapping) {
+                lightColorNorm = GetBrightnessMapping(displayHeadroom_, lightColorNorm);
+            }
+            lightColorArray[cnt * vectorLen + i] = lightColorNorm;
         }
         lightIntensityArray[cnt] = lightIntensity;
         iter++;
@@ -806,7 +915,8 @@ void RSPointLightDrawable::DrawLight(Drawing::Canvas* canvas) const
     Drawing::Brush brush;
     pen.SetAntiAlias(true);
     brush.SetAntiAlias(true);
-    ROSEN_LOGD("RSPointLightDrawable::DrawLight illuminatedType:%{public}d", illuminatedType_);
+    ROSEN_LOGD("RSPointLightDrawable::DrawLight illuminatedType:%{public}d displayHeadroom_:%{public}f",
+        illuminatedType_, displayHeadroom_);
     if ((illuminatedType_ == IlluminatedType::BORDER_CONTENT) ||
         (illuminatedType_ == IlluminatedType::BLEND_BORDER_CONTENT) ||
         (illuminatedType_ == IlluminatedType::NORMAL_BORDER_CONTENT)) {
@@ -821,6 +931,8 @@ void RSPointLightDrawable::DrawLight(Drawing::Canvas* canvas) const
         DrawBorderLight(*canvas, builder, pen, lightIntensityArray);
     }
 }
+
+
 
 const std::shared_ptr<Drawing::RuntimeShaderBuilder>& RSPointLightDrawable::GetPhongShaderBuilder()
 {
@@ -862,9 +974,9 @@ const std::shared_ptr<Drawing::RuntimeShaderBuilder>& RSPointLightDrawable::GetP
     return GetLightShaderBuilder<phongShaderString>();
 }
 
-const std::shared_ptr<Drawing::RuntimeShaderBuilder>& RSPointLightDrawable::GetFeatheringBoardLightShaderBuilder()
+const std::shared_ptr<Drawing::RuntimeShaderBuilder>& RSPointLightDrawable::GetFeatheringBorderLightShaderBuilder()
 {
-    static constexpr char featheringBoardLightShaderString[](R"(
+    static constexpr char featheringBorderLightShaderString[](R"(
         uniform vec2 iResolution;
         uniform float contentBorderRadius;
         uniform vec4 lightPos[12];
@@ -923,7 +1035,7 @@ const std::shared_ptr<Drawing::RuntimeShaderBuilder>& RSPointLightDrawable::GetF
             return vec4(fragColor.rgb, clamp(fragColor.a, 0.0, 1.0));
         }
     )");
-    return GetLightShaderBuilder<featheringBoardLightShaderString>();
+    return GetLightShaderBuilder<featheringBorderLightShaderString>();
 }
 
 const std::shared_ptr<Drawing::RuntimeShaderBuilder>& RSPointLightDrawable::GetNormalLightShaderBuilder()
@@ -935,7 +1047,7 @@ void RSPointLightDrawable::DrawContentLight(Drawing::Canvas& canvas,
     std::shared_ptr<Drawing::RuntimeShaderBuilder>& lightBuilder, Drawing::Brush& brush,
     const std::array<float, MAX_LIGHT_SOURCES>& lightIntensityArray) const
 {
-    constexpr float contentIntensityCoefficient = 0.3f;
+    float contentIntensityCoefficient = illuminatedType_ == IlluminatedType::NORMAL_BORDER_CONTENT ? 1.0f : 0.3f;
     float specularStrengthArr[MAX_LIGHT_SOURCES] = { 0 };
     for (int i = 0; i < MAX_LIGHT_SOURCES; i++) {
         specularStrengthArr[i] = lightIntensityArray[i] * contentIntensityCoefficient;
