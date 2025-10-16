@@ -40,8 +40,8 @@ void BootAssociativeDisplayStrategy::Display(int32_t duration, std::vector<BootA
     }
 
     Rosen::RSInterfaces& interface = Rosen::RSInterfaces::GetInstance();
-    Rosen::ScreenId defaultId = interface.GetDefaultScreenId();
-    Rosen::ScreenId activeId = interface.GetActiveScreenId();
+    Rosen::ScreenId defaultId = 12;
+    Rosen::ScreenId activeId = 12;
     LOGI("defaultId: " BPUBU64 ", activeId: " BPUBU64 "", defaultId, activeId);
     bool isSupportCoordination = IsSupportCoordination();
     LOGI("isSupportCoordination = %{public}d", isSupportCoordination);

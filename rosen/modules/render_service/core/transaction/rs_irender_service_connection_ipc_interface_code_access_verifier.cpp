@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-#include "platform/ohos/rs_irender_service_connection_ipc_interface_code_access_verifier.h"
+#include "platform/ohos/transaction/rs_irender_service_connection_ipc_interface_code_access_verifier.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -181,6 +181,10 @@ bool RSIRenderServiceConnectionInterfaceCodeAccessVerifier::IsExclusiveVerificat
         }
         case static_cast<CodeUnderlyingType>(CodeEnumType::SET_SCREEN_BACK_LIGHT): {
             hasPermission = IsSystemCalling(codeEnumTypeName_ + "::SET_SCREEN_BACK_LIGHT");
+            break;
+        }
+        case static_cast<CodeUnderlyingType>(CodeEnumType::GET_CONNECT_TO_RENDER): {
+            hasPermission = IsSystemCalling(codeEnumTypeName_ + "::GET_CONNECT_TO_RENDER");
             break;
         }
         case static_cast<CodeUnderlyingType>(CodeEnumType::SET_SCREEN_CHANGE_CALLBACK): {

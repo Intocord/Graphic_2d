@@ -1468,23 +1468,22 @@ void RSSurfaceRenderNode::UpdateSurfaceDefaultSize(float width, float height)
 }
 
 #ifndef ROSEN_CROSS_PLATFORM
-void RSSurfaceRenderNode::UpdateBufferInfo(const sptr<SurfaceBuffer>& buffer, const Rect& damageRect,
-    const sptr<SyncFence>& acquireFence, const sptr<SurfaceBuffer>& preBuffer)
+void RSSurfaceRenderNode::UpdateBufferInfo(const sptr<SurfaceBuffer>& buffer, std::shared_ptr<RSSurfaceHandler::BufferOwnerCount> bufferOwnerCount, const Rect& damageRect,
+    const sptr<SyncFence>& acquireFence, const sptr<SurfaceBuffer>& preBuffer, std::shared_ptr<RSSurfaceHandler::BufferOwnerCount> preBufferOwnerCount)
 {
 #ifdef RS_ENABLE_GPU
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
     if (!surfaceParams->IsBufferSynced()) {
-        auto curBuffer = surfaceParams->GetBuffer();
-        auto consumer = GetRSSurfaceHandler()->GetConsumer();
-        if (curBuffer && consumer) {
-            auto fence = surfaceParams->GetAcquireFence();
-            consumer->ReleaseBuffer(curBuffer, fence);
-        }
+        auto bufferOwnerCount = surfaceParams->GetBufferOwnerCount();
+        if (bufferOwnerCount) {
+            bufferOwnerCount->DecRef();
+         }
     } else {
-        surfaceParams->SetPreBuffer(preBuffer);
+        RS_TRACE_NAME_FMT("RSBufferManager UpdateBufferInfo SetPreBuffer %u", uint32_t(preBufferOwnerCount ? preBufferOwnerCount->seqNum_ : 0));
+        surfaceParams->SetPreBuffer(preBuffer, preBufferOwnerCount);
     }
 
-    surfaceParams->SetBuffer(buffer, damageRect);
+    surfaceParams->SetBuffer(buffer, bufferOwnerCount, damageRect);
     surfaceParams->SetAcquireFence(acquireFence);
     surfaceParams->SetBufferSynced(false);
     surfaceParams->SetIsBufferFlushed(true);
@@ -1524,7 +1523,7 @@ void RSSurfaceRenderNode::NeedClearPreBuffer(std::set<uint32_t>& bufferCacheSet)
         bufferCacheSet.insert(preBuffer->GetSeqNum());
         RS_OPTIONAL_TRACE_NAME_FMT("NeedClearPreBuffer preBufferSeqNum:%d", preBuffer->GetSeqNum());
     }
-    surfaceParams->SetPreBuffer(nullptr);
+    surfaceParams->SetPreBuffer(nullptr, nullptr);
     AddToPendingSyncList();
 #endif
 }
@@ -1568,26 +1567,27 @@ void RSSurfaceRenderNode::SetNotifyRTBufferAvailable(bool isNotifyRTBufferAvaila
 void RSSurfaceRenderNode::ConnectToNodeInRenderService()
 {
     ROSEN_LOGI("RSSurfaceRenderNode::ConnectToNodeInRenderService nodeId = %{public}" PRIu64, GetId());
-    auto renderServiceClient =
-        std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient());
-    if (renderServiceClient != nullptr) {
-        renderServiceClient->RegisterBufferAvailableListener(
-            GetId(), [weakThis = weak_from_this()]() {
-                auto node = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(weakThis.lock());
-                if (node == nullptr) {
-                    return;
-                }
-                node->NotifyRTBufferAvailable(node->GetIsTextureExportNode());
-            }, true);
-        renderServiceClient->RegisterBufferClearListener(
-            GetId(), [weakThis = weak_from_this()]() {
-                auto node = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(weakThis.lock());
-                if (node == nullptr) {
-                    return;
-                }
-                node->SetNotifyRTBufferAvailable(false);
-            });
-    }
+    // 待适配
+    // auto renderServiceClient =
+    //     std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient());
+    // if (renderServiceClient != nullptr) {
+    //     renderServiceClient->RegisterBufferAvailableListener(
+    //         GetId(), [weakThis = weak_from_this()]() {
+    //             auto node = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(weakThis.lock());
+    //             if (node == nullptr) {
+    //                 return;
+    //             }
+    //             node->NotifyRTBufferAvailable(node->GetIsTextureExportNode());
+    //         }, true);
+    //     renderServiceClient->RegisterBufferClearListener(
+    //         GetId(), [weakThis = weak_from_this()]() {
+    //             auto node = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(weakThis.lock());
+    //             if (node == nullptr) {
+    //                 return;
+    //             }
+    //             node->SetNotifyRTBufferAvailable(false);
+    //         });
+    // }
 }
 
 void RSSurfaceRenderNode::NotifyRTBufferAvailable(bool isTextureExportNode)

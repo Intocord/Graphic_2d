@@ -51,6 +51,14 @@ struct GlobalDirtyRegionInfo {
         : globalDirtyRegionAreas(globalDirtyRegionAreas_), globalFramesNumber(globalFramesNumber_),
           skipProcessFramesNumber(skipProcessFramesNumber_),
           mostSendingPidWhenDisplayNodeSkip(mostSendingPidWhenDisplayNodeSkip_) {}
+    GlobalDirtyRegionInfo& operator+=(const GlobalDirtyRegionInfo& other) noexcept
+    {
+        globalDirtyRegionAreas += other.globalDirtyRegionAreas;
+        globalFramesNumber += other.globalFramesNumber;
+        skipProcessFramesNumber += other.skipProcessFramesNumber;
+        mostSendingPidWhenDisplayNodeSkip += other.mostSendingPidWhenDisplayNodeSkip;
+        return *this;
+    }
 };
 
 class RSB_EXPORT GpuDirtyRegionCollection {

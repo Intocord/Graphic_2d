@@ -322,72 +322,61 @@ public:
     bool IsRenderServiceNode() const;
     void SetTakeSurfaceForUIFlag();
 
-    static std::vector<std::shared_ptr<RSAnimation>> Animate(const RSAnimationTimingProtocol& timingProtocol,
-        const RSAnimationTimingCurve& timingCurve, const PropertyCallback& callback,
-        const std::function<void()>& finishCallback = nullptr, const std::function<void()>& repeatCallback = nullptr);
-
-    static std::vector<std::shared_ptr<RSAnimation>> AnimateWithCurrentOptions(
-        const PropertyCallback& callback, const std::function<void()>& finishCallback, bool timingSensitive = true);
-    static std::vector<std::shared_ptr<RSAnimation>> AnimateWithCurrentCallback(
-        const RSAnimationTimingProtocol& timingProtocol, const RSAnimationTimingCurve& timingCurve,
-        const PropertyCallback& callback);
-
-    static void RegisterTransitionPair(NodeId inNodeId, NodeId outNodeId, const bool isInSameWindow);
-    static void UnregisterTransitionPair(NodeId inNodeId, NodeId outNodeId);
-
-    static void OpenImplicitAnimation(const RSAnimationTimingProtocol& timingProtocol,
-        const RSAnimationTimingCurve& timingCurve, const std::function<void()>& finishCallback = nullptr);
-    static std::vector<std::shared_ptr<RSAnimation>> CloseImplicitAnimation();
-    static bool CloseImplicitCancelAnimation();
-    static bool IsImplicitAnimationOpen();
-
     static void ExecuteWithoutAnimation(const PropertyCallback& callback,
-        const std::shared_ptr<RSUIContext> rsUIContext = nullptr,
+        const std::shared_ptr<RSUIContext>& rsUIContext,
         std::shared_ptr<RSImplicitAnimator> implicitAnimator = nullptr);
 
-    static void AddKeyFrame(
-        float fraction, const RSAnimationTimingCurve& timingCurve, const PropertyCallback& callback);
-    static void AddKeyFrame(float fraction, const PropertyCallback& callback);
-    static void AddDurationKeyFrame(
-        int duration, const RSAnimationTimingCurve& timingCurve, const PropertyCallback& callback);
+    static std::vector<std::shared_ptr<RSAnimation>> Animate(const std::shared_ptr<RSUIContext>& rsUIContext,
+        const RSAnimationTimingProtocol& timingProtocol, const RSAnimationTimingCurve& timingCurve,
+        const PropertyCallback& callback, const std::function<void()>& finishCallback = nullptr,
+        const std::function<void()>& repeatCallback = nullptr);
 
-    // multi-instance
-    static std::vector<std::shared_ptr<RSAnimation>> Animate(const std::shared_ptr<RSUIContext> rsUIContext,
-        const RSAnimationTimingProtocol& timingProtocol,
-        const RSAnimationTimingCurve& timingCurve, const PropertyCallback& callback,
-        const std::function<void()>& finishCallback = nullptr, const std::function<void()>& repeatCallback = nullptr);
     static std::vector<std::shared_ptr<RSAnimation>> AnimateWithCurrentOptions(
-        const std::shared_ptr<RSUIContext> rsUIContext, const PropertyCallback& callback,
+        const std::shared_ptr<RSUIContext>& rsUIContext, const PropertyCallback& callback,
         const std::function<void()>& finishCallback, bool timingSensitive = true);
+
     static std::vector<std::shared_ptr<RSAnimation>> AnimateWithCurrentCallback(
-        const std::shared_ptr<RSUIContext> rsUIContext, const RSAnimationTimingProtocol& timingProtocol,
+        const std::shared_ptr<RSUIContext>& rsUIContext, const RSAnimationTimingProtocol& timingProtocol,
         const RSAnimationTimingCurve& timingCurve, const PropertyCallback& callback);
 
-    static void RegisterTransitionPair(const std::shared_ptr<RSUIContext> rsUIContext,
-        NodeId inNodeId, NodeId outNodeId, const bool isInSameWindow);
-    static void UnregisterTransitionPair(const std::shared_ptr<RSUIContext> rsUIContext,
-        NodeId inNodeId, NodeId outNodeId);
+    static void RegisterTransitionPair(
+        const std::shared_ptr<RSUIContext>& rsUIContext, NodeId inNodeId, NodeId outNodeId, const bool isInSameWindow);
 
-    static void OpenImplicitAnimation(const std::shared_ptr<RSUIContext> rsUIContext,
+    static void UnregisterTransitionPair(
+        const std::shared_ptr<RSUIContext>& rsUIContext, NodeId inNodeId, NodeId outNodeId);
+
+    static void OpenImplicitAnimation(const std::shared_ptr<RSUIContext>& rsUIContext,
         const RSAnimationTimingProtocol& timingProtocol, const RSAnimationTimingCurve& timingCurve,
         const std::function<void()>& finishCallback = nullptr);
+
     static std::vector<std::shared_ptr<RSAnimation>> CloseImplicitAnimation(
-        const std::shared_ptr<RSUIContext> rsUIContext);
-    static bool CloseImplicitCancelAnimation(const std::shared_ptr<RSUIContext> rsUIContext);
+        const std::shared_ptr<RSUIContext>& rsUIContext);
+
+    static bool CloseImplicitCancelAnimation(const std::shared_ptr<RSUIContext>& rsUIContext);
+
     static CancelAnimationStatus CloseImplicitCancelAnimationReturnStatus(
-        const std::shared_ptr<RSUIContext> rsUIContext = nullptr);
-    static bool IsImplicitAnimationOpen(const std::shared_ptr<RSUIContext> rsUIContext);
-    static void AddKeyFrame(const std::shared_ptr<RSUIContext> rsUIContext, float fraction,
+        const std::shared_ptr<RSUIContext>& rsUIContext);
+
+    static bool IsImplicitAnimationOpen(const std::shared_ptr<RSUIContext>& rsUIContext);
+
+    static void AddKeyFrame(const std::shared_ptr<RSUIContext>& rsUIContext, float fraction,
         const RSAnimationTimingCurve& timingCurve, const PropertyCallback& callback);
+
     static void AddKeyFrame(
-        const std::shared_ptr<RSUIContext> rsUIContext, float fraction, const PropertyCallback& callback);
-    static void AddDurationKeyFrame(const std::shared_ptr<RSUIContext> rsUIContext, int duration,
+        const std::shared_ptr<RSUIContext>& rsUIContext, float fraction, const PropertyCallback& callback);
+
+    static void AddDurationKeyFrame(const std::shared_ptr<RSUIContext>& rsUIContext, int duration,
         const RSAnimationTimingCurve& timingCurve, const PropertyCallback& callback);
-    void NotifyTransition(const std::shared_ptr<const RSTransitionEffect>& effect, bool isTransitionIn);
+
+    void NotifyTransition(const std::shared_ptr<RSUIContext>& rsUIContext,
+        const std::shared_ptr<const RSTransitionEffect>& effect, bool isTransitionIn);
 
     void AddAnimation(const std::shared_ptr<RSAnimation>& animation, bool isStartAnimation = true);
+
     void RemoveAllAnimations();
+
     void RemoveAnimation(const std::shared_ptr<RSAnimation>& animation);
+
     void SetMotionPathOption(const std::shared_ptr<RSMotionPathOption>& motionPathOption);
 
     /**
@@ -1974,7 +1963,6 @@ private:
     bool HasPropertyAnimation(const PropertyId& id);
     std::vector<AnimationId> GetAnimationByPropertyId(const PropertyId& id);
     bool FallbackAnimationsToContext();
-    void FallbackAnimationsToRoot();
     void AddAnimationInner(const std::shared_ptr<RSAnimation>& animation);
     void FinishAnimationByProperty(const PropertyId& id);
     void RemoveAnimationInner(const std::shared_ptr<RSAnimation>& animation);

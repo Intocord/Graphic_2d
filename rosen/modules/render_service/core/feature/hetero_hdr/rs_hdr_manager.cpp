@@ -19,6 +19,7 @@
 #include "feature/hdr/rs_hdr_util.h"
 #include "feature/hetero_hdr/rs_hetero_hdr_util.h"
 #include "feature/hetero_hdr/rs_hdr_manager.h"
+#include "feature/power_off_render_skip/rs_power_off_render_skip_manager.h"
 #include "feature/uifirst/rs_uifirst_manager.h"
 #include "hetero_hdr/rs_hdr_pattern_manager.h"
 #include "metadata_helper.h"
@@ -344,7 +345,9 @@ void RSHdrManager::PostHdrSubTasks()
         return;
     }
 
-    uint64_t curFrameId = OHOS::Rosen::HgmCore::Instance().GetVsyncId();
+    // TODO: HGM to be deleted, need to be adapted
+    // uint64_t curFrameId = OHOS::Rosen::HgmCore::Instance().GetVsyncId();
+    uint64_t curFrameId = 1;
     RSHDRPatternManager::Instance().MHCSetVsyncId(curFrameId);
     RSHdrManager::Instance().FindParentLeashWindowNode();
 
@@ -466,7 +469,7 @@ int32_t RSHdrManager::BuildHDRTask(
 bool RSHdrManager::IsHDRSurfaceNodeSkipped(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> surfaceDrawable)
 {
     auto surfaceParams = static_cast<RSSurfaceRenderParams *>(surfaceDrawable->GetRenderParams().get());
-    if (RSUniRenderUtil::CheckRenderSkipIfScreenOff(true, GetScreenIDByDrawable(surfaceDrawable))) {
+    if (RSPowerOffRenderSkipManager::Instance().GetScreenRenderSkipStatus(GetScreenIDByDrawable(surfaceDrawable))) {
         return true;
     }
     if (!surfaceDrawable->ShouldPaint()) {

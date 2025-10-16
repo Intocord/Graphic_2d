@@ -45,13 +45,6 @@ InteractiveImplictAnimatorId RSInteractiveImplictAnimator::GenerateId()
 }
 
 std::shared_ptr<RSInteractiveImplictAnimator> RSInteractiveImplictAnimator::Create(
-    const RSAnimationTimingProtocol& timingProtocol, const RSAnimationTimingCurve& timingCurve)
-{
-    return std::shared_ptr<RSInteractiveImplictAnimator>(
-        new RSInteractiveImplictAnimator(nullptr, timingProtocol, timingCurve));
-}
-
-std::shared_ptr<RSInteractiveImplictAnimator> RSInteractiveImplictAnimator::Create(
     const std::shared_ptr<RSUIContext> rsUIContext, const RSAnimationTimingProtocol& timingProtocol,
     const RSAnimationTimingCurve& timingCurve)
 {
@@ -108,19 +101,18 @@ std::shared_ptr<InteractiveAnimatorFinishCallback> RSInteractiveImplictAnimator:
     return animatorCallback;
 }
 
-size_t RSInteractiveImplictAnimator::AddImplictAnimation(std::function<void()> callback)
+size_t RSInteractiveImplictAnimator::AddImplictAnimation(
+    const std::shared_ptr<RSUIContext>& rsUIContext, std::function<void()> callback)
 {
     if (state_ != RSInteractiveAnimationState::INACTIVE && state_ != RSInteractiveAnimationState::ACTIVE) {
-        ROSEN_LOGE("AddAnimation failed, state_ is error");
+        ROSEN_LOGE("RSInteractiveImplictAnimator::AddImplictAnimation failed, state_ is error");
         return 0;
     }
-    auto rsUIContext = rsUIContext_.lock();
-    auto implicitAnimator = rsUIContext ? rsUIContext->GetRSImplicitAnimator() :
-        RSImplicitAnimatorMap::Instance().GetAnimator(gettid());
-    if (implicitAnimator == nullptr) {
-        ROSEN_LOGE("Failed to open implicit animation, implicit animator is null!");
+    if (rsUIContext == nullptr) {
+        ROSEN_LOGE("RSInteractiveImplictAnimator::AddImplictAnimation failed, rsUIContext is null!");
         return 0;
     }
+    auto implicitAnimator = rsUIContext->GetRSImplicitAnimator();
 
     if (timingProtocol_.GetDuration() <= 0) {
         return 0;
@@ -143,19 +135,18 @@ size_t RSInteractiveImplictAnimator::AddImplictAnimation(std::function<void()> c
     return animations.size();
 }
 
-size_t RSInteractiveImplictAnimator::AddAnimation(std::function<void()> callback)
+size_t RSInteractiveImplictAnimator::AddAnimation(
+    const std::shared_ptr<RSUIContext>& rsUIContext, std::function<void()> callback)
 {
     if (state_ != RSInteractiveAnimationState::INACTIVE && state_ != RSInteractiveAnimationState::ACTIVE) {
-        ROSEN_LOGE("AddAnimation failed, state_ is error");
+        ROSEN_LOGE("RSInteractiveImplictAnimator::AddAnimation failed, state_ is error");
         return 0;
     }
-    auto rsUIContext = rsUIContext_.lock();
-    auto implicitAnimator = rsUIContext ? rsUIContext->GetRSImplicitAnimator() :
-        RSImplicitAnimatorMap::Instance().GetAnimator(gettid());
-    if (implicitAnimator == nullptr) {
-        ROSEN_LOGE("Failed to open implicit animation, implicit animator is null!");
+    if (rsUIContext == nullptr) {
+        ROSEN_LOGE("RSInteractiveImplictAnimator::AddAnimation failed, rsUIContext is null!");
         return 0;
     }
+    auto implicitAnimator = rsUIContext->GetRSImplicitAnimator();
 
     implicitAnimator->OpenInterActiveImplicitAnimation(false, timingProtocol_, timingCurve_, nullptr);
     callback();

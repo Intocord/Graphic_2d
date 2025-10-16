@@ -18,9 +18,13 @@
 #include "animation/rs_animation_callback.h"
 #include "platform/common/rs_log.h"
 #include "ui/rs_node.h"
+#include "ui/rs_ui_context.h"
 
 namespace OHOS {
 namespace Rosen {
+
+RSAnimationGroup::RSAnimationGroup(const std::shared_ptr<RSUIContext>& rsUIContext) : RSAnimation(rsUIContext) {}
+
 void RSAnimationGroup::AddAnimation(const std::shared_ptr<RSAnimation>& animation)
 {
     if (animation == nullptr) {

@@ -16,7 +16,7 @@
 #include "rs_drm_util.h"
 #include <parameters.h>
 #include "common/rs_background_thread.h"
-#include "pipeline/hardware_thread/rs_hardware_thread.h"
+#include "pipeline/main_thread/rs_main_thread.h"
 #include "pipeline/render_thread/rs_uni_render_thread.h"
 #include "pipeline/render_thread/rs_uni_render_util.h"
 #include "pipeline/rs_effect_render_node.h"
@@ -113,23 +113,13 @@ void RSDrmUtil::PreAllocateProtectedBuffer(const std::shared_ptr<RSSurfaceRender
         return;
     }
     auto protectedLayerScreenId = ancestor->GetScreenId();
-    auto screenManager = CreateOrGetScreenManager();
-
-    auto output = screenManager->GetOutput(ToScreenPhysicalId(protectedLayerScreenId));
-    if (UNLIKELY(output == nullptr)) {
-        RS_LOGE("output is NULL");
-        return;
-    }
-    if (output->GetProtectedFrameBufferState()) {
-        return;
-    }
     auto protectedBuffer = surfaceHandler->GetBuffer();
     if (UNLIKELY(protectedBuffer == nullptr)) {
         RS_LOGE("buffer is NULL");
         return;
     }
     auto preAllocateProtectedBufferTask = [buffer = protectedBuffer, screenId = protectedLayerScreenId]() {
-        RSHardwareThread::Instance().PreAllocateProtectedBuffer(buffer, screenId);
+        // RSHardwareThread::Instance().PreAllocateProtectedBuffer(buffer, screenId);
     };
     RSBackgroundThread::Instance().PostTask(preAllocateProtectedBufferTask);
 }

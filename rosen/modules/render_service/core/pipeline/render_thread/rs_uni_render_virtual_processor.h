@@ -99,8 +99,7 @@ public:
     void CanvasInit(DrawableV2::RSLogicalDisplayRenderNodeDrawable& displayDrawable);
 private:
     void MergeMirrorFenceToHardwareEnabledDrawables();
-    void SetVirtualScreenSize(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable,
-        const sptr<RSScreenManager>& screenManager);
+    void SetVirtualScreenSize(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable);
     bool CheckIfBufferSizeNeedChange(ScreenRotation firstBufferRotation, ScreenRotation curBufferRotation);
     void OriginScreenRotation(ScreenRotation screenRotation, float width, float height);
     bool EnableSlrScale();

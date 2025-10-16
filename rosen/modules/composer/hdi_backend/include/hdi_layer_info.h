@@ -26,7 +26,7 @@
 
 namespace OHOS {
 namespace Rosen {
-static const std::map<GraphicTransformType, std::string> TransformTypeStrs = {
+static const std::map<GraphicTransformType, std::string> HDITransformTypeStrs = {
     {GRAPHIC_ROTATE_NONE,                    "0 <no rotation>"},
     {GRAPHIC_ROTATE_90,                      "1 <rotation by 90 degrees>"},
     {GRAPHIC_ROTATE_180,                     "2 <rotation by 180 degrees>"},
@@ -42,7 +42,7 @@ static const std::map<GraphicTransformType, std::string> TransformTypeStrs = {
     {GRAPHIC_ROTATE_BUTT,                    "12 <uninitialized>"},
 };
 
-static const std::map<GraphicCompositionType, std::string> CompositionTypeStrs = {
+static const std::map<GraphicCompositionType, std::string> HDICompositionTypeStrs = {
     {GRAPHIC_COMPOSITION_CLIENT,             "0 <client composistion>"},
     {GRAPHIC_COMPOSITION_DEVICE,             "1 <device composistion>"},
     {GRAPHIC_COMPOSITION_CURSOR,             "2 <cursor composistion>"},
@@ -54,7 +54,7 @@ static const std::map<GraphicCompositionType, std::string> CompositionTypeStrs =
     {GRAPHIC_COMPOSITION_BUTT,               "8 <uninitialized>"},
 };
 
-static const std::map<GraphicBlendType, std::string> BlendTypeStrs = {
+static const std::map<GraphicBlendType, std::string> HDIBlendTypeStrs = {
     {GRAPHIC_BLEND_NONE,                     "0 <No blending>"},
     {GRAPHIC_BLEND_CLEAR,                    "1 <CLEAR blending>"},
     {GRAPHIC_BLEND_SRC,                      "2 <SRC blending>"},
@@ -562,65 +562,6 @@ public:
         tunnelLayerId_ = layerInfo->GetTunnelLayerId();
         tunnelLayerProperty_ = layerInfo->GetTunnelLayerProperty();
         ancoFlags_ = layerInfo->GetAncoFlags();
-    }
-
-    void Dump(std::string &result) const
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        if (TransformTypeStrs.find(transformType_) != TransformTypeStrs.end() &&
-            CompositionTypeStrs.find(compositionType_) != CompositionTypeStrs.end() &&
-            BlendTypeStrs.find(blendType_) != BlendTypeStrs.end()) {
-            result += " zOrder = " + std::to_string(zOrder_) +
-                ", visibleNum = " + std::to_string(visibleRegions_.size()) +
-                ", transformType = " + TransformTypeStrs.at(transformType_) +
-                ", compositionType = " + CompositionTypeStrs.at(compositionType_) +
-                ", blendType = " + BlendTypeStrs.at(blendType_) +
-                ", layerAlpha = [enGlobalAlpha(" + std::to_string(layerAlpha_.enGlobalAlpha) + "), enPixelAlpha(" +
-                std::to_string(layerAlpha_.enPixelAlpha) + "), alpha0(" +
-                std::to_string(layerAlpha_.alpha0) + "), alpha1(" +
-                std::to_string(layerAlpha_.alpha1) + "), gAlpha(" +
-                std::to_string(layerAlpha_.gAlpha) + ")].\n";
-        }
-        result += " layerRect = [" + std::to_string(layerRect_.x) + ", " +
-            std::to_string(layerRect_.y) + ", " +
-            std::to_string(layerRect_.w) + ", " +
-            std::to_string(layerRect_.h) + "], ";
-        result += "cropRect = [" + std::to_string(cropRect_.x) + ", " +
-            std::to_string(cropRect_.y) + ", " +
-            std::to_string(cropRect_.w) + ", " +
-            std::to_string(cropRect_.h) + "],";
-        for (decltype(visibleRegions_.size()) i = 0; i < visibleRegions_.size(); i++) {
-            result += "visibleRegions[" + std::to_string(i) + "] = [" +
-                std::to_string(visibleRegions_[i].x) + ", " +
-                std::to_string(visibleRegions_[i].y) + ", " +
-                std::to_string(visibleRegions_[i].w) + ", " +
-                std::to_string(visibleRegions_[i].h) + "], ";
-        }
-        for (decltype(dirtyRegions_.size()) i = 0; i < dirtyRegions_.size(); i++) {
-            result += "dirtyRegions[" + std::to_string(i) + "] = [" +
-                std::to_string(dirtyRegions_[i].x) + ", " +
-                std::to_string(dirtyRegions_[i].y) + ", " +
-                std::to_string(dirtyRegions_[i].w) + ", " +
-                std::to_string(dirtyRegions_[i].h) + "], ";
-        }
-        result += "layerColor = [R:" + std::to_string(layerColor_.r) + ", G:" +
-            std::to_string(layerColor_.g) + ", B:" +
-            std::to_string(layerColor_.b) + ", A:" +
-            std::to_string(layerColor_.a) + "],";
-        if (cSurface_ != nullptr) {
-            cSurface_->Dump(result);
-        }
-        result += " displayNit = " + std::to_string(displayNit_) +
-            ", brightnessRatio = " + std::to_string(brightnessRatio_) + ", ";
-        result += " ancoFlags = " + std::to_string(ancoFlags_) + ", ";
-    }
-
-    void DumpCurrentFrameLayer() const
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        if (cSurface_ != nullptr) {
-            cSurface_->DumpCurrentFrameLayer();
-        }
     }
 
     RosenError SetLayerMaskInfo(LayerMask mask)

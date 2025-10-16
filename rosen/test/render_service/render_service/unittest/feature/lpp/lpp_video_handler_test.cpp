@@ -65,255 +65,6 @@ HWTEST_F(LppVideoHandlerTest, SetHasVirtualMirrorDisplay, TestSize.Level1)
     ASSERT_EQ(lppVideoHandler.hasVirtualMirrorDisplay_.load(), hasVirtualMirrorDisplay);
 }
 /**
- * @tc.name: ClearLppSurfaceNode001
- * @tc.desc: test LppVideoHandlerTest.ClearLppSurfaceNode001
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(LppVideoHandlerTest, ClearLppSurfaceNode001, TestSize.Level1)
-{
-    bool hasVirtualMirrorDisplay = false;
-    auto& lppVideoHandler = LppVideoHandler::Instance();
-    lppVideoHandler.ClearLppSurfaceNode();
-    ASSERT_EQ(lppVideoHandler.lowPowerSurfaceNode_.size(), 0);
-}
-/**
- * @tc.name: JudgeRsDrawLppState001
- * @tc.desc: JudgeRsDrawLppState001
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(LppVideoHandlerTest, JudgeRsDrawLppState001, TestSize.Level1)
-{
-    auto& lppVideoHandler = LppVideoHandler::Instance();
-    bool needDrawFrame = false;
-    bool doDirectComposition = false;
- 
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-    lppVideoHandler.JudgeRsDrawLppState(needDrawFrame, doDirectComposition);
-    ASSERT_EQ(needDrawFrame, false);
-}
- 
-/**
- * @tc.name: JudgeRsDrawLppState002
- * @tc.desc: JudgeRsDrawLppState002
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(LppVideoHandlerTest, JudgeRsDrawLppState002, TestSize.Level1)
-{
-    auto& lppVideoHandler = LppVideoHandler::Instance();
-    bool needDrawFrame = false;
-    bool doDirectComposition = false;
- 
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-    lppVideoHandler.lowPowerSurfaceNode_.push_back(nullptr);
-    lppVideoHandler.JudgeRsDrawLppState(needDrawFrame, doDirectComposition);
-    ASSERT_EQ(needDrawFrame, false);
-}
- 
-/**
- * @tc.name: JudgeRsDrawLppState003
- * @tc.desc: JudgeRsDrawLppState003
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(LppVideoHandlerTest, JudgeRsDrawLppState003, TestSize.Level1)
-{
-    auto& lppVideoHandler = LppVideoHandler::Instance();
-    bool needDrawFrame = false;
-    bool doDirectComposition = false;
- 
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-    ASSERT_NE(surfaceNode_, nullptr);
-    surfaceNode_->SetAbilityState(RSSurfaceNodeAbilityState::BACKGROUND);
-    lppVideoHandler.lowPowerSurfaceNode_.push_back(surfaceNode_);
-    lppVideoHandler.JudgeRsDrawLppState(needDrawFrame, doDirectComposition);
-    ASSERT_EQ(needDrawFrame, false);
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-}
- 
-/**
- * @tc.name: JudgeRsDrawLppState004
- * @tc.desc: JudgeRsDrawLppState004
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(LppVideoHandlerTest, JudgeRsDrawLppState004, TestSize.Level1)
-{
-    auto& lppVideoHandler = LppVideoHandler::Instance();
-    bool needDrawFrame = false;
-    bool doDirectComposition = false;
- 
-    ASSERT_NE(surfaceNode_, nullptr);
-    auto surfaceHandler = surfaceNode_->surfaceHandler_;
-    surfaceNode_->surfaceHandler_ = nullptr;
-    surfaceNode_->SetAbilityState(RSSurfaceNodeAbilityState::FOREGROUND);
- 
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-    lppVideoHandler.lowPowerSurfaceNode_.push_back(surfaceNode_);
-    lppVideoHandler.JudgeRsDrawLppState(needDrawFrame, doDirectComposition);
-    ASSERT_EQ(needDrawFrame, false);
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-    surfaceNode_->surfaceHandler_ = surfaceHandler;
-}
- 
-/**
- * @tc.name: JudgeRsDrawLppState005
- * @tc.desc: JudgeRsDrawLppState005
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(LppVideoHandlerTest, JudgeRsDrawLppState005, TestSize.Level1)
-{
-    auto& lppVideoHandler = LppVideoHandler::Instance();
-    bool needDrawFrame = false;
-    bool doDirectComposition = false;
- 
-    ASSERT_NE(surfaceNode_, nullptr);
-    surfaceNode_->SetAbilityState(RSSurfaceNodeAbilityState::FOREGROUND);
-    surfaceNode_->surfaceHandler_->SetConsumer(nullptr);
- 
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-    lppVideoHandler.lowPowerSurfaceNode_.push_back(surfaceNode_);
-    lppVideoHandler.JudgeRsDrawLppState(needDrawFrame, doDirectComposition);
-    ASSERT_EQ(needDrawFrame, false);
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-    surfaceNode_->surfaceHandler_->SetConsumer(consumer_);
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-}
-/**
- * @tc.name: JudgeRsDrawLppState006
- * @tc.desc: JudgeRsDrawLppState006
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(LppVideoHandlerTest, JudgeRsDrawLppState006, TestSize.Level1)
-{
-    auto& lppVideoHandler = LppVideoHandler::Instance();
- 
-    ASSERT_NE(surfaceNode_, nullptr);
-    surfaceNode_->SetAbilityState(RSSurfaceNodeAbilityState::FOREGROUND);
-    surfaceNode_->isOnTheTree_ = false;
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-    surfaceNode_->SetHardwareForcedDisabledState(true);
-    lppVideoHandler.lowPowerSurfaceNode_.push_back(surfaceNode_);
- 
-    bool needDrawFrame = false;
-    bool doDirectComposition = false;
- 
-    lppVideoHandler.JudgeRsDrawLppState(needDrawFrame, doDirectComposition);
-    ASSERT_EQ(needDrawFrame, false);
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-}
-/**
- * @tc.name: JudgeRsDrawLppState007
- * @tc.desc: JudgeRsDrawLppState007
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(LppVideoHandlerTest, JudgeRsDrawLppState007, TestSize.Level1)
-{
-    auto& lppVideoHandler = LppVideoHandler::Instance();
- 
-    ASSERT_NE(surfaceNode_, nullptr);
-    surfaceNode_->SetAbilityState(RSSurfaceNodeAbilityState::FOREGROUND);
-    surfaceNode_->isOnTheTree_ = false;
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-    surfaceNode_->SetHardwareForcedDisabledState(true);
-    lppVideoHandler.lowPowerSurfaceNode_.push_back(surfaceNode_);
- 
-    bool needDrawFrame = true;
-    bool doDirectComposition = false;
-    lppVideoHandler.JudgeRsDrawLppState(needDrawFrame, doDirectComposition);
-    ASSERT_EQ(needDrawFrame, true);
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-}
- 
-/**
- * @tc.name: JudgeRsDrawLppState008
- * @tc.desc: JudgeRsDrawLppState008
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(LppVideoHandlerTest, JudgeRsDrawLppState008, TestSize.Level1)
-{
-    auto& lppVideoHandler = LppVideoHandler::Instance();
- 
-    ASSERT_NE(surfaceNode_, nullptr);
-    surfaceNode_->SetAbilityState(RSSurfaceNodeAbilityState::FOREGROUND);
-    surfaceNode_->isOnTheTree_ = false;
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-    lppVideoHandler.hasVirtualMirrorDisplay_.store(true);
-    surfaceNode_->SetHardwareForcedDisabledState(false);
-    lppVideoHandler.lowPowerSurfaceNode_.push_back(surfaceNode_);
- 
-    bool needDrawFrame = true;
-    bool doDirectComposition = true;
-    lppVideoHandler.JudgeRsDrawLppState(needDrawFrame, doDirectComposition);
-    ASSERT_EQ(needDrawFrame, true);
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-}
- 
-/**
- * @tc.name: JudgeRsDrawLppState009
- * @tc.desc: JudgeRsDrawLppState009
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(LppVideoHandlerTest, JudgeRsDrawLppState009, TestSize.Level1)
-{
-    auto& lppVideoHandler = LppVideoHandler::Instance();
- 
-    ASSERT_NE(surfaceNode_, nullptr);
-    surfaceNode_->SetAbilityState(RSSurfaceNodeAbilityState::FOREGROUND);
-    surfaceNode_->surfaceHandler_->SetConsumer(consumer_);
-    surfaceNode_->isOnTheTree_ = false;
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-    lppVideoHandler.hasVirtualMirrorDisplay_.store(true);
-    surfaceNode_->SetHardwareForcedDisabledState(false);
-    lppVideoHandler.lowPowerSurfaceNode_.push_back(surfaceNode_);
- 
-    bool needDrawFrame = true;
-    bool doDirectComposition = false;
- 
-    lppVideoHandler.JudgeRsDrawLppState(needDrawFrame, doDirectComposition);
-    ASSERT_EQ(needDrawFrame, true);
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-}
- 
-/**
- * @tc.name: JudgeRsDrawLppState010
- * @tc.desc: JudgeRsDrawLppState010
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(LppVideoHandlerTest, JudgeRsDrawLppState010, TestSize.Level1)
-{
-    auto& lppVideoHandler = LppVideoHandler::Instance();
- 
-    ASSERT_NE(surfaceNode_, nullptr);
-    surfaceNode_->SetAbilityState(RSSurfaceNodeAbilityState::FOREGROUND);
-    ASSERT_NE(consumer_, nullptr);
-    sptr<BufferQueue>& bufferQueue = consumer_->consumer_->bufferQueue_;
-    bufferQueue->sourceType_ = OHSurfaceSource::OH_SURFACE_SOURCE_LOWPOWERVIDEO;
-    bufferQueue->lppSlotInfo_ = new LppSlotInfo {};
-    bufferQueue->lppSkipCount_ = 0;
-    surfaceNode_->surfaceHandler_->SetConsumer(consumer_);
-    surfaceNode_->isOnTheTree_ = false;
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-    lppVideoHandler.hasVirtualMirrorDisplay_.store(true);
-    surfaceNode_->SetHardwareForcedDisabledState(true);
-    lppVideoHandler.lowPowerSurfaceNode_.push_back(surfaceNode_);
- 
-    bool needDrawFrame = true;
-    bool doDirectComposition = true;
- 
-    lppVideoHandler.JudgeRsDrawLppState(needDrawFrame, doDirectComposition);
-    ASSERT_EQ(needDrawFrame, true);
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-}
-/**
  * @tc.name: ConsumeAndUpdateLppBuffer001
  * @tc.desc: ConsumeAndUpdateLppBuffer001
  * @tc.type: FUNC
@@ -322,9 +73,33 @@ HWTEST_F(LppVideoHandlerTest, JudgeRsDrawLppState010, TestSize.Level1)
 HWTEST_F(LppVideoHandlerTest, ConsumeAndUpdateLppBuffer001, TestSize.Level1)
 {
     auto& lppVideoHandler = LppVideoHandler::Instance();
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-    lppVideoHandler.ConsumeAndUpdateLppBuffer(nullptr);
-    EXPECT_TRUE(lppVideoHandler.lowPowerSurfaceNode_.empty());
+    lppVideoHandler.lppConsumerMap_.clear();
+    // isInvalidNode is true
+    lppVideoHandler.ConsumeAndUpdateLppBuffer(0, nullptr);
+    EXPECT_TRUE(lppVideoHandler.lppConsumerMap_.empty());
+
+    std::shared_ptr<RSSurfaceRenderNode> surfaceNodeTmp = std::make_shared<RSSurfaceRenderNode>(1);
+    surfaceNodeTmp->surfaceHandler_ = std::make_shared<RSSurfaceHandler>(1);
+    auto& bufferQueue = consumer_->consumer_->bufferQueue_;
+    surfaceNodeTmp->surfaceHandler_->SetConsumer(consumer_);
+    bufferQueue->sourceType_ = OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT;
+    // Failed to verify the tag.
+    lppVideoHandler.ConsumeAndUpdateLppBuffer(0, surfaceNodeTmp);
+    ASSERT_EQ(lppVideoHandler.lppConsumerMap_.size(), 0);
+
+    bufferQueue->sourceType_ = OHSurfaceSource::OH_SURFACE_SOURCE_LOWPOWERVIDEO;
+    lppVideoHandler.lppConsumerMap_.clear();
+    for (int64_t vId = 10; vId < 20; vId++) {
+        lppVideoHandler.lppConsumerMap_[vId].push_back(consumer_);
+    }
+    // needRemoveTopNode is true
+    lppVideoHandler.ConsumeAndUpdateLppBuffer(0, surfaceNodeTmp);
+    ASSERT_EQ(lppVideoHandler.lppConsumerMap_.size(), 10);
+    bufferQueue->lppSlotInfo_ = nullptr;
+    lppVideoHandler.lppConsumerMap_.clear();
+    // buffer == nullptr
+    lppVideoHandler.ConsumeAndUpdateLppBuffer(0, surfaceNodeTmp);
+    ASSERT_EQ(lppVideoHandler.lppConsumerMap_.size(), 1);
 }
  
 /**
@@ -336,145 +111,157 @@ HWTEST_F(LppVideoHandlerTest, ConsumeAndUpdateLppBuffer001, TestSize.Level1)
 HWTEST_F(LppVideoHandlerTest, ConsumeAndUpdateLppBuffer002, TestSize.Level1)
 {
     ASSERT_NE(surfaceNode_, nullptr);
-    auto surfaceHandler = surfaceNode_->surfaceHandler_;
-    surfaceNode_->surfaceHandler_ = nullptr;
-    auto& lppVideoHandler = LppVideoHandler::Instance();
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
- 
-    lppVideoHandler.ConsumeAndUpdateLppBuffer(surfaceNode_);
-    EXPECT_TRUE(lppVideoHandler.lowPowerSurfaceNode_.empty());
-    surfaceNode_->surfaceHandler_ = surfaceHandler;
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-}
- 
-/**
- * @tc.name: ConsumeAndUpdateLppBuffer003
- * @tc.desc: ConsumeAndUpdateLppBuffer003
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(LppVideoHandlerTest, ConsumeAndUpdateLppBuffer003, TestSize.Level1)
-{
-    ASSERT_NE(surfaceNode_, nullptr);
-    surfaceNode_->surfaceHandler_->sourceType_ = static_cast<uint32_t>(OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT);
- 
-    auto& lppVideoHandler = LppVideoHandler::Instance();
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-    lppVideoHandler.ConsumeAndUpdateLppBuffer(surfaceNode_);
-    EXPECT_TRUE(lppVideoHandler.lowPowerSurfaceNode_.empty());
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-}
- 
-/**
- * @tc.name: ConsumeAndUpdateLppBuffer004
- * @tc.desc: ConsumeAndUpdateLppBuffer004
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(LppVideoHandlerTest, ConsumeAndUpdateLppBuffer004, TestSize.Level1)
-{
-    ASSERT_NE(surfaceNode_, nullptr);
     surfaceNode_->surfaceHandler_->sourceType_ =
         static_cast<uint32_t>(OHSurfaceSource::OH_SURFACE_SOURCE_LOWPOWERVIDEO);
-    surfaceNode_->surfaceHandler_->SetConsumer(nullptr);
- 
+    ASSERT_NE(consumer_, nullptr);
+    auto& bufferQueue = consumer_->consumer_->bufferQueue_;
+    bufferQueue->sourceType_ = OHSurfaceSource::OH_SURFACE_SOURCE_LOWPOWERVIDEO;
+    bufferQueue->lppSlotInfo_ = new LppSlotInfo { .readOffset = 0, .writeOffset = 1,
+        .slot = { { .seqId = 100, .timestamp = 1000, .crop = { 1, 2, 3, 4 } } },
+        .frameRate = 0, .isStopShbDraw = 0 };
+    bufferQueue->isRsDrawLpp_ = false;
+    auto buffer = SurfaceBuffer::Create();
+    BufferHandle* handle = new BufferHandle();
+    handle->width = 100;
+    handle->height = 100;
+    buffer->SetBufferHandle(handle);
+    BufferElement ele = {
+        .buffer = buffer, .state = BUFFER_STATE_ACQUIRED, .isDeleting = false,
+        .config = {}, .fence = SyncFence::InvalidFence()};
+    bufferQueue->bufferQueueCache_[100] = ele;
+
     auto& lppVideoHandler = LppVideoHandler::Instance();
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-    lppVideoHandler.ConsumeAndUpdateLppBuffer(surfaceNode_);
-    EXPECT_TRUE(lppVideoHandler.lowPowerSurfaceNode_.empty());
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
+    lppVideoHandler.lppConsumerMap_.clear();
+    lppVideoHandler.ConsumeAndUpdateLppBuffer(0, surfaceNode_);
+    EXPECT_FALSE(lppVideoHandler.lppConsumerMap_.empty());
+
+    bufferQueue->lppSlotInfo_->readOffset = 0;
+    bufferQueue->lppSlotInfo_->writeOffset = 1;
+    bufferQueue->lastLppWriteOffset_ = 0;
+    bufferQueue->lppSlotInfo_->slot[0].crop[0] = -1;
+    bufferQueue->lppSlotInfo_->slot[0].crop[1] = -1;
+    bufferQueue->lppSlotInfo_->slot[0].crop[2] = -1;
+    bufferQueue->lppSlotInfo_->slot[0].crop[3] = -1;
+    handle->width = -1;
+    handle->height = -1;
+    buffer->SetBufferHandle(handle);
+    bufferQueue->bufferQueueCache_[100] = ele;
+
+    lppVideoHandler.lppConsumerMap_.clear();
+    lppVideoHandler.ConsumeAndUpdateLppBuffer(0, surfaceNode_);
+    EXPECT_FALSE(lppVideoHandler.lppConsumerMap_.empty());
+    delete bufferQueue->lppSlotInfo_;
+    bufferQueue->lppSlotInfo_ = nullptr;
+    delete handle;
+    handle = nullptr;
+    lppVideoHandler.lppConsumerMap_.clear();
+}
+
+/**
+ * @tc.name: JudgeRequestVsyncForLpp001
+ * @tc.desc: JudgeRequestVsyncForLpp001
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(LppVideoHandlerTest, JudgeRequestVsyncForLpp001, TestSize.Level1)
+{
+    // not find vsyncId
+    auto& lppVideoHandler = LppVideoHandler::Instance();
+    lppVideoHandler.lppConsumerMap_.clear();
+    lppVideoHandler.JudgeRequestVsyncForLpp(0);
+    EXPECT_TRUE(lppVideoHandler.lppConsumerMap_.empty());
+
+    // When first awakened
+    uint32_t max = LPP_SURFACE_NODE_MAX_SIZE + 1;
+    for (uint32_t id = 0; id < max; id++) {
+        lppVideoHandler.lppConsumerMap_[id] = {};
+    }
+    lppVideoHandler.isRequestedVsync_ = false;
+    lppVideoHandler.lppRsState_ = LppState::LPP_LAYER;
+    lppVideoHandler.JudgeRequestVsyncForLpp(0);
+    EXPECT_TRUE(lppVideoHandler.lppConsumerMap_.empty());
+
+    lppVideoHandler.lppConsumerMap_[0] = {};
+    lppVideoHandler.JudgeRequestVsyncForLpp(0);
+    EXPECT_TRUE(lppVideoHandler.lppConsumerMap_.empty());
+}
+
+/**
+ * @tc.name: JudgeRequestVsyncForLpp002
+ * @tc.desc: JudgeRequestVsyncForLpp002
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(LppVideoHandlerTest, JudgeRequestVsyncForLpp002, TestSize.Level1)
+{
+    auto& lppVideoHandler = LppVideoHandler::Instance();
+    lppVideoHandler.lppConsumerMap_.clear();
+
+    ASSERT_NE(surfaceNode_, nullptr);
+    ASSERT_NE(consumer_, nullptr);
+    surfaceNode_->surfaceHandler_->SetConsumer(nullptr);
+    sptr<IConsumerSurface> nullConsumer = nullptr;
+    lppVideoHandler.lppConsumerMap_[0].push_back(nullConsumer);
+    lppVideoHandler.isRequestedVsync_ = true;
+    lppVideoHandler.lppRsState_ = LppState::UNI_RENDER;
+    lppVideoHandler.JudgeRequestVsyncForLpp(0);
+    EXPECT_TRUE(lppVideoHandler.lppConsumerMap_.empty());
+    lppVideoHandler.lppConsumerMap_.clear();
     surfaceNode_->surfaceHandler_->SetConsumer(consumer_);
 }
- 
 /**
- * @tc.name: ConsumeAndUpdateLppBuffer005
- * @tc.desc: ConsumeAndUpdateLppBuffer005
+ * @tc.name: JudgeRequestVsyncForLpp003
+ * @tc.desc: JudgeRequestVsyncForLpp003
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST_F(LppVideoHandlerTest, ConsumeAndUpdateLppBuffer005, TestSize.Level1)
+HWTEST_F(LppVideoHandlerTest, JudgeRequestVsyncForLpp003, TestSize.Level1)
 {
-    ASSERT_NE(surfaceNode_, nullptr);
-    surfaceNode_->surfaceHandler_->sourceType_ =
-        static_cast<uint32_t>(OHSurfaceSource::OH_SURFACE_SOURCE_LOWPOWERVIDEO);
-    ASSERT_NE(consumer_, nullptr);
-    auto& bufferQueue = consumer_->consumer_->bufferQueue_;
-    bufferQueue->sourceType_ = OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT;
- 
     auto& lppVideoHandler = LppVideoHandler::Instance();
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-    lppVideoHandler.ConsumeAndUpdateLppBuffer(surfaceNode_);
-    EXPECT_FALSE(lppVideoHandler.lowPowerSurfaceNode_.empty());
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-}
- 
-/**
- * @tc.name: ConsumeAndUpdateLppBuffer006
- * @tc.desc: ConsumeAndUpdateLppBuffer006
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(LppVideoHandlerTest, ConsumeAndUpdateLppBuffer006, TestSize.Level1)
-{
+    lppVideoHandler.lppConsumerMap_.clear();
+
     ASSERT_NE(surfaceNode_, nullptr);
-    surfaceNode_->surfaceHandler_->sourceType_ =
-        static_cast<uint32_t>(OHSurfaceSource::OH_SURFACE_SOURCE_LOWPOWERVIDEO);
     ASSERT_NE(consumer_, nullptr);
     auto& bufferQueue = consumer_->consumer_->bufferQueue_;
-    bufferQueue->sourceType_ = OHSurfaceSource::OH_SURFACE_SOURCE_LOWPOWERVIDEO;
     bufferQueue->lppSlotInfo_ = new LppSlotInfo { .readOffset = 0,
         .writeOffset = 1,
-        .slot = { { .seqId = 100, .timestamp = 1000, .damage = { 1, 2, 3, 4 } } },
+        .slot = { { .seqId = 100, .timestamp = 1000, .crop = { 1, 2, 3, 4 } } },
         .frameRate = 0,
         .isStopShbDraw = 0 };
-    bufferQueue->isRsDrawLpp_ = false;
-    bufferQueue->lppBufferCache_[100] = SurfaceBuffer::Create();
- 
-    auto& lppVideoHandler = LppVideoHandler::Instance();
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-    lppVideoHandler.ConsumeAndUpdateLppBuffer(surfaceNode_);
-    EXPECT_FALSE(lppVideoHandler.lowPowerSurfaceNode_.empty());
- 
-    bufferQueue->lppSlotInfo_->slot[0].damage[0] = -1;
-    bufferQueue->lppSlotInfo_->slot[0].damage[1] = -1;
-    bufferQueue->lppSlotInfo_->slot[0].damage[2] = -1;
-    bufferQueue->lppSlotInfo_->slot[0].damage[3] = -1;
- 
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-    lppVideoHandler.ConsumeAndUpdateLppBuffer(surfaceNode_);
-    EXPECT_FALSE(lppVideoHandler.lowPowerSurfaceNode_.empty());
-    delete bufferQueue->lppSlotInfo_;
-    bufferQueue->lppSlotInfo_ = nullptr;
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-}
- 
-/**
- * @tc.name: ConsumeAndUpdateLppBuffer007
- * @tc.desc: ConsumeAndUpdateLppBuffer007
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(LppVideoHandlerTest, ConsumeAndUpdateLppBuffer007, TestSize.Level1)
-{
-    ASSERT_NE(surfaceNode_, nullptr);
-    surfaceNode_->surfaceHandler_->sourceType_ =
-        static_cast<uint32_t>(OHSurfaceSource::OH_SURFACE_SOURCE_LOWPOWERVIDEO);
-    ASSERT_NE(consumer_, nullptr);
-    auto& bufferQueue = consumer_->consumer_->bufferQueue_;
+    lppVideoHandler.lppConsumerMap_[0].push_back(consumer_);
+
+    lppVideoHandler.isRequestedVsync_ = true;
+    lppVideoHandler.lppRsState_ = LppState::LPP_LAYER;
+    lppVideoHandler.lppShbState_ = LppState::LPP_LAYER;
+
+    // ret == GSERROR_NO_CONSUMER
+    bufferQueue->lppSlotInfo_->isStopShbDraw = true;
+    bufferQueue->lppSkipCount_ = 0;
     bufferQueue->sourceType_ = OHSurfaceSource::OH_SURFACE_SOURCE_LOWPOWERVIDEO;
-    bufferQueue->lppSlotInfo_ = new LppSlotInfo { .readOffset = 0,
-        .writeOffset = 1,
-        .slot = { { .seqId = 100, .timestamp = 1000, .damage = { -1, -1, -1, -1 } } },
-        .frameRate = 0,
-        .isStopShbDraw = 0 };
-    bufferQueue->isRsDrawLpp_ = false;
-    bufferQueue->lppBufferCache_[100] = SurfaceBuffer::Create();
-    auto& lppVideoHandler = LppVideoHandler::Instance();
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
-    lppVideoHandler.ConsumeAndUpdateLppBuffer(surfaceNode_);
-    EXPECT_FALSE(lppVideoHandler.lowPowerSurfaceNode_.empty());
+    lppVideoHandler.JudgeRequestVsyncForLpp(0);
+    EXPECT_FALSE(lppVideoHandler.lppConsumerMap_.empty());
+
+    // ret == GSERROR_OK
+    bufferQueue->lppSlotInfo_->isStopShbDraw = false;
+    bufferQueue->lastLppWriteOffset_ = 3;
+    bufferQueue->lastRsToShbWriteOffset_ = 0;
+    lppVideoHandler.JudgeRequestVsyncForLpp(0);
+    EXPECT_TRUE(lppVideoHandler.lppConsumerMap_.empty());
+
+    // ret == GSERROR_OUT_OF_RANGE
+    bufferQueue->lppSkipCount_ = 11;
+    lppVideoHandler.lppConsumerMap_[0].push_back(consumer_);
+    lppVideoHandler.JudgeRequestVsyncForLpp(0);
+    EXPECT_TRUE(lppVideoHandler.lppConsumerMap_.empty());
+
+    bufferQueue->lppSkipCount_ = 0;
+    lppVideoHandler.lppConsumerMap_[0].push_back(consumer_);
+    lppVideoHandler.lppShbState_ = LppState::UNI_RENDER;
+    lppVideoHandler.lppRsState_ = LppState::UNI_RENDER;
+    EXPECT_FALSE(lppVideoHandler.lppConsumerMap_.empty());
+
     delete bufferQueue->lppSlotInfo_;
     bufferQueue->lppSlotInfo_ = nullptr;
-    lppVideoHandler.lowPowerSurfaceNode_.clear();
+    lppVideoHandler.lppConsumerMap_.clear();
 }
 } // namespace OHOS::Rosen

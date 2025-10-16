@@ -26,6 +26,8 @@ namespace Rosen {
 class RSRenderFrameRateLinker;
 class RSB_EXPORT RSRenderFrameRateLinkerMap final {
 public:
+    explicit RSRenderFrameRateLinkerMap();
+    ~RSRenderFrameRateLinkerMap() = default;
     bool RegisterFrameRateLinker(const std::shared_ptr<RSRenderFrameRateLinker>& linkerPtr);
     void UnregisterFrameRateLinker(FrameRateLinkerId id);
     void FilterFrameRateLinkerByPid(pid_t pid);
@@ -40,8 +42,6 @@ public:
         int32_t dstPid, sptr<RSIFrameRateLinkerExpectedFpsUpdateCallback> callback);
     void UnRegisterExpectedFpsUpdateCallbackByListener(pid_t listenerPid);
 private:
-    explicit RSRenderFrameRateLinkerMap();
-    ~RSRenderFrameRateLinkerMap() = default;
     RSRenderFrameRateLinkerMap(const RSRenderFrameRateLinkerMap&) = delete;
     RSRenderFrameRateLinkerMap(const RSRenderFrameRateLinkerMap&&) = delete;
     RSRenderFrameRateLinkerMap& operator=(const RSRenderFrameRateLinkerMap&) = delete;

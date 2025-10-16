@@ -30,10 +30,11 @@ public:
         return Type;
     }
     
-    RSUniRenderProcessor();
+    RSUniRenderProcessor() = default;
+    RSUniRenderProcessor(std::shared_ptr<RSRenderComposerClient> composerClient);
     ~RSUniRenderProcessor() noexcept override;
 
-    bool Init(RSScreenRenderNode& node, int32_t offsetX, int32_t offsetY, ScreenId mirroredId,
+    bool Init(RSScreenRenderNode& node, int32_t offsetX, int32_t offsetY,
               std::shared_ptr<RSBaseRenderEngine> renderEngine) override;
     void CreateLayer(const RSSurfaceRenderNode& node, RSSurfaceRenderParams& params) override;
     void ProcessSurface(RSSurfaceRenderNode& node) override;
@@ -41,7 +42,7 @@ public:
     void ProcessRcdSurface(RSRcdSurfaceRenderNode& node) override;
     void PostProcess() override;
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
-    std::vector<LayerInfoPtr> GetLayers() const;
+    std::vector<RSLayerPtr> GetLayers() const;
 #endif
 
     // called by render thread
@@ -50,7 +51,6 @@ public:
     bool UpdateMirrorInfo(DrawableV2::RSLogicalDisplayRenderNodeDrawable& displayDrawable) override;
     void CreateLayerForRenderThread(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable) override;
     void ProcessScreenSurfaceForRenderThread(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable) override;
-    void ProcessRcdSurfaceForRenderThread(DrawableV2::RSRcdSurfaceRenderNodeDrawable& rcdDrawable) override;
     // hpae offline
     bool ProcessOfflineLayer(
         std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable>& surfaceDrawable, bool async) override;
@@ -58,13 +58,15 @@ public:
 
 private:
     bool GetForceClientForDRM(RSSurfaceRenderParams& params);
-    LayerInfoPtr GetLayerInfo(RSSurfaceRenderParams& params, sptr<SurfaceBuffer>& buffer,
+    RSLayerPtr GetLayerInfo(RSSurfaceRenderParams& params, sptr<SurfaceBuffer>& buffer,
         sptr<SurfaceBuffer>& prebuffer, const sptr<IConsumerSurface>& consumer, const sptr<SyncFence>& acquireFence);
-    void CreateSolidColorLayer(LayerInfoPtr layer, RSSurfaceRenderParams& params);
-    void HandleTunnelLayerParameters(RSSurfaceRenderParams& params, LayerInfoPtr& layer);
+    void CreateSolidColorLayer(RSLayerPtr layer, RSSurfaceRenderParams& params);
+    void HandleTunnelLayerParameters(RSSurfaceRenderParams& params, RSLayerPtr& layer);
     void ScaleLayerIfNeeded(RSLayerInfo& layerInfo);
     std::unique_ptr<RSUniRenderComposerAdapter> uniComposerAdapter_;
-    std::vector<LayerInfoPtr> layers_;
+    std::vector<RSLayerPtr> layers_;
+    RSLayerPtr uniLayer_ = nullptr;
+    std::shared_ptr<RSRenderComposerClient> composerClient_ = nullptr;
 };
 } // namespace Rosen
 } // namespace OHOS

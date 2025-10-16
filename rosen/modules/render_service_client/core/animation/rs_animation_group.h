@@ -28,8 +28,9 @@ namespace Rosen {
 class AnimationCallback;
 
 class RSC_EXPORT RSAnimationGroup : public RSAnimation {
+
 public:
-    RSAnimationGroup() = default;
+    explicit RSAnimationGroup(const std::shared_ptr<RSUIContext>& rsUIContext);
     ~RSAnimationGroup() = default;
 
     void AddAnimation(const std::shared_ptr<RSAnimation>& animation);

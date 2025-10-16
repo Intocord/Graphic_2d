@@ -138,10 +138,6 @@ void RSRenderNodeGC::ReleaseNodeMemory()
     nodeGCLevel_ = JudgeGCLevel(remainBucketSize);
     if (mainTask_) {
         auto task = [this]() {
-            if (isEnable_.load() == false &&
-                nodeGCLevel_ != GCLevel::IMMEDIATE) {
-                return;
-            }
             ReleaseNodeBucket();
             ReleaseNodeMemory();
         };
@@ -266,9 +262,6 @@ void RSRenderNodeGC::ReleaseFromTree()
     }
     if (mainTask_) {
         auto task = [this]() {
-            if (!isEnable_.load()) {
-                return;
-            }
             ReleaseOffTreeNodeBucket();
             ReleaseFromTree();
         };

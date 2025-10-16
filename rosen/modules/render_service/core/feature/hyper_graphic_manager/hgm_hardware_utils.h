@@ -18,17 +18,14 @@
 #include "feature/hyper_graphic_manager/rs_vblank_idle_corrector.h"
 #include "hdi_backend.h"
 #include "hgm_frame_rate_manager.h"
+#include "hgm_core.h"
 
 namespace OHOS {
 namespace Rosen {
 struct RefreshRateParam {
     uint32_t rate = 0;
     uint64_t frameTimestamp = 0;
-    int64_t actualTimestamp = 0;
-    uint64_t vsyncId = 0;
     uint64_t constraintRelativeTime = 0;
-    bool isForceRefresh = false;
-    uint64_t fastComposeTimeStampDiff = 0;
 };
 
 class HgmHardwareUtils {
@@ -36,9 +33,13 @@ public:
     HgmHardwareUtils() = default;
     ~HgmHardwareUtils() noexcept = default;
 
-    void ExecuteSwitchRefreshRate(const std::shared_ptr<HdiOutput> output, uint32_t refreshRate);
-    void PerformSetActiveMode(std::shared_ptr<HdiOutput> output, uint64_t timestamp, uint64_t constraintRelativeTime);
-    void UpdateRefreshRateParam();
+    void ExecuteSwitchRefreshRate(const std::shared_ptr<HdiOutput> output);
+
+    void PerformSetActiveMode(std::shared_ptr<HdiOutput> output);
+
+    void UpdateRefreshRateParam(uint32_t pendingScreenRefreshRate, uint64_t frameTimestamp,
+        uint64_t pendingConstraintRelativeTime);
+
     void SetScreenVBlankIdle(ScreenId screenId)
     {
         vblankIdleCorrector_.SetScreenVBlankIdle(screenId);
@@ -49,14 +50,24 @@ public:
         return refreshRateParam_;
     }
 
+    const RefreshRateParam& UpdateRefreshRateParamToRenderComposer(uint32_t& currentRate,
+        uint32_t pendingScreenRefreshRate, uint64_t frameTimestamp, uint64_t pendingConstraintRelativeTime);
+
+    void AddRefreshRateCount(const std::shared_ptr<HdiOutput> hdiOutput);
+
+    void SwitchRefreshRate(const std::shared_ptr<HdiOutput> hdiOutput);
+
 private:
     void UpdateRetrySetRateStatus(ScreenId id, int32_t modeId, uint32_t setRateRet);
 
+    HgmCore& hgmCore_ = HgmCore::Instance();
+    std::mutex switchRateMutex_;
     // key: ScreenId, value: <needRetrySetRate, retryCount>
     std::unordered_map<ScreenId, std::pair<bool, int32_t>> setRateRetryMap_;
     HgmRefreshRates hgmRefreshRates_ = HgmRefreshRates::SET_RATE_NULL;
     RefreshRateParam refreshRateParam_;
     RSVBlankIdleCorrector vblankIdleCorrector_;
+    std::map<uint32_t, uint64_t> refreshRateCounts_;
 };
 } // namespace OHOS
 } // namespace Rosen

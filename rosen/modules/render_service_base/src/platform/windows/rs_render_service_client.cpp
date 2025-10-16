@@ -58,21 +58,21 @@ bool RSRenderServiceClient::GetTotalAppMemSize(float& cpuMemSize, float& gpuMemS
     return {};
 }
 
-bool RSRenderServiceClient::CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId)
-{
-    return {};
-}
+// bool RSRenderServiceClient::CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId)
+// {
+//     return {};
+// }
 
-bool RSRenderServiceClient::CreateNode(const RSSurfaceRenderNodeConfig& config)
-{
-    return {};
-}
+// bool RSRenderServiceClient::CreateNode(const RSSurfaceRenderNodeConfig& config)
+// {
+//     return {};
+// }
 
-std::shared_ptr<RSSurface> RSRenderServiceClient::CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config,
-    bool unobscured)
-{
-    return std::make_shared<RSSurfaceWindows>(reinterpret_cast<OnRenderFunc>(config.additionalData));
-}
+// std::shared_ptr<RSSurface> RSRenderServiceClient::CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config,
+//     bool unobscured)
+// {
+//     return std::make_shared<RSSurfaceWindows>(reinterpret_cast<OnRenderFunc>(config.additionalData));
+// }
 
 class VSyncReceiverWindows : public VSyncReceiver {
     std::unique_ptr<RSVsyncClient> client_ = nullptr;
@@ -160,7 +160,7 @@ bool RSRenderServiceClient::SetWindowFreezeImmediately(NodeId id, bool isFreeze,
     return false;
 }
 
-bool RSRenderServiceClient::TaskSurfaceCaptureWithAllWindows(NodeId id,
+bool RSRenderServiceClient::TakeSurfaceCaptureWithAllWindows(NodeId id,
     std::shared_ptr<SurfaceCaptureCallback> callback, const RSSurfaceCaptureConfig& captureConfig,
     bool checkDrmAndSurfaceLock)
 {
@@ -370,22 +370,22 @@ void RSRenderServiceClient::SetScreenBacklight(ScreenId id, uint32_t level)
 {
 }
 
-bool RSRenderServiceClient::RegisterBufferAvailableListener(
-    NodeId id, const BufferAvailableCallback &callback, bool isFromRenderThread)
-{
-    return {};
-}
+// bool RSRenderServiceClient::RegisterBufferAvailableListener(
+//     NodeId id, const BufferAvailableCallback &callback, bool isFromRenderThread)
+// {
+//     return {};
+// }
 
-bool RSRenderServiceClient::RegisterBufferClearListener(
-    NodeId id, const BufferAvailableCallback &callback)
-{
-    return {};
-}
+// bool RSRenderServiceClient::RegisterBufferClearListener(
+//     NodeId id, const BufferAvailableCallback &callback)
+// {
+//     return {};
+// }
 
-bool RSRenderServiceClient::UnregisterBufferAvailableListener(NodeId id)
-{
-    return {};
-}
+// bool RSRenderServiceClient::UnregisterBufferAvailableListener(NodeId id)
+// {
+//     return {};
+// }
 
 int32_t RSRenderServiceClient::GetScreenSupportedColorGamuts(ScreenId id, std::vector<ScreenColorGamut>& mode)
 {
@@ -660,10 +660,6 @@ void RSRenderServiceClient::ReportRsSceneJankEnd(AppInfo info)
 {
 }
 
-void RSRenderServiceClient::ReportGameStateData(GameStateData info)
-{
-}
-
 void RSRenderServiceClient::SetHardwareEnabled(NodeId id, bool isEnabled, SelfDrawingNodeType selfDrawingType,
     bool dynamicHardwareEnable)
 {
@@ -795,21 +791,6 @@ bool RSRenderServiceClient::SetVirtualScreenStatus(ScreenId id, VirtualScreenSta
 }
 
 void RSRenderServiceClient::SetFreeMultiWindowStatus(bool enable)
-{
-}
-
-bool RSRenderServiceClient::RegisterSurfaceBufferCallback(pid_t pid, uint64_t uid,
-    std::shared_ptr<SurfaceBufferCallback> callback)
-{
-    return false;
-}
-
-bool RSRenderServiceClient::UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid)
-{
-    return false;
-}
-
-void RSRenderServiceClient::SetLayerTopForHWC(NodeId nodeId, bool isTop, uint32_t zOrder)
 {
 }
 

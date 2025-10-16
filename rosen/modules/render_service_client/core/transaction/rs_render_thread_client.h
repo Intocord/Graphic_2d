@@ -34,7 +34,7 @@ public:
      * @brief Commit transaction to the renderThread.
      * @param transactionData Application needs to send to RenderThread.
      */
-    void CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData) override;
+    void CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData, ScreenId screenId) override;
     /**
      * @brief Execute the Synchronous task in renderThread.
      * @param task Synchronous task. must transfer maximum execution duration in ns.

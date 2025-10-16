@@ -63,113 +63,96 @@ std::shared_ptr<RSIRenderClient> RSIRenderClient::CreateRenderServiceClient()
     return client_;
 }
 
-void RSRenderServiceClient::CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData)
+void RSRenderServiceClient::CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData, ScreenId screenId)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->CommitTransaction(transactionData);
-    } else {
-        RS_LOGE_LIMIT(__func__, __line__, "RSRenderServiceClient::CommitTransaction failed, renderService is nullptr");
-    }
+    // auto clientToRender = GetRenderConnection(screenId);
+    // if (clientToRender != nullptr) {
+    //     clientToRender->CommitTransaction(transactionData);
+    // } else {
+    //     RS_LOGE_LIMIT(__func__, __line__, "RSRenderServiceClient::CommitTransaction failed, clientToRender is nullptr");
+    // }
 }
 
 void RSRenderServiceClient::ExecuteSynchronousTask(const std::shared_ptr<RSSyncTask>& task)
 {
-    if (task == nullptr) {
-        return;
-    }
+    // if (task == nullptr) {
+    //     return;
+    // }
 
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->ExecuteSynchronousTask(task);
-    }
+    // auto clientToRender = GetClientToRenderConnection();
+    // if (clientToRender != nullptr) {
+    //     clientToRender->ExecuteSynchronousTask(task);
+    // }
 }
 
 bool RSRenderServiceClient::GetUniRenderEnabled()
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
         return false;
     }
     bool enable;
-    return renderService->GetUniRenderEnabled(enable) == ERR_OK && enable;
+    clientToService->GetUniRenderEnabled(enable);
+    return enable;
 }
 
 MemoryGraphic RSRenderServiceClient::GetMemoryGraphic(int pid)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
         return MemoryGraphic {};
     }
     MemoryGraphic memoryGraphic;
-    renderService->GetMemoryGraphic(pid, memoryGraphic);
+    // chenke fix unsloved:  error: too many arguments to function call, expected single argument 'pid', have 2 arguments
+    clientToService->GetMemoryGraphic(pid, memoryGraphic);
     return memoryGraphic;
 }
 
 std::vector<MemoryGraphic> RSRenderServiceClient::GetMemoryGraphics()
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
         return {};
     }
     std::vector<MemoryGraphic> memoryGraphics;
-    renderService->GetMemoryGraphics(memoryGraphics);
+    // chenke fix unsloved: error: too many arguments to function call, expected 0, have 1
+    clientToService->GetMemoryGraphics(memoryGraphics);
     return memoryGraphics;
 }
 
 bool RSRenderServiceClient::GetTotalAppMemSize(float& cpuMemSize, float& gpuMemSize)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
         return false;
     }
-    return renderService->GetTotalAppMemSize(cpuMemSize, gpuMemSize) == ERR_OK;
+    return clientToService->GetTotalAppMemSize(cpuMemSize, gpuMemSize) == ERR_OK;
 }
 
-bool RSRenderServiceClient::CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId)
+class CustomScreenChangeCallback : public RSScreenChangeCallbackStub
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        return false;
-    }
-    bool success;
-    renderService->CreateNode(displayNodeConfig, nodeId, success);
-    return success;
-}
+public:
+    explicit CustomScreenChangeCallback(const ScreenChangeCallback &callback) : cb_(callback) {}
+    ~CustomScreenChangeCallback() override {};
 
-bool RSRenderServiceClient::CreateNode(const RSSurfaceRenderNodeConfig& config)
-{
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        return false;
+    void OnScreenChanged(ScreenId id, ScreenEvent event,
+        ScreenChangeReason reason, sptr<IRemoteObject> obj = nullptr) override
+    {
+        if (cb_ != nullptr) {
+            cb_(id, event, reason, obj);
+        }
     }
-    bool success;
-    renderService->CreateNode(config, success);
-    return success;
-}
+private:
+    ScreenChangeCallback cb_;
+};
 
-std::shared_ptr<RSSurface> RSRenderServiceClient::CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config,
-    bool unobscured)
+sptr<IRemoteObject> RSRenderServiceClient::GetConnectToRenderToken(ScreenId screenId)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
         return nullptr;
     }
-
-    sptr<Surface> surface = nullptr;
-    ErrCode err = renderService->CreateNodeAndSurface(config, surface, unobscured);
-    if ((err != ERR_OK) || (surface == nullptr)) {
-        ROSEN_LOGE("RSRenderServiceClient::CreateNodeAndSurface surface is nullptr.");
-        return nullptr;
-    }
-#ifdef USE_VIDEO_PROCESSING_ENGINE
-    surface = RSVpeManager::GetInstance().CheckAndGetSurface(surface, config);
-    if (surface == nullptr) {
-        ROSEN_LOGE("RSVpeManager::CheckAndGetSurface surface is nullptr.");
-        return nullptr;
-    }
-#endif
-    return CreateRSSurface(surface);
+    return clientToService->GetConnectToRenderToken(screenId);
 }
 
 std::shared_ptr<RSSurface> RSRenderServiceClient::CreateRSSurface(const sptr<Surface> &surface)
@@ -196,14 +179,14 @@ std::shared_ptr<VSyncReceiver> RSRenderServiceClient::CreateVSyncReceiver(
     bool fromXcomponent)
 {
     ROSEN_LOGD("RSRenderServiceClient::CreateVSyncReceiver Start");
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
         return nullptr;
     }
     sptr<VSyncIConnectionToken> token = new IRemoteStub<VSyncIConnectionToken>();
     sptr<IVSyncConnection> conn = nullptr;
     VSyncConnParam vsyncConnParam = {id, windowNodeId, fromXcomponent};
-    renderService->CreateVSyncConnection(conn, name, token, vsyncConnParam);
+    clientToService->CreateVSyncConnection(conn, name, token, vsyncConnParam);
     if (conn == nullptr) {
         ROSEN_LOGE("RSRenderServiceClient::CreateVSyncReceiver Failed");
         return nullptr;
@@ -213,20 +196,20 @@ std::shared_ptr<VSyncReceiver> RSRenderServiceClient::CreateVSyncReceiver(
 
 int32_t RSRenderServiceClient::GetPixelMapByProcessId(std::vector<PixelMapInfo>& pixelMapInfoVector, pid_t pid)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
     int32_t repCode;
-    renderService->GetPixelMapByProcessId(pixelMapInfoVector, pid, repCode);
+    clientToService->GetPixelMapByProcessId(pixelMapInfoVector, pid, repCode);
     return repCode;
 }
 
 std::shared_ptr<Media::PixelMap> RSRenderServiceClient::CreatePixelMapFromSurfaceId(uint64_t surfaceId,
     const Rect &srcRect)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
         return nullptr;
     }
     sptr<Surface> surface = SurfaceUtils::GetInstance()->GetSurface(surfaceId);
@@ -234,7 +217,7 @@ std::shared_ptr<Media::PixelMap> RSRenderServiceClient::CreatePixelMapFromSurfac
         return nullptr;
     }
     std::shared_ptr<Media::PixelMap> pixelMap = nullptr;
-    return renderService->CreatePixelMapFromSurface(surface, srcRect, pixelMap) == ERR_OK ? pixelMap : nullptr;
+    return clientToService->CreatePixelMapFromSurface(surface, srcRect, pixelMap) == ERR_OK ? pixelMap : nullptr;
 }
 
 void RSRenderServiceClient::TriggerSurfaceCaptureCallback(NodeId id, const RSSurfaceCaptureConfig& captureConfig,
@@ -308,9 +291,9 @@ bool RSRenderServiceClient::TakeSurfaceCapture(NodeId id, std::shared_ptr<Surfac
     const RSSurfaceCaptureConfig& captureConfig, const RSSurfaceCaptureBlurParam& blurParam,
     const Drawing::Rect& specifiedAreaRect)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::TakeSurfaceCapture renderService == nullptr!");
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::TakeSurfaceCapture clientToRender == nullptr!");
         return false;
     }
     if (callback == nullptr) {
@@ -332,29 +315,29 @@ bool RSRenderServiceClient::TakeSurfaceCapture(NodeId id, std::shared_ptr<Surfac
     if (surfaceCaptureCbDirector_ == nullptr) {
         surfaceCaptureCbDirector_ = new SurfaceCaptureCallbackDirector(this);
     }
-    renderService->TakeSurfaceCapture(id, surfaceCaptureCbDirector_, captureConfig, blurParam, specifiedAreaRect);
+    clientToRender->TakeSurfaceCapture(id, surfaceCaptureCbDirector_, captureConfig, blurParam, specifiedAreaRect);
     return true;
 }
 
 std::vector<std::pair<NodeId, std::shared_ptr<Media::PixelMap>>> RSRenderServiceClient::TakeSurfaceCaptureSoloNode(
     NodeId id, const RSSurfaceCaptureConfig& captureConfig)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    auto clientToRender = GetClientToRenderConnection();
     std::vector<std::pair<NodeId, std::shared_ptr<Media::PixelMap>>> pixelMapIdPairVector;
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::TakeSurfaceCaptureSoloNode renderService == nullptr!");
+    if (clientToRender == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::TakeSurfaceCaptureSoloNode clientToRender == nullptr!");
         return pixelMapIdPairVector;
     }
-    pixelMapIdPairVector = renderService->TakeSurfaceCaptureSoloNode(id, captureConfig);
+    pixelMapIdPairVector = clientToRender->TakeSurfaceCaptureSoloNode(id, captureConfig);
     return pixelMapIdPairVector;
 }
 
 bool RSRenderServiceClient::TakeSelfSurfaceCapture(NodeId id, std::shared_ptr<SurfaceCaptureCallback> callback,
     const RSSurfaceCaptureConfig& captureConfig)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::TakeSelfSurfaceCapture renderService == nullptr!");
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::TakeSelfSurfaceCapture clientToRender == nullptr!");
         return false;
     }
     if (callback == nullptr) {
@@ -376,7 +359,7 @@ bool RSRenderServiceClient::TakeSelfSurfaceCapture(NodeId id, std::shared_ptr<Su
     if (surfaceCaptureCbDirector_ == nullptr) {
         surfaceCaptureCbDirector_ = new SurfaceCaptureCallbackDirector(this);
     }
-    renderService->TakeSelfSurfaceCapture(id, surfaceCaptureCbDirector_, captureConfig);
+    clientToRender->TakeSelfSurfaceCapture(id, surfaceCaptureCbDirector_, captureConfig);
     return true;
 }
 
@@ -384,13 +367,13 @@ bool RSRenderServiceClient::SetWindowFreezeImmediately(NodeId id, bool isFreeze,
     std::shared_ptr<SurfaceCaptureCallback> callback, const RSSurfaceCaptureConfig& captureConfig,
     const RSSurfaceCaptureBlurParam& blurParam)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::SetWindowFreezeImmediately renderService == nullptr!");
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::SetWindowFreezeImmediately clientToRender == nullptr!");
         return false;
     }
     if (!isFreeze) {
-        renderService->SetWindowFreezeImmediately(id, isFreeze, nullptr, captureConfig, blurParam);
+        clientToRender->SetWindowFreezeImmediately(id, isFreeze, nullptr, captureConfig, blurParam);
         return true;
     }
     if (callback == nullptr) {
@@ -412,17 +395,18 @@ bool RSRenderServiceClient::SetWindowFreezeImmediately(NodeId id, bool isFreeze,
     if (surfaceCaptureCbDirector_ == nullptr) {
         surfaceCaptureCbDirector_ = new SurfaceCaptureCallbackDirector(this);
     }
-    renderService->SetWindowFreezeImmediately(id, isFreeze, surfaceCaptureCbDirector_, captureConfig, blurParam);
+    clientToRender->SetWindowFreezeImmediately(id, isFreeze, surfaceCaptureCbDirector_, captureConfig, blurParam);
     return true;
 }
 
-bool RSRenderServiceClient::TaskSurfaceCaptureWithAllWindows(NodeId id,
+bool RSRenderServiceClient::TakeSurfaceCaptureWithAllWindows(NodeId id,
     std::shared_ptr<SurfaceCaptureCallback> callback, const RSSurfaceCaptureConfig& captureConfig,
     bool checkDrmAndSurfaceLock)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("%{public}s renderService == nullptr!", __func__);
+    // TODO new method to fix
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender == nullptr) {
+        ROSEN_LOGE("%{public}s clientToRender == nullptr!", __func__);
         return false;
     }
     if (callback == nullptr) {
@@ -446,7 +430,7 @@ bool RSRenderServiceClient::TaskSurfaceCaptureWithAllWindows(NodeId id,
         }
     }
 
-    auto ret = renderService->TaskSurfaceCaptureWithAllWindows(
+    auto ret = clientToRender->TakeSurfaceCaptureWithAllWindows(
         id, surfaceCaptureCbDirector_, captureConfig, checkDrmAndSurfaceLock);
     if (ret != ERR_OK) {
         ROSEN_LOGE("%{public}s fail, ret[%{public}d]", __func__, ret);
@@ -459,20 +443,21 @@ bool RSRenderServiceClient::TaskSurfaceCaptureWithAllWindows(NodeId id,
 
 bool RSRenderServiceClient::FreezeScreen(NodeId id, bool isFreeze)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("%{public}s renderService == nullptr!", __func__);
+    // TODO new method to fix
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender == nullptr) {
+        ROSEN_LOGE("%{public}s clientToRender == nullptr!", __func__);
         return false;
     }
-    renderService->FreezeScreen(id, isFreeze);
+    clientToRender->FreezeScreen(id, isFreeze);
     return true;
 }
 
 bool RSRenderServiceClient::TakeUICaptureInRange(
     NodeId id, std::shared_ptr<SurfaceCaptureCallback> callback, const RSSurfaceCaptureConfig& captureConfig)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender == nullptr) {
         ROSEN_LOGE("RSRenderServiceClient::TakeUICaptureInRange renderService == nullptr!");
         return false;
     }
@@ -496,65 +481,65 @@ bool RSRenderServiceClient::TakeUICaptureInRange(
     if (surfaceCaptureCbDirector_ == nullptr) {
         surfaceCaptureCbDirector_ = new SurfaceCaptureCallbackDirector(this);
     }
-    renderService->TakeUICaptureInRange(id, surfaceCaptureCbDirector_, captureConfig);
+    clientToRender->TakeUICaptureInRange(id, surfaceCaptureCbDirector_, captureConfig);
     return true;
 }
 
-bool RSRenderServiceClient::SetHwcNodeBounds(int64_t rsNodeId, float positionX, float positionY,
-    float positionZ, float positionW)
-{
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        RS_LOGE("RSRenderServiceClient::SetHwcNodeBounds renderService is null!");
-        return false;
-    }
-    renderService->SetHwcNodeBounds(rsNodeId, positionX, positionY, positionZ, positionW);
-    return true;
-}
+// bool RSRenderServiceClient::SetHwcNodeBounds(int64_t rsNodeId, float positionX, float positionY,
+//     float positionZ, float positionW)
+// {
+//     auto clientToRender = GetClientToRenderConnection();
+//     if (clientToRender == nullptr) {
+//         RS_LOGE("RSRenderServiceClient::SetHwcNodeBounds clientToRender is null!");
+//         return false;
+//     }
+//     clientToRender->SetHwcNodeBounds(rsNodeId, positionX, positionY, positionZ, positionW);
+//     return true;
+// }
 
 int32_t RSRenderServiceClient::SetFocusAppInfo(const FocusAppInfo& info)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender == nullptr) {
         return RENDER_SERVICE_NULL;
     }
     int32_t repCode;
-    renderService->SetFocusAppInfo(info, repCode);
+    clientToRender->SetFocusAppInfo(info, repCode);
     return repCode;
 }
 
 ScreenId RSRenderServiceClient::GetDefaultScreenId()
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return INVALID_SCREEN_ID;
     }
 
     ScreenId screenId{INVALID_SCREEN_ID};
-    renderService->GetDefaultScreenId(screenId);
+    clientToService->GetDefaultScreenId(screenId);
     return screenId;
 }
 
 ScreenId RSRenderServiceClient::GetActiveScreenId()
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return INVALID_SCREEN_ID;
     }
 
     ScreenId screenId{INVALID_SCREEN_ID};
-    renderService->GetActiveScreenId(screenId);
+    clientToService->GetActiveScreenId(screenId);
     return screenId;
 }
 
 std::vector<ScreenId> RSRenderServiceClient::GetAllScreenIds()
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return std::vector<ScreenId>();
     }
 
-    return renderService->GetAllScreenIds();
+    return clientToService->GetAllScreenIds();
 }
 
 ScreenId RSRenderServiceClient::CreateVirtualScreen(
@@ -562,73 +547,74 @@ ScreenId RSRenderServiceClient::CreateVirtualScreen(
     uint32_t width,
     uint32_t height,
     sptr<Surface> surface,
-    ScreenId mirrorId,
+    ScreenId associatedScreenId,
     int32_t flags,
     std::vector<NodeId> whiteList)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         RS_LOGE("RSRenderServiceClient::%{public}s renderService is null!", __func__);
         return INVALID_SCREEN_ID;
     }
 
-    return renderService->CreateVirtualScreen(name, width, height, surface, mirrorId, flags, whiteList);
+    return clientToService->CreateVirtualScreen(name, width, height, surface, associatedScreenId, flags, whiteList);
 }
 
 int32_t RSRenderServiceClient::SetVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        RS_LOGE("RSRenderServiceClient::%{public}s renderService is null!", __func__);
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
+        RS_LOGE("RSRenderServiceClient::%{public}s clientToService is null!", __func__);
         return RENDER_SERVICE_NULL;
     }
 
-    return renderService->SetVirtualScreenBlackList(id, blackListVector);
+    return clientToService->SetVirtualScreenBlackList(id, blackListVector);
 }
 
 int32_t RSRenderServiceClient::SetVirtualScreenTypeBlackList(ScreenId id, std::vector<NodeType>& typeBlackListVector)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
     int32_t repCode;
-    renderService->SetVirtualScreenTypeBlackList(id, typeBlackListVector, repCode);
+    clientToService->SetVirtualScreenTypeBlackList(id, typeBlackListVector, repCode);
     return repCode;
 }
 
 int32_t RSRenderServiceClient::AddVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        RS_LOGE("RSRenderServiceClient::%{public}s renderService is null!", __func__);
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
+        RS_LOGE("RSRenderServiceClient::%{public}s clientToService is null!", __func__);
         return RENDER_SERVICE_NULL;
     }
     int32_t repCode;
-    renderService->AddVirtualScreenBlackList(id, blackListVector, repCode);
+    // chenke fix : error: too many arguments to function call, expected 2, have 3
+    clientToService->AddVirtualScreenBlackList(id, blackListVector, repCode);
     return repCode;
 }
 
 int32_t RSRenderServiceClient::RemoveVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        RS_LOGE("RSRenderServiceClient::%{public}s renderService is null!", __func__);
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
+        RS_LOGE("RSRenderServiceClient::%{public}s clientToService is null!", __func__);
         return RENDER_SERVICE_NULL;
     }
     int32_t repCode;
-    renderService->RemoveVirtualScreenBlackList(id, blackListVector, repCode);
+    clientToService->RemoveVirtualScreenBlackList(id, blackListVector, repCode);
     return repCode;
 }
 
 bool RSRenderServiceClient::SetWatermark(const std::string& name, std::shared_ptr<Media::PixelMap> watermark)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
         return false;
     }
     bool success;
-    renderService->SetWatermark(name, watermark, success);
+    clientToService->SetWatermark(getpid(), name, watermark, success);
     return success;
 }
 
@@ -636,85 +622,85 @@ int32_t RSRenderServiceClient::SetVirtualScreenSecurityExemptionList(
     ScreenId id,
     const std::vector<NodeId>& securityExemptionList)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
 
-    return renderService->SetVirtualScreenSecurityExemptionList(id, securityExemptionList);
+    return clientToService->SetVirtualScreenSecurityExemptionList(id, securityExemptionList);
 }
 
 int32_t RSRenderServiceClient::SetScreenSecurityMask(ScreenId id,
     std::shared_ptr<Media::PixelMap> securityMask)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
 
-    return renderService->SetScreenSecurityMask(id, std::move(securityMask));
+    return clientToService->SetScreenSecurityMask(id, std::move(securityMask));
 }
 
 int32_t RSRenderServiceClient::SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect, bool supportRotation)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
 
-    return renderService->SetMirrorScreenVisibleRect(id, mainScreenRect, supportRotation);
+    return clientToService->SetMirrorScreenVisibleRect(id, mainScreenRect, supportRotation);
 }
 
 int32_t RSRenderServiceClient::SetCastScreenEnableSkipWindow(ScreenId id, bool enable)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
 
-    return renderService->SetCastScreenEnableSkipWindow(id, enable);
+    return clientToService->SetCastScreenEnableSkipWindow(id, enable);
 }
 
 int32_t RSRenderServiceClient::SetVirtualScreenSurface(ScreenId id, sptr<Surface> surface)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
 
-    return renderService->SetVirtualScreenSurface(id, surface);
+    return clientToService->SetVirtualScreenSurface(id, surface);
 }
 
 void RSRenderServiceClient::RemoveVirtualScreen(ScreenId id)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return;
     }
 
-    renderService->RemoveVirtualScreen(id);
+    clientToService->RemoveVirtualScreen(id);
 }
 
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
 int32_t RSRenderServiceClient::SetPointerColorInversionConfig(float darkBuffer, float brightBuffer,
     int64_t interval, int32_t rangeSize)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender == nullptr) {
         return RENDER_SERVICE_NULL;
     }
  
-    return renderService->SetPointerColorInversionConfig(darkBuffer, brightBuffer, interval, rangeSize);
+    return clientToRender->SetPointerColorInversionConfig(darkBuffer, brightBuffer, interval, rangeSize);
 }
  
 int32_t RSRenderServiceClient::SetPointerColorInversionEnabled(bool enable)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender == nullptr) {
         return RENDER_SERVICE_NULL;
     }
  
-    return renderService->SetPointerColorInversionEnabled(enable);
+    return clientToRender->SetPointerColorInversionEnabled(enable);
 }
  
 class CustomPointerLuminanceChangeCallback : public RSPointerLuminanceChangeCallbackStub
@@ -736,53 +722,35 @@ private:
  
 int32_t RSRenderServiceClient::RegisterPointerLuminanceChangeCallback(const PointerLuminanceChangeCallback &callback)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender == nullptr) {
         return RENDER_SERVICE_NULL;
     }
  
     sptr<RSIPointerLuminanceChangeCallback> cb = new CustomPointerLuminanceChangeCallback(callback);
-    return renderService->RegisterPointerLuminanceChangeCallback(cb);
+    return clientToRender->RegisterPointerLuminanceChangeCallback(cb);
 }
  
 int32_t RSRenderServiceClient::UnRegisterPointerLuminanceChangeCallback()
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender == nullptr) {
         return RENDER_SERVICE_NULL;
     }
-    return renderService->UnRegisterPointerLuminanceChangeCallback();
+    return clientToRender->UnRegisterPointerLuminanceChangeCallback();
 }
 #endif
 
-class CustomScreenChangeCallback : public RSScreenChangeCallbackStub
-{
-public:
-    explicit CustomScreenChangeCallback(const ScreenChangeCallback &callback) : cb_(callback) {}
-    ~CustomScreenChangeCallback() override {};
-
-    void OnScreenChanged(ScreenId id, ScreenEvent event,
-        ScreenChangeReason reason) override
-    {
-        if (cb_ != nullptr) {
-            cb_(id, event, reason);
-        }
-    }
-
-private:
-    ScreenChangeCallback cb_;
-};
-
 int32_t RSRenderServiceClient::SetScreenChangeCallback(const ScreenChangeCallback &callback)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         ROSEN_LOGE("RSRenderServiceClient::%{public}s renderService is null", __func__);
         return RENDER_SERVICE_NULL;
     }
 
     screenChangeCb_ = new CustomScreenChangeCallback(callback);
-    return renderService->SetScreenChangeCallback(screenChangeCb_);
+    return clientToService->SetScreenChangeCallback(screenChangeCb_);
 }
 
 class CustomScreenSwitchingNotifyCallback : public RSScreenSwitchingNotifyCallbackStub
@@ -804,9 +772,10 @@ private:
 
 int32_t RSRenderServiceClient::SetScreenSwitchingNotifyCallback(const ScreenSwitchingNotifyCallback &callback)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::%{public}s renderService is null", __func__);
+    auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
+        ROSEN_LOGW("RSRenderServiceClient renderService == nullptr!");
+        // chenke fix: 
         return RENDER_SERVICE_NULL;
     }
 
@@ -815,591 +784,595 @@ int32_t RSRenderServiceClient::SetScreenSwitchingNotifyCallback(const ScreenSwit
         cb = new CustomScreenSwitchingNotifyCallback(callback);
     }
 
-    return renderService->SetScreenSwitchingNotifyCallback(cb);
+    return clientToService->SetScreenSwitchingNotifyCallback(cb);
 }
 
 void RSRenderServiceClient::SetScreenActiveMode(ScreenId id, uint32_t modeId)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return;
     }
 
-    renderService->SetScreenActiveMode(id, modeId);
+    clientToService->SetScreenActiveMode(id, modeId);
 }
 
 void RSRenderServiceClient::SetScreenRefreshRate(ScreenId id, int32_t sceneId, int32_t rate)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         ROSEN_LOGW("RSRenderServiceClient renderService == nullptr!");
         return;
     }
 
-    renderService->SetScreenRefreshRate(id, sceneId, rate);
+    clientToService->SetScreenRefreshRate(id, sceneId, rate);
 }
 
 void RSRenderServiceClient::SetRefreshRateMode(int32_t refreshRateMode)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         ROSEN_LOGW("RSRenderServiceClient renderService == nullptr!");
         return;
     }
 
-    renderService->SetRefreshRateMode(refreshRateMode);
+    clientToService->SetRefreshRateMode(refreshRateMode);
 }
 
 void RSRenderServiceClient::SyncFrameRateRange(FrameRateLinkerId id,
     const FrameRateRange& range, int32_t animatorExpectedFrameRate)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         ROSEN_LOGW("RSRenderServiceClient renderService == nullptr!");
         return;
     }
 
-    return renderService->SyncFrameRateRange(id, range, animatorExpectedFrameRate);
+    return clientToService->SyncFrameRateRange(id, range, animatorExpectedFrameRate);
 }
 
 void RSRenderServiceClient::UnregisterFrameRateLinker(FrameRateLinkerId id)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         ROSEN_LOGW("RSRenderServiceClient renderService == nullptr!");
         return;
     }
-    renderService->UnregisterFrameRateLinker(id);
+    clientToService->UnregisterFrameRateLinker(id);
 }
 
 uint32_t RSRenderServiceClient::GetScreenCurrentRefreshRate(ScreenId id)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         ROSEN_LOGW("RSRenderServiceClient renderService == nullptr!");
         return RENDER_SERVICE_NULL;
     }
 
-    return renderService->GetScreenCurrentRefreshRate(id);
+    return clientToService->GetScreenCurrentRefreshRate(id);
 }
 
 int32_t RSRenderServiceClient::GetCurrentRefreshRateMode()
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         ROSEN_LOGW("RSRenderServiceClient renderService == nullptr!");
         return RENDER_SERVICE_NULL;
     }
 
-    return renderService->GetCurrentRefreshRateMode();
+    return clientToService->GetCurrentRefreshRateMode();
 }
 
 std::vector<int32_t> RSRenderServiceClient::GetScreenSupportedRefreshRates(ScreenId id)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         ROSEN_LOGW("RSRenderServiceClient renderService == nullptr!");
         return {};
     }
 
-    return renderService->GetScreenSupportedRefreshRates(id);
+    return clientToService->GetScreenSupportedRefreshRates(id);
 }
 
 bool RSRenderServiceClient::GetShowRefreshRateEnabled()
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGW("RSRenderServiceClient renderService == nullptr!");
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
+        ROSEN_LOGW("RSRenderServiceClient clientToService == nullptr!");
         return false;
     }
 
     bool enable = false;
-    renderService->GetShowRefreshRateEnabled(enable);
+    clientToService->GetShowRefreshRateEnabled(enable);
     return enable;
 }
 
 std::string RSRenderServiceClient::GetRefreshInfo(pid_t pid)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         ROSEN_LOGW("RSRenderServiceClient renderService == nullptr!");
         return "";
     }
     std::string enable;
-    renderService->GetRefreshInfo(pid, enable);
+    clientToService->GetRefreshInfo(pid, enable);
     return enable;
 }
 
 std::string RSRenderServiceClient::GetRefreshInfoToSP(NodeId id)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         ROSEN_LOGW("RSRenderServiceClient renderService == nullptr!");
         return "";
     }
     std::string enable;
-    renderService->GetRefreshInfoToSP(id, enable);
+    clientToService->GetRefreshInfoToSP(id, enable);
     return enable;
 }
 
 void RSRenderServiceClient::SetShowRefreshRateEnabled(bool enabled, int32_t type)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGW("RSRenderServiceClient renderService == nullptr!");
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
+        ROSEN_LOGW("RSRenderServiceClient clientToService == nullptr!");
         return;
     }
 
-    return renderService->SetShowRefreshRateEnabled(enabled, type);
+    return clientToService->SetShowRefreshRateEnabled(enabled, type);
 }
 
 uint32_t RSRenderServiceClient::GetRealtimeRefreshRate(ScreenId id)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         ROSEN_LOGW("RSRenderServiceClient renderService == nullptr!");
         return RENDER_SERVICE_NULL;
     }
 
-    return renderService->GetRealtimeRefreshRate(id);
+    return clientToService->GetRealtimeRefreshRate(id);
 }
 
 int32_t RSRenderServiceClient::SetPhysicalScreenResolution(ScreenId id, uint32_t width, uint32_t height)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         ROSEN_LOGE("%{public}s: render service is null", __func__);
         return RENDER_SERVICE_NULL;
     }
 
-    return renderService->SetPhysicalScreenResolution(id, width, height);
+    return clientToService->SetPhysicalScreenResolution(id, width, height);
 }
 
 int32_t RSRenderServiceClient::SetVirtualScreenResolution(ScreenId id, uint32_t width, uint32_t height)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::SetVirtualScreenResolution renderService == nullptr!");
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::SetVirtualScreenResolution clientToService == nullptr!");
         return RENDER_SERVICE_NULL;
     }
 
-    return renderService->SetVirtualScreenResolution(id, width, height);
+    return clientToService->SetVirtualScreenResolution(id, width, height);
 }
 
 RSVirtualScreenResolution RSRenderServiceClient::GetVirtualScreenResolution(ScreenId id)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RSVirtualScreenResolution {}; // return empty RSVirtualScreenResolution.
     }
 
-    return renderService->GetVirtualScreenResolution(id);
+    return clientToService->GetVirtualScreenResolution(id);
 }
 
 void RSRenderServiceClient::MarkPowerOffNeedProcessOneFrame()
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
         return;
     }
 
-    renderService->MarkPowerOffNeedProcessOneFrame();
+    clientToService->MarkPowerOffNeedProcessOneFrame();
 }
 
 void RSRenderServiceClient::RepaintEverything()
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         ROSEN_LOGE("RepaintEverything renderService is null, return");
         return;
     }
 
-    renderService->RepaintEverything();
+    clientToService->RepaintEverything();
 }
 
 void RSRenderServiceClient::ForceRefreshOneFrameWithNextVSync()
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender == nullptr) {
         ROSEN_LOGE("ForceRefreshOneFrameWithNextVSync renderService is nullptr, return");
         return;
     }
 
-    renderService->ForceRefreshOneFrameWithNextVSync();
+    clientToRender->ForceRefreshOneFrameWithNextVSync();
 }
 
 void RSRenderServiceClient::DisablePowerOffRenderControl(ScreenId id)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return;
     }
 
-    renderService->DisablePowerOffRenderControl(id);
+    clientToService->DisablePowerOffRenderControl(id);
 }
 
 void RSRenderServiceClient::SetScreenPowerStatus(ScreenId id, ScreenPowerStatus status)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         ROSEN_LOGE("RSRenderServiceClient::%{public}s renderService is nullptr", __func__);
         return;
     }
 
-    renderService->SetScreenPowerStatus(id, status);
+    clientToService->SetScreenPowerStatus(id, status);
 }
 
 RSScreenModeInfo RSRenderServiceClient::GetScreenActiveMode(ScreenId id)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RSScreenModeInfo {}; // return empty RSScreenModeInfo.
     }
 
     RSScreenModeInfo screenModeInfo;
-    renderService->GetScreenActiveMode(id, screenModeInfo);
+    clientToService->GetScreenActiveMode(id, screenModeInfo);
     return screenModeInfo;
 }
 
 std::vector<RSScreenModeInfo> RSRenderServiceClient::GetScreenSupportedModes(ScreenId id)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return {};
     }
 
-    return renderService->GetScreenSupportedModes(id);
+    return clientToService->GetScreenSupportedModes(id);
 }
 
 RSScreenCapability RSRenderServiceClient::GetScreenCapability(ScreenId id)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RSScreenCapability {};
     }
 
-    return renderService->GetScreenCapability(id);
+    return clientToService->GetScreenCapability(id);
 }
 
 ScreenPowerStatus RSRenderServiceClient::GetScreenPowerStatus(ScreenId id)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return ScreenPowerStatus::INVALID_POWER_STATUS;
     }
     uint32_t status {static_cast<int32_t>(ScreenPowerStatus::INVALID_POWER_STATUS)};
-    renderService->GetScreenPowerStatus(id, status);
+    clientToService->GetScreenPowerStatus(id, status);
     return static_cast<ScreenPowerStatus>(status);
 }
 
 RSScreenData RSRenderServiceClient::GetScreenData(ScreenId id)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RSScreenData {};
     }
 
-    return renderService->GetScreenData(id);
+    return clientToService->GetScreenData(id);
 }
 
 int32_t RSRenderServiceClient::GetScreenBacklight(ScreenId id)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         ROSEN_LOGE("RSRenderServiceClient::%{public}s renderService is nullptr", __func__);
         return INVALID_BACKLIGHT_VALUE;
     }
     int32_t backLightLevel = INVALID_BACKLIGHT_VALUE;
-    renderService->GetScreenBacklight(id, backLightLevel);
+    clientToService->GetScreenBacklight(id, backLightLevel);
     return backLightLevel;
 }
 
 void RSRenderServiceClient::SetScreenBacklight(ScreenId id, uint32_t level)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         ROSEN_LOGE("RSRenderServiceClient::%{public}s renderService is nullptr", __func__);
         return;
     }
 
-    renderService->SetScreenBacklight(id, level);
+    clientToService->SetScreenBacklight(id, level);
 }
 
-class CustomBufferAvailableCallback : public RSBufferAvailableCallbackStub
-{
-public:
-    explicit CustomBufferAvailableCallback(const BufferAvailableCallback &callback) : cb_(callback) {}
-    ~CustomBufferAvailableCallback() override {};
+// class CustomBufferAvailableCallback : public RSBufferAvailableCallbackStub
+// {
+// public:
+//     explicit CustomBufferAvailableCallback(const BufferAvailableCallback &callback) : cb_(callback) {}
+//     ~CustomBufferAvailableCallback() override {};
 
-    void OnBufferAvailable() override
-    {
-        if (cb_ != nullptr) {
-            cb_();
-        }
-    }
+//     void OnBufferAvailable() override
+//     {
+//         if (cb_ != nullptr) {
+//             cb_();
+//         }
+//     }
 
-private:
-    BufferAvailableCallback cb_;
-};
+// private:
+//     BufferAvailableCallback cb_;
+// };
 
-class CustomBufferClearCallback : public RSBufferClearCallbackStub
-{
-public:
-    explicit CustomBufferClearCallback(const BufferClearCallback &callback) : cb_(callback) {}
-    ~CustomBufferClearCallback() override {};
+// class CustomBufferClearCallback : public RSBufferClearCallbackStub
+// {
+// public:
+//     explicit CustomBufferClearCallback(const BufferClearCallback &callback) : cb_(callback) {}
+//     ~CustomBufferClearCallback() override {};
 
-    void OnBufferClear() override
-    {
-        if (cb_ != nullptr) {
-            cb_();
-        }
-    }
+//     void OnBufferClear() override
+//     {
+//         if (cb_ != nullptr) {
+//             cb_();
+//         }
+//     }
 
-private:
-    BufferClearCallback cb_;
-};
+// private:
+//     BufferClearCallback cb_;
+// };
 
-bool RSRenderServiceClient::RegisterBufferAvailableListener(
-    NodeId id, const BufferAvailableCallback &callback, bool isFromRenderThread)
-{
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        return false;
-    }
-    std::lock_guard<std::mutex> lock(mapMutex_);
-    auto iter = isFromRenderThread ? bufferAvailableCbRTMap_.find(id) : bufferAvailableCbUIMap_.find(id);
-    if (isFromRenderThread && iter != bufferAvailableCbRTMap_.end()) {
-        HILOG_COMM_WARN("RSRenderServiceClient::RegisterBufferAvailableListener "
-                   "Node %{public}" PRIu64 " already, bufferAvailableCbRTMap_", iter->first);
-    }
+// bool RSRenderServiceClient::RegisterBufferAvailableListener(
+//     NodeId id, const BufferAvailableCallback &callback, bool isFromRenderThread)
+// {
+//     auto clientToRenderMap = RSRenderServiceConnectHub::GetAllClientToRenderConnection();
+//     if (clientToRenderMap.empty()) {
+//         RS_TRACE_NAME_FMT("RSRenderServiceClient::RegisterBufferAvailableListener nullptr id is %lu", id);
+//         return false;
+//     }
+//     std::lock_guard<std::mutex> lock(mapMutex_);
+//     auto iter = isFromRenderThread ? bufferAvailableCbRTMap_.find(id) : bufferAvailableCbUIMap_.find(id);
+//     if (isFromRenderThread && iter != bufferAvailableCbRTMap_.end()) {
+//         HILOG_COMM_WARN("RSRenderServiceClient::RegisterBufferAvailableListener "
+//                    "Node %{public}" PRIu64 " already, bufferAvailableCbRTMap_", iter->first);
+//     }
 
-    if (!isFromRenderThread && iter != bufferAvailableCbUIMap_.end()) {
-        HILOG_COMM_WARN("RSRenderServiceClient::RegisterBufferAvailableListener "
-                   "Node %{public}" PRIu64 " already, bufferAvailableCbUIMap_", iter->first);
-        bufferAvailableCbUIMap_.erase(iter);
-    }
+//     if (!isFromRenderThread && iter != bufferAvailableCbUIMap_.end()) {
+//         HILOG_COMM_WARN("RSRenderServiceClient::RegisterBufferAvailableListener "
+//                    "Node %{public}" PRIu64 " already, bufferAvailableCbUIMap_", iter->first);
+//         bufferAvailableCbUIMap_.erase(iter);
+//     }
 
-    sptr<RSIBufferAvailableCallback> bufferAvailableCb = new CustomBufferAvailableCallback(callback);
-    renderService->RegisterBufferAvailableListener(id, bufferAvailableCb, isFromRenderThread);
-    if (isFromRenderThread) {
-        bufferAvailableCbRTMap_.emplace(id, bufferAvailableCb);
-    } else {
-        bufferAvailableCbUIMap_.emplace(id, bufferAvailableCb);
-    }
-    return true;
-}
+//     sptr<RSIBufferAvailableCallback> bufferAvailableCb = new CustomBufferAvailableCallback(callback);
+//     for (auto& [_, clientToRender] : clientToRenderMap) {
+//         clientToRender->RegisterBufferAvailableListener(id, bufferAvailableCb, isFromRenderThread);
+//     }
+//     if (isFromRenderThread) {
+//         bufferAvailableCbRTMap_.emplace(id, bufferAvailableCb);
+//     } else {
+//         bufferAvailableCbUIMap_.emplace(id, bufferAvailableCb);
+//     }
+//     return true;
+// }
 
-bool RSRenderServiceClient::RegisterBufferClearListener(NodeId id, const BufferClearCallback& callback)
-{
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        return false;
-    }
-    sptr<RSIBufferClearCallback> bufferClearCb = new CustomBufferClearCallback(callback);
-    renderService->RegisterBufferClearListener(id, bufferClearCb);
-    return true;
-}
+// bool RSRenderServiceClient::RegisterBufferClearListener(NodeId id, const BufferClearCallback& callback)
+// {
+//     auto clientToRender = GetClientToRenderConnection();
+//     if (clientToRender == nullptr) {
+//         return false;
+//     }
+//     sptr<RSIBufferClearCallback> bufferClearCb = new CustomBufferClearCallback(callback);
+//     clientToRender->RegisterBufferClearListener(id, bufferClearCb);
+//     return true;
+// }
 
 
-bool RSRenderServiceClient::UnregisterBufferAvailableListener(NodeId id)
-{
-    std::lock_guard<std::mutex> lock(mapMutex_);
-    auto iter = bufferAvailableCbRTMap_.find(id);
-    if (iter != bufferAvailableCbRTMap_.end()) {
-        bufferAvailableCbRTMap_.erase(iter);
-    } else {
-        ROSEN_LOGD("RSRenderServiceClient::UnregisterBufferAvailableListener "
-                   "Node %{public}" PRIu64 " has not registered RT callback", id);
-    }
-    iter = bufferAvailableCbUIMap_.find(id);
-    if (iter != bufferAvailableCbUIMap_.end()) {
-        bufferAvailableCbUIMap_.erase(iter);
-    } else {
-        ROSEN_LOGD("RSRenderServiceClient::UnregisterBufferAvailableListener "
-                   "Node %{public}" PRIu64 " has not registered UI callback", id);
-    }
-    return true;
-}
+// bool RSRenderServiceClient::UnregisterBufferAvailableListener(NodeId id)
+// {
+//     std::lock_guard<std::mutex> lock(mapMutex_);
+//     auto iter = bufferAvailableCbRTMap_.find(id);
+//     if (iter != bufferAvailableCbRTMap_.end()) {
+//         bufferAvailableCbRTMap_.erase(iter);
+//     } else {
+//         ROSEN_LOGD("RSRenderServiceClient::UnregisterBufferAvailableListener "
+//                    "Node %{public}" PRIu64 " has not registered RT callback", id);
+//     }
+//     iter = bufferAvailableCbUIMap_.find(id);
+//     if (iter != bufferAvailableCbUIMap_.end()) {
+//         bufferAvailableCbUIMap_.erase(iter);
+//     } else {
+//         ROSEN_LOGD("RSRenderServiceClient::UnregisterBufferAvailableListener "
+//                    "Node %{public}" PRIu64 " has not registered UI callback", id);
+//     }
+//     return true;
+// }
 
 int32_t RSRenderServiceClient::GetScreenSupportedColorGamuts(ScreenId id, std::vector<ScreenColorGamut>& mode)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
-    return renderService->GetScreenSupportedColorGamuts(id, mode);
+    return clientToService->GetScreenSupportedColorGamuts(id, mode);
 }
 
 int32_t RSRenderServiceClient::GetScreenSupportedMetaDataKeys(ScreenId id, std::vector<ScreenHDRMetadataKey>& keys)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         ROSEN_LOGE("RSRenderServiceClient::RequestRotation renderService == nullptr!");
         return RENDER_SERVICE_NULL;
     }
-    return renderService->GetScreenSupportedMetaDataKeys(id, keys);
+    return clientToService->GetScreenSupportedMetaDataKeys(id, keys);
 }
 
 int32_t RSRenderServiceClient::GetScreenColorGamut(ScreenId id, ScreenColorGamut& mode)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
-    return renderService->GetScreenColorGamut(id, mode);
+    return clientToService->GetScreenColorGamut(id, mode);
 }
 
 int32_t RSRenderServiceClient::SetScreenColorGamut(ScreenId id, int32_t modeIdx)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
-    return renderService->SetScreenColorGamut(id, modeIdx);
+    return clientToService->SetScreenColorGamut(id, modeIdx);
 }
 
 int32_t RSRenderServiceClient::SetScreenGamutMap(ScreenId id, ScreenGamutMap mode)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
-    return renderService->SetScreenGamutMap(id, mode);
+    return clientToService->SetScreenGamutMap(id, mode);
 }
 
 int32_t RSRenderServiceClient::SetScreenCorrection(ScreenId id, ScreenRotation screenRotation)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
-    return renderService->SetScreenCorrection(id, screenRotation);
+    return clientToService->SetScreenCorrection(id, screenRotation);
 }
 
 bool RSRenderServiceClient::SetVirtualMirrorScreenCanvasRotation(ScreenId id, bool canvasRotation)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         ROSEN_LOGE("RSRenderServiceClient::SetVirtualMirrorScreenCanvasRotation: renderService is nullptr");
         return false;
     }
-    return renderService->SetVirtualMirrorScreenCanvasRotation(id, canvasRotation);
+    return clientToService->SetVirtualMirrorScreenCanvasRotation(id, canvasRotation);
 }
 
 int32_t RSRenderServiceClient::SetVirtualScreenAutoRotation(ScreenId id, bool isAutoRotation)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         ROSEN_LOGE("RSRenderServiceClient::SetVirtualScreenAutoRotation: renderService is nullptr");
         return RENDER_SERVICE_NULL;
     }
-    return renderService->SetVirtualScreenAutoRotation(id, isAutoRotation);
+    return clientToService->SetVirtualScreenAutoRotation(id, isAutoRotation);
 }
 
 bool RSRenderServiceClient::SetVirtualMirrorScreenScaleMode(ScreenId id, ScreenScaleMode scaleMode)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         ROSEN_LOGE("RSRenderServiceClient::SetVirtualMirrorScreenScaleMode: renderService is nullptr");
         return false;
     }
-    return renderService->SetVirtualMirrorScreenScaleMode(id, scaleMode);
+    return clientToService->SetVirtualMirrorScreenScaleMode(id, scaleMode);
 }
 
 bool RSRenderServiceClient::SetGlobalDarkColorMode(bool isDark)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender == nullptr) {
         ROSEN_LOGE("RSRenderServiceClient::SetGlobalDarkColorMode: renderService is nullptr");
         return false;
     }
-    return renderService->SetGlobalDarkColorMode(isDark) == ERR_OK;
+    return clientToRender->SetGlobalDarkColorMode(isDark) == ERR_OK;
 }
 
 int32_t RSRenderServiceClient::GetScreenGamutMap(ScreenId id, ScreenGamutMap& mode)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
-    return renderService->GetScreenGamutMap(id, mode);
+    return clientToService->GetScreenGamutMap(id, mode);
 }
 
 int32_t RSRenderServiceClient::GetScreenHDRCapability(ScreenId id, RSScreenHDRCapability& screenHdrCapability)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::GetScreenHDRCapability renderService == nullptr!");
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::GetScreenHDRCapability clientToService == nullptr!");
         return RENDER_SERVICE_NULL;
     }
-    return renderService->GetScreenHDRCapability(id, screenHdrCapability);
+    return clientToService->GetScreenHDRCapability(id, screenHdrCapability);
 }
 
 int32_t RSRenderServiceClient::GetPixelFormat(ScreenId id, GraphicPixelFormat& pixelFormat)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::GetPixelFormat renderService == nullptr!");
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::GetPixelFormat clientToService == nullptr!");
         return RENDER_SERVICE_NULL;
     }
     int32_t resCode = SUCCESS;
-    renderService->GetPixelFormat(id, pixelFormat, resCode);
+    clientToService->GetPixelFormat(id, pixelFormat, resCode);
     return resCode;
 }
 
 int32_t RSRenderServiceClient::SetPixelFormat(ScreenId id, GraphicPixelFormat pixelFormat)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::SetPixelFormat renderService == nullptr!");
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::SetPixelFormat clientToService == nullptr!");
         return RENDER_SERVICE_NULL;
     }
     int32_t resCode = SUCCESS;
-    renderService->SetPixelFormat(id, pixelFormat, resCode);
+    clientToService->SetPixelFormat(id, pixelFormat, resCode);
     return resCode;
 }
 
 int32_t RSRenderServiceClient::GetScreenSupportedHDRFormats(ScreenId id, std::vector<ScreenHDRFormat>& hdrFormats)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
     int32_t resCode = SUCCESS;
-    renderService->GetScreenSupportedHDRFormats(id, hdrFormats, resCode);
+    clientToService->GetScreenSupportedHDRFormats(id, hdrFormats, resCode);
     return resCode;
 }
 
 int32_t RSRenderServiceClient::GetScreenHDRFormat(ScreenId id, ScreenHDRFormat& hdrFormat)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
     int32_t resCode = SUCCESS;
-    renderService->GetScreenHDRFormat(id, hdrFormat, resCode);
+    clientToService->GetScreenHDRFormat(id, hdrFormat, resCode);
     return resCode;
 }
 
 int32_t RSRenderServiceClient::SetScreenHDRFormat(ScreenId id, int32_t modeIdx)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
     int32_t resCode = SUCCESS;
-    renderService->SetScreenHDRFormat(id, modeIdx, resCode);
+    clientToService->SetScreenHDRFormat(id, modeIdx, resCode);
     return resCode;
 }
 
 int32_t RSRenderServiceClient::GetScreenHDRStatus(ScreenId id, HdrStatus& hdrStatus)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToRender = GetClientToRenderConnection();
+	if (clientToRender == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::GetScreenHDRStatus clientToRender == nullptr!");
         return RENDER_SERVICE_NULL;
     }
     int32_t resCode = SUCCESS;
-    auto err = renderService->GetScreenHDRStatus(id, hdrStatus, resCode);
+    auto err = clientToRender->GetScreenHDRStatus(id, hdrStatus, resCode);
     if (err != ERR_OK) {
         ROSEN_LOGE("RSRenderServiceClient::GetScreenHDRStatus err(%{public}d)!", err);
         resCode = err;
@@ -1410,77 +1383,77 @@ int32_t RSRenderServiceClient::GetScreenHDRStatus(ScreenId id, HdrStatus& hdrSta
 int32_t RSRenderServiceClient::GetScreenSupportedColorSpaces(
     ScreenId id, std::vector<GraphicCM_ColorSpaceType>& colorSpaces)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
     int32_t resCode = SUCCESS;
-    renderService->GetScreenSupportedColorSpaces(id, colorSpaces, resCode);
+    clientToService->GetScreenSupportedColorSpaces(id, colorSpaces, resCode);
     return resCode;
 }
 
 int32_t RSRenderServiceClient::GetScreenColorSpace(ScreenId id, GraphicCM_ColorSpaceType& colorSpace)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
     int32_t resCode = SUCCESS;
-    renderService->GetScreenColorSpace(id, colorSpace, resCode);
+    clientToService->GetScreenColorSpace(id, colorSpace, resCode);
     return resCode;
 }
 
 int32_t RSRenderServiceClient::SetScreenColorSpace(ScreenId id, GraphicCM_ColorSpaceType colorSpace)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
     int32_t resCode = SUCCESS;
-    renderService->SetScreenColorSpace(id, colorSpace, resCode);
+    clientToService->SetScreenColorSpace(id, colorSpace, resCode);
     return resCode;
 }
 
 int32_t RSRenderServiceClient::GetScreenType(ScreenId id, RSScreenType& screenType)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::GetScreenType renderService == nullptr!");
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::GetScreenType clientToService == nullptr!");
         return RENDER_SERVICE_NULL;
     }
-    return renderService->GetScreenType(id, screenType);
+    return clientToService->GetScreenType(id, screenType);
 }
 
 bool RSRenderServiceClient::GetBitmap(NodeId id, Drawing::Bitmap& bitmap)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::GetBitmap renderService == nullptr!");
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::GetBitmap clientToRender == nullptr!");
         return false;
     }
     bool success;
-    renderService->GetBitmap(id, bitmap, success);
+    clientToRender->GetBitmap(id, bitmap, success);
     return success;
 }
 
 bool RSRenderServiceClient::GetPixelmap(NodeId id, std::shared_ptr<Media::PixelMap> pixelmap,
     const Drawing::Rect* rect, std::shared_ptr<Drawing::DrawCmdList> drawCmdList)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::GetPixelmap: renderService is nullptr");
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::GetPixelmap: clientToRender is nullptr");
         return false;
     }
     bool success;
-    renderService->GetPixelmap(id, pixelmap, rect, drawCmdList, success);
+    clientToRender->GetPixelmap(id, pixelmap, rect, drawCmdList, success);
     return success;
 }
 
 bool RSRenderServiceClient::RegisterTypeface(std::shared_ptr<Drawing::Typeface>& typeface)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::RegisterTypeface: renderService is nullptr");
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::RegisterTypeface: clientToService is nullptr");
         return false;
     }
     uint64_t globalUniqueId = RSTypefaceCache::GenGlobalUniqueId(typeface->GetUniqueID());
@@ -1488,82 +1461,82 @@ bool RSRenderServiceClient::RegisterTypeface(std::shared_ptr<Drawing::Typeface>&
         RSTypefaceCache::GetTypefacePid(globalUniqueId), RSTypefaceCache::GetTypefaceId(globalUniqueId));
     // timer: 3s
     OHOS::Rosen::RSXCollie registerTypefaceXCollie("registerTypefaceXCollie_" + typeface->GetFamilyName(), 3);
-    return renderService->RegisterTypeface(globalUniqueId, typeface);
+    return clientToService->RegisterTypeface(globalUniqueId, typeface);
 }
 
 bool RSRenderServiceClient::UnRegisterTypeface(std::shared_ptr<Drawing::Typeface>& typeface)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::UnRegisterTypeface: renderService is nullptr");
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::UnRegisterTypeface: clientToRender is nullptr");
         return false;
     }
     uint64_t globalUniqueId = RSTypefaceCache::GenGlobalUniqueId(typeface->GetUniqueID());
     ROSEN_LOGD("RSRenderServiceClient::UnRegisterTypeface: pid[%{public}d] unregister typface[%{public}u]",
         RSTypefaceCache::GetTypefacePid(globalUniqueId), RSTypefaceCache::GetTypefaceId(globalUniqueId));
-    return renderService->UnRegisterTypeface(globalUniqueId);
+    return clientToRender->UnRegisterTypeface(globalUniqueId);
 }
 
 int32_t RSRenderServiceClient::GetDisplayIdentificationData(ScreenId id, uint8_t& outPort,
     std::vector<uint8_t>& edidData)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
-    return renderService->GetDisplayIdentificationData(id, outPort, edidData);
+    return clientToService->GetDisplayIdentificationData(id, outPort, edidData);
 }
 
 int32_t RSRenderServiceClient::SetScreenSkipFrameInterval(ScreenId id, uint32_t skipFrameInterval)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
     int32_t statusCode = SUCCESS;
-    renderService->SetScreenSkipFrameInterval(id, skipFrameInterval, statusCode);
+    clientToService->SetScreenSkipFrameInterval(id, skipFrameInterval, statusCode);
     return statusCode;
 }
 
 int32_t RSRenderServiceClient::SetVirtualScreenRefreshRate(
     ScreenId id, uint32_t maxRefreshRate, uint32_t& actualRefreshRate)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+	auto clientToService = GetClientToServiceConnection();
     int32_t resCode = RENDER_SERVICE_NULL;
-    if (renderService == nullptr) {
+    if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
-    renderService->SetVirtualScreenRefreshRate(id, maxRefreshRate, actualRefreshRate, resCode);
+    clientToService->SetVirtualScreenRefreshRate(id, maxRefreshRate, actualRefreshRate, resCode);
     return resCode;
 }
 
 uint32_t RSRenderServiceClient::SetScreenActiveRect(ScreenId id, const Rect& activeRect)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
     uint32_t repCode;
-    return renderService->SetScreenActiveRect(id, activeRect, repCode);
+    return clientToService->SetScreenActiveRect(id, activeRect, repCode);
     return repCode;
 }
 
 void RSRenderServiceClient::SetScreenOffset(ScreenId id, int32_t offSetX, int32_t offSetY)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return;
     }
-    renderService->SetScreenOffset(id, offSetX, offSetY);
+    clientToService->SetScreenOffset(id, offSetX, offSetY);
 }
 
 void RSRenderServiceClient::SetScreenFrameGravity(ScreenId id, int32_t gravity)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return;
     }
-    renderService->SetScreenFrameGravity(id, gravity);
+    clientToService->SetScreenFrameGravity(id, gravity);
 }
 
 class CustomOcclusionChangeCallback : public RSOcclusionChangeCallbackStub
@@ -1585,15 +1558,13 @@ private:
 
 int32_t RSRenderServiceClient::RegisterOcclusionChangeCallback(const OcclusionChangeCallback& callback)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
         ROSEN_LOGE("RSRenderServiceClient::RegisterOcclusionChangeCallback renderService == nullptr!");
         return RENDER_SERVICE_NULL;
     }
     sptr<CustomOcclusionChangeCallback> cb = new CustomOcclusionChangeCallback(callback);
-    int32_t repCode;
-    renderService->RegisterOcclusionChangeCallback(cb, repCode);
-    return repCode;
+    return clientToService->RegisterOcclusionChangeCallback(cb);
 }
 
 class CustomSurfaceOcclusionChangeCallback : public RSSurfaceOcclusionChangeCallbackStub
@@ -1616,23 +1587,23 @@ private:
 int32_t RSRenderServiceClient::RegisterSurfaceOcclusionChangeCallback(
     NodeId id, const SurfaceOcclusionChangeCallback& callback, std::vector<float>& partitionPoints)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::RegisterSurfaceOcclusionChangeCallback renderService == nullptr!");
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::RegisterSurfaceOcclusionChangeCallback clientToService == nullptr!");
         return RENDER_SERVICE_NULL;
     }
     sptr<CustomSurfaceOcclusionChangeCallback> cb = new CustomSurfaceOcclusionChangeCallback(callback);
-    return renderService->RegisterSurfaceOcclusionChangeCallback(id, cb, partitionPoints);
+    return clientToService->RegisterSurfaceOcclusionChangeCallback(id, cb, partitionPoints);
 }
 
 int32_t RSRenderServiceClient::UnRegisterSurfaceOcclusionChangeCallback(NodeId id)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::UnRegisterSurfaceOcclusionChangeCallback renderService == nullptr!");
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::UnRegisterSurfaceOcclusionChangeCallback clientToService == nullptr!");
         return RENDER_SERVICE_NULL;
     }
-    return renderService->UnRegisterSurfaceOcclusionChangeCallback(id);
+    return clientToService->UnRegisterSurfaceOcclusionChangeCallback(id);
 }
 
 class CustomHgmConfigChangeCallback : public RSHgmConfigChangeCallbackStub
@@ -1661,13 +1632,13 @@ private:
 
 int32_t RSRenderServiceClient::RegisterHgmConfigChangeCallback(const HgmConfigChangeCallback& callback)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::RegisterHgmConfigChangeCallback renderService == nullptr!");
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::RegisterHgmConfigChangeCallback clientToService == nullptr!");
         return RENDER_SERVICE_NULL;
     }
     sptr<CustomHgmConfigChangeCallback> cb = new CustomHgmConfigChangeCallback(callback);
-    return renderService->RegisterHgmConfigChangeCallback(cb);
+    return clientToService->RegisterHgmConfigChangeCallback(cb);
 }
 
 class CustomHgmRefreshRateModeChangeCallback : public RSHgmConfigChangeCallbackStub
@@ -1697,13 +1668,13 @@ private:
 int32_t RSRenderServiceClient::RegisterHgmRefreshRateModeChangeCallback(
     const HgmRefreshRateModeChangeCallback& callback)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::RegisterHgmRefreshRateModeChangeCallback renderService == nullptr!");
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::RegisterHgmRefreshRateModeChangeCallback clientToService == nullptr!");
         return RENDER_SERVICE_NULL;
     }
     sptr<CustomHgmRefreshRateModeChangeCallback> cb = new CustomHgmRefreshRateModeChangeCallback(callback);
-    return renderService->RegisterHgmRefreshRateModeChangeCallback(cb);
+    return clientToService->RegisterHgmRefreshRateModeChangeCallback(cb);
 }
 
 class CustomHgmRefreshRateUpdateCallback : public RSHgmConfigChangeCallbackStub
@@ -1736,9 +1707,9 @@ int32_t RSRenderServiceClient::RegisterHgmRefreshRateUpdateCallback(
     const HgmRefreshRateUpdateCallback& callback)
 {
     sptr<CustomHgmRefreshRateUpdateCallback> cb = nullptr;
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::RegisterHgmRefreshRateUpdateCallback renderService == nullptr!");
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::RegisterHgmRefreshRateUpdateCallback clientToService == nullptr!");
         return RENDER_SERVICE_NULL;
     }
 
@@ -1747,7 +1718,7 @@ int32_t RSRenderServiceClient::RegisterHgmRefreshRateUpdateCallback(
     }
 
     ROSEN_LOGD("RSRenderServiceClient::RegisterHgmRefreshRateUpdateCallback called");
-    return renderService->RegisterHgmRefreshRateUpdateCallback(cb);
+    return clientToService->RegisterHgmRefreshRateUpdateCallback(cb);
 }
 
 class CustomFirstFrameCommitCallback : public RSFirstFrameCommitCallbackStub
@@ -1772,9 +1743,9 @@ int32_t RSRenderServiceClient::RegisterFirstFrameCommitCallback(
     const FirstFrameCommitCallback& callback)
 {
     sptr<CustomFirstFrameCommitCallback> cb = nullptr;
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::RegisterFirstFrameCommitCallback renderService == nullptr!");
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::RegisterFirstFrameCommitCallback clientToRender == nullptr!");
         return RENDER_SERVICE_NULL;
     }
 
@@ -1783,7 +1754,7 @@ int32_t RSRenderServiceClient::RegisterFirstFrameCommitCallback(
     }
 
     ROSEN_LOGD("RSRenderServiceClient::RegisterFirstFrameCommitCallback called");
-    return renderService->RegisterFirstFrameCommitCallback(cb);
+    return clientToRender->RegisterFirstFrameCommitCallback(cb);
 }
 
 class CustomFrameRateLinkerExpectedFpsUpdateCallback : public RSFrameRateLinkerExpectedFpsUpdateCallbackStub
@@ -1809,9 +1780,9 @@ private:
 int32_t RSRenderServiceClient::RegisterFrameRateLinkerExpectedFpsUpdateCallback(
     int32_t dstPid, const FrameRateLinkerExpectedFpsUpdateCallback& callback)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::RegisterFrameRateLinkerExpectedFpsUpdateCallback renderService == nullptr");
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::RegisterFrameRateLinkerExpectedFpsUpdateCallback clientToRender == nullptr");
         return RENDER_SERVICE_NULL;
     }
 
@@ -1821,120 +1792,138 @@ int32_t RSRenderServiceClient::RegisterFrameRateLinkerExpectedFpsUpdateCallback(
     }
 
     ROSEN_LOGD("RSRenderServiceClient::RegisterFrameRateLinkerExpectedFpsUpdateCallback called");
-    return renderService->RegisterFrameRateLinkerExpectedFpsUpdateCallback(dstPid, cb);
+    return clientToService->RegisterFrameRateLinkerExpectedFpsUpdateCallback(dstPid, cb);
 }
 
 void RSRenderServiceClient::SetAppWindowNum(uint32_t num)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->SetAppWindowNum(num);
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender != nullptr) {
+        clientToRender->SetAppWindowNum(num);
     }
 }
 
 bool RSRenderServiceClient::SetSystemAnimatedScenes(SystemAnimatedScenes systemAnimatedScenes, bool isRegularAnimation)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender == nullptr) {
         ROSEN_LOGE("RSRenderServiceClient::SetSystemAnimatedScenes renderService == nullptr!");
         return false;
     }
     bool success;
-    renderService->SetSystemAnimatedScenes(systemAnimatedScenes, isRegularAnimation, success);
+    clientToRender->SetSystemAnimatedScenes(systemAnimatedScenes, isRegularAnimation, success);
     return success;
 }
 
 void RSRenderServiceClient::ShowWatermark(const std::shared_ptr<Media::PixelMap> &watermarkImg, bool isShow)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->ShowWatermark(watermarkImg, isShow);
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService != nullptr) {
+        clientToService->ShowWatermark(watermarkImg, isShow);
     }
 }
 
 int32_t RSRenderServiceClient::ResizeVirtualScreen(ScreenId id, uint32_t width, uint32_t height)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::ResizeVirtualScreen renderService == nullptr!");
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::ResizeVirtualScreen clientToService == nullptr!");
         return RENDER_SERVICE_NULL;
     }
 
     ROSEN_LOGI("RSRenderServiceClient::ResizeVirtualScreen, width:%{public}u, height:%{public}u", width, height);
-    return renderService->ResizeVirtualScreen(id, width, height);
+    return clientToService->ResizeVirtualScreen(id, width, height);
 }
 
 void RSRenderServiceClient::ReportJankStats()
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->ReportJankStats();
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService != nullptr) {
+        clientToService->ReportJankStats();
     }
 }
 
 void RSRenderServiceClient::ReportEventResponse(DataBaseRs info)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->ReportEventResponse(info);
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService != nullptr) {
+        clientToService->ReportEventResponse(info);
     }
 }
 
 void RSRenderServiceClient::ReportEventComplete(DataBaseRs info)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->ReportEventComplete(info);
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService != nullptr) {
+        clientToService->ReportEventComplete(info);
     }
 }
 
 void RSRenderServiceClient::ReportEventJankFrame(DataBaseRs info)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->ReportEventJankFrame(info);
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService != nullptr) {
+        clientToService->ReportEventJankFrame(info);
     }
 }
 
 void RSRenderServiceClient::ReportRsSceneJankStart(AppInfo info)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->ReportRsSceneJankStart(info);
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService != nullptr) {
+        clientToService->ReportRsSceneJankStart(info);
     }
 }
 
 void RSRenderServiceClient::ReportRsSceneJankEnd(AppInfo info)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->ReportRsSceneJankEnd(info);
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService != nullptr) {
+        clientToService->ReportRsSceneJankEnd(info);
+    }
+}
+
+void RSRenderServiceClient::AvcodecVideoStart(const std::vector<uint64_t>& uniqueIdList,
+    const std::vector<std::string>& surfaceNameList, uint32_t fps, uint64_t reportTime)
+{
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService != nullptr) {
+        clientToService->AvcodecVideoStart(uniqueIdList, surfaceNameList, fps, reportTime);
+    }
+}
+
+void RSRenderServiceClient::AvcodecVideoStop(const std::vector<uint64_t>& uniqueIdList,
+    const std::vector<std::string>& surfaceNameList, uint32_t fps)
+{
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService != nullptr) {
+        clientToService->AvcodecVideoStop(uniqueIdList, surfaceNameList, fps);
     }
 }
 
 void RSRenderServiceClient::ReportGameStateData(GameStateData info)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->ReportGameStateData(info);
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService != nullptr) {
+        clientToService->ReportGameStateData(info);
     }
 }
 
 void RSRenderServiceClient::SetHardwareEnabled(NodeId id, bool isEnabled, SelfDrawingNodeType selfDrawingType,
     bool dynamicHardwareEnable)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->SetHardwareEnabled(id, isEnabled, selfDrawingType, dynamicHardwareEnable);
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender != nullptr) {
+        clientToRender->SetHardwareEnabled(id, isEnabled, selfDrawingType, dynamicHardwareEnable);
     }
 }
 
 uint32_t RSRenderServiceClient::SetHidePrivacyContent(NodeId id, bool needHidePrivacyContent)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender != nullptr) {
         uint32_t resCode;
-        renderService->SetHidePrivacyContent(id, needHidePrivacyContent, resCode);
+        clientToRender->SetHidePrivacyContent(id, needHidePrivacyContent, resCode);
         return resCode;
     }
     return static_cast<uint32_t>(RSInterfaceErrorCode::UNKNOWN_ERROR);
@@ -1942,155 +1931,155 @@ uint32_t RSRenderServiceClient::SetHidePrivacyContent(NodeId id, bool needHidePr
 
 void RSRenderServiceClient::NotifyLightFactorStatus(int32_t lightFactorStatus)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->NotifyLightFactorStatus(lightFactorStatus);
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService != nullptr) {
+        clientToService->NotifyLightFactorStatus(lightFactorStatus);
     }
 }
 
 void RSRenderServiceClient::NotifyPackageEvent(uint32_t listSize, const std::vector<std::string>& packageList)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->NotifyPackageEvent(listSize, packageList);
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService != nullptr) {
+        clientToService->NotifyPackageEvent(listSize, packageList);
     }
 }
 
 void RSRenderServiceClient::NotifyAppStrategyConfigChangeEvent(const std::string& pkgName, uint32_t listSize,
     const std::vector<std::pair<std::string, std::string>>& newConfig)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->NotifyAppStrategyConfigChangeEvent(pkgName, listSize, newConfig);
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService != nullptr) {
+        clientToService->NotifyAppStrategyConfigChangeEvent(pkgName, listSize, newConfig);
     }
 }
 
 void RSRenderServiceClient::NotifyRefreshRateEvent(const EventInfo& eventInfo)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->NotifyRefreshRateEvent(eventInfo);
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService != nullptr) {
+        clientToService->NotifyRefreshRateEvent(eventInfo);
     }
 }
 
 void RSRenderServiceClient::SetWindowExpectedRefreshRate(const std::unordered_map<uint64_t, EventInfo>& eventInfos)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->SetWindowExpectedRefreshRate(eventInfos);
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService != nullptr) {
+        clientToService->SetWindowExpectedRefreshRate(eventInfos);
     }
 }
 
 void RSRenderServiceClient::SetWindowExpectedRefreshRate(const std::unordered_map<std::string, EventInfo>& eventInfos)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->SetWindowExpectedRefreshRate(eventInfos);
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService != nullptr) {
+        clientToService->SetWindowExpectedRefreshRate(eventInfos);
     }
 }
 
 bool RSRenderServiceClient::NotifySoftVsyncRateDiscountEvent(uint32_t pid,
     const std::string &name, uint32_t rateDiscount)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        return renderService->NotifySoftVsyncRateDiscountEvent(pid, name, rateDiscount);
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService != nullptr) {
+        return clientToService->NotifySoftVsyncRateDiscountEvent(pid, name, rateDiscount);
     }
     return false;
 }
 
 void RSRenderServiceClient::NotifyHgmConfigEvent(const std::string &eventName, bool state)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->NotifyHgmConfigEvent(eventName, state);
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender != nullptr) {
+        clientToRender->NotifyHgmConfigEvent(eventName, state);
     }
 }
 
 void RSRenderServiceClient::NotifyXComponentExpectedFrameRate(const std::string& id, int32_t expectedFrameRate)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->NotifyXComponentExpectedFrameRate(id, expectedFrameRate);
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService != nullptr) {
+        clientToService->NotifyXComponentExpectedFrameRate(id, expectedFrameRate);
     }
 }
 
 void RSRenderServiceClient::NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->NotifyTouchEvent(touchStatus, touchCnt);
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService != nullptr) {
+        clientToService->NotifyTouchEvent(touchStatus, touchCnt);
     }
 }
 
 void RSRenderServiceClient::NotifyDynamicModeEvent(bool enableDynamicMode)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->NotifyDynamicModeEvent(enableDynamicMode);
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService != nullptr) {
+        clientToService->NotifyDynamicModeEvent(enableDynamicMode);
     }
 }
 
 void RSRenderServiceClient::SetCacheEnabledForRotation(bool isEnabled)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->SetCacheEnabledForRotation(isEnabled);
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService != nullptr) {
+        clientToService->SetCacheEnabledForRotation(isEnabled);
     }
 }
 
 void RSRenderServiceClient::SetOnRemoteDiedCallback(const OnRemoteDiedCallback& callback)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->SetOnRemoteDiedCallback(callback);
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService != nullptr) {
+        clientToService->SetOnRemoteDiedCallback(callback);
     }
 }
 
 std::vector<ActiveDirtyRegionInfo> RSRenderServiceClient::GetActiveDirtyRegionInfo()
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
         return {};
     }
-    return renderService->GetActiveDirtyRegionInfo();
+    return clientToService->GetActiveDirtyRegionInfo();
 }
 
 GlobalDirtyRegionInfo RSRenderServiceClient::GetGlobalDirtyRegionInfo()
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
         return GlobalDirtyRegionInfo {};
     }
-    return renderService->GetGlobalDirtyRegionInfo();
+    return clientToService->GetGlobalDirtyRegionInfo();
 }
 
 LayerComposeInfo RSRenderServiceClient::GetLayerComposeInfo()
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
         return LayerComposeInfo {};
     }
-    return renderService->GetLayerComposeInfo();
+    return clientToService->GetLayerComposeInfo();
 }
 
 HwcDisabledReasonInfos RSRenderServiceClient::GetHwcDisabledReasonInfo()
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
         return {};
     }
-    return renderService->GetHwcDisabledReasonInfo();
+    return clientToService->GetHwcDisabledReasonInfo();
 }
 
 int64_t RSRenderServiceClient::GetHdrOnDuration()
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
         return 0;
     }
     int64_t hdrOnDuration = 0;
-    auto ret = renderService->GetHdrOnDuration(hdrOnDuration);
+    auto ret = clientToService->GetHdrOnDuration(hdrOnDuration);
     if (ret != ERR_OK) {
         ROSEN_LOGE("Failed to get HdrOnDuration, ret=%{public}d", ret);
     }
@@ -2099,46 +2088,46 @@ int64_t RSRenderServiceClient::GetHdrOnDuration()
 
 void RSRenderServiceClient::SetVmaCacheStatus(bool flag)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
         return;
     }
-    renderService->SetVmaCacheStatus(flag);
+    clientToService->SetVmaCacheStatus(flag);
 }
 
 #ifdef TP_FEATURE_ENABLE
 void RSRenderServiceClient::SetTpFeatureConfig(int32_t feature, const char* config,
     TpFeatureConfigType tpFeatureConfigType)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return;
     }
-    renderService->SetTpFeatureConfig(feature, config, tpFeatureConfigType);
+    clientToService->SetTpFeatureConfig(feature, config, tpFeatureConfigType);
 }
 #endif
 
 void RSRenderServiceClient::SetVirtualScreenUsingStatus(bool isVirtualScreenUsingStatus)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->SetVirtualScreenUsingStatus(isVirtualScreenUsingStatus);
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService != nullptr) {
+        clientToService->SetVirtualScreenUsingStatus(isVirtualScreenUsingStatus);
     }
 }
 
 void RSRenderServiceClient::SetCurtainScreenUsingStatus(bool isCurtainScreenOn)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->SetCurtainScreenUsingStatus(isCurtainScreenOn);
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender != nullptr) {
+        clientToRender->SetCurtainScreenUsingStatus(isCurtainScreenOn);
     }
 }
 
 void RSRenderServiceClient::DropFrameByPid(const std::vector<int32_t> pidList)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->DropFrameByPid(pidList);
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender != nullptr) {
+        clientToRender->DropFrameByPid(pidList);
     }
 }
 
@@ -2162,21 +2151,21 @@ private:
 int32_t RSRenderServiceClient::RegisterUIExtensionCallback(uint64_t userId, const UIExtensionCallback& callback,
     bool unobscured)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::RegisterUIExtensionCallback renderService == nullptr!");
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::RegisterUIExtensionCallback clientToRender == nullptr!");
         return RENDER_SERVICE_NULL;
     }
     sptr<CustomUIExtensionCallback> cb = new CustomUIExtensionCallback(callback);
-    return renderService->RegisterUIExtensionCallback(userId, cb, unobscured);
+    return clientToService->RegisterUIExtensionCallback(userId, cb, unobscured);
 }
 
 bool RSRenderServiceClient::SetAncoForceDoDirect(bool direct)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender != nullptr) {
         bool res;
-        renderService->SetAncoForceDoDirect(direct, res);
+        clientToRender->SetAncoForceDoDirect(direct, res);
         return res;
     }
     ROSEN_LOGE("RSRenderServiceClient::SetAncoForceDoDirect renderService is null");
@@ -2185,22 +2174,22 @@ bool RSRenderServiceClient::SetAncoForceDoDirect(bool direct)
 
 bool RSRenderServiceClient::SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus screenStatus)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+	auto clientToService = GetClientToServiceConnection();
     bool success = false;
-    if (renderService != nullptr) {
-        renderService->SetVirtualScreenStatus(id, screenStatus, success);
+	if (clientToService != nullptr) {
+        clientToService->SetVirtualScreenStatus(id, screenStatus, success);
     }
     return success;
 }
 
 void RSRenderServiceClient::SetFreeMultiWindowStatus(bool enable)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::SetFreeMultiWindowStatus renderService == nullptr!");
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::SetFreeMultiWindowStatus clientToService == nullptr!");
         return;
     }
-    renderService->SetFreeMultiWindowStatus(enable);
+    clientToService->SetFreeMultiWindowStatus(enable);
 }
 
 class SurfaceBufferCallbackDirector : public RSSurfaceBufferCallbackStub {
@@ -2224,8 +2213,8 @@ private:
 bool RSRenderServiceClient::RegisterSurfaceBufferCallback(
     pid_t pid, uint64_t uid, std::shared_ptr<SurfaceBufferCallback> callback)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender == nullptr) {
         ROSEN_LOGE("RSRenderServiceClient::RegisterSurfaceBufferCallback renderService == nullptr!");
         return false;
     }
@@ -2246,14 +2235,14 @@ bool RSRenderServiceClient::RegisterSurfaceBufferCallback(
             surfaceBufferCbDirector_ = new SurfaceBufferCallbackDirector(this);
         }
     }
-    renderService->RegisterSurfaceBufferCallback(pid, uid, surfaceBufferCbDirector_);
+    clientToRender->RegisterSurfaceBufferCallback(pid, uid, surfaceBufferCbDirector_);
     return true;
 }
 
 bool RSRenderServiceClient::UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender == nullptr) {
         ROSEN_LOGE("RSRenderServiceClient::UnregisterSurfaceBufferCallback renderService == nullptr!");
         return false;
     }
@@ -2266,7 +2255,7 @@ bool RSRenderServiceClient::UnregisterSurfaceBufferCallback(pid_t pid, uint64_t 
         }
         surfaceBufferCallbacks_.erase(iter);
     }
-    renderService->UnregisterSurfaceBufferCallback(pid, uid);
+    clientToRender->UnregisterSurfaceBufferCallback(pid, uid);
     return true;
 }
 
@@ -2300,27 +2289,19 @@ void RSRenderServiceClient::TriggerOnAfterAcquireBuffer(const AfterAcquireBuffer
     }
 }
 
-void RSRenderServiceClient::SetLayerTopForHWC(NodeId nodeId, bool isTop, uint32_t zOrder)
-{
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->SetLayerTopForHWC(nodeId, isTop, zOrder);
-    }
-}
-
 void RSRenderServiceClient::SetLayerTop(const std::string &nodeIdStr, bool isTop)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->SetLayerTop(nodeIdStr, isTop);
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService != nullptr) {
+        clientToService->SetLayerTop(nodeIdStr, isTop);
     }
 }
 
 void RSRenderServiceClient::SetForceRefresh(const std::string &nodeIdStr, bool isForceRefresh)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->SetForceRefresh(nodeIdStr, isForceRefresh);
+    auto clientToService = GetClientToServiceConnection();
+    if (clientToService != nullptr) {
+        clientToService->SetForceRefresh(nodeIdStr, isForceRefresh);
     }
 }
 
@@ -2342,9 +2323,9 @@ private:
 bool RSRenderServiceClient::RegisterTransactionDataCallback(uint64_t token, uint64_t timeStamp,
     std::function<void()> callback)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::RegisterTransactionDataCallback renderService == nullptr!");
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::RegisterTransactionDataCallback clientToService == nullptr!");
         return false;
     }
     if (callback == nullptr) {
@@ -2366,7 +2347,7 @@ bool RSRenderServiceClient::RegisterTransactionDataCallback(uint64_t token, uint
     }
     RS_LOGD("RSRenderServiceClient::RegisterTransactionDataCallback, timeStamp: %{public}"
         PRIu64 " token: %{public}" PRIu64, timeStamp, token);
-    renderService->RegisterTransactionDataCallback(token, timeStamp, transactionDataCbDirector_);
+    clientToService->RegisterTransactionDataCallback(token, timeStamp, transactionDataCbDirector_);
     return true;
 }
 
@@ -2390,27 +2371,27 @@ void RSRenderServiceClient::TriggerTransactionDataCallbackAndErase(uint64_t toke
 
 void RSRenderServiceClient::SetColorFollow(const std::string &nodeIdStr, bool isColorFollow)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->SetColorFollow(nodeIdStr, isColorFollow);
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender != nullptr) {
+        clientToRender->SetColorFollow(nodeIdStr, isColorFollow);
     }
 }
 
 void RSRenderServiceClient::NotifyScreenSwitched()
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::%{public}s renderService is nullptr", __func__);
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::%{public}s clientToService is nullptr", __func__);
         return;
     }
-    renderService->NotifyScreenSwitched();
+    clientToService->NotifyScreenSwitched();
 }
 
 void RSRenderServiceClient::SetWindowContainer(NodeId nodeId, bool value)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        renderService->SetWindowContainer(nodeId, value);
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender != nullptr) {
+        clientToRender->SetWindowContainer(nodeId, value);
     }
 }
 
@@ -2435,9 +2416,9 @@ private:
 int32_t RSRenderServiceClient::RegisterSelfDrawingNodeRectChangeCallback(
     const RectConstraint& constraint, const SelfDrawingNodeRectChangeCallback& callback)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::RegisterSelfDrawingNodeRectChangeCallback renderService == nullptr");
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::RegisterSelfDrawingNodeRectChangeCallback clientToService == nullptr");
         return RENDER_SERVICE_NULL;
     }
 
@@ -2446,57 +2427,57 @@ int32_t RSRenderServiceClient::RegisterSelfDrawingNodeRectChangeCallback(
         cb = new CustomSelfDrawingNodeRectChangeCallback(callback);
     }
 
-    return renderService->RegisterSelfDrawingNodeRectChangeCallback(constraint, cb);
+    return clientToService->RegisterSelfDrawingNodeRectChangeCallback(constraint, cb);
 }
 
 int32_t RSRenderServiceClient::UnRegisterSelfDrawingNodeRectChangeCallback()
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::UnRegisterSelfDrawingNodeRectChangeCallback renderService == nullptr");
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::UnRegisterSelfDrawingNodeRectChangeCallback clientToService == nullptr");
         return RENDER_SERVICE_NULL;
     }
-    return renderService->UnRegisterSelfDrawingNodeRectChangeCallback();
+    return clientToService->UnRegisterSelfDrawingNodeRectChangeCallback();
 }
 
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
 int32_t RSRenderServiceClient::SetOverlayDisplayMode(int32_t mode)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
-    return renderService->SetOverlayDisplayMode(mode);
+    return clientToService->SetOverlayDisplayMode(mode);
 }
 #endif
 
 void RSRenderServiceClient::NotifyPageName(const std::string &packageName,
     const std::string &pageName, bool isEnter)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::NotifyPageName renderService == nullptr!");
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::NotifyPageName clientToService == nullptr!");
         return;
     }
-    renderService->NotifyPageName(packageName, pageName, isEnter);
+    clientToService->NotifyPageName(packageName, pageName, isEnter);
 }
 
 bool RSRenderServiceClient::GetHighContrastTextState()
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        return renderService->GetHighContrastTextState();
+    auto clientToRender = GetClientToRenderConnection();
+    if (clientToRender != nullptr) {
+        return clientToRender->GetHighContrastTextState();
     }
     return false;
 }
 
 bool RSRenderServiceClient::SetBehindWindowFilterEnabled(bool enabled)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (!renderService) {
+    auto clientToService = GetClientToServiceConnection();
+    if (!clientToService) {
         return false;
     }
-    auto ret = renderService->SetBehindWindowFilterEnabled(enabled);
+    auto ret = clientToService->SetBehindWindowFilterEnabled(enabled);
     if (ret != ERR_OK) {
         ROSEN_LOGE("RSRenderServiceClient::SetBehindWindowFilterEnabled fail, ret[%{public}d]", ret);
         return false;
@@ -2506,11 +2487,11 @@ bool RSRenderServiceClient::SetBehindWindowFilterEnabled(bool enabled)
 
 bool RSRenderServiceClient::GetBehindWindowFilterEnabled(bool& enabled)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (!renderService) {
+    auto clientToService = GetClientToServiceConnection();
+    if (!clientToService) {
         return false;
     }
-    auto ret = renderService->GetBehindWindowFilterEnabled(enabled);
+    auto ret = clientToService->GetBehindWindowFilterEnabled(enabled);
     if (ret != ERR_OK) {
         ROSEN_LOGE("RSRenderServiceClient::GetBehindWindowFilterEnabled fail, ret[%{public}d]", ret);
         return false;
@@ -2520,11 +2501,11 @@ bool RSRenderServiceClient::GetBehindWindowFilterEnabled(bool& enabled)
 
 int32_t RSRenderServiceClient::GetPidGpuMemoryInMB(pid_t pid, float &gpuMemInMB)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (!renderService) {
+    auto clientToService = GetClientToServiceConnection();
+    if (!clientToService) {
         return ERR_INVALID_DATA;
     }
-    auto ret = renderService->GetPidGpuMemoryInMB(pid, gpuMemInMB);
+    auto ret = clientToService->GetPidGpuMemoryInMB(pid, gpuMemInMB);
     if (ret != ERR_OK) {
         ROSEN_LOGE("RSRenderServiceClient::GetPidGpuMemoryInMB fail, ret[%{public}d]", ret);
     }
@@ -2533,8 +2514,8 @@ int32_t RSRenderServiceClient::GetPidGpuMemoryInMB(pid_t pid, float &gpuMemInMB)
 RetCodeHrpService RSRenderServiceClient::ProfilerServiceOpenFile(const HrpServiceDirInfo& dirInfo,
     const std::string& fileName, int32_t flags, int& fd)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RET_HRP_SERVICE_ERR_UNKNOWN;
     }
 
@@ -2543,38 +2524,48 @@ RetCodeHrpService RSRenderServiceClient::ProfilerServiceOpenFile(const HrpServic
         return RET_HRP_SERVICE_ERR_INVALID_PARAM;
     }
     fd = -1;
-    return renderService->ProfilerServiceOpenFile(dirInfo, fileName, flags, fd);
+    return clientToService->ProfilerServiceOpenFile(dirInfo, fileName, flags, fd);
 }
 
 RetCodeHrpService RSRenderServiceClient::ProfilerServicePopulateFiles(const HrpServiceDirInfo& dirInfo,
     uint32_t firstFileIndex, std::vector<HrpServiceFileInfo>& outFiles)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService == nullptr) {
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService == nullptr) {
         return RET_HRP_SERVICE_ERR_UNKNOWN;
     }
     if (!HrpServiceValidDirOrFileName(dirInfo.subDir) || !HrpServiceValidDirOrFileName(dirInfo.subDir2)) {
         return RET_HRP_SERVICE_ERR_INVALID_PARAM;
     }
-    return renderService->ProfilerServicePopulateFiles(dirInfo, firstFileIndex, outFiles);
+    return clientToService->ProfilerServicePopulateFiles(dirInfo, firstFileIndex, outFiles);
 }
 
 bool RSRenderServiceClient::ProfilerIsSecureScreen()
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (renderService != nullptr) {
-        return renderService->ProfilerIsSecureScreen();
+	auto clientToService = GetClientToServiceConnection();
+	if (clientToService != nullptr) {
+        return clientToService->ProfilerIsSecureScreen();
     }
     return false;
 }
 
 void RSRenderServiceClient::ClearUifirstCache(NodeId id)
 {
-    auto renderService = RSRenderServiceConnectHub::GetRenderService();
-    if (!renderService) {
+    auto clientToRender = GetClientToRenderConnection();
+    if (!clientToRender) {
         return;
     }
-    renderService->ClearUifirstCache(id);
+    clientToRender->ClearUifirstCache(id);
+}
+
+sptr<RSIClientToServiceConnection> RSRenderServiceClient::GetClientToServiceConnection()
+{
+    return RSRenderServiceConnectHub::GetRenderService().first;
+}
+
+sptr<RSIClientToRenderConnection> RSRenderServiceClient::GetClientToRenderConnection()
+{
+    return clientToRenderConnection_ ? clientToRenderConnection_ : RSRenderServiceConnectHub::GetRenderService().second;
 }
 } // namespace Rosen
 } // namespace OHOS

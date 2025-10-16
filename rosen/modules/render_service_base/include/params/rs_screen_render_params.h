@@ -25,6 +25,7 @@
 #include "pipeline/rs_screen_render_node.h"
 #include "pipeline/rs_render_node.h"
 #include "screen_manager/rs_screen_info.h"
+#include "screen_manager/rs_screen_property.h"
 #include "pipeline/rs_surface_render_node.h"
 namespace OHOS::Rosen {
 class RSB_EXPORT RSScreenRenderParams : public RSRenderParams {
@@ -56,6 +57,11 @@ public:
     const ScreenInfo& GetScreenInfo() const
     {
         return screenInfo_;
+    }
+
+    const RSScreenProperty& GetScreenProperty() const
+    {
+        return rsScreenProperty_;
     }
 
     bool IsDirtyAlignEnabled() const
@@ -195,6 +201,20 @@ public:
     bool GetForceFreeze() const;
     void SetForceFreeze(bool forceFreeze);
 
+    bool IsVirtualSurfaceChanged() const
+    {
+        return isVirtualSurfaceChanged_;
+    }
+
+    void SetIsEqualVsyncPeriod(bool isEqualVsyncPeriod)
+    {
+        isEqualVsyncPeriod_ = isEqualVsyncPeriod;
+    }
+    bool IsEqualVsyncPeriod() const
+    {
+        return isEqualVsyncPeriod_;
+    }
+
 private:
 
     std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> logicalDisplayNodeDrawables_;
@@ -203,6 +223,7 @@ private:
     bool isDirtyAlignEnabled_ = false;
     DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr mirrorSourceDrawable_;
     ScreenInfo screenInfo_;
+    RSScreenProperty rsScreenProperty_; // yzy above screenInfo_ can be removed.
     CompositeType compositeType_ = CompositeType::HARDWARE_COMPOSITE;
     uint32_t childDisplayCount_ = 0;
     bool isMirrorScreen_ = false;
@@ -218,6 +239,8 @@ private:
     // Only used in virtual expand screen to record accumulate frame status
     bool isAccumulatedDirty_ = false;
     bool isAccumulatedHdrStatusChanged_ = false;
+    bool isVirtualSurfaceChanged_ = false;
+    bool isEqualVsyncPeriod_ = true;
     float brightnessRatio_ = 1.0f;
     float hdrBrightnessRatio_ = 1.0f;
     float zOrder_ = 0.0f;

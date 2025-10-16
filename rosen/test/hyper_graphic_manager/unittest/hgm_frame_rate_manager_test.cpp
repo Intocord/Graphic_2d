@@ -189,64 +189,6 @@ void HgmFrameRateMgrTest::InitHgmFrameRateManager(HgmFrameRateManager& frameRate
 }
 
 /**
- * @tc.name: HandleGameNodeTest
- * @tc.desc: Verify the result of HandleGameNodeTest function
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(HgmFrameRateMgrTest, HandleGameNodeTest, Function | SmallTest | Level0)
-{
-    HgmFrameRateManager frameRateMgr;
-    frameRateMgr.curGameNodeName_ = "gameNode";
-    RSRenderNodeMap nodeMap;
-    RSSurfaceRenderNodeConfig config;
-
-    PART("HandleGameNodeTest") {
-        STEP("1. Test empty surfaceMap") {
-            frameRateMgr.HandleGameNode(nodeMap);
-            ASSERT_EQ(frameRateMgr.isGameNodeOnTree_.load(), false);
-        }
-        STEP("2. Test with a normal surfaceNode on tree") {
-            config.id = 1;
-            config.name = "normalNode";
-            auto normalNode = std::make_shared<RSSurfaceRenderNode>(config);
-            normalNode->SetIsOnTheTree(true);
-            nodeMap.RegisterRenderNode(normalNode);
-            frameRateMgr.HandleGameNode(nodeMap);
-            ASSERT_EQ(frameRateMgr.isGameNodeOnTree_.load(), false);
-        }
-        STEP("3. Test with a game surfaceNode not on tree") {
-            config.id = 2;
-            config.name = "gameNode";
-            config.nodeType = RSSurfaceNodeType::SELF_DRAWING_NODE;
-            auto gameNode1 = std::make_shared<RSSurfaceRenderNode>(config);
-            gameNode1->SetIsOnTheTree(false);
-            nodeMap.RegisterRenderNode(gameNode1);
-            frameRateMgr.HandleGameNode(nodeMap);
-            ASSERT_EQ(frameRateMgr.isGameNodeOnTree_.load(), false);
-        }
-        STEP("4. Test with a game surfaceNode on tree") {
-            config.id = 3;
-            auto gameNode2 = std::make_shared<RSSurfaceRenderNode>(config);
-            gameNode2->SetIsOnTheTree(true);
-            nodeMap.RegisterRenderNode(gameNode2);
-            frameRateMgr.HandleGameNode(nodeMap);
-            ASSERT_EQ(frameRateMgr.isGameNodeOnTree_.load(), true);
-        }
-        STEP("5. Test with a game surfaceNode on tree and other self node on tree") {
-            config.id = 4;
-            config.name = "other";
-            auto otherNode = std::make_shared<RSSurfaceRenderNode>(config);
-            otherNode->SetIsOnTheTree(true);
-            nodeMap.RegisterRenderNode(otherNode);
-            frameRateMgr.HandleGameNode(nodeMap);
-            ASSERT_EQ(frameRateMgr.isGameNodeOnTree_.load(), false);
-        }
-    }
-    sleep(1);
-}
-
-/**
  * @tc.name: HgmUiFrameworkDirtyNodeTest
  * @tc.desc: Verify the result of HgmUiFrameworkDirtyNodeTest function
  * @tc.type: FUNC
@@ -255,48 +197,26 @@ HWTEST_F(HgmFrameRateMgrTest, HandleGameNodeTest, Function | SmallTest | Level0)
 HWTEST_F(HgmFrameRateMgrTest, HgmUiFrameworkDirtyNodeTest, Function | SmallTest | Level0)
 {
     HgmFrameRateManager frameRateMgr;
-    std::vector<std::weak_ptr<RSRenderNode>> uiFwkDirtyNodes;
+    std::unordered_map<std::string, pid_t> uiFrameworkDirtyNodeNameMap;
     PART("HgmUiFrameworkDirtyNodeTest") {
-        STEP("1. Test empty uiFwkDirtyNodes") {
-            ASSERT_EQ(uiFwkDirtyNodes.size(), 0);
-            frameRateMgr.UpdateUIFrameworkDirtyNodes(uiFwkDirtyNodes, 0);
+        STEP("1. Test empty uiFrameworkDirtyNodeNameMap") {
+            ASSERT_EQ(uiFrameworkDirtyNodeNameMap.size(), 0);
+            frameRateMgr.UpdateUIFrameworkDirtyNodes(uiFrameworkDirtyNodeNameMap, 0);
             frameRateMgr.voterTouchEffective_ = true;
             {
-                std::shared_ptr<RSRenderNode> renderNode1 = std::make_shared<RSRenderNode>(0);
-                uiFwkDirtyNodes.emplace_back(renderNode1);
-                ASSERT_EQ(uiFwkDirtyNodes.size(), 1);
+                uiFrameworkDirtyNodeNameMap.insert_or_assign("test1", 1);
+                ASSERT_EQ(uiFrameworkDirtyNodeNameMap.size(), 1);
             }
-            frameRateMgr.UpdateUIFrameworkDirtyNodes(uiFwkDirtyNodes, 0);
-            ASSERT_EQ(uiFwkDirtyNodes.size(), 0);
+            frameRateMgr.UpdateUIFrameworkDirtyNodes(uiFrameworkDirtyNodeNameMap, 1);
+            ASSERT_EQ(uiFrameworkDirtyNodeNameMap.size(), 1);
         }
-        STEP("2. Test uiFwkDirtyNodes with a clean renderNode") {
-            std::shared_ptr<RSRenderNode> renderNode2 = std::make_shared<RSRenderNode>(0);
-            uiFwkDirtyNodes.emplace_back(renderNode2);
-            ASSERT_EQ(uiFwkDirtyNodes.size(), 1);
-            ASSERT_EQ(renderNode2->IsDirty(), false);
-            frameRateMgr.UpdateUIFrameworkDirtyNodes(uiFwkDirtyNodes, 0);
-            ASSERT_EQ(uiFwkDirtyNodes.size(), 1);
-        }
-        STEP("3. Test uiFwkDirtyNodes with a dirty renderNode") {
-            std::shared_ptr<RSRenderNode> renderNode3 = std::make_shared<RSRenderNode>(0);
-            uiFwkDirtyNodes.emplace_back(renderNode3);
-            ASSERT_EQ(uiFwkDirtyNodes.size(), 2);
-
-            frameRateMgr.UpdateUIFrameworkDirtyNodes(uiFwkDirtyNodes, 0);
-            ASSERT_EQ(uiFwkDirtyNodes.size(), 1);
-
-            renderNode3->SetDirty();
-            ASSERT_EQ(renderNode3->IsDirty(), true);
-            frameRateMgr.UpdateUIFrameworkDirtyNodes(uiFwkDirtyNodes, 0);
-            ASSERT_EQ(uiFwkDirtyNodes.size(), 1);
-        }
-        STEP("4. other branch") {
+        STEP("2. other branch") {
             frameRateMgr.surfaceData_.emplace_back(std::tuple<std::string, pid_t, UIFWKType>());
-            frameRateMgr.UpdateUIFrameworkDirtyNodes(uiFwkDirtyNodes, 0);
+            frameRateMgr.UpdateUIFrameworkDirtyNodes(uiFrameworkDirtyNodeNameMap, 0);
             frameRateMgr.frameVoter_.voterGamesEffective_ = true;
-            frameRateMgr.UpdateUIFrameworkDirtyNodes(uiFwkDirtyNodes, 0);
+            frameRateMgr.UpdateUIFrameworkDirtyNodes(uiFrameworkDirtyNodeNameMap, 0);
             frameRateMgr.voterTouchEffective_ = false;
-            frameRateMgr.UpdateUIFrameworkDirtyNodes(uiFwkDirtyNodes, 0);
+            frameRateMgr.UpdateUIFrameworkDirtyNodes(uiFrameworkDirtyNodeNameMap, 0);
         }
     }
     sleep(1);
@@ -311,11 +231,11 @@ HWTEST_F(HgmFrameRateMgrTest, HgmUiFrameworkDirtyNodeTest, Function | SmallTest 
 HWTEST_F(HgmFrameRateMgrTest, ProcessPendingRefreshRate, Function | SmallTest | Level0)
 {
     HgmFrameRateManager frameRateMgr;
-    std::vector<std::weak_ptr<RSRenderNode>> uiFwkDirtyNodes;
+    std::unordered_map<std::string, pid_t> uiFrameworkDirtyNodeNameMap;
     bool disableSafeVote = true;
     frameRateMgr.multiAppStrategy_.SetDisableSafeVoteValue(disableSafeVote);
 
-    frameRateMgr.UpdateUIFrameworkDirtyNodes(uiFwkDirtyNodes, 0);
+    frameRateMgr.UpdateUIFrameworkDirtyNodes(uiFrameworkDirtyNodeNameMap, 0);
     FrameRateLinkerMap appFrameRateLinkers;
     const std::map<uint64_t, int> vRatesMap;
     frameRateMgr.UniProcessDataForLtpo(currTime, frameRateMgr.rsFrameRateLinker_,
@@ -761,20 +681,15 @@ HWTEST_F(HgmFrameRateMgrTest, HandleEventTest, Function | SmallTest | Level0)
     auto& hgm = HgmCore::Instance();
     mgr->DeliverRefreshRateVote({ "VOTER_GAMES", 120, 90, 0 }, true);
 
-    mgr->GetExpectedFrameRate(static_cast<RSPropertyUnit>(RSPropertyUnit::PIXEL_POSITION), 100.f, 0, 0);
-    mgr->GetExpectedFrameRate(static_cast<RSPropertyUnit>(0xff), 100.f, 0, 0);
     if (hgm.mPolicyConfigData_ == nullptr) {
         return;
     }
     EXPECT_NE(hgm.mPolicyConfigData_, nullptr);
-    mgr->GetPreferredFps("aaa", 100.f, 100.f, 100.f);
-    mgr->GetPreferredFps("aaa", 100.f, 0.f, 0.f);
 
     std::shared_ptr<PolicyConfigData> cachedPolicyConfigData = nullptr;
     std::swap(hgm.mPolicyConfigData_, cachedPolicyConfigData);
     EXPECT_EQ(hgm.mPolicyConfigData_, nullptr);
     ASSERT_EQ(nullptr, hgm.GetPolicyConfigData());
-    mgr->GetPreferredFps("aaa", 100.f, 0.f, 0.f);
 
     EventInfo eventInfo = { .eventName = "VOTER_GAMES", .eventStatus = false,
         .description = pkg0,
