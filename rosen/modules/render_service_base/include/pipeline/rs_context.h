@@ -42,6 +42,12 @@ enum ClearMemoryMoment : uint32_t {
     RECLAIM_CLEAN,
 };
 
+struct FrameRateLinkerUpdateInfo {
+    FrameRateRange range;
+    int32_t animatorExpectedFrameRate;
+};
+using FrameRateLinkerUpdateInfoMap = std::unordered_map<FrameRateLinkerId, FrameRateLinkerUpdateInfo>;
+
 class RSB_EXPORT RSContext : public std::enable_shared_from_this<RSContext> {
 public:
     RSContext() = default;
@@ -81,14 +87,30 @@ public:
         return animatingNodeList_;
     }
 
-    RSRenderFrameRateLinkerMap& GetMutableFrameRateLinkerMap()
+    std::set<FrameRateLinkerId>& GetMutableFrameRateLinkerDestoryIds()
     {
-        return frameRateLinkerMap;
+        return frameRateLinkerDestoryIds_;
     }
 
-    const RSRenderFrameRateLinkerMap& GetFrameRateLinkerMap() const
+    const std::set<FrameRateLinkerId>& GetFrameRateLinkerDestoryIds() const
     {
-        return frameRateLinkerMap;
+        return frameRateLinkerDestoryIds_;
+    }
+
+    FrameRateLinkerUpdateInfoMap& GetMutableFrameRateLinkerUpdateInfoMap()
+    {
+        return frameRateLinkerUpdateInfoMap_;
+    }
+
+    const FrameRateLinkerUpdateInfoMap& GetFrameRateLinkerUpdateInfoMap() const
+    {
+        return frameRateLinkerUpdateInfoMap_;
+    }
+
+    void ClearFrameRateLinker()
+    {
+        frameRateLinkerDestoryIds_.clear();
+        frameRateLinkerUpdateInfoMap_.clear();
     }
 
     const std::shared_ptr<RSBaseRenderNode>& GetGlobalRootRenderNode() const
@@ -221,6 +243,8 @@ public:
     {
         visibleLeashWindowCount_.store(count);
     }
+
+    std::unordered_map<std::string, pid_t> GetUIFrameworkDirtyNodeNameMap();
 private:
     // This function is used for initialization, should be called once after constructor.
     void Initialize();
@@ -235,7 +259,8 @@ private:
     RSRenderNodeMap nodeMap;
     std::vector<std::string> uiFrameworkTypeTable_;
     std::vector<std::weak_ptr<RSRenderNode>> uiFrameworkDirtyNodes_;
-    RSRenderFrameRateLinkerMap frameRateLinkerMap;
+    std::set<FrameRateLinkerId> frameRateLinkerDestoryIds_;
+    std::unordered_map<FrameRateLinkerId, FrameRateLinkerUpdateInfo> frameRateLinkerUpdateInfoMap_;
     RSRenderInteractiveImplictAnimatorMap interactiveImplictAnimatorMap_;
     std::unordered_map<pid_t, sptr<RSIBrightnessInfoChangeCallback>> brightnessInfoChangeCallbackMap_;
     // The list of animating nodes in this frame.

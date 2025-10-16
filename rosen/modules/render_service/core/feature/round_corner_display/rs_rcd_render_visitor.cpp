@@ -51,8 +51,18 @@ bool RSRcdRenderVisitor::ConsumeAndUpdateBuffer(RSRcdSurfaceRenderNode& node)
             node.GetNodeId(), ret);
         return false;
     }
+<<<<<<< HEAD
 
     node.SetBuffer(buffer, acquireFence, damage, timestamp);
+=======
+    auto bufferOwnerCount = std::make_shared<RSSurfaceHandler::BufferOwnerCount>();
+    bufferOwnerCount->seqNum_ = buffer->GetSeqNum();
+    bufferOwnerCount->bufferReleaseCb_ = [](uint64_t seqNum){
+        RSUniRenderThread::Instance().BufferReleaseCallBack(seqNum);
+    };
+
+    node.SetBuffer(buffer, acquireFence, damage, timestamp, bufferOwnerCount);
+>>>>>>> dae600f1c6 (zong)
 
     if (!node.SetHardwareResourceToBuffer()) {
         RS_LOGE("RSRcdRenderVisitor SetHardwareResourceToBuffer Failed!");

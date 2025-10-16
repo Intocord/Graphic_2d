@@ -39,9 +39,9 @@ void RSVBlankIdleCorrector::SetScreenVBlankIdle(ScreenId id)
 
 void RSVBlankIdleCorrector::ProcessScreenConstraint(uint64_t timestamp, uint64_t constraintRelativeTime)
 {
-    auto screenManager = CreateOrGetScreenManager();
-    if (screenManager == nullptr) {
-        RS_LOGE("RSHardwareThread CreateOrGetScreenManager fail.");
+    RSScreenManager* scmFromHgm = HgmCore::Instance().GetScreenManager();
+    if (scmFromHgm == nullptr) {
+        RS_LOGE("%{public}s, scmFromHgm == nullptr", __func__);
         return;
     }
 
@@ -57,7 +57,7 @@ void RSVBlankIdleCorrector::ProcessScreenConstraint(uint64_t timestamp, uint64_t
         frameRateMgr->IsGameNodeOnTree();
     if (isScreenNeedAdaptive) {
         RS_TRACE_NAME("RSVBlankIdleCorrector::ProcessScreenConstraint set 3 in Adaptive Mode!");
-        screenManager->SetScreenConstraint(curScreenId, 0, ScreenConstraintType::CONSTRAINT_ADAPTIVE);
+        scmFromHgm->SetScreenConstraint(curScreenId, 0, ScreenConstraintType::CONSTRAINT_ADAPTIVE);
         return;
     }
 
@@ -65,7 +65,7 @@ void RSVBlankIdleCorrector::ProcessScreenConstraint(uint64_t timestamp, uint64_t
     if (!isCorrectorEnabled) {
         idleFrameCount_ = 0;
         isVBlankIdle_ = false;
-        screenManager->SetScreenConstraint(curScreenId, 0, ScreenConstraintType::CONSTRAINT_NONE);
+        scmFromHgm->SetScreenConstraint(curScreenId, 0, ScreenConstraintType::CONSTRAINT_NONE);
         return;
     }
 
@@ -73,10 +73,10 @@ void RSVBlankIdleCorrector::ProcessScreenConstraint(uint64_t timestamp, uint64_t
         uint64_t pipelineOffset = static_cast<uint64_t>(HgmCore::Instance().GetPipelineOffset());
         if (idleFrameCount_ > 0) {
             uint64_t absoluteTime = timestamp + pipelineOffset;
-            screenManager->SetScreenConstraint(currIdleScreenId_,
+            scmFromHgm->SetScreenConstraint(currIdleScreenId_,
                 absoluteTime, ScreenConstraintType::CONSTRAINT_ABSOLUTE);
         } else {
-            screenManager->SetScreenConstraint(currIdleScreenId_, 0, ScreenConstraintType::CONSTRAINT_NONE);
+            scmFromHgm->SetScreenConstraint(currIdleScreenId_, 0, ScreenConstraintType::CONSTRAINT_NONE);
         }
         idleFrameCount_--;
         if (idleFrameCount_ < 0) {
@@ -85,10 +85,10 @@ void RSVBlankIdleCorrector::ProcessScreenConstraint(uint64_t timestamp, uint64_t
             isVBlankIdle_ = false;
         }
     } else if (constraintRelativeTime > 0) {
-        screenManager->SetScreenConstraint(curScreenId,
+        scmFromHgm->SetScreenConstraint(curScreenId,
             constraintRelativeTime, ScreenConstraintType::CONSTRAINT_RELATIVE);
     } else {
-        screenManager->SetScreenConstraint(curScreenId, 0, ScreenConstraintType::CONSTRAINT_NONE);
+        scmFromHgm->SetScreenConstraint(curScreenId, 0, ScreenConstraintType::CONSTRAINT_NONE);
     }
 }
 }

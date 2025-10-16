@@ -16,14 +16,14 @@
 #define RS_ANCO_TYPE_H
 
 namespace OHOS::Rosen {
-enum class AncoFlags : uint32_t {
+enum class AncoFlags {
     IS_ANCO_NODE = 0x0001,
     ANCO_SFV_NODE = 0x0011,
     ANCO_NATIVE_NODE = 0x0111,
     FORCE_REFRESH = 0x1000
 };
 
-enum class AncoHebcStatus : int32_t {
+enum class AncoHebcStatus {
     INITIAL,
     NOT_USE_HEBC,
     USE_HEBC

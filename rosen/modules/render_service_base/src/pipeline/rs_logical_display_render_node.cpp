@@ -17,6 +17,7 @@
 
 #include "pipeline/rs_logical_display_render_node.h"
 #include "params/rs_logical_display_render_params.h"
+#include "property/rs_point_light_manager.h"
 #include "visitor/rs_node_visitor.h"
 
 namespace OHOS::Rosen {
@@ -32,14 +33,18 @@ RSLogicalDisplayRenderNode::RSLogicalDisplayRenderNode(NodeId id,
 RSLogicalDisplayRenderNode::~RSLogicalDisplayRenderNode()
 {
     RS_LOGI("%{public}s, NodeId:[%{public}" PRIu64 "]", __func__, GetId());
+    RSPointLightManager::ReleaseInstance(GetLogicalDisplayNodeId());
 }
 
 void RSLogicalDisplayRenderNode::InitRenderParams()
 {
+    RS_LOGE("yzy RSLogicalDisplayRenderNode::InitRenderParams start");
+    RS_TRACE_NAME_FMT("yzy RSLogicalDisplayRenderNode::InitRenderParams, node id:[%" PRIu64 "]", GetId());
     stagingRenderParams_ = std::make_unique<RSLogicalDisplayRenderParams>(GetId());
     DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(shared_from_this());
     if (renderDrawable_ == nullptr) {
-        HILOG_COMM_ERROR("RSLogicalDisplayRenderNode::InitRenderParams failed");
+        RS_TRACE_NAME_FMT("yzy RSLogicalDisplayRenderNode::InitRenderParams failed");
+        RS_LOGE("yzy RSLogicalDisplayRenderNode::InitRenderParams failed");
         return;
     }
 }
@@ -52,9 +57,11 @@ void RSLogicalDisplayRenderNode::OnSync()
 void RSLogicalDisplayRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor)
 {
     if (!visitor) {
+        RS_LOGE("visitor is null.");
         return;
     }
     ApplyModifiers();
+    RSPointLightManager::Instance(GetLogicalDisplayNodeId())->PrepareLight();
     visitor->QuickPrepareLogicalDisplayRenderNode(*this);
 }
 
@@ -64,6 +71,7 @@ void RSLogicalDisplayRenderNode::Prepare(const std::shared_ptr<RSNodeVisitor>& v
         return;
     }
     ApplyModifiers();
+    RSPointLightManager::Instance(GetLogicalDisplayNodeId())->PrepareLight();
     visitor->PrepareLogicalDisplayRenderNode(*this);
 }
 

@@ -42,8 +42,9 @@
 #include "pipeline/main_thread/rs_main_thread.h"
 #include "pipeline/rs_logical_display_render_node.h"
 #include "pipeline/rs_render_node_gc.h"
-#include "pipeline/main_thread/rs_render_service_connection.h"
 #include "render/rs_typeface_cache.h"
+#include "transaction/rs_client_to_render_connection.h"
+#include "transaction/rs_client_to_service_connection.h"
 
 namespace OHOS::Rosen {
 
@@ -411,7 +412,7 @@ uint64_t RSProfiler::WriteRemoteRequest(pid_t pid, uint32_t code, MessageParcel&
     return g_recordParcelNumber;
 }
 
-uint64_t RSProfiler::OnRemoteRequest(RSIRenderServiceConnection* connection, uint32_t code,
+uint64_t RSProfiler::OnRemoteRequest(RSIClientToServiceConnection* connection, uint32_t code,
     MessageParcel& parcel, MessageParcel& /*reply*/, MessageOption& option)
 {
     if (!IsEnabled()) {
@@ -461,55 +462,57 @@ void RSProfiler::OnRecvParcel(const MessageParcel* parcel, RSTransactionData* da
 
 void RSProfiler::CreateMockConnection(pid_t pid)
 {
-    if (!IsEnabled() || !g_renderService) {
-        return;
-    }
+    // TODO Car
+    // if (!IsEnabled() || !g_renderService) {
+    //     return;
+    // }
 
-    auto tokenObj = new IRemoteStub<RSIConnectionToken>();
+    // auto tokenObj = new IRemoteStub<RSIConnectionToken>();
 
-    sptr<RSIRenderServiceConnection> newConn(new RSRenderServiceConnection(pid, g_renderService,
-        g_mainThread, g_renderService->screenManager_, tokenObj, g_renderService->appVSyncDistributor_));
+    // sptr<RSIRenderServiceConnection> newConn(new RSRenderServiceConnection(pid, g_renderService,
+    //     g_mainThread, g_renderService->screenManager_, tokenObj, g_renderService->appVSyncDistributor_));
 
-    sptr<RSIRenderServiceConnection> tmp;
+    // sptr<RSIRenderServiceConnection> tmp;
 
-    std::unique_lock<std::mutex> lock(g_renderService->mutex_);
-    // if connections_ has the same token one, replace it.
-    if (g_renderService->connections_.count(tokenObj) > 0) {
-        tmp = g_renderService->connections_.at(tokenObj);
-    }
-    g_renderService->connections_[tokenObj] = newConn;
-    lock.unlock();
-    g_mainThread->AddTransactionDataPidInfo(pid);
+    // std::unique_lock<std::mutex> lock(g_renderService->mutex_);
+    // // if connections_ has the same token one, replace it.
+    // if (g_renderService->connections_.count(tokenObj) > 0) {
+    //     tmp = g_renderService->connections_.at(tokenObj);
+    // }
+    // g_renderService->connections_[tokenObj] = newConn;
+    // lock.unlock();
+    // g_mainThread->AddTransactionDataPidInfo(pid);
 }
 
 RSRenderServiceConnection* RSProfiler::GetConnection(pid_t pid)
 {
-    if (!g_renderService) {
-        return nullptr;
-    }
+    // if (!g_renderService) {
+    //     return nullptr;
+    // }
 
-    for (const auto& pair : g_renderService->connections_) {
-        auto connection = static_cast<RSRenderServiceConnection*>(pair.second.GetRefPtr());
-        if (connection->remotePid_ == pid) {
-            return connection;
-        }
-    }
+    // for (const auto& pair : g_renderService->connections_) {
+    //     auto connection = static_cast<RSRenderServiceConnection*>(pair.second.GetRefPtr());
+    //     if (connection->remotePid_ == pid) {
+    //         return connection;
+    //     }
+    // }
 
     return nullptr;
 }
 
-pid_t RSProfiler::GetConnectionPid(RSIRenderServiceConnection* connection)
+pid_t RSProfiler::GetConnectionPid(RSIClientToServiceConnection* connection)
 {
-    if (!g_renderService || !connection) {
-        return 0;
-    }
+    // TODO Car
+    // if (!g_renderService || !connection) {
+    //     return 0;
+    // }
 
-    for (const auto& pair : g_renderService->connections_) {
-        auto renderServiceConnection = static_cast<RSRenderServiceConnection*>(pair.second.GetRefPtr());
-        if (renderServiceConnection == connection) {
-            return renderServiceConnection->remotePid_;
-        }
-    }
+    // for (const auto& pair : g_renderService->connections_) {
+    //     auto renderServiceConnection = static_cast<RSRenderServiceConnection*>(pair.second.GetRefPtr());
+    //     if (renderServiceConnection == connection) {
+    //         return renderServiceConnection->remotePid_;
+    //     }
+    // }
 
     return 0;
 }
@@ -521,10 +524,11 @@ std::vector<pid_t> RSProfiler::GetConnectionsPids()
     }
 
     std::vector<pid_t> pids;
-    pids.reserve(g_renderService->connections_.size());
-    for (const auto& pair : g_renderService->connections_) {
-        pids.push_back(static_cast<RSRenderServiceConnection*>(pair.second.GetRefPtr())->remotePid_);
-    }
+    // TODO Car
+    // pids.reserve(g_renderService->connections_.size());
+    // for (const auto& pair : g_renderService->connections_) {
+    //     pids.push_back(static_cast<RSRenderServiceConnection*>(pair.second.GetRefPtr())->remotePid_);
+    // }
     return pids;
 }
 
@@ -2165,9 +2169,9 @@ double RSProfiler::PlaybackUpdate(double deltaTime)
             MessageOption option;
             option.SetFlags(flags);
             option.SetWaitTime(waitTime);
-
-            MessageParcel reply;
-            connection->OnRemoteRequest(code, parcel.parcel, reply, option);
+            // TODO Car
+            // MessageParcel reply;
+            // connection->OnRemoteRequest(code, parcel.parcel, reply, option);
         }
     }
 

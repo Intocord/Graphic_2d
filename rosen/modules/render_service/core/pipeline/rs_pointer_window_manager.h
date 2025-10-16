@@ -151,10 +151,11 @@ public:
     void HardCursorCreateLayerForDirect(std::shared_ptr<RSProcessor> processor);
 
     bool CheckHardCursorSupport(uint32_t screenId);
-    bool HasMirrorDisplay() const;
+    bool HasMirrorOrVirtualScreen() const;
     std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> GetHardCursorDrawable(NodeId id);
     static void CheckHardCursorValid(const RSSurfaceRenderNode& node);
 private:
+    std::shared_ptr<RSScreenRenderNode> GetScreenRenderNode(uint32_t screenId);
     bool isNeedForceCommitByPointer_{ false };
     HardCursorInfo hardCursorDrawables_;
     std::vector<std::tuple<NodeId, NodeId, DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>> hardCursorDrawableVec_;

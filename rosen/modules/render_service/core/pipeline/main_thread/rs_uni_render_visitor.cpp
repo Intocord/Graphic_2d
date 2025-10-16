@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd.
+ * Copyright (c) 2022-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -183,13 +183,13 @@ RSUniRenderVisitor::RSUniRenderVisitor()
 #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
     if (renderEngine_ && renderEngine_->GetRenderContext()) {
         auto subThreadManager = RSSubThreadManager::Instance();
-        subThreadManager->Start(renderEngine_->GetRenderContext().get());
+        subThreadManager->Start(renderEngine_->GetRenderContext());
     }
 #endif
     isUIFirstDebugEnable_ = RSSystemProperties::GetUIFirstDebugEnabled();
     isCrossNodeOffscreenOn_ = RSSystemProperties::GetCrossNodeOffScreenStatus();
     isDumpRsTreeDetailEnabled_ = RSSystemProperties::GetDumpRsTreeDetailEnabled();
-    screenManager_ = CreateOrGetScreenManager();
+    // screenManager_ = CreateOrGetScreenManager();
 }
 
 RSUniRenderVisitor::~RSUniRenderVisitor() {}
@@ -347,34 +347,12 @@ void RSUniRenderVisitor::UpdateColorSpaceAfterHwcCalc(RSScreenRenderNode& node)
     }
 }
 
-bool IsScreenSupportedWideColorGamut(ScreenId id, const sptr<RSScreenManager>& screenManager)
-{
-    std::vector<ScreenColorGamut> supportedColorGamut;
-    if (screenManager->GetScreenSupportedColorGamuts(id, supportedColorGamut) != SUCCESS) {
-        return false;
-    }
-    for (auto item : supportedColorGamut) {
-        if (item == ScreenColorGamut::COLOR_GAMUT_DCI_P3 || item == ScreenColorGamut::COLOR_GAMUT_DISPLAY_P3) {
-            return true;
-        }
-    }
-    return false;
-}
-
 void RSUniRenderVisitor::HandleColorGamuts(RSScreenRenderNode& node)
 {
-    RSScreenType screenType = BUILT_IN_TYPE_SCREEN;
-    if (screenManager_->GetScreenType(node.GetScreenId(), screenType) != SUCCESS) {
-        RS_LOGD("HandleColorGamuts get screen type failed.");
-        return;
-    }
-
+    const auto& screenProperty = node.GetScreenProperty();
+    auto screenType = screenProperty.GetScreenType();
     if (screenType == VIRTUAL_TYPE_SCREEN) {
-        ScreenColorGamut screenColorGamut;
-        if (screenManager_->GetScreenColorGamut(node.GetScreenId(), screenColorGamut) != SUCCESS) {
-            RS_LOGD("HandleColorGamuts get screen color gamut failed.");
-            return;
-        }
+        auto screenColorGamut = screenProperty.GetScreenColorGamut();
         node.SetColorSpace(static_cast<GraphicColorGamut>(screenColorGamut));
         return;
     } else if (ColorGamutParam::DisableP3OnWiredExtendedScreen() &&
@@ -384,6 +362,7 @@ void RSUniRenderVisitor::HandleColorGamuts(RSScreenRenderNode& node)
         node.SetColorSpace(GRAPHIC_COLOR_GAMUT_SRGB);
         return;
     }
+<<<<<<< HEAD
     std::vector<ScreenColorGamut> mode{};
     int32_t ret = screenManager_->GetScreenSupportedColorGamuts(node.GetScreenId(), mode);
     if (ret != SUCCESS) {
@@ -393,21 +372,18 @@ void RSUniRenderVisitor::HandleColorGamuts(RSScreenRenderNode& node)
         RSLuminanceControl::Get().HandleGamutSpecialRender(mode);
         node.SelectBestGamut(mode);
     }
+=======
+    const auto& modes = screenProperty.GetScreenSupportedColorGamuts();
+    node.SelectBestGamut(modes);
+>>>>>>> dae600f1c6 (zong)
 
     if (RSMainThread::Instance()->HasWiredMirrorDisplay() && !MultiScreenParam::IsMirrorDisplayCloseP3()) {
         std::shared_ptr<RSScreenRenderNode> mirrorNode = node.GetMirrorSource().lock();
         if (!mirrorNode) {
             return;
         }
-        std::vector<ScreenColorGamut> mode;
-        int32_t ret = screenManager_->GetScreenSupportedColorGamuts(node.GetScreenId(), mode);
-        if (ret != SUCCESS) {
-            RS_LOGD("HandleColorGamuts GetScreenSupportedColorGamuts failed, errorCode=%{public}d",
-                ret);
-            return;
-        }
         bool isSupportedDisplayP3 =
-            std::any_of(mode.begin(), mode.end(), [](const auto& gamut) { return gamut == COLOR_GAMUT_DISPLAY_P3; });
+            std::any_of(modes.begin(), modes.end(), [](const auto& gamut) { return gamut == COLOR_GAMUT_DISPLAY_P3; });
         if (isSupportedDisplayP3) {
             // wired mirror and mirror support P3, mirror gamut = main gamut
             node.SetColorSpace(mirrorNode->GetColorSpace());
@@ -486,21 +462,14 @@ void RSUniRenderVisitor::HandlePixelFormat(RSScreenRenderNode& node)
     }
     node.SetHDRPresent(isHdrOn);
     hasDisplayHdrOn_ |= isHdrOn;
-    RSScreenType screenType = BUILT_IN_TYPE_SCREEN;
-    if (screenManager_->GetScreenType(node.GetScreenId(), screenType) != SUCCESS) {
-        RS_LOGD("HandlePixelFormat get screen type failed.");
-        return;
-    }
+    const auto& screenProperty = node.GetScreenProperty();
+    auto screenType = screenProperty.GetScreenType();
 
-    RSHdrUtil::HandleVirtualScreenHDRStatus(node, screenManager_);
+    RSHdrUtil::HandleVirtualScreenHDRStatus(node);
 
     if (screenType == VIRTUAL_TYPE_SCREEN) {
-        auto pixelFormat = node.GetPixelFormat();
-        if (screenManager_->GetPixelFormat(node.GetScreenId(), pixelFormat) != SUCCESS) {
-            RS_LOGD("HandlePixelFormat get screen color gamut failed.");
-        } else {
-            node.SetPixelFormat(pixelFormat);
-        }
+        auto pixelFormat = screenProperty.GetPixelFormat();
+        node.SetPixelFormat(pixelFormat);
     }
 }
 
@@ -509,7 +478,8 @@ void RSUniRenderVisitor::ResetCurSurfaceInfoAsUpperSurfaceParent(RSSurfaceRender
     // record current frame mainwindow or leashwindow node
     if (node.IsMainWindowType() || node.IsLeashWindow()) {
         curMainAndLeashWindowNodesIds_.push(node.GetId());
-        RSMainThread::Instance()->GetRSVsyncRateReduceManager().PushWindowNodeId(node.GetId());
+        // todo
+        // RSMainThread::Instance()->GetRSVsyncRateReduceManager().PushWindowNodeId(node.GetId());
         curScreenNode_->RecordMainAndLeashSurfaces(node.shared_from_this());
     }
     // only reset for instance node
@@ -562,8 +532,13 @@ void RSUniRenderVisitor::DealWithSpecialLayer(RSSurfaceRenderNode& node)
 
 void RSUniRenderVisitor::UpdateBlackListRecord(RSSurfaceRenderNode& node)
 {
+<<<<<<< HEAD
     bool hasVirtualDisplay = screenState_ == ScreenState::SOFTWARE_OUTPUT_ENABLE;
     if ((!hasVirtualDisplay && !hasMirrorDisplay_) || !screenManager_) {
+=======
+    /*
+    if (!hasMirrorDisplay_ || !screenManager_) {
+>>>>>>> dae600f1c6 (zong)
         return;
     }
     std::unordered_set<uint64_t> virtualScreens = screenManager_->GetBlackListVirtualScreenByNode(node.GetId());
@@ -576,6 +551,7 @@ void RSUniRenderVisitor::UpdateBlackListRecord(RSSurfaceRenderNode& node)
         curLogicalDisplayNode_->GetMultableSpecialLayerMgr().SetWithScreen(
             screenId, SpecialLayerType::HAS_BLACK_LIST, true);
     }
+    */
 }
 
 void RSUniRenderVisitor::UpdateSpecialLayersRecord(RSSurfaceRenderNode& node)
@@ -589,7 +565,7 @@ void RSUniRenderVisitor::UpdateSpecialLayersRecord(RSSurfaceRenderNode& node)
         curLogicalDisplayNode_->AddSecurityVisibleLayer(node.GetId());
     }
     if (specialLayerMgr.Find(SpecialLayerType::HAS_PROTECTED)) {
-        screenManager_->SetScreenHasProtectedLayer(curLogicalDisplayNode_->GetScreenId(), true);
+        // screenManager_->SetScreenHasProtectedLayer(curLogicalDisplayNode_->GetScreenId(), true);
         RS_TRACE_NAME_FMT("SetScreenHasProtectedLayer: %d", curLogicalDisplayNode_->GetScreenId());
     }
     auto specialLayerType = specialLayerMgr.Get();
@@ -649,7 +625,7 @@ void RSUniRenderVisitor::ResetDisplayDirtyRegion()
     if (!curScreenDirtyManager_) {
         return;
     }
-    if (curScreenNode_ == nullptr || screenManager_ == nullptr) {
+    if (curScreenNode_ == nullptr) {
         return;
     }
     bool ret = CheckScreenPowerChange() ||
@@ -663,8 +639,12 @@ void RSUniRenderVisitor::ResetDisplayDirtyRegion()
         IsFirstFrameOfDrawingCacheDfxSwitch() ||
         IsAccessibilityConfigChanged() ||
         curScreenNode_->HasMirroredScreenChanged() ||
+<<<<<<< HEAD
         screenManager_->CheckVirtualScreenStatusChanged(curScreenNode_->GetScreenId()) ||
         curScreenNode_->IsScreenResolutionChanged();
+=======
+        curScreenNode_->IsVirtualSurfaceChanged();
+>>>>>>> dae600f1c6 (zong)
 
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
     // if overlay display status changed, ......
@@ -756,7 +736,7 @@ void RSUniRenderVisitor::UpdateVirtualDisplayInfo(RSLogicalDisplayRenderNode& no
         return;
     }
     auto mirrorNode = node.GetMirrorSource().lock();
-    if (mirrorNode == nullptr || screenManager_ == nullptr) {
+    if (mirrorNode == nullptr) {
         return;
     }
 
@@ -767,7 +747,11 @@ void RSUniRenderVisitor::UpdateVirtualDisplayInfo(RSLogicalDisplayRenderNode& no
 void RSUniRenderVisitor::UpdateVirtualDisplaySecurityExemption(RSLogicalDisplayRenderNode& node,
     RSLogicalDisplayRenderNode& mirrorNode)
 {
-    auto securityExemptionList = screenManager_->GetVirtualScreenSecurityExemptionList(node.GetScreenId());
+    if (!curScreenNode_) {
+        return;
+    }
+
+    auto securityExemptionList = curScreenNode_->GetScreenProperty().GetSecurityExemptionList();
     if (securityExemptionList.size() == 0) {
         RS_LOGD("UpdateVirtualScreenSecurityExemption::node:%{public}" PRIu64 ", isSecurityExemption:false",
             node.GetId());
@@ -802,10 +786,11 @@ void RSUniRenderVisitor::UpdateVirtualDisplaySecurityExemption(RSLogicalDisplayR
 void RSUniRenderVisitor::UpdateVirtualDisplayVisibleRectSecurity(RSLogicalDisplayRenderNode& node,
     RSLogicalDisplayRenderNode& mirrorNode)
 {
-    if (!curScreenNode_->GetScreenInfo().enableVisibleRect) {
+    const auto& screenProperty = curScreenNode_->GetScreenProperty();
+    if (!screenProperty.GetEnableVisibleRect()) {
         return;
     }
-    auto rect = screenManager_->GetMirrorScreenVisibleRect(node.GetScreenId());
+    auto rect = screenProperty.GetVisibleRect();
     RectI visibleRect(rect.x, rect.y, rect.w, rect.h);
     auto securityVisibleLayerList = mirrorNode.GetSecurityVisibleLayerList();
     bool hasSecLayerInVisibleRect = false;
@@ -829,7 +814,9 @@ void RSUniRenderVisitor::UpdateCurFrameInfoDetail(RSRenderNode& node, bool subTr
 {
     if (GetDumpRsTreeDetailEnabled()) {
         auto& curFrameInfoDetail = node.GetCurFrameInfoDetail();
-        curFrameInfoDetail.curFrameVsyncId = HgmCore::Instance().GetVsyncId();
+        // TODO: HGM to be deleted, need to be adapted
+        // curFrameInfoDetail.curFrameVsyncId = HgmCore::Instance().GetVsyncId();
+        curFrameInfoDetail.curFrameVsyncId = 1; // need adapte
         curFrameInfoDetail.curFrameSubTreeSkipped = subTreeSkipped;
         if (isPostPrepare) {
             curFrameInfoDetail.curFramePostPrepareSeqNum = IncreasePostPrepareSeq();
@@ -1557,8 +1544,9 @@ CM_INLINE void RSUniRenderVisitor::CalculateOpaqueAndTransparentRegion(RSSurface
     needRecalculateOcclusion_ = needRecalculateOcclusion_ || node.CheckIfOcclusionChanged();
     node.SetOcclusionInSpecificScenes(false);
     CollectOcclusionInfoForWMS(node);
-    RSMainThread::Instance()->GetRSVsyncRateReduceManager().CollectSurfaceVsyncInfo(
-        curScreenNode_->GetScreenInfo(), node);
+    // todo
+    // RSMainThread::Instance()->GetRSVsyncRateReduceManager().CollectSurfaceVsyncInfo(
+    //     curScreenNode_->GetScreenInfo(), node);
 }
 
 void RSUniRenderVisitor::CollectOcclusionInfoForWMS(RSSurfaceRenderNode& node)
@@ -1934,15 +1922,19 @@ bool RSUniRenderVisitor::InitScreenInfo(RSScreenRenderNode& node)
     node.SetPixelFormat(GraphicPixelFormat::GRAPHIC_PIXEL_FMT_RGBA_8888);
     node.SetExistHWCNode(false);
     CheckLuminanceStatusChange(curScreenNode_->GetScreenId());
+    node.CheckSurfaceChanged();
 
     // 2 init screenManager info
-    auto screenInfo = screenManager_->QueryScreenInfo(node.GetScreenId());
+    auto screenInfo = curScreenNode_->GetScreenProperty().GetScreenInfo();
+    RS_LOGI("InitScreenInfo screenId:%{public}" PRIu64 "GetScreenId:%{public}" PRIu64 "width: %{public}u, height:%{public}u, phyWidth:%{public}u, phyHeight:%{public}u",
+        screenInfo.id, node.GetScreenId(), screenInfo.width, screenInfo.height, screenInfo.phyWidth, screenInfo.phyHeight);
     node.SetScreenRect(screenInfo.activeRect.IsEmpty() ? RectI{0, 0, screenInfo.width, screenInfo.height} :
         screenInfo.activeRect);
     node.SetScreenInfo(std::move(screenInfo));
     curScreenDirtyManager_->SetSurfaceSize(
         curScreenNode_->GetScreenInfo().width, curScreenNode_->GetScreenInfo().height);
     curScreenDirtyManager_->SetActiveSurfaceRect(curScreenNode_->GetScreenInfo().activeRect);
+<<<<<<< HEAD
     screenManager_->SetScreenHasProtectedLayer(node.GetScreenId(), false);
     auto allBlackList = screenManager_->GetAllBlackList();
     auto allWhiteList = screenManager_->GetAllWhiteList();
@@ -1955,6 +1947,12 @@ bool RSUniRenderVisitor::InitScreenInfo(RSScreenRenderNode& node)
     }
     screenWhiteList_ = screenManager_->GetScreenWhiteList();
     screenState_ = screenInfo.state;
+=======
+    // screenManager_->SetScreenHasProtectedLayer(node.GetScreenId(), false);
+    // allBlackList_ = screenManager_->GetAllBlackList();
+    // allWhiteList_ = screenManager_->GetAllWhiteList();
+    // screenWhiteList_ = screenManager_->GetScreenWhiteList();
+>>>>>>> dae600f1c6 (zong)
     node.GetLogicalDisplayNodeDrawables().clear();
 
     // 3 init Occlusion info
@@ -2156,7 +2154,9 @@ void RSUniRenderVisitor::PrevalidateHwcNode()
     }
     auto& curMainAndLeashSurfaces = curScreenNode_->GetAllMainAndLeashSurfaces();
     std::vector<RequestLayerInfo> prevalidLayers;
-    uint32_t curFps = OHOS::Rosen::HgmCore::Instance().GetScreenCurrentRefreshRate(curScreenNode_->GetScreenId());
+    // TODO: HGM to be deleted, need to be adapted
+    // uint32_t curFps = OHOS::Rosen::HgmCore::Instance().GetScreenCurrentRefreshRate(curScreenNode_->GetScreenId());
+    uint32_t curFps = 60;
     uint32_t zOrder = static_cast<uint32_t>(globalZOrder_);
     // add surfaceNode layer
     RSUniHwcPrevalidateUtil::GetInstance().CollectSurfaceNodeLayerInfo(
@@ -2311,8 +2311,8 @@ void RSUniRenderVisitor::UpdatePointWindowDirtyStatus(std::shared_ptr<RSSurfaceR
         pointWindow->SetHardwareForcedDisabledState(true);
         RS_OPTIONAL_TRACE_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by pointWindow and pointSurfaceHandler",
             pointWindow->GetName().c_str(), pointWindow->GetId());
-        bool isMirrorMode = RSPointerWindowManager::Instance().HasMirrorDisplay();
-        RSPointerWindowManager::Instance().SetIsPointerEnableHwc(isHardCursor && !isMirrorMode);
+        bool hasMirrorOrVirtualScreen = RSPointerWindowManager::Instance().HasMirrorOrVirtualScreen();
+        RSPointerWindowManager::Instance().SetIsPointerEnableHwc(isHardCursor && !hasMirrorOrVirtualScreen);
         auto transform = RSUniHwcComputeUtil::GetLayerTransform(*pointWindow, curScreenNode_->GetScreenInfo());
         pointWindow->SetHardCursorStatus(isHardCursor);
         pointWindow->UpdateHwcNodeLayerInfo(transform, isHardCursor);
@@ -3194,9 +3194,10 @@ void RSUniRenderVisitor::UpdateSubSurfaceNodeRectInSkippedSubTree(const RSRender
             }
             CollectOcclusionInfoForWMS(*subSurfaceNodePtr);
             subSurfaceNodePtr->UpdateRenderParams();
-            auto& rateReduceManager = RSMainThread::Instance()->GetRSVsyncRateReduceManager();
-            rateReduceManager.PushWindowNodeId(subSurfaceNodePtr->GetId());
-            rateReduceManager.CollectSurfaceVsyncInfo(curScreenNode_->GetScreenInfo(), *subSurfaceNodePtr);
+            // todo
+            // auto& rateReduceManager = RSMainThread::Instance()->GetRSVsyncRateReduceManager();
+            // rateReduceManager.PushWindowNodeId(subSurfaceNodePtr->GetId());
+            // rateReduceManager.CollectSurfaceVsyncInfo(curScreenNode_->GetScreenInfo(), *subSurfaceNodePtr);
         }
     }
     ResetSubSurfaceNodesCalState(allSubSurfaceNodes);
@@ -3513,7 +3514,7 @@ void RSUniRenderVisitor::CheckMergeDebugRectforRefreshRate(std::vector<RSBaseRen
 
 void RSUniRenderVisitor::CheckMergeScreenDirtyByRoundCornerDisplay() const
 {
-    if (!screenManager_ || !curScreenNode_) {
+    if (!curScreenNode_) {
         RS_LOGE(
             "RSUniRenderVisitor::CheckMergeScreenDirtyByRoundCornerDisplay screenmanager or displaynode is nullptr");
         return;
@@ -3522,6 +3523,7 @@ void RSUniRenderVisitor::CheckMergeScreenDirtyByRoundCornerDisplay() const
         RS_LOGD("RSUniRenderVisitor::CheckMergeScreenDirtyByRoundCornerDisplay rcd disabled!");
         return;
     }
+<<<<<<< HEAD
     RSScreenType screenType = BUILT_IN_TYPE_SCREEN;
     if (screenManager_->GetScreenType(curScreenNode_->GetScreenId(), screenType) != SUCCESS) {
         RS_LOGD("RSUniRenderVisitor::CheckMergeScreenDirtyByRoundCornerDisplay get screen type failed.");
@@ -3529,6 +3531,12 @@ void RSUniRenderVisitor::CheckMergeScreenDirtyByRoundCornerDisplay() const
     }
     if (screenType == EXTERNAL_TYPE_SCREEN) {
         RectI dirtyRectTop, dirtyRectBottom;
+=======
+    auto screenType = curScreenNode_->GetScreenProperty().GetScreenType();
+    if (screenType != EXTERNAL_TYPE_SCREEN) {
+        RectI dirtyRectTop;
+        RectI dirtyRectBottom;
+>>>>>>> dae600f1c6 (zong)
         if (RSSingleton<RoundCornerDisplayManager>::GetInstance().HandleRoundCornerDirtyRect(
             curScreenNode_->GetId(), dirtyRectTop, RoundCornerDisplayManager::RCDLayerType::TOP)) {
             RS_LOGD("CheckMergeScreenDirtyByRoundCornerDisplay global merge topRcdNode dirty "

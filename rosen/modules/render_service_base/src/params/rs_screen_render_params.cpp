@@ -244,6 +244,7 @@ void RSScreenRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target)
     targetScreenParams->mirrorSourceDrawable_ = mirrorSourceDrawable_;
     targetScreenParams->isMirrorScreen_ = isMirrorScreen_;
     targetScreenParams->screenInfo_ = std::move(screenInfo_);
+    targetScreenParams->rsScreenProperty_ = std::move(rsScreenProperty_);
     targetScreenParams->isMainAndLeashSurfaceDirty_ = isMainAndLeashSurfaceDirty_;
     targetScreenParams->hasFingerprint_ = hasFingerprint_;
     targetScreenParams->newColorSpace_ = newColorSpace_;
@@ -262,6 +263,8 @@ void RSScreenRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target)
     targetScreenParams->childDisplayCount_ =  childDisplayCount_;
     targetScreenParams->logicalDisplayNodeDrawables_ =  std::move(logicalDisplayNodeDrawables_);
     targetScreenParams->forceFreeze_ = forceFreeze_;
+    targetScreenParams->isVirtualSurfaceChanged_ = isVirtualSurfaceChanged_;
+
 
     RSRenderParams::OnSync(target);
 }

@@ -108,9 +108,13 @@ public:
     void CancelCurrentFrame();
 private:
     void MergeMirrorFenceToHardwareEnabledDrawables();
+<<<<<<< HEAD
     void SetVirtualScreenFenceToRenderThread();
     void SetVirtualScreenSize(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable,
         const sptr<RSScreenManager>& screenManager);
+=======
+    void SetVirtualScreenSize(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable);
+>>>>>>> dae600f1c6 (zong)
     bool CheckIfBufferSizeNeedChange(ScreenRotation firstBufferRotation, ScreenRotation curBufferRotation);
     void OriginScreenRotation(ScreenRotation screenRotation, float width, float height);
     bool EnableSlrScale();

@@ -18,7 +18,6 @@
 
 #include "hdi_backend.h"
 #include "rs_composer_adapter.h"
-#include "pipeline/hardware_thread/rs_hardware_thread.h"
 #include "pipeline/main_thread/rs_main_thread.h"
 #include "pipeline/rs_screen_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
@@ -30,6 +29,7 @@ namespace OHOS {
 namespace Rosen {
 class RSComposerAdapter;
 class RSRcdSurfaceRenderNode;
+class RSLayerContext;
 namespace DrawableV2 {
 class RSScreenRenderNodeDrawable;
 class RSSurfaceRenderNodeDrawable;
@@ -39,16 +39,30 @@ class RSUniRenderComposerAdapter {
 public:
     RSUniRenderComposerAdapter() = default;
     ~RSUniRenderComposerAdapter() noexcept = default;
-    LayerInfoPtr CreateLayer(RSScreenRenderNode& node);
-    LayerInfoPtr CreateLayer(RSRcdSurfaceRenderNode& node);
-    bool Init(const ScreenInfo& screenInfo, int32_t offsetX, int32_t offsetY);
+    RSLayerPtr CreateLayer(RSScreenRenderNode& node);
+    RSLayerPtr CreateLayer(RSRcdSurfaceRenderNode& node);
+    bool Init(const ScreenInfo& screenInfo, int32_t offsetX, int32_t offsetY,
+        const std::shared_ptr<RSRenderComposerClient>& composerClient);
     bool UpdateMirrorInfo(float mirrorAdaptiveCoefficient);
 
+<<<<<<< HEAD
     LayerInfoPtr CreateLayer(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable);
     void CommitLayers(const std::vector<LayerInfoPtr>& layers);
     void SetMetaDataInfoToLayer(const LayerInfoPtr& layer, const sptr<SurfaceBuffer>& buffer,
         const sptr<IConsumerSurface>& surface) const;
 
+=======
+    RSLayerPtr CreateLayer(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable);
+    void CommitLayers();
+    void SetMetaDataInfoToLayer(const RSLayerPtr& layer, const sptr<SurfaceBuffer>& buffer,
+        const sptr<IConsumerSurface>& surface) const;
+
+    // hpae offline
+    RSLayerPtr CreateOfflineLayer(RSSurfaceRenderNode& node, ProcessOfflineResult& processOfflineResult) const;
+    RSLayerPtr CreateOfflineLayer(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable,
+        ProcessOfflineResult& processOfflineResult) const;
+
+>>>>>>> dae600f1c6 (zong)
 private:
     bool IsOutOfScreenRegion(const ComposeInfo& info) const;
     static RectI SrcRectRotateTransform(RSSurfaceRenderNode& node);
@@ -59,20 +73,20 @@ private:
     ComposeInfo BuildComposeInfo(RSRcdSurfaceRenderNode& node) const;
 
     void SetComposeInfoToLayer(
-        const LayerInfoPtr& layer,
+        const RSLayerPtr& layer,
         const ComposeInfo& info,
         const sptr<IConsumerSurface>& surface) const;
     static void SetBufferColorSpace(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable);
-    void LayerRotate(const LayerInfoPtr& layer, RSSurfaceRenderNode& node) const;
-    void LayerRotate(const LayerInfoPtr& layer, DrawableV2::RSRenderNodeDrawableAdapter& drawable) const;
+    void LayerRotate(const RSLayerPtr& layer, RSSurfaceRenderNode& node) const;
+    void LayerRotate(const RSLayerPtr& layer, DrawableV2::RSRenderNodeDrawableAdapter& drawable) const;
     void DealWithNodeGravity(const RSSurfaceRenderNode& node, ComposeInfo& info) const;
     void DealWithNodeGravity(const DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable, ComposeInfo& info) const;
 
-    void LayerCrop(const LayerInfoPtr& layer) const;
-    static void LayerScaleDown(const LayerInfoPtr& layer, RSSurfaceRenderNode& node);
-    static void LayerScaleDown(const LayerInfoPtr& layer, DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable);
-    void LayerScaleFit(const LayerInfoPtr& layer) const;
-    static void LayerPresentTimestamp(const LayerInfoPtr& layer, const sptr<Surface>& surface);
+    void LayerCrop(const RSLayerPtr& layer) const;
+    static void LayerScaleDown(const RSLayerPtr& layer, RSSurfaceRenderNode& node);
+    static void LayerScaleDown(const RSLayerPtr& layer, DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable);
+    void LayerScaleFit(const RSLayerPtr& layer) const;
+    static void LayerPresentTimestamp(const RSLayerPtr& layer, const sptr<Surface>& surface);
 
     static void GetComposerInfoSrcRect(ComposeInfo &info, const RSSurfaceRenderNode& node);
     static void GetComposerInfoSrcRect(
@@ -82,13 +96,23 @@ private:
     bool CheckStatusBeforeCreateLayer(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable) const;
     void SetPreBufferInfo(RSSurfaceHandler& surfaceHandler, ComposeInfo& info) const;
 
+<<<<<<< HEAD
     std::shared_ptr<HdiOutput> output_;
+=======
+    // hpae offline
+    ComposeInfo BuildOfflineComposeInfo(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable,
+        const ProcessOfflineResult& processOfflineResult) const;
+    ComposeInfo BuildOfflineComposeInfo(RSSurfaceRenderNode& node,
+        const ProcessOfflineResult& processOfflineResult) const;
+    void OfflineLayerRotate(const RSLayerPtr& layer) const;
+
+>>>>>>> dae600f1c6 (zong)
     ScreenInfo screenInfo_;
-    HdiBackend *hdiBackend_ = nullptr;
     // The offset on dst screen for all layers.
     int32_t offsetX_ = 0;
     int32_t offsetY_ = 0;
     float mirrorAdaptiveCoefficient_ = 1.0f;
+    std::shared_ptr<RSRenderComposerClient> composerClient_;
 };
 } // namespace Rosen
 } // namespace OHOS

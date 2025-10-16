@@ -133,8 +133,11 @@ private:
     std::stack<std::vector<std::pair<std::shared_ptr<RSAnimation>, NodeId>>> interactiveImplicitAnimations_;
     bool isAddInteractiveAnimator_ { false };
     std::weak_ptr<RSUIContext> rsUIContext_;
+<<<<<<< HEAD
     float speedMultiplier_ = 1.0f;
     friend class RSImplicitAnimatorMap;
+=======
+>>>>>>> dae600f1c6 (zong)
     friend class RSNode;
     friend class RSUIContext;
 };

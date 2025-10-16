@@ -3184,23 +3184,23 @@ HWTEST_F(RSPropertiesTest, CalculateAbsLightPosition001, TestSize.Level1)
     properties.CalculateAbsLightPosition();
 
     ScreenRotation screenRotation = ScreenRotation::ROTATION_90;
-    RSPointLightManager::Instance()->SetScreenRotation(screenRotation);
+    RSPointLightManager::Instance(0)->SetScreenRotation(screenRotation);
     properties.CalculateAbsLightPosition();
 
     screenRotation = ScreenRotation::ROTATION_180;
-    RSPointLightManager::Instance()->SetScreenRotation(screenRotation);
+    RSPointLightManager::Instance(0)->SetScreenRotation(screenRotation);
     properties.CalculateAbsLightPosition();
 
     screenRotation = ScreenRotation::ROTATION_270;
-    RSPointLightManager::Instance()->SetScreenRotation(screenRotation);
+    RSPointLightManager::Instance(0)->SetScreenRotation(screenRotation);
     properties.CalculateAbsLightPosition();
 
     screenRotation = ScreenRotation::INVALID_SCREEN_ROTATION;
-    RSPointLightManager::Instance()->SetScreenRotation(screenRotation);
+    RSPointLightManager::Instance(0)->SetScreenRotation(screenRotation);
     properties.CalculateAbsLightPosition();
 
     screenRotation = ScreenRotation::ROTATION_0;
-    RSPointLightManager::Instance()->SetScreenRotation(screenRotation);
+    RSPointLightManager::Instance(0)->SetScreenRotation(screenRotation);
     properties.CalculateAbsLightPosition();
     EXPECT_TRUE(true);
 }

@@ -97,12 +97,12 @@ void RSPointerWindowManager::UpdatePointerInfo()
 
     // 2.update (layerInfo.matrix = TotalMatrix)
     if (surfaceNode->GetScreenId() != INVALID_SCREEN_ID) {
-        auto screenManager = CreateOrGetScreenManager();
-        if (!screenManager) {
-            RS_LOGE("RSPointerWindowManager::UpdatePointerInfo screenManager is null!");
+        auto node = GetScreenRenderNode(surfaceNode->GetScreenId());
+        if (!node) {
+            RS_LOGE("RSPointerWindowManager::UpdatePointerInfo screeNode is null!");
             return;
         }
-        auto screenInfo = screenManager->QueryScreenInfo(surfaceNode->GetScreenId());
+        auto screenInfo = node->GetScreenInfo();
         auto transform = RSUniHwcComputeUtil::GetLayerTransform(*surfaceNode, screenInfo);
         surfaceNode->UpdateHwcNodeLayerInfo(transform, isPointerEnableHwc_);
     }
@@ -158,7 +158,7 @@ void RSPointerWindowManager::HardCursorCreateLayerForDirect(std::shared_ptr<RSPr
                 continue;
             }
             if (!surfaceHandler->IsCurrentFrameBufferConsumed() && params->GetPreBuffer() != nullptr) {
-                params->SetPreBuffer(nullptr);
+                params->SetPreBuffer(nullptr, nullptr);
                 hardCursorNode->AddToPendingSyncList();
             }
             processor->CreateLayer(*hardCursorNode, *params);
@@ -169,33 +169,35 @@ void RSPointerWindowManager::HardCursorCreateLayerForDirect(std::shared_ptr<RSPr
 
 bool RSPointerWindowManager::CheckHardCursorSupport(uint32_t screenId)
 {
+<<<<<<< HEAD
     auto screenManager = CreateOrGetScreenManager();
     if (!screenManager) {
         return false;
     }
     return screenManager->GetDisplayPropertyForHardCursor(screenId);
-}
-
-bool RSPointerWindowManager::HasMirrorDisplay() const
-{
-    const std::shared_ptr<RSBaseRenderNode> rootNode =
-        RSMainThread::Instance()->GetContext().GetGlobalRootRenderNode();
-    if (rootNode == nullptr || rootNode->GetChildrenCount() <= 1) {
+=======
+    auto screenNode = GetScreenRenderNode(screenId);
+    if (!screenNode) {
         return false;
     }
-    for (auto& child : *rootNode->GetSortedChildren()) {
-        if (!child || !child->IsInstanceOf<RSScreenRenderNode>()) {
-            continue;
+    return screenNode->GetScreenProperty().IsHardCursorSupport();
+>>>>>>> dae600f1c6 (zong)
+}
+
+bool RSPointerWindowManager::HasMirrorOrVirtualScreen() const
+{
+    bool hasMirrorOrVirtualScreen = false;
+    auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+    nodeMap.TraverseScreenNodes(
+        [&hasMirrorOrVirtualScreen](const std::shared_ptr<RSScreenRenderNode>& node) {
+        if (!node) {
+            return;
         }
-        auto screenNode = child->ReinterpretCastTo<RSScreenRenderNode>();
-        if (!screenNode) {
-            continue;
+        if (node->IsMirrorScreen() || node->GetScreenProperty().IsVirtual()) {
+            hasMirrorOrVirtualScreen = true;
         }
-        if (screenNode->IsMirrorScreen()) {
-            return true;
-        }
-    }
-    return false;
+    });
+    return hasMirrorOrVirtualScreen;
 }
 
 void RSPointerWindowManager::CollectAllHardCursor(
@@ -265,6 +267,19 @@ void RSPointerWindowManager::CheckHardCursorValid(const RSSurfaceRenderNode& nod
         RS_LOGE("hardcursor srcRect error, %{public}d, %{public}d, %{public}f, %{public}f",
             bufferWidth, bufferHeight, boundsWidth, boundsHeight);
     }
+}
+
+std::shared_ptr<RSScreenRenderNode> RSPointerWindowManager::GetScreenRenderNode(uint32_t screenId)
+{
+    std::shared_ptr<RSScreenRenderNode> screenNode = nullptr;
+    auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+    nodeMap.TraverseScreenNodes(
+        [screenId, &screenNode](const std::shared_ptr<RSScreenRenderNode>& node) {
+        if (node && node->GetScreenId() == screenId) {
+            screenNode = node;
+        }
+    });
+    return screenNode;
 }
 } // namespace Rosen
 } // namespace OHOS

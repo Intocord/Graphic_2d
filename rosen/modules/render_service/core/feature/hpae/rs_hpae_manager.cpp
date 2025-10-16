@@ -191,7 +191,13 @@ void RSHpaeManager::OnSync(bool isHdrOn)
 {
     // After prepare
     RS_OPTIONAL_TRACE_NAME("HpaeManager::OnSync");
+<<<<<<< HEAD
     hpaeVsyncId_++;
+=======
+    // TODO: HGM to be deleted, need to be adapted
+    // auto vsyncId = OHOS::Rosen::HgmCore::Instance().GetVsyncId();
+    auto vsyncId = 1;
+>>>>>>> dae600f1c6 (zong)
     bool notHebc = RSAncoManager::Instance()->GetAncoHebcStatus() == AncoHebcStatus::NOT_USE_HEBC;
     if (isHdrOn || hpaeVsyncId_ == 0 || notHebc) {
         stagingHpaeStatus_.gotHpaeBlurNode = false;

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021 Huawei Device Co., Ltd.
+ * Copyright (c) 2021-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -90,8 +90,8 @@ void RenderContextSample::OnPrepareCompleted(
 
 void RenderContextSample::InitEGL()
 {
-    renderContext = new RenderContext();
-    renderContext->InitializeEglContext();
+    renderContext = std::make_shared<RenderContextGL>();
+    renderContext->Init();
 }
 
 void RenderContextSample::Init()
@@ -312,7 +312,7 @@ void RenderContextSample::Draw()
         layers.push_back(backgroundLayer);
         layers.push_back(drawingLayer);
 
-        output_->SetLayerInfo(layers);
+        output_->SetRSLayers(layers);
 
         GraphicIRect damageRect;
         damageRect.x = 0;

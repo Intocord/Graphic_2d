@@ -39,25 +39,25 @@ RSDisplayNode::SharedPtr RSDisplayNode::Create(
         RSNodeMap::MutableInstance().RegisterNode(node);
     }
 
-    if (LIKELY(!displayNodeConfig.isSync)) {
-        std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeCreate>(node->GetId(), displayNodeConfig);
-        if (node->GetRSUIContext() != nullptr) {
-            auto transaction = node->GetRSUIContext()->GetRSTransaction();
-            if (transaction != nullptr) {
-                transaction->AddCommand(command, true);
-            }
-        } else {
-            auto transactionProxy = RSTransactionProxy::GetInstance();
-            if (transactionProxy != nullptr) {
-                transactionProxy->AddCommand(command, true);
-            }
-        }
-    } else {
+    // if (LIKELY(!displayNodeConfig.isSync)) {
+    //     std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeCreate>(node->GetId(), displayNodeConfig);
+    //     if (node->GetRSUIContext() != nullptr) {
+    //         auto transaction = node->GetRSUIContext()->GetRSTransaction();
+    //         if (transaction != nullptr) {
+    //             transaction->AddCommand(command, true);
+    //         }
+    //     } else {
+    //         auto transactionProxy = RSTransactionProxy::GetInstance();
+    //         if (transactionProxy != nullptr) {
+    //             transactionProxy->AddCommand(command, true);
+    //         }
+    //     }
+    // } else {
         if (!node->CreateNode(displayNodeConfig, node->GetId())) {
             ROSEN_LOGE("RSDisplayNode::Create: CreateNode Failed.");
             return nullptr;
         }
-    }
+    // }
     HILOG_COMM_INFO("RSDisplayNode::Create, id:%{public}" PRIu64 " config[screenId=%{public}" PRIu64
         ", isMirror=%{public}d, mirroredNodeId=%{public}" PRIu64 ", isSync=%{public}d, "
         "mirrorSourceRotation: %{public}" PRIu32 "]", node->GetId(), displayNodeConfig.screenId,
@@ -69,8 +69,12 @@ RSDisplayNode::SharedPtr RSDisplayNode::Create(
 
 bool RSDisplayNode::CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId)
 {
-    return std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient())->
-        CreateNode(displayNodeConfig, nodeId);
+    auto rsUIContext = GetRSUIContext();
+    if (rsUIContext == nullptr || rsUIContext->GetRSRenderInterface() == nullptr) {
+        ROSEN_LOGE("RSDisplayNode::CreateNode uiContext is nullptr");
+        return false;
+    }
+    return rsUIContext->GetRSRenderInterface()->CreateNode(displayNodeConfig, nodeId);
 }
 
 void RSDisplayNode::RegisterNodeMap()

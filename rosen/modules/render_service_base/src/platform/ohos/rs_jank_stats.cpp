@@ -30,9 +30,15 @@
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_hisysevent.h"
 #include "platform/ohos/rs_jank_report_thread.h"
+<<<<<<< HEAD
 #ifdef NOT_BUILD_FOR_OHOS_SDK
 #include "xperf_service_client.h"
 #endif
+=======
+// #ifdef NOT_BUILD_FOR_OHOS_SDK
+// #include "xperf_service_client.h"
+// #endif
+>>>>>>> dae600f1c6 (zong)
 
 namespace OHOS {
 namespace Rosen {
@@ -1192,12 +1198,20 @@ void RSJankStats::AvcodecVideoStart(const std::vector<uint64_t>& uniqueIdList,
         RS_LOGE("RSJankStats::AvcodecVideoStart uniqueIdList size not equal surfaceNameList size");
         return;
     }
+<<<<<<< HEAD
     size_t uniqueIdListSize = uniqueIdList.size();
+=======
+    int uniqueIdListSize = uniqueIdList.size();
+>>>>>>> dae600f1c6 (zong)
     if (uniqueIdListSize > ACVIDEO_VECTOR_MAX_LENGTH) {
         RS_LOGE("RSJankStats::AvcodecVideoStart uniqueIdList size exceeds maxium limit");
         return;
     }
+<<<<<<< HEAD
     for (size_t i = 0; i < uniqueIdListSize; i++) {
+=======
+    for (int i = 0; i < uniqueIdListSize; i++) {
+>>>>>>> dae600f1c6 (zong)
         uint64_t uniqueId = uniqueIdList[i];
         AvcodecVideoParam& info = avcodecVideoMap_[uniqueId];
         info.surfaceName = surfaceNameList[i];
@@ -1220,12 +1234,20 @@ void RSJankStats::AvcodecVideoStop(const std::vector<uint64_t>& uniqueIdList,
         RS_LOGE("RSJankStats::AvcodecVideoStop uniqueIdList size not equal surfaceNameList size");
         return;
     }
+<<<<<<< HEAD
     size_t uniqueIdListSize = uniqueIdList.size();
+=======
+    int uniqueIdListSize = uniqueIdList.size();
+>>>>>>> dae600f1c6 (zong)
     if (uniqueIdListSize > ACVIDEO_VECTOR_MAX_LENGTH) {
         RS_LOGE("RSJankStats::AvcodecVideoStop uniqueIdList size exceeds maxium limit");
         return;
     }
+<<<<<<< HEAD
     for (size_t i = 0; i < uniqueIdListSize; i++) {
+=======
+    for (int i = 0; i < uniqueIdListSize; i++) {
+>>>>>>> dae600f1c6 (zong)
         uint64_t uniqueId = uniqueIdList[i];
         auto it = avcodecVideoMap_.find(uniqueId);
         if (it == avcodecVideoMap_.end()) {
@@ -1246,11 +1268,21 @@ void RSJankStats::AvcodecVideoStop(const std::vector<uint64_t>& uniqueIdList,
             s << "#UNIQUEID:" << uniqueId <<
                 "#DURATION:" << duration <<
                 "#AVG_FPS:" << avgFps;
+<<<<<<< HEAD
 #ifdef NOT_BUILD_FOR_OHOS_SDK
             OHOS::HiviewDFX::XperfServiceClient::GetInstance().NotifyToXperf(domainId, eventId, s.str());
 #endif
         };
         RSJankReportThread::Instance().PostTask(task);
+=======
+// #ifdef NOT_BUILD_FOR_OHOS_SDK
+//             OHOS::HiviewDFX::XperfServiceClient::GetInstance().NotifyToXperf(domainId, eventId, s.str());
+// #endif
+        };
+        if (duration > ACVIDEO_NOTIFY_TIME_MS) {
+            RSJankReportThread::Instance().PostTask(task);
+        }
+>>>>>>> dae600f1c6 (zong)
 
         avcodecVideoMap_.erase(it);
     }
@@ -1279,9 +1311,15 @@ void RSJankStats::AvcodecVideoExpectionStop(const uint64_t uniqueId)
         // RS_NOTIFY_XPERF_VIDEO_EXPECTION_STOP_MSG
         s << "#UNIQUEID:" << uniqueId <<
             "#HAPPEN_TIME:" << happenTime;
+<<<<<<< HEAD
 #ifdef NOT_BUILD_FOR_OHOS_SDK
         OHOS::HiviewDFX::XperfServiceClient::GetInstance().NotifyToXperf(domainId, eventId, s.str());
 #endif
+=======
+// #ifdef NOT_BUILD_FOR_OHOS_SDK
+//         OHOS::HiviewDFX::XperfServiceClient::GetInstance().NotifyToXperf(domainId, eventId, s.str());
+// #endif
+>>>>>>> dae600f1c6 (zong)
     };
     RSJankReportThread::Instance().PostTask(task);
 
@@ -1352,9 +1390,15 @@ void RSJankStats::AvcodecVideoCollect(const uint64_t uniqueId, const uint32_t se
                     "#FAULT_CODE:" << 0 <<
                     "#MAX_FRAME_TIME:" << frameTime <<
                     "#HAPPEN_TIME:" << now;
+<<<<<<< HEAD
 #ifdef NOT_BUILD_FOR_OHOS_SDK
                 OHOS::HiviewDFX::XperfServiceClient::GetInstance().NotifyToXperf(domainId, eventId, s.str());
 #endif
+=======
+// #ifdef NOT_BUILD_FOR_OHOS_SDK
+//                 OHOS::HiviewDFX::XperfServiceClient::GetInstance().NotifyToXperf(domainId, eventId, s.str());
+// #endif
+>>>>>>> dae600f1c6 (zong)
             };
             RSJankReportThread::Instance().PostTask(task);
         }

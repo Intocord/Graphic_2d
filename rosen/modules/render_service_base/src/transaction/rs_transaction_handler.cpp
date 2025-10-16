@@ -25,6 +25,7 @@
 #include "platform/common/rs_log.h"
 #include "sandbox_utils.h"
 #include "transaction/rs_transaction_proxy.h"
+#include "transaction/rs_render_service_client.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -51,19 +52,12 @@ void RSTransactionHandler::SetRenderThreadClient(std::unique_ptr<RSIRenderClient
     }
 }
 
-void RSTransactionHandler::SetRenderServiceClient(const std::shared_ptr<RSIRenderClient>& renderServiceClient)
-{
-    if (renderServiceClient != nullptr) {
-        renderServiceClient_ = renderServiceClient;
-    }
-}
-
 void RSTransactionHandler::AddCommand(
     std::unique_ptr<RSCommand>& command, bool isRenderServiceCommand, FollowType followType, NodeId nodeId)
 {
 #ifndef SCREENLESS_DEVICE
-    if ((renderServiceClient_ == nullptr && renderThreadClient_ == nullptr) || command == nullptr) {
-        RS_LOGE("RSTransactionHandler::add command fail, (renderServiceClient_ and renderThreadClient_ is nullptr)"
+    if ((clientToRender_ == nullptr && renderThreadClient_ == nullptr) || command == nullptr) {
+        RS_LOGE("RSTransactionHandler::add command fail, (clientToRender_ and renderThreadClient_ is nullptr)"
                 " or command is nullptr");
         return;
     }
@@ -74,7 +68,7 @@ void RSTransactionHandler::AddCommand(
         "RSTransactionHandler::add command nodeId:%{public}" PRIu64 " isRenderServiceCommand:%{public}d"
         " followType:%{public}hu",
         nodeId, isRenderServiceCommand, followType);
-    if (renderServiceClient_ != nullptr && isRenderServiceCommand) {
+    if (clientToRender_ != nullptr && isRenderServiceCommand) {
         AddRemoteCommand(command, nodeId, followType);
         return;
     }
@@ -90,7 +84,7 @@ void RSTransactionHandler::AddCommand(
 
 void RSTransactionHandler::AddCommandFromRT(std::unique_ptr<RSCommand>& command, NodeId nodeId, FollowType followType)
 {
-    if (renderServiceClient_ == nullptr || command == nullptr) {
+    if (clientToRender_ == nullptr || command == nullptr) {
         return;
     }
 
@@ -102,14 +96,14 @@ void RSTransactionHandler::AddCommandFromRT(std::unique_ptr<RSCommand>& command,
 
 void RSTransactionHandler::MoveCommandByNodeId(std::shared_ptr<RSTransactionHandler> transactionHandler, NodeId nodeId)
 {
-    if (renderServiceClient_ == nullptr && renderThreadClient_ == nullptr) {
-        RS_LOGE("RSTransactionHandler::MoveCommandByNodeId GetCommand fail, (renderServiceClient_ and "
+    if (clientToRender_ == nullptr && renderThreadClient_ == nullptr) {
+        RS_LOGE("RSTransactionHandler::MoveCommandByNodeId GetCommand fail, (clientToRender_ and "
                 "renderThreadClient_ is nullptr)");
         return;
     }
 
     std::unique_lock<std::mutex> cmdLock(mutex_);
-    if (renderServiceClient_ != nullptr) {
+    if (clientToRender_ != nullptr) {
         MoveRemoteCommandByNodeId(transactionHandler, nodeId);
     }
     if (renderThreadClient_ != nullptr) {
@@ -124,8 +118,8 @@ void RSTransactionHandler::ExecuteSynchronousTask(const std::shared_ptr<RSSyncTa
         return;
     }
 
-    if (renderServiceClient_ && isRenderServiceTask) {
-        renderServiceClient_->ExecuteSynchronousTask(task);
+    if (clientToRender_ && isRenderServiceTask) {
+        clientToRender_->ExecuteSynchronousTask(task);
         return;
     }
 
@@ -166,7 +160,7 @@ void RSTransactionHandler::FlushImplicitTransaction(uint64_t timestamp, const st
         }
     }
 
-    if (renderServiceClient_ == nullptr || implicitRemoteTransactionData_->IsEmpty()) {
+    if (clientToRender_ == nullptr || implicitRemoteTransactionData_->IsEmpty()) {
         return;
     }
 
@@ -177,11 +171,11 @@ void RSTransactionHandler::FlushImplicitTransaction(uint64_t timestamp, const st
     transactionData->tid_ = tid;
     if (RSSystemProperties::GetHybridRenderEnabled() && RSTransactionHandler::commitTransactionCallback_ != nullptr) {
         RS_TRACE_NAME_FMT("HybridRender transactionFlag:[%d,%" PRIu64 "]", GetRealPid(), transactionDataIndex_ + 1);
-        RSTransactionHandler::commitTransactionCallback_(renderServiceClient_,
+        RSTransactionHandler::commitTransactionCallback_(clientToRender_,
             std::move(transactionData), transactionDataIndex_, shared_from_this());
         return;
     }
-    renderServiceClient_->CommitTransaction(transactionData);
+    clientToRender_->CommitTransaction(transactionData);
     transactionDataIndex_ = transactionData->GetIndex();
 }
 
@@ -226,11 +220,11 @@ bool RSTransactionHandler::IsEmpty() const
 void RSTransactionHandler::FlushImplicitTransactionFromRT(uint64_t timestamp)
 {
     std::unique_lock<std::mutex> cmdLock(mutexForRT_);
-    if (renderServiceClient_ != nullptr && !implicitTransactionDataFromRT_->IsEmpty()) {
+    if (clientToRender_ != nullptr && !implicitTransactionDataFromRT_->IsEmpty()) {
         implicitTransactionDataFromRT_->timestamp_ = timestamp;
         thread_local pid_t tid = gettid();
         implicitTransactionDataFromRT_->tid_= tid;
-        renderServiceClient_->CommitTransaction(implicitTransactionDataFromRT_);
+        clientToRender_->CommitTransaction(implicitTransactionDataFromRT_);
         implicitTransactionDataFromRT_ = std::make_unique<RSTransactionData>();
     }
 }
@@ -289,11 +283,11 @@ void RSTransactionHandler::Commit(uint64_t timestamp)
     }
 
     if (!implicitRemoteTransactionDataStack_.empty()) {
-        if (renderServiceClient_ != nullptr && !implicitRemoteTransactionDataStack_.top()->IsEmpty()) {
+        if (clientToRender_ != nullptr && !implicitRemoteTransactionDataStack_.top()->IsEmpty()) {
             implicitRemoteTransactionDataStack_.top()->timestamp_ = timestamp;
             thread_local pid_t tid = gettid();
             implicitRemoteTransactionDataStack_.top()->tid_= tid;
-            renderServiceClient_->CommitTransaction(implicitRemoteTransactionDataStack_.top());
+            clientToRender_->CommitTransaction(implicitRemoteTransactionDataStack_.top());
         }
         implicitRemoteTransactionDataStack_.pop();
     }
@@ -321,12 +315,17 @@ void RSTransactionHandler::CommitSyncTransaction(uint64_t syncId, uint64_t times
     }
 
     if (!implicitRemoteTransactionDataStack_.empty()) {
-        if (renderServiceClient_ != nullptr && (!implicitRemoteTransactionDataStack_.top()->IsEmpty() ||
+        if (clientToRender_ != nullptr && (!implicitRemoteTransactionDataStack_.top()->IsEmpty() ||
                                                    implicitRemoteTransactionDataStack_.top()->IsNeedSync())) {
             implicitRemoteTransactionDataStack_.top()->timestamp_ = timestamp;
             implicitRemoteTransactionDataStack_.top()->tid_ = tid;
+<<<<<<< HEAD
             implicitRemoteTransactionDataStack_.top()->SetSyncId(syncId);
             renderServiceClient_->CommitTransaction(implicitRemoteTransactionDataStack_.top());
+=======
+            implicitRemoteTransactionDataStack_.top()->SetSyncId(syncId_);
+            clientToRender_->CommitTransaction(implicitRemoteTransactionDataStack_.top());
+>>>>>>> dae600f1c6 (zong)
         }
         implicitRemoteTransactionDataStack_.pop();
     }

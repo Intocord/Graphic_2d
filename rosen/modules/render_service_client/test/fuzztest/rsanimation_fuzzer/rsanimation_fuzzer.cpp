@@ -363,7 +363,10 @@ namespace OHOS {
         auto motionPathOption = std::make_shared<RSMotionPathOption>(path);
         const RSAnimationTimingProtocol timingProtocol = {};
 
+<<<<<<< HEAD
         RSImplicitAnimatorMap::Instance().GetAnimator();
+=======
+>>>>>>> dae600f1c6 (zong)
         auto testKeyframeParam = std::make_shared<RSImplicitKeyframeAnimationParam>(timingProtocol,
             RSAnimationTimingCurve::DEFAULT, fraction, 0);
         testKeyframeParam->GetType();
@@ -395,6 +398,7 @@ namespace OHOS {
         repeatCallback->Execute();
     }
 
+<<<<<<< HEAD
     void RSImplicitAnimatorMapFuzzTest()
     {
         auto implicitAnimatorMap = RSImplicitAnimatorMap::Instance().GetAnimator();
@@ -403,6 +407,8 @@ namespace OHOS {
         }
     }
 
+=======
+>>>>>>> dae600f1c6 (zong)
     void RSInteractiveImplictAnimatorFuzzTest()
     {
         auto position = GetData<RSInteractiveAnimationPosition>();
@@ -604,7 +610,6 @@ namespace OHOS {
         RsImplicitAnimatorFuzzTest();
         RsImplicitAnimatorParamFuzzTest();
         AnimationCallbackFuzzTest();
-        RSImplicitAnimatorMapFuzzTest();
         RSInteractiveImplictAnimatorFuzzTest();
         RSInterpolatingSpringAnimationFuzzTest();
         RSAnimation1FuzzTest();

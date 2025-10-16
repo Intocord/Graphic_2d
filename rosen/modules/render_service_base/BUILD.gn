@@ -182,7 +182,6 @@ ohos_source_set("render_service_base_src") {
     "src/common/rs_occlusion_region_helper.cpp",
     "src/common/rs_rectangles_merger.cpp",
     "src/common/rs_special_layer_manager.cpp",
-    "src/common/rs_switching_thread.cpp",
     "src/common/rs_thread_handler_generic.cpp",
     "src/common/rs_thread_looper_generic.cpp",
     "src/common/rs_thread_looper_impl.cpp",
@@ -343,6 +342,7 @@ ohos_source_set("render_service_base_src") {
     "src/render/rs_typeface_cache.cpp",
 
     #transaction
+    "src/transaction/rp_hgm_config_data.cpp",
     "src/transaction/rs_hgm_config_data.cpp",
     "src/transaction/rs_occlusion_data.cpp",
     "src/transaction/rs_self_drawing_node_rect_data.cpp",
@@ -365,6 +365,7 @@ ohos_source_set("render_service_base_src") {
     "src/screen_manager/rs_screen_data.cpp",
     "src/screen_manager/rs_screen_hdr_capability.cpp",
     "src/screen_manager/rs_screen_mode_info.cpp",
+    "src/screen_manager/rs_screen_property.cpp",
     "src/screen_manager/rs_screen_props.cpp",
     "src/screen_manager/rs_virtual_screen_resolution.cpp",
 
