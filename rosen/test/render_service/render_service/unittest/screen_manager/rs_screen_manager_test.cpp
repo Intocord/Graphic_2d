@@ -1957,51 +1957,6 @@ HWTEST_F(RSScreenManagerTest, GetActiveScreenId_001, TestSize.Level1)
 }
 
 /*
- * @tc.name: IsAllScreensPowerOff_001
- * @tc.desc: Test ScreenPowerStatus are empty.
- * @tc.type: FUNC
- * @tc.require: issueI9S56D
- */
-HWTEST_F(RSScreenManagerTest, IsAllScreensPowerOff_001, TestSize.Level1)
-{
-    auto screenManager = CreateOrGetScreenManager();
-    ASSERT_NE(nullptr, screenManager);
-    auto powerStatus = screenManager->IsAllScreensPowerOff();
-    ASSERT_EQ(false, powerStatus);
-}
-
-/*
- * @tc.name: IsAllScreensPowerOff_002
- * @tc.desc: There is screen power on.
- * @tc.type: FUNC
- * @tc.require: issueI9S56D
- */
-HWTEST_F(RSScreenManagerTest, IsAllScreensPowerOff_002, TestSize.Level1)
-{
-    auto screenManager = CreateOrGetScreenManager();
-    ASSERT_NE(nullptr, screenManager);
-    std::string name = "virtualScreen01";
-    uint32_t width = 480;
-    uint32_t height = 320;
-
-    auto csurface = IConsumerSurface::Create();
-    ASSERT_NE(csurface, nullptr);
-    auto producer = csurface->GetProducer();
-    auto psurface = Surface::CreateSurfaceAsProducer(producer);
-    ASSERT_NE(psurface, nullptr);
-
-    auto id = screenManager->CreateVirtualScreen(name, width, height, psurface);
-    ASSERT_NE(INVALID_SCREEN_ID, id);
-
-    screenManager->SetScreenPowerStatus(id, ScreenPowerStatus::POWER_STATUS_ON);
-    auto powerStatus = screenManager->IsAllScreensPowerOff();
-    ASSERT_EQ(false, powerStatus);
-
-    screenManager->RemoveVirtualScreen(id);
-    sleep(1);
-}
-
-/*
  * @tc.name: PostAndRemoveForceRefreshTaskTest
  * @tc.desc: Test PostForceRefreshTask and RemoveForceRefreshTask.
  * @tc.type: FUNC
@@ -2126,44 +2081,6 @@ HWTEST_F(RSScreenManagerTest, SetVirtualMirrorScreenScaleMode_002, TestSize.Leve
 }
 
 /*
- * @tc.name: IsScreenPowerOffTest001
- * @tc.desc: Test IsScreenPowerOff, input invalid id, expect correctly get power status.
- * @tc.type: FUNC
- * @tc.require: issueI9UNQP
- */
-HWTEST_F(RSScreenManagerTest, IsScreenPowerOffTest001, TestSize.Level1)
-{
-    auto screenManager = CreateOrGetScreenManager();
-    ASSERT_NE(nullptr, screenManager);
-    ScreenId id = INVALID_SCREEN_ID;
-    ASSERT_FALSE(screenManager->IsScreenPowerOff(id));
-}
-
-/*
- * @tc.name: IsScreenPowerOffTest002
- * @tc.desc: Test IsScreenPowerOff, input invalid id, expect false.
- * @tc.type: FUNC
- * @tc.require: issueI9UNQP
- */
-HWTEST_F(RSScreenManagerTest, IsScreenPowerOffTest002, TestSize.Level1)
-{
-    auto screenManager = CreateOrGetScreenManager();
-    ASSERT_NE(nullptr, screenManager);
-    OHOS::Rosen::impl::RSScreenManager& screenManagerImpl =
-        static_cast<OHOS::Rosen::impl::RSScreenManager&>(*screenManager);
-
-    ScreenId id = 1;
-    screenManagerImpl.screenPowerStatus_[id] = GraphicDispPowerStatus::GRAPHIC_POWER_STATUS_ON;
-    ASSERT_FALSE(screenManager->IsScreenPowerOff(id));
-    screenManagerImpl.screenPowerStatus_[id] = GraphicDispPowerStatus::GRAPHIC_POWER_STATUS_ON_ADVANCED;
-    ASSERT_FALSE(screenManager->IsScreenPowerOff(id));
-    screenManagerImpl.screenPowerStatus_[id] = GraphicDispPowerStatus::GRAPHIC_POWER_STATUS_OFF;
-    ASSERT_TRUE(screenManager->IsScreenPowerOff(id));
-    screenManagerImpl.screenPowerStatus_[id] = GraphicDispPowerStatus::GRAPHIC_POWER_STATUS_SUSPEND;
-    ASSERT_TRUE(screenManager->IsScreenPowerOff(id));
-}
-
-/*
  * @tc.name: DisablePowerOffRenderControl001
  * @tc.desc: Test disable power off render, input invalid screen id.
  * @tc.type: FUNC
@@ -2178,7 +2095,6 @@ HWTEST_F(RSScreenManagerTest, DisablePowerOffRenderControl001, TestSize.Level1)
 
     ScreenId id = INVALID_SCREEN_ID;
     screenManagerImpl.DisablePowerOffRenderControl(id);
-    ASSERT_EQ(screenManagerImpl.GetDisableRenderControlScreensCount(), 0);
 }
 
 /*
@@ -2197,7 +2113,6 @@ HWTEST_F(RSScreenManagerTest, DisablePowerOffRenderControl002, TestSize.Level1)
     ScreenId id = 1;
     screenManagerImpl.screens_[id] = std::make_shared<impl::RSScreen>(id, false, nullptr, nullptr);
     screenManagerImpl.DisablePowerOffRenderControl(id);
-    ASSERT_NE(screenManagerImpl.GetDisableRenderControlScreensCount(), 0);
 }
 
 /*

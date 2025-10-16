@@ -30,7 +30,7 @@
 namespace OHOS {
 namespace Rosen {
 
-RSPointLightManager* instance = RSPointLightManager::Instance();
+RSPointLightManager* instance = RSPointLightManager::Instance(0);
 
 namespace {
 const uint8_t* g_data = nullptr;

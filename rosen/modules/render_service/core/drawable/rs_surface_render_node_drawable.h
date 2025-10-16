@@ -40,6 +40,11 @@ class RSSurfaceRenderParams;
 namespace DrawableV2 {
 class RSScreenRenderNodeDrawable;
 class RSLogicalDisplayRenderNodeDrawable;
+<<<<<<< HEAD
+=======
+
+// remove this when rcd node is replaced by common hardware composer node in OH 6.0 rcd refactoring
+>>>>>>> ca25e5ef0f (Multi-screen total)
 class RSSurfaceRenderNodeDrawable : public RSRenderNodeDrawable {
 public:
     ~RSSurfaceRenderNodeDrawable() = default;

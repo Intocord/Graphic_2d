@@ -152,13 +152,6 @@ void RSLogicalDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     }
     SetScreenRotationForPointLight(*params);
     RSAutoCanvasRestore acr(curCanvas_, RSPaintFilterCanvas::SaveType::kCanvasAndAlpha);
-    sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
-    if (!screenManager) {
-        SetDrawSkipType(DrawSkipType::SCREEN_MANAGER_NULL);
-        RS_LOGE("RSLogicalDisplayRenderNodeDrawable::OnDraw screenManager is nullptr!");
-        return;
-    }
-
     auto [_, screenParams] = GetScreenParams(*params);
     if (!screenParams) {
         RS_LOGE("RSLogicalDisplayRenderNodeDrawable::OnDraw screenParams is nullptr!");
@@ -180,6 +173,12 @@ void RSLogicalDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         currentBlackList_ = screenManager->GetVirtualScreenBlackList(paramScreenId);
         RSUniRenderThread::Instance().SetBlackList(currentBlackList_);
         if (mirroredRenderParams) {
+<<<<<<< HEAD
+=======
+            const auto& screenProperty = screenParams->GetScreenProperty();
+            currentBlackList_ = screenProperty.GetBlackList();
+            RSUniRenderThread::Instance().SetBlackList(currentBlackList_);
+>>>>>>> ca25e5ef0f (Multi-screen total)
             curVisibleRect_ = RSUniRenderThread::Instance().GetVisibleRect();
             enableVisibleRect_ = RSUniRenderThread::Instance().GetEnableVisibleRect();
             if (params->GetCompositeType() == CompositeType::UNI_RENDER_COMPOSITE) {
@@ -187,7 +186,7 @@ void RSLogicalDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
                 lastBlackList_ = currentBlackList_;
                 return;
             }
-            currentTypeBlackList_ = screenManager->GetVirtualScreenTypeBlackList(paramScreenId);
+            currentTypeBlackList_ = screenProperty.GetTypeBlackList();
             RSUniRenderThread::Instance().SetTypeBlackList(currentTypeBlackList_);
             RSUniRenderThread::Instance().SetWhiteList(screenInfo.whiteList);
             curSecExemption_ = params->GetSecurityExemption();
@@ -416,9 +415,8 @@ void RSLogicalDisplayRenderNodeDrawable::DrawWatermarkIfNeed(RSPaintFilterCanvas
         RS_LOGE("RSLogicalDisplayRenderNodeDrawable::DrawWatermarkIfNeed params is null");
         return;
     }
-    auto screenManager = CreateOrGetScreenManager();
-    if (UNLIKELY(screenManager == nullptr)) {
-        RS_LOGE("RSLogicalDisplayRenderNodeDrawable::DrawWatermarkIfNeed screenManager is null");
+    auto [_, screenParams] = GetScreenParams(*params);
+    if (!screenParams) {
         return;
     }
     auto image = RSUniRenderThread::Instance().GetWatermarkImg();
@@ -431,13 +429,12 @@ void RSLogicalDisplayRenderNodeDrawable::DrawWatermarkIfNeed(RSPaintFilterCanvas
     canvas.ResetMatrix();
 
     auto rotation = params->GetScreenRotation();
-    auto screenCorrection = screenManager->GetScreenCorrection(params->GetScreenId());
+    auto screenCorrection = screenParams->GetScreenProperty().GetScreenCorrection();
     auto mainWidth = params->GetFrameRect().GetWidth();
     auto mainHeight = params->GetFrameRect().GetHeight();
 
-    if (screenCorrection != ScreenRotation::INVALID_SCREEN_ROTATION &&
-        screenCorrection != ScreenRotation::ROTATION_0) {
-        // Recaculate rotation if mirrored screen has additional rotation angle
+    if (screenCorrection != ScreenRotation::INVALID_SCREEN_ROTATION && screenCorrection != ScreenRotation::ROTATION_0) {
+        // Recalculate rotation if mirrored screen has additional rotation angle
         rotation = static_cast<ScreenRotation>((static_cast<int>(rotation) + SCREEN_ROTATION_NUM -
             static_cast<int>(screenCorrection)) % SCREEN_ROTATION_NUM);
     }
@@ -491,13 +488,6 @@ std::vector<RectI> RSLogicalDisplayRenderNodeDrawable::CalculateVirtualDirty(
     }
     auto mirroredDrawable = std::static_pointer_cast<RSScreenRenderNodeDrawable>(drawable);
     auto mirrorParams = static_cast<RSScreenRenderParams*>(mirroredDrawable->GetRenderParams().get());
-    sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
-    if (!screenManager) {
-        RS_LOGE("RSLogicalDisplayRenderNodeDrawable::CalculateVirtualDirty ScreenManager is nullptr");
-        virtualProcesser->SetRoiRegionToCodec(mappedDamageRegion.GetRegionRectIs());
-        return mappedDamageRegion.GetRegionRectIs();
-    }
-
     bool needRefresh = !(lastCanvasMatrix_ == canvasMatrix) || !(lastMirrorMatrix_ == mirrorParams->GetMatrix()) ||
         uniParam->GetForceMirrorScreenDirty() || lastBlackList_ != currentBlackList_ ||
         lastTypeBlackList_ != currentTypeBlackList_ || params.IsSpecialLayerChanged() ||
@@ -515,8 +505,7 @@ std::vector<RectI> RSLogicalDisplayRenderNodeDrawable::CalculateVirtualDirty(
         return mappedDamageRegion.GetRegionRectIs();
     }
     curScreenDrawable.SetAccumulateDirtyInSkipFrame(false);
-    const auto& curScreenInfo = curScreenParams->GetScreenInfo();
-    if (!curScreenInfo.isEqualVsyncPeriod) {
+    if (!curScreenParams->IsEqualVsyncPeriod()) {
         RS_LOGD("RSLogicalDisplayRenderNodeDrawable::CalculateVirtualDirty frame rate is irregular");
         virtualProcesser->SetRoiRegionToCodec(mappedDamageRegion.GetRegionRectIs());
         return mappedDamageRegion.GetRegionRectIs();
@@ -587,13 +576,7 @@ std::vector<RectI> RSLogicalDisplayRenderNodeDrawable::CalculateVirtualDirtyForW
         RS_LOGE("RSLogicalDisplayRenderNodeDrawable::CalculateVirtualDirtyForWiredScreen invalid uniparam");
         return damageRegionRects;
     }
-    sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
-    if (screenManager == nullptr) {
-        RS_LOGE("RSLogicalDisplayRenderNodeDrawable::CalculateVirtualDirtyForWiredScreen screenManager is null");
-        return damageRegionRects;
-    }
-    auto curScreenInfo = curScreenParams->GetScreenInfo();
-    if (!curScreenInfo.isEqualVsyncPeriod) {
+    if (!curScreenParams->IsEqualVsyncPeriod()) {
         RS_LOGD("RSLogicalDisplayRenderNodeDrawable::CalculateVirtualDirtyForWiredScreen frame rate is irregular");
         return damageRegionRects;
     }
@@ -871,9 +854,9 @@ void RSLogicalDisplayRenderNodeDrawable::DrawMirrorScreen(
     RS_TRACE_FUNC();
     // uniParam/drawable/mirroredParams/renderParams_ not null in caller
     auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
-    auto [mirroredDrawable, mirroredParams,
-        mirroredScreenDrawable, mirroredScreenParams] = GetMirrorSourceParams(params);
-    if (!mirroredDrawable || !mirroredParams) {
+    auto [mirroredDrawable, mirroredParams, mirroredScreenDrawable, mirroredScreenParams] =
+        GetMirrorSourceParams(params);
+    if (!mirroredDrawable || !mirroredParams || !mirroredScreenParams) {
         RS_LOGE("RSLogicalDisplayRenderNodeDrawable::DrawMirrorScreen mirror source is null");
         return;
     }
@@ -897,8 +880,8 @@ void RSLogicalDisplayRenderNodeDrawable::DrawMirrorScreen(
 
     uniParam->SetScreenInfo(screenParams->GetScreenInfo());
     // When mirrorSource is paused, mirrorScreen needs to redraw to avoid using an expired cacheImage
-    bool mirroredScreenIsPause =
-        CreateOrGetScreenManager()->GetVirtualScreenStatus(mirroredParams->GetScreenId()) == VIRTUAL_SCREEN_PAUSE;
+    bool mirroredScreenIsPause = 
+        mirroredScreenParams->GetScreenProperty().GetVirtualScreenStatus() == VIRTUAL_SCREEN_PAUSE;
     // if specialLayer is visible and no CacheImg
     if ((mirroredParams->IsSecurityDisplay() != params.IsSecurityDisplay() && specialLayerType == HAS_SPECIAL_LAYER)
         || !cacheImage || params.GetVirtualScreenMuteStatus() || mirroredScreenIsPause) {
@@ -1014,10 +997,14 @@ void RSLogicalDisplayRenderNodeDrawable::DrawSecurityMask()
 {
     RS_TRACE_FUNC();
     RSAutoCanvasRestore acr(curCanvas_, RSPaintFilterCanvas::SaveType::kCanvasAndAlpha);
-    
+
     auto params = static_cast<RSLogicalDisplayRenderParams*>(GetRenderParams().get());
-    auto screenManager = CreateOrGetScreenManager();
-    auto imagePtr = screenManager->GetScreenSecurityMask(params->GetScreenId());
+    auto [_, screenParams] = GetScreenParams(*params);
+    if (!screenParams) {
+        return;
+    }
+
+    auto imagePtr = screenParams->GetScreenProperty().GetSecurityMask();
     // Set canvas to black if imagePtr is null
     auto image = RSPixelMapUtil::ExtractDrawingImage(imagePtr);
     if (!image || image->GetWidth() == 0 || image->GetHeight() == 0) {
@@ -1028,13 +1015,12 @@ void RSLogicalDisplayRenderNodeDrawable::DrawSecurityMask()
     }
 
     auto watermark = RSUniRenderThread::Instance().GetWatermarkImg();
-    auto screenInfo = screenManager->QueryScreenInfo(params->GetScreenId());
     float realImageWidth = static_cast<float>(image->GetWidth());
     float realImageHeight = static_cast<float>(image->GetHeight());
     curCanvas_->Clear(Drawing::Color::COLOR_TRANSPARENT);
     auto srcRect = Drawing::Rect(0, 0, image->GetWidth(), image->GetHeight());
-    float screenWidth = static_cast<float>(screenInfo.width);
-    float screenHeight = static_cast<float>(screenInfo.height);
+    float screenWidth = static_cast<float>(screenParams->GetScreenProperty().GetWidth());
+    float screenHeight = static_cast<float>(screenParams->GetScreenProperty().GetHeight());
     // Area to be drawn in the actual image
     auto dstRect = RSUniRenderUtil::GetImageRegions(screenWidth, screenHeight, realImageWidth, realImageHeight);
     // Make sure the canvas is oriented accurately.
@@ -1086,12 +1072,7 @@ void RSLogicalDisplayRenderNodeDrawable::DrawMirror(RSLogicalDisplayRenderParams
     }
     curCanvas_->SetDisableFilterCache(true);
     auto hasSecSurface = mirroredParams->GetSpecialLayerMgr().Find(SpecialLayerType::HAS_SECURITY);
-    auto screenManager = CreateOrGetScreenManager();
-    if (!screenManager) {
-        RS_LOGE("RSLogicalDisplayRenderNodeDrawable::DrawMirror ScreenManager is nullptr");
-        return;
-    }
-    int32_t virtualSecLayerOption = screenManager->GetVirtualScreenSecLayerOption(params.GetScreenId());
+    int32_t virtualSecLayerOption = curScreenParams->GetScreenProperty().GetVirtualSecLayerOption();
     bool isSecurity = (!enableVisibleRect_ && hasSecSurface) ||
                       (enableVisibleRect_ && params.HasSecLayerInVisibleRect());
     bool securitySkip = (isSecurity && !uniParam.GetSecExemption() && !virtualSecLayerOption) ||
@@ -1231,19 +1212,16 @@ void RSLogicalDisplayRenderNodeDrawable::ScaleAndRotateMirrorForWiredScreen(
     auto mirrorHeight = screenParam->GetBounds().GetHeight();
 
     auto rotation = mirroredParams->GetScreenRotation();
-    auto screenManager = CreateOrGetScreenManager();
     RS_TRACE_NAME_FMT("ScaleAndRotateMirrorForWiredScreen[%" PRIu64 "](%f, %f), [%" PRIu64 "](%f, %f), rotation: %d",
         mirroredParams->GetScreenId(), mainWidth, mainHeight, params->GetScreenId(),
         mirrorWidth, mirrorHeight, rotation);
-    if (screenManager) {
-        auto screenCorrection = screenManager->GetScreenCorrection(mirroredScreenParams->GetScreenId());
-        if (screenCorrection != ScreenRotation::INVALID_SCREEN_ROTATION &&
-            screenCorrection != ScreenRotation::ROTATION_0) {
-            // Recaculate rotation if mirrored screen has additional rotation angle
-            rotation = static_cast<ScreenRotation>((static_cast<int>(rotation) + SCREEN_ROTATION_NUM
-                - static_cast<int>(screenCorrection)) % SCREEN_ROTATION_NUM);
-        }
+    auto screenCorrection = mirroredScreenParams->GetScreenProperty().GetScreenCorrection();
+    if (screenCorrection != ScreenRotation::INVALID_SCREEN_ROTATION && screenCorrection != ScreenRotation::ROTATION_0) {
+        // Recalculate rotation if mirrored screen has additional rotation angle
+        rotation = static_cast<ScreenRotation>((static_cast<int>(rotation) + SCREEN_ROTATION_NUM
+            - static_cast<int>(screenCorrection)) % SCREEN_ROTATION_NUM);
     }
+
     // Rotate
     RotateMirrorCanvas(rotation, mirrorWidth, mirrorHeight);
     if (rotation == ScreenRotation::ROTATION_90 || rotation == ScreenRotation::ROTATION_270) {
@@ -1582,19 +1560,26 @@ void RSLogicalDisplayRenderNodeDrawable::MirrorRedrawDFX(bool mirrorRedraw, Scre
 
 void RSLogicalDisplayRenderNodeDrawable::SetScreenRotationForPointLight(RSLogicalDisplayRenderParams& params)
 {
-    auto screenManager = CreateOrGetScreenManager();
-    auto [mirroredDrawable, mirroredParams, _, __] = GetMirrorSourceParams(params);
-    ScreenId screenId = params.GetScreenId();
-    ScreenRotation screenRotation = params.GetScreenRotation();
-    if (mirroredParams) {
-        screenId = mirroredParams->GetScreenId();
-        screenRotation = mirroredParams->GetScreenRotation();
+    auto [_, screenParams] = GetScreenParams(params);
+    if (!screenParams) {
+        return;
     }
-    auto screenCorrection = screenManager->GetScreenCorrection(screenId);
+
+    ScreenRotation screenRotation = params.GetScreenRotation();
+    NodeId nodeId = params.GetId();
+    auto screenCorrection = screenParams->GetScreenProperty().GetScreenCorrection();
+
+    auto [__, mirroredParams, ___, mirroredScreenParams] = GetMirrorSourceParams(params);
+    if (mirroredParams && mirroredScreenParams) {
+        screenRotation = mirroredParams->GetScreenRotation();
+        nodeId = mirroredParams->GetId();
+        screenCorrection = mirroredScreenParams->GetScreenProperty().GetScreenCorrection();
+    }
+
     screenRotation = static_cast<ScreenRotation>(
         (static_cast<int>(screenRotation) + SCREEN_ROTATION_NUM - static_cast<int>(screenCorrection)) %
         SCREEN_ROTATION_NUM);
-    RSPointLightManager::Instance()->SetScreenRotation(screenRotation);
+    RSPointLightManager::Instance(nodeId)->SetScreenRotation(screenRotation);
 }
 
 RSLogicalDisplayRenderNodeDrawable::AncestorParams RSLogicalDisplayRenderNodeDrawable::GetScreenParams(

@@ -260,6 +260,7 @@ HWTEST_F(LppVideoHandlerTest, JudgeRequestVsyncForLpp003, TestSize.Level1)
     lppVideoHandler.lppRsState_ = LppState::UNI_RENDER;
     EXPECT_FALSE(lppVideoHandler.lppConsumerMap_.empty());
 
+<<<<<<< HEAD
     delete bufferQueue->lppSlotInfo_;
     bufferQueue->lppSlotInfo_ = nullptr;
     lppVideoHandler.lppConsumerMap_.clear();
@@ -493,5 +494,10 @@ HWTEST_F(LppVideoHandlerTest, JudgeLppLayer002, TestSize.Level1)
     lppVideoHandler.lppConsumerMap_.clear();
     delete bufferQueue->lppSlotInfo_;
     bufferQueue->lppSlotInfo_ = nullptr;
+=======
+    delete bufferQueue->lppSlotInfo_;
+    bufferQueue->lppSlotInfo_ = nullptr;
+    lppVideoHandler.lppConsumerMap_.clear();
+>>>>>>> ca25e5ef0f (Multi-screen total)
 }
 } // namespace OHOS::Rosen

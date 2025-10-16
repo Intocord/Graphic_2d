@@ -81,7 +81,7 @@ public:
         uint32_t width,
         uint32_t height,
         sptr<Surface> surface,
-        ScreenId mirrorId = 0,
+        ScreenId associatedScreenId = 0,
         int flags = 0,
         std::vector<NodeId> whiteList = {});
 
@@ -205,6 +205,7 @@ public:
      */
     int32_t SetScreenChangeCallback(const ScreenChangeCallback &callback);
 
+    sptr<IRemoteObject> GetConnectToRenderToken(ScreenId screenId);
     /**
      * @brief Set screen switching status notify callback.
      * on the screen switching status is changed.
@@ -275,6 +276,7 @@ public:
     int32_t GetPixelMapByProcessId(std::vector<PixelMapInfo>& pixelMapInfoVector, pid_t pid);
 
     /**
+<<<<<<< HEAD
      * @brief Get snapshot of surfaceNode.
      * @param node Indicates which node, usually point to a window.
      * @param callback When the snapshot is complete, the callback will be triggered.
@@ -406,6 +408,8 @@ public:
     bool SetHwcNodeBounds(int64_t rsNodeId, float positionX, float positionY, float positionZ, float positionW);
 
     /**
+=======
+>>>>>>> ca25e5ef0f (Multi-screen total)
      * @brief Register typeface.
      * @param typeface font's typeface.
      * @return return true if register success, else return false.
@@ -1193,27 +1197,6 @@ public:
 
     bool RegisterTransactionDataCallback(uint64_t token, uint64_t timeStamp, std::function<void()> callback);
 
-    /**
-     * @brief Register a callback to listen for the state of the buffer held by the DrawSurfaceBuffer OpItem,
-     * such as when acquire is complete ir drawing is finished.
-     * @param pid Application process ID, which is usually the sequence id of the buffer.
-     * @param uid Unique ID, corresponding one-to-one with the buffer.
-     * @param callback It is triggered when buffer state changes.
-     * @return bool Returns true if successfully send to RS, otherwise false.
-     */
-    bool RegisterSurfaceBufferCallback(pid_t pid, uint64_t uid,
-        std::shared_ptr<SurfaceBufferCallback> callback);
-
-    /**
-     * @brief UnRegister the DrawSurfaceBuffer op callback that holds the buffer state.
-     * @param pid Application process ID, which is usually the sequence id of the buffer.
-     * @param uid Unique ID, corresponding one-to-one with the buffer.
-     * @return bool Returns true if successfully send to RS, otherwise false.
-     */
-    bool UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid);
-
-    void SetLayerTopForHWC(NodeId nodeId, bool isTop, uint32_t zOrder);
-
     // Make this node(nodeIdStr) should do DSS composition and set the layer to top. otherwise do GPU composition.
     /**
      * @brief Set selfdrawing component of stylus engine force use DSS.
@@ -1242,20 +1225,6 @@ public:
      * @brief Notify Screen Switched.
      */
     void NotifyScreenSwitched();
-
-    /**
-     * @brief Call RequestNextVsync to force refresh one frame with the interface.
-     */
-    void ForceRefreshOneFrameWithNextVSync();
-
-    /**
-     * @brief Register a canvasNode as a container for nodes on the desktop.
-     * It is a child node of displayNode to achieve unified scalling and other effects.
-     * @param nodeId The id of the canvasNode, which will be moved below the displayNode of its subtree
-     * and marked as windowcontainer.
-     * @param value Mark a node as windowContainer or not.
-     */
-    void SetWindowContainer(NodeId nodeId, bool value);
 
     /**
      * @brief Register selfdrawingNode rect change callback.
@@ -1305,15 +1274,6 @@ public:
 private:
     RSInterfaces();
     ~RSInterfaces() noexcept;
-    /**
-     * @brief Component snapshot for divided render.
-     * @param id The id of the component.
-     * @param callback Callback function.
-     * @param scaleX Indicates the scale of X-axis.
-     * @param scaleY Indicates the scale of Y-axis.
-     */
-    bool TakeSurfaceCaptureForUIWithoutUni(NodeId id, std::shared_ptr<SurfaceCaptureCallback> callback,
-        float scaleX, float scaleY);
 
     std::unique_ptr<RSRenderServiceClient> renderServiceClient_;
 };

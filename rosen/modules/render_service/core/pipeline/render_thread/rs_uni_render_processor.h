@@ -29,11 +29,17 @@ public:
     {
         return Type;
     }
+<<<<<<< HEAD
 
     RSUniRenderProcessor();
+=======
+    
+    RSUniRenderProcessor() = default;
+    RSUniRenderProcessor(std::shared_ptr<RSRenderComposerClient> composerClient);
+>>>>>>> ca25e5ef0f (Multi-screen total)
     ~RSUniRenderProcessor() noexcept override;
 
-    bool Init(RSScreenRenderNode& node, int32_t offsetX, int32_t offsetY, ScreenId mirroredId,
+    bool Init(RSScreenRenderNode& node, int32_t offsetX, int32_t offsetY,
               std::shared_ptr<RSBaseRenderEngine> renderEngine) override;
     void CreateLayer(const RSSurfaceRenderNode& node, RSSurfaceRenderParams& params,
         const std::shared_ptr<ProcessOfflineResult>& offlineResult = nullptr) override;
@@ -42,7 +48,7 @@ public:
     void ProcessRcdSurface(RSRcdSurfaceRenderNode& node) override;
     void PostProcess() override;
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
-    std::vector<LayerInfoPtr> GetLayers() const;
+    std::vector<RSLayerPtr> GetLayers() const;
 #endif
 
     // called by render thread
@@ -59,14 +65,23 @@ public:
 
 private:
     bool GetForceClientForDRM(RSSurfaceRenderParams& params);
+<<<<<<< HEAD
     LayerInfoPtr GetLayerInfo(RSSurfaceRenderParams& params, sptr<SurfaceBuffer>& buffer,
         sptr<SurfaceBuffer>& prebuffer, const sptr<IConsumerSurface>& consumer, const sptr<SyncFence>& acquireFence,
         const std::shared_ptr<ProcessOfflineResult>& offlineResult = nullptr);
     void CreateSolidColorLayer(LayerInfoPtr layer, RSSurfaceRenderParams& params);
     void HandleTunnelLayerParameters(RSSurfaceRenderParams& params, LayerInfoPtr& layer);
+=======
+    RSLayerPtr GetLayerInfo(RSSurfaceRenderParams& params, sptr<SurfaceBuffer>& buffer,
+        sptr<SurfaceBuffer>& prebuffer, const sptr<IConsumerSurface>& consumer, const sptr<SyncFence>& acquireFence);
+    void CreateSolidColorLayer(RSLayerPtr layer, RSSurfaceRenderParams& params);
+    void HandleTunnelLayerParameters(RSSurfaceRenderParams& params, RSLayerPtr& layer);
+>>>>>>> ca25e5ef0f (Multi-screen total)
     void ScaleLayerIfNeeded(RSLayerInfo& layerInfo);
     std::unique_ptr<RSUniRenderComposerAdapter> uniComposerAdapter_;
-    std::vector<LayerInfoPtr> layers_;
+    std::vector<RSLayerPtr> layers_;
+    RSLayerPtr uniLayer_ = nullptr;
+    std::shared_ptr<RSRenderComposerClient> composerClient_ = nullptr;
 };
 } // namespace Rosen
 } // namespace OHOS

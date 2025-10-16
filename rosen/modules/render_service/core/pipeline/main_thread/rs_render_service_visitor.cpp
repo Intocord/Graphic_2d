@@ -60,16 +60,25 @@ void RSRenderServiceVisitor::PrepareScreenRenderNode(RSScreenRenderNode& node)
 {
     currentVisitDisplay_ = node.GetScreenId();
     displayHasSecSurface_.emplace(currentVisitDisplay_, false);
-    sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
-    if (!screenManager) {
-        RS_LOGE("PrepareScreenRenderNode ScreenManager is nullptr");
-        return;
+
+    const auto& screenProperty = node.GetScreenProperty();
+    node.SetScreenInfo(screenProperty.GetScreenInfo());
+    offsetX_ = screenProperty.GetOffsetX();
+    offsetY_ = screenProperty.GetOffsetY();
+    ScreenState state = screenProperty.GetState();
+    switch (state) {
+        case ScreenState::SOFTWARE_OUTPUT_ENABLE:
+            node.SetCompositeType(CompositeType::SOFTWARE_COMPOSITE);
+            break;
+        case ScreenState::HDI_OUTPUT_ENABLE:
+            node.SetCompositeType(node.IsForceSoftComposite() ?
+                CompositeType::SOFTWARE_COMPOSITE:
+                CompositeType::HARDWARE_COMPOSITE);
+            break;
+        default:
+            RS_LOGE("PrepareDisplayRenderNode State is unusual");
+            return;
     }
-    node.SetScreenInfo(screenManager->QueryScreenInfo(node.GetScreenId()));
-    ScreenInfo curScreenInfo = screenManager->QueryScreenInfo(node.GetScreenId());
-    offsetX_ = curScreenInfo.offsetX;
-    offsetY_ = curScreenInfo.offsetY;
-    UpdateScreenNodeCompositeType(node, curScreenInfo);
 
     ResetSurfaceNodeAttrsInScreenNode(node);
 
@@ -78,8 +87,8 @@ void RSRenderServiceVisitor::PrepareScreenRenderNode(RSScreenRenderNode& node)
     int32_t logicalScreenWidth = static_cast<int32_t>(node.GetRenderProperties().GetFrameWidth());
     int32_t logicalScreenHeight = static_cast<int32_t>(node.GetRenderProperties().GetFrameHeight());
     if (logicalScreenWidth <= 0 || logicalScreenHeight <= 0) {
-        logicalScreenWidth = static_cast<int32_t>(curScreenInfo.width);
-        logicalScreenHeight = static_cast<int32_t>(curScreenInfo.height);
+        logicalScreenWidth = static_cast<int32_t>(screenProperty.GetWidth());
+        logicalScreenHeight = static_cast<int32_t>(screenProperty.GetHeight());
     }
 
     auto& boundsGeoPtr = (node.GetRenderProperties().GetBoundsGeometry());
@@ -93,17 +102,12 @@ void RSRenderServiceVisitor::PrepareScreenRenderNode(RSScreenRenderNode& node)
 void RSRenderServiceVisitor::PrepareLogicalDisplayRenderNode(RSLogicalDisplayRenderNode& node)
 {
     if (node.IsMirrorDisplay()) {
-        sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
-        if (!screenManager) {
-            RS_LOGE("PrepareScreenRenderNode ScreenManager is nullptr");
-            return;
-        }
-        ScreenInfo curScreenInfo = screenManager->QueryScreenInfo(node.GetScreenId());
+        const auto& screenProperty = curScreenNode_->GetScreenProperty();
         int32_t logicalScreenWidth = static_cast<int32_t>(node.GetRenderProperties().GetFrameWidth());
         int32_t logicalScreenHeight = static_cast<int32_t>(node.GetRenderProperties().GetFrameHeight());
         if (logicalScreenWidth <= 0 || logicalScreenHeight <= 0) {
-            logicalScreenWidth = static_cast<int32_t>(curScreenInfo.width);
-            logicalScreenHeight = static_cast<int32_t>(curScreenInfo.height);
+            logicalScreenWidth = static_cast<int32_t>(screenProperty.GetWidth());
+            logicalScreenHeight = static_cast<int32_t>(screenProperty.GetHeight());
         }
         auto mirrorSource = node.GetMirrorSource();
         auto existingSource = mirrorSource.lock();
@@ -127,21 +131,15 @@ void RSRenderServiceVisitor::ProcessScreenRenderNode(RSScreenRenderNode& node)
         " screenid:[%{public}" PRIu64 "] isSecurityDisplay:[%{public}s] child size:[%{public}u]",
         node.GetId(), node.GetScreenId(), isSecurityDisplay_ ? "true" : "false", node.GetChildrenCount());
     globalZOrder_ = 0.0f;
-    sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
-    if (!screenManager) {
-        RS_LOGE("ProcessScreenRenderNode ScreenManager is nullptr");
-        return;
-    }
-    ScreenInfo curScreenInfo = screenManager->QueryScreenInfo(node.GetScreenId());
+    const auto& screenProperty = node.GetScreenProperty();
     RS_TRACE_NAME("ProcessScreenRenderNode[" + std::to_string(node.GetScreenId()) + "]");
-    RSScreenModeInfo modeInfo = {};
-    screenManager->GetDefaultScreenActiveMode(modeInfo);
-    uint32_t refreshRate = modeInfo.GetScreenRefreshRate();
-    screenManager->RemoveForceRefreshTask();
+
+    uint32_t refreshRate = screenProperty.GetRefreshRate();
+    RSMainThread::Instance()->RemoveForceRefreshTask();
     // skip frame according to skipFrameInterval value of SetScreenSkipFrameInterval interface
-    if (node.SkipFrame(refreshRate, curScreenInfo.skipFrameInterval)) {
+    if (node.SkipFrame(refreshRate, screenProperty.GetScreenSkipFrameInterval())) {
         RS_TRACE_NAME("SkipFrame, screenId:" + std::to_string(node.GetScreenId()));
-        screenManager->PostForceRefreshTask();
+        RSMainThread::Instance()->PostForceRefreshTask();
         return;
     }
 
@@ -295,44 +293,25 @@ void RSRenderServiceVisitor::CreateCanvas(int32_t width, int32_t height, bool is
 
 bool RSRenderServiceVisitor::CreateProcessor(RSScreenRenderNode& node)
 {
-    processor_ = RSProcessorFactory::CreateProcessor(node.GetCompositeType());
+    // todo, need set context
+    processor_ = RSProcessorFactory::CreateProcessor(node.GetCompositeType(), nullptr);
     if (processor_ == nullptr) {
         RS_LOGE("CreateProcessor: processor_ is null!");
         return false;
     }
-
-    auto mirrorNode = node.GetMirrorSource().lock();
 
     auto mainThread = RSMainThread::Instance();
     if (mainThread != nullptr) {
         processorRenderEngine_ = mainThread->GetRenderEngine();
     }
 
-    if (!processor_->Init(node, node.GetScreenOffsetX(), node.GetScreenOffsetY(),
-        mirrorNode ? mirrorNode->GetScreenId() : INVALID_SCREEN_ID, processorRenderEngine_)) {
+    const auto& screenProperty = node.GetScreenProperty();
+    if (!processor_->Init(node, screenProperty.GetOffsetX(), screenProperty.GetOffsetY(), processorRenderEngine_)) {
         RS_LOGE("ProcessDisplayRenderNode: processor init failed!");
         return false;
     }
 
     return true;
-}
-
-void RSRenderServiceVisitor::UpdateScreenNodeCompositeType(RSScreenRenderNode& node, const ScreenInfo& screenInfo)
-{
-    ScreenState state = screenInfo.state;
-    switch (state) {
-        case ScreenState::SOFTWARE_OUTPUT_ENABLE:
-            node.SetCompositeType(CompositeType::SOFTWARE_COMPOSITE);
-            break;
-        case ScreenState::HDI_OUTPUT_ENABLE:
-            node.SetCompositeType(node.IsForceSoftComposite() ?
-                CompositeType::SOFTWARE_COMPOSITE:
-                CompositeType::HARDWARE_COMPOSITE);
-            break;
-        default:
-            RS_LOGE("PrepareDisplayRenderNode State is unusual");
-            return;
-    }
 }
 
 void RSRenderServiceVisitor::StoreSurfaceNodeAttrsToScreenNode(

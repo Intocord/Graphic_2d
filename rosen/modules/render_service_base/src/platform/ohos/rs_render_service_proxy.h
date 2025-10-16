@@ -17,18 +17,27 @@
 #define ROSEN_RENDER_SERVICE_BASE_TRANSACTION_RS_RENDER_SERVICE_PROXY_H
 
 #include <iremote_proxy.h>
-#include <platform/ohos/rs_irender_service.h>
-#include <platform/ohos/rs_irender_service_ipc_interface_code.h>
+
+#include "platform/ohos/transaction/rs_irender_service_ipc_interface_code.h"
+#include "platform/ohos/transaction/rs_render_connect_parcel_info.h"
+#include "platform/ohos/transaction/zidl/rs_iclient_to_service_connection.h"
+#include "platform/ohos/transaction/zidl/rs_irender_service.h"
+
+// chenke fix: 
+// lishijie I55cb8041
+#include "ipc_callbacks/rs_ipc_callbacks_check.h"
 
 namespace OHOS {
 namespace Rosen {
-
 class RSRenderServiceProxy : public IRemoteProxy<RSIRenderService> {
 public:
     explicit RSRenderServiceProxy(const sptr<IRemoteObject>& impl);
     virtual ~RSRenderServiceProxy() noexcept = default;
 
-    sptr<RSIRenderServiceConnection> CreateConnection(const sptr<RSIConnectionToken>& token) override;
+    std::pair<sptr<RSIClientToServiceConnection>, sptr<RSIClientToRenderConnection>> CreateConnection(const sptr<RSIConnectionToken>& token) override;
+    sptr<ReplyToRenderInfo> RegisterRenderProcessConnection(const sptr<ConnectToServiceInfo>& connectToServiceInfo) override;
+    
+    // chenke fix: error: only virtual member functions can be marked 'override'，张智超新增：changeId Ie2eceae
     bool RemoveConnection(const sptr<RSIConnectionToken>& token) override;
 
 private:

@@ -219,9 +219,15 @@ HWTEST(RSUniRenderProcessorTest, ProcessRcdSurfaceTest, TestSize.Level1)
         auto renderProcessor = std::make_shared<RSUniRenderProcessor>();
         constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[0];
         RCDSurfaceType type = RCDSurfaceType::INVALID;
+<<<<<<< HEAD
         RSRcdSurfaceRenderNode node(nodeId, type);
         renderProcessor->ProcessRcdSurface(node);
         EXPECT_FALSE(renderProcessor->uniComposerAdapter_->CreateLayer(node));
+=======
+        auto node = std::make_shared<RSRcdSurfaceRenderNode>(nodeId, type);
+        renderProcessor->ProcessRcdSurface(*node);
+        EXPECT_FALSE(renderProcessor->uniComposerAdapter_->CreateLayer(*node));
+>>>>>>> ca25e5ef0f (Multi-screen total)
     }
 }
 

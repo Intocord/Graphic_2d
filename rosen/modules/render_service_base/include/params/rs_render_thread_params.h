@@ -47,9 +47,22 @@ struct CaptureParam {
         bool isSystemCalling = false, bool isSelfCapture = false, bool isNeedBlur = false,
         bool isSoloNodeUiCapture = false, NodeId endNodeId = INVALID_NODEID, bool captureFinished = false,
         bool needCaptureSpecialLayer = false)
+<<<<<<< HEAD
         : isSnapshot_(isSnapshot), isSingleSurface_(isSingleSurface), isMirror_(isMirror), isFirstNode_(isFirstNode),
         isSystemCalling_(isSystemCalling), isSelfCapture_(isSelfCapture), isNeedBlur_(isNeedBlur),
         isSoloNodeUiCapture_(isSoloNodeUiCapture), endNodeId_(endNodeId), captureFinished_(captureFinished),
+=======
+        : isSnapshot_(isSnapshot),
+        isSingleSurface_(isSingleSurface),
+        isMirror_(isMirror),
+        isFirstNode_(isFirstNode),
+        isSystemCalling_(isSystemCalling),
+        isSelfCapture_(isSelfCapture),
+        isNeedBlur_(isNeedBlur),
+        isSoloNodeUiCapture_(isSoloNodeUiCapture),
+        endNodeId_(endNodeId),
+        captureFinished_(captureFinished),
+>>>>>>> ca25e5ef0f (Multi-screen total)
         needCaptureSpecialLayer_(needCaptureSpecialLayer) {}
 };
 struct HardCursorInfo {

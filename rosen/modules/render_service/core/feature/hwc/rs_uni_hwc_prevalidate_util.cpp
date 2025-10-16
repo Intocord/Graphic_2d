@@ -69,27 +69,14 @@ RSUniHwcPrevalidateUtil::RSUniHwcPrevalidateUtil()
     isCopybitSupported_ = RSSystemParameters::GetIsCopybitSupported();
 }
 
-void RSUniHwcPrevalidateUtil::Init()
+void RSUniHwcPrevalidateUtil::HandleHwcEvent(
+    uint32_t deviceId, uint32_t eventId, const std::vector<int32_t>& eventData)
 {
-    RS_LOGI("[%{public}s]:register OnHwcEvent Func", __func__);
-    if (handleEventFunc_ == nullptr) {
-        RS_LOGW("[%{public}s]:handleEventFunc is nullptr", __func__);
-        return;
-    }
-    auto hdiBackend = HdiBackend::GetInstance();
-    if (hdiBackend && hdiBackend->RegHwcEventCallback(&RSUniHwcPrevalidateUtil::OnHwcEvent, this) != 0) {
-        RS_LOGW("[%{public}s]:Failed to register OnHwcEvent Func", __func__);
-    }
-}
- 
-void RSUniHwcPrevalidateUtil::OnHwcEvent(
-    uint32_t devId, uint32_t eventId, const std::vector<int32_t>& eventData, void* data)
-{
-    if (!GetInstance().handleEventFunc_) {
+    if (!handleEventFunc_) {
         RS_LOGI_IF(DEBUG_PREVALIDATE, "RSUniHwcPrevalidateUtil::HandleEvent handleEventFunc is null");
         return;
     }
-    GetInstance().handleEventFunc_(devId, eventId, eventData);
+    handleEventFunc_(deviceId, eventId, eventData);
 }
 
 RSUniHwcPrevalidateUtil::~RSUniHwcPrevalidateUtil()
@@ -242,7 +229,11 @@ bool RSUniHwcPrevalidateUtil::CreateRCDLayerInfo(
     if (!node || !node->GetConsumer() || !node->GetBuffer()) {
         return false;
     }
+<<<<<<< HEAD
     
+=======
+
+>>>>>>> ca25e5ef0f (Multi-screen total)
     info.id = node->GetId();
     auto src = node->GetSrcRect();
     info.srcRect = {src.left_, src.top_, src.width_, src.height_};

@@ -127,7 +127,7 @@ HWTEST_F(RSImplicitAnimationParamTest, SyncProperties002, TestSize.Level1)
     auto modifier1 = std::make_shared<RSBoundsModifier>(property1);
     node1->AddModifier(modifier1);
 
-    auto animation1 = std::make_shared<RSCurveAnimation>(property1, startProperty1, endProperty1);
+    auto animation1 = std::make_shared<RSCurveAnimation>(rsUIContext, property1, startProperty1, endProperty1);
     animation1->SetDuration(1000);
     animation1->SetTimingCurve(curve);
     animation1->SetFinishCallback([weakNode1 = std::weak_ptr<RSCanvasNode>(node1)]() {
@@ -151,7 +151,7 @@ HWTEST_F(RSImplicitAnimationParamTest, SyncProperties002, TestSize.Level1)
     auto modifier2 = std::make_shared<RSAlphaModifier>(property2);
     node2->AddModifier(modifier2);
 
-    auto animation2 = std::make_shared<RSCurveAnimation>(property2, startProperty2, endProperty2);
+    auto animation2 = std::make_shared<RSCurveAnimation>(rsUIContext, property2, startProperty2, endProperty2);
     animation2->SetDuration(1000);
     animation2->SetTimingCurve(curve);
     std::shared_ptr<AnimationFinishCallback> finishCallback = nullptr;
@@ -178,7 +178,7 @@ HWTEST_F(RSImplicitAnimationParamTest, SyncProperties002, TestSize.Level1)
 HWTEST_F(RSImplicitAnimationParamTest, AddKeyframe001, TestSize.Level1)
 {
     GTEST_LOG_(INFO) << "RSAnimationTest AddKeyframe001 start";
-
+    auto rsUIContext = std::make_shared<RSUIContext>();
     RSAnimationTimingProtocol timingProtocol;
     RSAnimationTimingCurve timingCurve = RSAnimationTimingCurve::EASE_IN_OUT;
     float fraction = 0.1f;
@@ -194,7 +194,7 @@ HWTEST_F(RSImplicitAnimationParamTest, AddKeyframe001, TestSize.Level1)
     animationParam->AddKeyframe(animation, startDuration, startValue, endValue);
     EXPECT_TRUE(animationParam != nullptr);
 
-    std::shared_ptr<RSAnimation> animation1 = std::make_shared<RSKeyframeAnimation>(property);
+    std::shared_ptr<RSAnimation> animation1 = std::make_shared<RSKeyframeAnimation>(rsUIContext, property);
     animationParam->AddKeyframe(animation1, startDuration, startValue, endValue);
     EXPECT_TRUE(animationParam != nullptr);
 
@@ -212,6 +212,7 @@ HWTEST_F(RSImplicitAnimationParamTest, AddKeyframe002, TestSize.Level1)
 {
     GTEST_LOG_(INFO) << "RSAnimationTest AddKeyframe002 start";
 
+    auto rsUIContext = std::make_shared<RSUIContext>();
     RSAnimationTimingProtocol timingProtocol;
     RSAnimationTimingCurve timingCurve = RSAnimationTimingCurve::EASE_IN_OUT;
     float fraction = 0.1f;
@@ -224,7 +225,7 @@ HWTEST_F(RSImplicitAnimationParamTest, AddKeyframe002, TestSize.Level1)
     auto startValue = std::make_shared<RSAnimatableProperty<float>>(100.f);
     auto endValue = std::make_shared<RSAnimatableProperty<float>>(200.f);
 
-    std::shared_ptr<RSAnimation> animation = std::make_shared<RSKeyframeAnimation>(property);
+    std::shared_ptr<RSAnimation> animation = std::make_shared<RSKeyframeAnimation>(rsUIContext, property);
     animationParam->AddKeyframe(animation, startDuration, startValue, endValue);
     EXPECT_TRUE(animationParam != nullptr);
 

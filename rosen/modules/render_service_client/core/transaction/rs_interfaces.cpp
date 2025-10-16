@@ -24,7 +24,6 @@
 #include "pipeline/rs_surface_buffer_callback_manager.h"
 #include "offscreen_render/rs_offscreen_render_thread.h"
 #include "feature/hyper_graphic_manager/rs_frame_rate_policy.h"
-#include "feature/ui_capture/rs_divided_ui_capture.h"
 #include "pipeline/rs_render_thread.h"
 #include "ui/rs_proxy_node.h"
 #include "platform/common/rs_log.h"
@@ -79,11 +78,11 @@ ScreenId RSInterfaces::CreateVirtualScreen(
     uint32_t width,
     uint32_t height,
     sptr<Surface> surface,
-    ScreenId mirrorId,
+    ScreenId associatedScreenId,
     int flags,
     std::vector<NodeId> whiteList)
 {
-    return renderServiceClient_->CreateVirtualScreen(name, width, height, surface, mirrorId, flags, whiteList);
+    return renderServiceClient_->CreateVirtualScreen(name, width, height, surface, associatedScreenId, flags, whiteList);
 }
 
 int32_t RSInterfaces::SetVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector)
@@ -259,6 +258,12 @@ int32_t RSInterfaces::SetScreenChangeCallback(const ScreenChangeCallback &callba
     return renderServiceClient_->SetScreenChangeCallback(callback);
 }
 
+sptr<IRemoteObject> RSInterfaces::GetConnectToRenderToken(ScreenId screenId)
+{
+    ROSEN_LOGI("ccc: RSInterfaces::%{public}s, %{public}" PRIu64, __func__, screenId);
+    return renderServiceClient_->GetConnectToRenderToken(screenId);
+}
+
 int32_t RSInterfaces::SetScreenSwitchingNotifyCallback(const ScreenSwitchingNotifyCallback &callback)
 {
     ROSEN_LOGI("RSInterfaces::%{public}s", __func__);
@@ -281,6 +286,7 @@ int32_t RSInterfaces::GetPixelMapByProcessId(std::vector<PixelMapInfo>& pixelMap
     return renderServiceClient_->GetPixelMapByProcessId(pixelMapInfoVector, pid);
 }
 
+<<<<<<< HEAD
 bool RSInterfaces::TakeSurfaceCapture(std::shared_ptr<RSSurfaceNode> node,
     std::shared_ptr<SurfaceCaptureCallback> callback, RSSurfaceCaptureConfig captureConfig)
 {
@@ -377,6 +383,8 @@ bool RSInterfaces::TakeSurfaceCapture(NodeId id,
     return renderServiceClient_->TakeSurfaceCapture(id, callback, captureConfig);
 }
 
+=======
+>>>>>>> ca25e5ef0f (Multi-screen total)
 #ifndef ROSEN_ARKUI_X
 uint32_t RSInterfaces::SetScreenActiveMode(ScreenId id, uint32_t modeId)
 {
@@ -438,109 +446,6 @@ std::string RSInterfaces::GetRefreshInfo(pid_t pid)
 std::string RSInterfaces::GetRefreshInfoToSP(NodeId id)
 {
     return renderServiceClient_->GetRefreshInfoToSP(id);
-}
-
-bool RSInterfaces::TakeSurfaceCaptureForUI(std::shared_ptr<RSNode> node,
-    std::shared_ptr<SurfaceCaptureCallback> callback, float scaleX, float scaleY,
-    bool isSync, const Drawing::Rect& specifiedAreaRect)
-{
-    if (!node) {
-        ROSEN_LOGW("RSInterfaces::TakeSurfaceCaptureForUI rsnode is nullpter return");
-        return false;
-    }
-    // textureExportNode process cmds in renderThread of application, isSync is unnecessary.
-    if (node->IsTextureExportNode()) {
-        ROSEN_LOGD("RSInterfaces::TakeSurfaceCaptureForUI rsNode [%{public}" PRIu64
-            "] is textureExportNode, set isSync false", node->GetId());
-        isSync = false;
-    }
-    if (!((node->GetType() == RSUINodeType::ROOT_NODE) ||
-          (node->GetType() == RSUINodeType::CANVAS_NODE) ||
-          (node->GetType() == RSUINodeType::CANVAS_DRAWING_NODE) ||
-          (node->GetType() == RSUINodeType::SURFACE_NODE))) {
-        ROSEN_LOGE("RSInterfaces::TakeSurfaceCaptureForUI unsupported node type return");
-        return false;
-    }
-    RSSurfaceCaptureConfig captureConfig;
-    captureConfig.scaleX = scaleX;
-    captureConfig.scaleY = scaleY;
-    captureConfig.captureType = SurfaceCaptureType::UICAPTURE;
-    captureConfig.isSync = isSync;
-    captureConfig.specifiedAreaRect = specifiedAreaRect;
-    if (RSSystemProperties::GetUniRenderEnabled()) {
-        if (isSync) {
-            node->SetTakeSurfaceForUIFlag();
-        }
-        return renderServiceClient_->TakeSurfaceCapture(node->GetId(), callback, captureConfig, {}, specifiedAreaRect);
-    } else {
-        return TakeSurfaceCaptureForUIWithoutUni(node->GetId(), callback, scaleX, scaleY);
-    }
-}
-
-std::vector<std::pair<NodeId, std::shared_ptr<Media::PixelMap>>>
-    RSInterfaces::TakeSurfaceCaptureSoloNodeList(std::shared_ptr<RSNode> node)
-{
-    std::vector<std::pair<NodeId, std::shared_ptr<Media::PixelMap>>> pixelMapIdPairVector;
-    if (!node) {
-        ROSEN_LOGW("RSInterfaces::TakeSurfaceCaptureSoloNodeList rsnode is nullpter return");
-        return pixelMapIdPairVector;
-    }
-    if (!((node->GetType() == RSUINodeType::ROOT_NODE) ||
-          (node->GetType() == RSUINodeType::CANVAS_NODE) ||
-          (node->GetType() == RSUINodeType::CANVAS_DRAWING_NODE) ||
-          (node->GetType() == RSUINodeType::SURFACE_NODE))) {
-        ROSEN_LOGE("RSInterfaces::TakeSurfaceCaptureSoloNodeList unsupported node type return");
-        return pixelMapIdPairVector;
-    }
-    RSSurfaceCaptureConfig captureConfig;
-    captureConfig.isSoloNodeUiCapture = true;
-    if (RSSystemProperties::GetUniRenderEnabled()) {
-        pixelMapIdPairVector = renderServiceClient_->TakeSurfaceCaptureSoloNode(node->GetId(), captureConfig);
-        return pixelMapIdPairVector;
-    } else {
-        ROSEN_LOGE("RSInterfaces::TakeSurfaceCaptureSoloNodeList UniRender is not enabled return");
-        return pixelMapIdPairVector;
-    }
-}
-
-bool RSInterfaces::TakeUICaptureInRange(std::shared_ptr<RSNode> beginNode, std::shared_ptr<RSNode> endNode,
-    bool useBeginNodeSize, std::shared_ptr<SurfaceCaptureCallback> callback, float scaleX, float scaleY, bool isSync)
-{
-    if (!beginNode) {
-        ROSEN_LOGW("RSInterfaces::TakeUICaptureInRange beginNode is nullpter return");
-        return false;
-    }
-    if (!endNode) {
-        return TakeSurfaceCaptureForUI(beginNode, callback, scaleX, scaleY, isSync);
-    }
-    // textureExportNode process cmds in renderThread of application, isSync is unnecessary.
-    if (beginNode->IsTextureExportNode()) {
-        ROSEN_LOGD("RSInterfaces::TakeUICaptureInRange beginNode [%{public}" PRIu64
-            "] is textureExportNode, set isSync false", beginNode->GetId());
-        isSync = false;
-    }
-    if (!((beginNode->GetType() == RSUINodeType::ROOT_NODE) ||
-          (beginNode->GetType() == RSUINodeType::CANVAS_NODE) ||
-          (beginNode->GetType() == RSUINodeType::CANVAS_DRAWING_NODE) ||
-          (beginNode->GetType() == RSUINodeType::SURFACE_NODE))) {
-        ROSEN_LOGE("RSInterfaces::TakeUICaptureInRange unsupported node type return");
-        return false;
-    }
-    RSSurfaceCaptureConfig captureConfig;
-    captureConfig.scaleX = scaleX;
-    captureConfig.scaleY = scaleY;
-    captureConfig.captureType = SurfaceCaptureType::UICAPTURE;
-    captureConfig.isSync = isSync;
-    captureConfig.uiCaptureInRangeParam.endNodeId = endNode->GetId();
-    captureConfig.uiCaptureInRangeParam.useBeginNodeSize = useBeginNodeSize;
-    if (RSSystemProperties::GetUniRenderEnabled()) {
-        if (isSync) {
-            beginNode->SetTakeSurfaceForUIFlag();
-        }
-        return renderServiceClient_->TakeUICaptureInRange(beginNode->GetId(), callback, captureConfig);
-    } else {
-        return TakeSurfaceCaptureForUIWithoutUni(beginNode->GetId(), callback, scaleX, scaleY);
-    }
 }
 
 bool RSInterfaces::RegisterTypeface(std::shared_ptr<Drawing::Typeface>& typeface)
@@ -622,11 +527,6 @@ void RSInterfaces::RepaintEverything()
     renderServiceClient_->RepaintEverything();
 }
 
-void RSInterfaces::ForceRefreshOneFrameWithNextVSync()
-{
-    renderServiceClient_->ForceRefreshOneFrameWithNextVSync();
-}
-
 void RSInterfaces::DisablePowerOffRenderControl(ScreenId id)
 {
     RS_LOGD("RSInterfaces::DisablePowerOffRenderControl.");
@@ -642,23 +542,6 @@ void RSInterfaces::SetScreenPowerStatus(ScreenId id, ScreenPowerStatus status)
 }
 
 #endif // !ROSEN_ARKUI_X
-bool RSInterfaces::TakeSurfaceCaptureForUIWithoutUni(NodeId id,
-    std::shared_ptr<SurfaceCaptureCallback> callback, float scaleX, float scaleY)
-{
-    std::function<void()> offscreenRenderTask = [scaleX, scaleY, callback, id, this]() -> void {
-        ROSEN_LOGD(
-            "RSInterfaces::TakeSurfaceCaptureForUIWithoutUni callback->OnOffscreenRender nodeId:"
-            "[%{public}" PRIu64 "]", id);
-        ROSEN_TRACE_BEGIN(HITRACE_TAG_GRAPHIC_AGP, "RSRenderThread::TakeSurfaceCaptureForUIWithoutUni");
-        std::shared_ptr<RSDividedUICapture> rsDividedUICapture =
-            std::make_shared<RSDividedUICapture>(id, scaleX, scaleY);
-        std::shared_ptr<Media::PixelMap> pixelmap = rsDividedUICapture->TakeLocalCapture();
-        ROSEN_TRACE_END(HITRACE_TAG_GRAPHIC_AGP);
-        callback->OnSurfaceCapture(pixelmap);
-    };
-    RSRenderThread::Instance().PostTask(offscreenRenderTask);
-    return true;
-}
 
 #ifndef ROSEN_ARKUI_X
 RSScreenModeInfo RSInterfaces::GetScreenActiveMode(ScreenId id)
@@ -1133,44 +1016,6 @@ void RSInterfaces::SetFreeMultiWindowStatus(bool enable)
     renderServiceClient_->SetFreeMultiWindowStatus(enable);
 }
 
-bool RSInterfaces::RegisterTransactionDataCallback(uint64_t token, uint64_t timeStamp, std::function<void()> callback)
-{
-    RS_LOGD("interface::RegisterTransactionDataCallback, timeStamp: %{public}"
-        PRIu64 " token: %{public}" PRIu64, timeStamp, token);
-    return renderServiceClient_->RegisterTransactionDataCallback(token, timeStamp, callback);
-}
-
-bool RSInterfaces::RegisterSurfaceBufferCallback(pid_t pid, uint64_t uid,
-    std::shared_ptr<SurfaceBufferCallback> callback)
-{
-    if (callback == nullptr) {
-        ROSEN_LOGE("RSInterfaces::RegisterSurfaceBufferCallback callback == nullptr.");
-        return false;
-    }
-    RSSurfaceBufferCallbackManager::Instance().RegisterSurfaceBufferCallback(pid, uid,
-        new (std::nothrow) RSDefaultSurfaceBufferCallback ({
-            .OnFinish = [callback](const FinishCallbackRet& ret) {
-                callback->OnFinish(ret);
-            },
-            .OnAfterAcquireBuffer = [callback](const AfterAcquireBufferRet& ret) {
-                callback->OnAfterAcquireBuffer(ret);
-            },
-        })
-    );
-    return renderServiceClient_->RegisterSurfaceBufferCallback(pid, uid, callback);
-}
-
-bool RSInterfaces::UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid)
-{
-    RSSurfaceBufferCallbackManager::Instance().UnregisterSurfaceBufferCallback(pid, uid);
-    return renderServiceClient_->UnregisterSurfaceBufferCallback(pid, uid);
-}
-
-void RSInterfaces::SetLayerTopForHWC(NodeId nodeId, bool isTop, uint32_t zOrder)
-{
-    renderServiceClient_->SetLayerTopForHWC(nodeId, isTop, zOrder);
-}
-
 void RSInterfaces::SetLayerTop(const std::string &nodeIdStr, bool isTop)
 {
     renderServiceClient_->SetLayerTop(nodeIdStr, isTop);
@@ -1191,11 +1036,6 @@ void RSInterfaces::NotifyScreenSwitched()
     RS_TRACE_NAME("NotifyScreenSwitched");
     ROSEN_LOGI("RSInterfaces::%{public}s", __func__);
     renderServiceClient_->NotifyScreenSwitched();
-}
-
-void RSInterfaces::SetWindowContainer(NodeId nodeId, bool value)
-{
-    renderServiceClient_->SetWindowContainer(nodeId, value);
 }
 
 int32_t RSInterfaces::RegisterSelfDrawingNodeRectChangeCallback(

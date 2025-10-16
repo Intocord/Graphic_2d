@@ -24,8 +24,17 @@
 #include <unistd.h>
 
 #include "message_parcel.h"
+<<<<<<< HEAD
 #include "rs_render_service_connection_proxy.h"
 #include "rs_render_service_proxy.h"
+=======
+#include "rs_render_service_proxy.h"
+
+#include "pipeline/rs_render_thread.h"
+#include "platform/common/rs_log.h"
+#include "transaction/zidl/rs_client_to_render_connection_proxy.h"
+#include "transaction/zidl/rs_client_to_service_connection_proxy.h"
+>>>>>>> ca25e5ef0f (Multi-screen total)
 
 #include "pipeline/rs_render_thread.h"
 #include "platform/common/rs_log.h"
@@ -66,9 +75,14 @@ RSRenderServiceConnectHub::~RSRenderServiceConnectHub() noexcept
             "~RSRenderServiceConnectHub Remove connection token and deathRecipient_ failed, renderService_ is null");
         return;
     }
+<<<<<<< HEAD
     ROSEN_LOGI("~RSRenderServiceConnectHub");
     renderService_->RemoveConnection(token_);
     conn_ = nullptr;
+=======
+
+    // renderService_->RemoveConnection(token_); // chenke fix
+>>>>>>> ca25e5ef0f (Multi-screen total)
     if (renderService_->AsObject() && deathRecipient_) {
         renderService_->AsObject()->RemoveDeathRecipient(deathRecipient_);
     }
@@ -79,30 +93,53 @@ RSRenderServiceConnectHub::~RSRenderServiceConnectHub() noexcept
     }
 }
 
-sptr<RSIRenderServiceConnection> RSRenderServiceConnectHub::GetRenderService()
+std::pair<sptr<RSIClientToServiceConnection>, sptr<RSIClientToRenderConnection>> RSRenderServiceConnectHub::GetRenderService()
 {
     auto connHub = RSRenderServiceConnectHub::GetInstance();
-    return connHub == nullptr ? nullptr : connHub->GetRenderServiceConnection();
+    return connHub == nullptr ? std::make_pair(nullptr, nullptr) : connHub->GetRenderServiceConnection();
 }
 
-sptr<RSIRenderServiceConnection> RSRenderServiceConnectHub::GetRenderServiceConnection()
+std::pair<sptr<RSIClientToServiceConnection>, sptr<RSIClientToRenderConnection>> RSRenderServiceConnectHub::GetRenderServiceConnection()
 {
-    std::lock_guard<std::mutex> lock(mutex_);
+    sptr<RSIClientToRenderConnection> renderConn = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        for (auto& [_, conn] : renderConns_) {
+            renderConn = conn;
+        }
+    }
+
     if (conn_ != nullptr && renderService_ != nullptr) {
-        return conn_;
+        return std::make_pair(conn_, renderConn);
     }
 
     if (!Connect()) {
-        ROSEN_LOGE("RenderService connect fail");
-        return nullptr;
+        ROSEN_LOGE("dmulti_process RenderService connect fail");
+        return std::make_pair(nullptr, nullptr);
     }
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        for (auto& [_, conn] : renderConns_) {
+            renderConn = conn;
+        }
+    }
+    return std::make_pair(conn_, renderConn);
+}
 
-    return conn_;
+std::map<ScreenId, sptr<RSIClientToRenderConnection>> RSRenderServiceConnectHub::GetAllClientToRenderConnection()
+{
+    auto connHub = RSRenderServiceConnectHub::GetInstance();
+    if (!connHub) {
+        RS_LOGE("RSRenderServiceConnectHub::%{public}s, can not GetInstance", __func__);
+        return std::map<ScreenId, sptr<RSIClientToRenderConnection>> {};
+    }
+    std::lock_guard<std::mutex> lock(connHub->mutex_);
+    return connHub->renderConns_;
 }
 
 bool RSRenderServiceConnectHub::Connect()
 {
-    RS_LOGD("RSRenderServiceConnectHub::Connect");
+    RS_LOGD("dmulti_process RSRenderServiceConnectHub::Connect");
     int tryCnt = 0;
     sptr<RSIRenderService> renderService = nullptr;
     do {
@@ -111,7 +148,7 @@ bool RSRenderServiceConnectHub::Connect()
         ++tryCnt;
         // try most 5 times to get render service.
         if (tryCnt == 5) {
-            ROSEN_LOGD("RSRenderServiceConnectHub::Connect failed, tried %{public}d times.", tryCnt);
+            ROSEN_LOGD("dmulti_process RSRenderServiceConnectHub::Connect failed, tried %{public}d times.", tryCnt);
             break;
         }
 
@@ -130,31 +167,28 @@ bool RSRenderServiceConnectHub::Connect()
     } while (true);
 
     if (renderService == nullptr) {
-        ROSEN_LOGD("RSRenderServiceConnectHub::Connect, failed to get render service proxy.");
+        ROSEN_LOGD("dmulti_process RSRenderServiceConnectHub::Connect, failed to get render service proxy.");
         return false;
     }
     wptr<RSRenderServiceConnectHub> rsConnhub = this;
     deathRecipient_ = new RenderServiceDeathRecipient(rsConnhub);
     if (!renderService->AsObject()->AddDeathRecipient(deathRecipient_)) {
-        ROSEN_LOGW("RSRenderServiceConnectHub::Connect, failed to AddDeathRecipient of render service.");
+        ROSEN_LOGW("dmulti_process RSRenderServiceConnectHub::Connect, failed to AddDeathRecipient of render service.");
     }
 
     if (token_ == nullptr) {
         token_ = new IRemoteStub<RSIConnectionToken>();
     }
-    sptr<RSIRenderServiceConnection> conn = renderService->CreateConnection(token_);
+    auto [conn, renderConn] = renderService->CreateConnection(token_);
 
     if (conn == nullptr) {
-        ROSEN_LOGD("RSRenderServiceConnectHub::Connect, failed to CreateConnection to render service.");
+        ROSEN_LOGD("dmulti_process RSRenderServiceConnectHub::Connect, failed to CreateConnection to render service.");
         return false;
     }
 
     renderService_ = renderService;
     conn_ = conn;
-
-    if (onConnectCallback_) {
-        onConnectCallback_(conn_);
-    }
+    renderConn_ = renderConn;
 
     return true;
 }
@@ -188,5 +222,6 @@ void RSRenderServiceConnectHub::RenderServiceDeathRecipient::OnRemoteDied(const 
 
     rsConnHub->ConnectDied();
 }
+
 } // namespace Rosen
 } // namespace OHOS

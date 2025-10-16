@@ -3709,6 +3709,7 @@ void RSRenderNode::SetNodeName(const std::string& nodeName)
         return;
     }
     // For LTPO: Record nodes that match the interested UI framework.
+    // TODO zsw adaptation
     auto& uiFrameworkTypeTable = context->GetUiFrameworkTypeTable();
     for (auto uiFwkType : uiFrameworkTypeTable) {
         if (nodeName.rfind(uiFwkType, 0) == 0) {
@@ -4130,10 +4131,15 @@ void RSRenderNode::ValidateLightResources()
     auto& properties = GetMutableRenderProperties();
     if (properties.GetLightSource() && properties.GetLightSource()->IsLightSourceValid()) {
         properties.CalculateAbsLightPosition();
-        RSPointLightManager::Instance()->AddDirtyLightSource(weak_from_this());
+        RSPointLightManager::Instance(GetLogicalDisplayNodeId())->AddDirtyLightSource(weak_from_this());
     }
+<<<<<<< HEAD
     if (properties.GetIlluminated() && properties.GetIlluminated()->IsIlluminatedValid()) {
         RSPointLightManager::Instance()->AddDirtyIlluminated(weak_from_this());
+=======
+    if (properties.illuminatedPtr_ && properties.illuminatedPtr_->IsIlluminatedValid()) {
+        RSPointLightManager::Instance(GetLogicalDisplayNodeId())->AddDirtyIlluminated(weak_from_this());
+>>>>>>> ca25e5ef0f (Multi-screen total)
     }
 }
 

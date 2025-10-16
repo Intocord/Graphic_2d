@@ -384,13 +384,13 @@ void RSMagicPointerRenderManager::RunColorPickerTask()
 std::shared_ptr<Drawing::Image> RSMagicPointerRenderManager::GetIntersectImageByLayer(BufferDrawParam& param)
 {
 #ifdef RS_ENABLE_UNI_RENDER
-    auto screenManager = CreateOrGetScreenManager();
-    if (screenManager == nullptr) {
-        RS_LOGE("RSPointerRenderManager::GetIntersectImageByLayer screenManager is null.");
-        return nullptr;
-    }
-    auto screenInfo = screenManager->QueryScreenInfo(param.screenId);
-    param.matrix.PostScale(screenInfo.GetRogWidthRatio(), screenInfo.GetRogHeightRatio());
+    // auto screenManager = CreateOrGetScreenManager();
+    // if (screenManager == nullptr) {
+    //     RS_LOGE("RSPointerRenderManager::GetIntersectImageByLayer screenManager is null.");
+    //     return nullptr;
+    // }
+    // auto screenInfo = screenManager->QueryScreenInfo(param.screenId);
+    // param.matrix.PostScale(screenInfo.GetRogWidthRatio(), screenInfo.GetRogHeightRatio());
 
     Drawing::Matrix mat;
     bool flag = param.matrix.Invert(mat);

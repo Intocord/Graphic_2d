@@ -1590,4 +1590,420 @@ HWTEST_F(RSRoundCornerDisplayTest, RoundCornerDisplayPrintRCD, TestSize.Level1)
     delete rcdInstance.rog_;
     rcdInstance.rog_ = nullptr;
 }
+<<<<<<< HEAD
+=======
+
+/*
+ * @tc.name: RcdVisitorPrepareResourceBuffer
+ * @tc.desc: Test RSRcdRenderVisitor PrepareResourceBuffer func
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRoundCornerDisplayTest, RcdVisitorPrepareResourceBuffer, TestSize.Level1)
+{
+    auto rcdNode = RSRcdSurfaceRenderNode::Create(0, static_cast<RCDSurfaceType>(RCDSurfaceType::BOTTOM));
+    if (rcdNode == nullptr) {
+        return;
+    }
+    auto layerInfo = std::make_shared<rs_rcd::RoundCornerLayer>(rs_rcd::RoundCornerLayer{
+        "test",      // fileName
+        1,           // offsetX
+        1,           // offsetY
+        "test.bin",  // binFileName
+        10000,       // bufferSize
+        2,           // cldWidth
+        2,           // cldHeight
+        nullptr      // null ptr
+    });
+
+    auto rcdVisitor = std::make_shared<RSRcdRenderVisitor>();
+    EXPECT_TRUE(!rcdVisitor->PrepareResourceBuffer(*rcdNode, layerInfo));
+    EXPECT_TRUE(!rcdVisitor->PrepareResourceBuffer(*rcdNode, layerInfo));
+
+    InitRcdRenderParams(rcdNode->renderDrawable_->renderParams_.get());
+    std::shared_ptr<rs_rcd::RoundCornerLayer> layerInfoNull = nullptr;
+    EXPECT_TRUE(!rcdVisitor->PrepareResourceBuffer(*rcdNode, layerInfoNull));
+    EXPECT_TRUE(!rcdVisitor->PrepareResourceBuffer(*rcdNode, layerInfo));
+
+    const char* path = "port_down.png";
+    auto layerInfoValid = std::make_shared<rs_rcd::RoundCornerLayer>(rs_rcd::RoundCornerLayer{
+        "test",                     // fileName
+        1,                          // offsetX
+        1,                          // offsetY
+        "test.bin",                 // binFileName
+        10000,                      // bufferSize
+        2,                          // cldWidth
+        2,                          // cldHeight
+        LoadBitmapFromFile(path)    // valid image
+    });
+    if (layerInfo->curBitmap != nullptr) {
+        EXPECT_TRUE(!rcdVisitor->PrepareResourceBuffer(*rcdNode, layerInfoValid));
+    }
+}
+
+/*
+ * @tc.name: RcdVisitorPrepareResourceBufferInvalid
+ * @tc.desc: Test RSRcdRenderVisitor PrepareResourceBuffer func
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRoundCornerDisplayTest, RcdVisitorPrepareResourceBufferInvalid, TestSize.Level1)
+{
+    auto rcdNode = RSRcdSurfaceRenderNode::Create(0, static_cast<RCDSurfaceType>(RCDSurfaceType::TOP));
+    if (rcdNode == nullptr) {
+        return;
+    }
+    auto layerInfo = std::make_shared<rs_rcd::RoundCornerLayer>(rs_rcd::RoundCornerLayer{
+        "test",                              // fileName
+        -1,                                  // offsetX
+        -1,                                  // offsetY
+        "",                                  // binFileName
+        0,                                   // bufferSize
+        0,                                   // cldWidth
+        0,                                   // cldHeight
+        std::make_shared<Drawing::Bitmap>(), // null image
+    });
+
+    auto rcdVisitor = std::make_shared<RSRcdRenderVisitor>();
+    EXPECT_TRUE(!rcdVisitor->PrepareResourceBuffer(*rcdNode, layerInfo));
+    std::shared_ptr<rs_rcd::RoundCornerLayer> layerInfoNull = nullptr;
+    EXPECT_TRUE(!rcdVisitor->PrepareResourceBuffer(*rcdNode, layerInfoNull));
+    EXPECT_TRUE(!rcdVisitor->PrepareResourceBuffer(*rcdNode, layerInfo));
+}
+
+/*
+ * @tc.name: RcdVisitorProcessRcdSurfaceRenderNode
+ * @tc.desc: Test RSRcdRenderVisitor ProcessRcdSurfaceRenderNode func
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRoundCornerDisplayTest, RcdVisitorProcessRcdSurfaceRenderNode, TestSize.Level1)
+{
+    const char* path = "port_down.png";
+    auto bitmap = LoadBitmapFromFile(path);
+    if (bitmap == nullptr) {
+        std::cout << "RcdVisitorProcessRcdSurfaceRenderNode: current os no rcd source" << std::endl;
+        return;
+    }
+
+    auto rcdVisitor = std::make_shared<RSRcdRenderVisitor>();
+    auto rcdRenderNode = RSRcdSurfaceRenderNode::Create(0, static_cast<RCDSurfaceType>(RCDSurfaceType::INVALID));
+    rcdVisitor->ProcessRcdSurfaceRenderNode(*rcdRenderNode, false);
+
+    auto processor = std::make_shared<RSUniRenderProcessor>();
+    rcdVisitor->SetUniProcessor(processor);
+    EXPECT_TRUE(rcdVisitor->uniProcessor_ != nullptr);
+    rcdVisitor->ProcessRcdSurfaceRenderNode(*rcdRenderNode, false);
+
+    rcdRenderNode->rcdExtInfo_.surfaceType = RCDSurfaceType::BOTTOM;
+    rcdVisitor->ProcessRcdSurfaceRenderNode(*rcdRenderNode, true);
+
+    auto surfaceHandler = rcdRenderNode->surfaceHandler_;
+    rcdRenderNode->surfaceHandler_ = nullptr;
+    rcdVisitor->ProcessRcdSurfaceRenderNode(*rcdRenderNode, false);
+
+    rcdRenderNode->surfaceHandler_ = surfaceHandler;
+    rcdRenderNode->surfaceHandler_->buffer_.buffer = nullptr;
+    rcdVisitor->ProcessRcdSurfaceRenderNode(*rcdRenderNode, false);
+
+    auto surfaceBuffer = new SurfaceBufferImpl();
+    rcdRenderNode->surfaceHandler_->buffer_.buffer = surfaceBuffer;
+    rcdVisitor->ProcessRcdSurfaceRenderNode(*rcdRenderNode, false);
+}
+
+/*
+ * @tc.name: PrepareHardwareResourceBuffer01
+ * @tc.desc: Test RSRoundCornerDisplayTest.PrepareHardwareResourceBuffer01
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRoundCornerDisplayTest, PrepareHardwareResourceBuffer01, TestSize.Level1)
+{
+    auto rcdRenderNode = RSRcdSurfaceRenderNode::Create(0, static_cast<RCDSurfaceType>(RCDSurfaceType::BOTTOM));
+
+    bool flag = rcdRenderNode->PrepareHardwareResourceBuffer(nullptr);
+    EXPECT_TRUE(!flag);
+
+    const char* path = "port_down.png";
+    auto layerInfo = std::make_shared<rs_rcd::RoundCornerLayer>(rs_rcd::RoundCornerLayer{
+        "test",                     // fileName
+        1,                          // offsetX
+        1,                          // offsetY
+        "test.bin",                 // binFileName
+        10000,                      // bufferSize
+        2,                          // cldWidth
+        2,                          // cldHeight
+        LoadBitmapFromFile(path)    // valid image
+    });
+    flag = rcdRenderNode->PrepareHardwareResourceBuffer(layerInfo);
+    EXPECT_TRUE(!flag);
+
+    if (layerInfo->curBitmap == nullptr) {
+        std::cout << "PrepareHardwareResourceBufferTest: current os no rcd source" << std::endl;
+        return;
+    }
+
+    rcdRenderNode->SetRenderDisplayRect(RectU(0, 0, 10, 10));
+    rcdRenderNode->PrepareHardwareResourceBuffer(layerInfo);
+    uint32_t size = 10;
+    rcdRenderNode->SetRcdBufferSize(size);
+    auto bufferSize = rcdRenderNode->GetRcdBufferSize();
+    EXPECT_EQ(bufferSize, size);
+
+    uint32_t height = 20;
+    rcdRenderNode->SetRcdBufferHeight(height);
+    auto bufferHeight = rcdRenderNode->GetRcdBufferHeight();
+    EXPECT_EQ(bufferHeight, height);
+
+    uint32_t width = 100;
+    rcdRenderNode->SetRcdBufferWidth(width);
+    auto bufferWidth = rcdRenderNode->GetRcdBufferWidth();
+    EXPECT_EQ(bufferWidth, width);
+    rcdRenderNode->PrepareHardwareResourceBuffer(nullptr);
+    rcdRenderNode->PrepareHardwareResourceBuffer(layerInfo);
+    width = 0;
+    rcdRenderNode->SetRcdBufferWidth(width);
+    EXPECT_EQ(rcdRenderNode->GetRcdBufferWidth(), width);
+}
+
+/*
+ * @tc.name: PrepareHardwareResourceBuffer02
+ * @tc.desc: Test RSRoundCornerDisplayTest.PrepareHardwareResourceBuffer02
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRoundCornerDisplayTest, PrepareHardwareResourceBuffer02, TestSize.Level1)
+{
+    auto rcdRenderNode = RSRcdSurfaceRenderNode::Create(0, static_cast<RCDSurfaceType>(RCDSurfaceType::BOTTOM));
+
+    bool flag = rcdRenderNode->PrepareHardwareResourceBuffer(nullptr);
+    EXPECT_TRUE(!flag);
+
+    auto layerInfo = std::make_shared<rs_rcd::RoundCornerLayer>(rs_rcd::RoundCornerLayer{
+        "test",                              // fileName
+        1,                                   // offsetX
+        1,                                   // offsetY
+        "test.bin",                          // binFileName
+        10000,                               // bufferSize
+        2,                                   // cldWidth
+        2,                                   // cldHeight
+        std::make_shared<Drawing::Bitmap>()  // valid image
+    });
+
+    flag = rcdRenderNode->PrepareHardwareResourceBuffer(layerInfo);
+    EXPECT_TRUE(!flag);
+
+    Drawing::BitmapFormat format = { Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::AlphaType::ALPHATYPE_PREMUL };
+    layerInfo->curBitmap->Build(10, 0, format);
+    flag = rcdRenderNode->PrepareHardwareResourceBuffer(layerInfo);
+    EXPECT_TRUE(!flag);
+
+    layerInfo->curBitmap->Build(0, 10, format);
+    flag = rcdRenderNode->PrepareHardwareResourceBuffer(layerInfo);
+    EXPECT_TRUE(!flag);
+
+    layerInfo->curBitmap->Build(10, 10, format);
+    flag = rcdRenderNode->PrepareHardwareResourceBuffer(layerInfo);
+    EXPECT_TRUE(!flag);
+
+    rcdRenderNode->SetRenderDisplayRect(RectU(0, 0, 10, 10));
+    flag = rcdRenderNode->PrepareHardwareResourceBuffer(layerInfo);
+
+    rcdRenderNode->SetRcdBufferHeight(10);
+    rcdRenderNode->SetRcdBufferWidth(10);
+    flag = rcdRenderNode->PrepareHardwareResourceBuffer(layerInfo);
+
+    rcdRenderNode->rcdExtInfo_.surfaceType = RCDSurfaceType::TOP;
+    flag = rcdRenderNode->PrepareHardwareResourceBuffer(layerInfo);
+}
+
+/*
+ * @tc.name: RcdSurfaceRenderNodeOnSyncTest
+ * @tc.desc: Test RSRoundCornerDisplayTest.RcdSurfaceRenderNodeOnSyncTest
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRoundCornerDisplayTest, RcdSurfaceRenderNodeOnSyncTest, TestSize.Level1)
+{
+    auto rcdRenderNode = RSRcdSurfaceRenderNode::Create(0, static_cast<RCDSurfaceType>(RCDSurfaceType::BOTTOM));
+
+    InitRcdRenderParams(rcdRenderNode->stagingRenderParams_.get());
+    InitRcdRenderParamsUnsync(rcdRenderNode->renderDrawable_->renderParams_.get());
+    auto nodeParams = static_cast<RSRcdRenderParams*>(rcdRenderNode->stagingRenderParams_.get());
+    auto drawableParams = static_cast<RSRcdRenderParams *>(rcdRenderNode->renderDrawable_->renderParams_.get());
+
+    auto tempParams = std::move(rcdRenderNode->stagingRenderParams_);
+    rcdRenderNode->OnSync();
+    EXPECT_NE(nodeParams->GetPathBin(), drawableParams->GetPathBin());
+    rcdRenderNode->stagingRenderParams_ = std::move(tempParams);
+
+    auto tempDrawable = rcdRenderNode->renderDrawable_;
+    rcdRenderNode->renderDrawable_ = nullptr;
+    rcdRenderNode->OnSync();
+    EXPECT_NE(nodeParams->GetPathBin(), drawableParams->GetPathBin());
+    rcdRenderNode->renderDrawable_ = tempDrawable;
+
+    EXPECT_NE(nodeParams->pathBin_, drawableParams->pathBin_);
+    EXPECT_NE(nodeParams->bufferSize_, drawableParams->bufferSize_);
+    EXPECT_NE(nodeParams->cldWidth_, drawableParams->cldWidth_);
+    EXPECT_NE(nodeParams->cldHeight_, drawableParams->cldHeight_);
+    EXPECT_NE(nodeParams->srcRect_.GetWidth(), drawableParams->srcRect_.GetWidth());
+    EXPECT_NE(nodeParams->dstRect_.GetWidth(), drawableParams->dstRect_.GetWidth());
+    EXPECT_NE(nodeParams->rcdBitmap_, drawableParams->rcdBitmap_);
+    EXPECT_NE(nodeParams->rcdEnabled_, drawableParams->rcdEnabled_);
+    EXPECT_NE(nodeParams->resourceChanged_, drawableParams->resourceChanged_);
+
+    nodeParams->resourceChanged_ = false;
+    nodeParams->rcdEnabled_ = !RSSingleton<RoundCornerDisplayManager>::GetInstance().GetRcdEnable();
+    rcdRenderNode->OnSync();
+    EXPECT_EQ(nodeParams->rcdEnabled_, RSSingleton<RoundCornerDisplayManager>::GetInstance().GetRcdEnable());
+
+    nodeParams->resourceChanged_ = true;
+    rcdRenderNode->OnSync();
+
+    EXPECT_EQ(nodeParams->pathBin_, drawableParams->pathBin_);
+    EXPECT_EQ(nodeParams->bufferSize_, drawableParams->bufferSize_);
+    EXPECT_EQ(nodeParams->cldWidth_, drawableParams->cldWidth_);
+    EXPECT_EQ(nodeParams->cldHeight_, drawableParams->cldHeight_);
+    EXPECT_EQ(nodeParams->srcRect_.GetWidth(), drawableParams->srcRect_.GetWidth());
+    EXPECT_EQ(nodeParams->dstRect_.GetWidth(), drawableParams->dstRect_.GetWidth());
+    EXPECT_EQ(nodeParams->rcdBitmap_, drawableParams->rcdBitmap_);
+    EXPECT_EQ(nodeParams->rcdEnabled_, drawableParams->rcdEnabled_);
+    EXPECT_EQ(nodeParams->resourceChanged_, drawableParams->resourceChanged_);
+}
+
+/*
+ * @tc.name: DoProcessRenderMainThreadTaskTest
+ * @tc.desc: Test RSRoundCornerDisplayTest.DoProcessRenderMainThreadTaskTest
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRoundCornerDisplayTest, DoProcessRenderMainThreadTaskTest, TestSize.Level1)
+{
+    auto rcdRenderNode = RSRcdSurfaceRenderNode::Create(0, static_cast<RCDSurfaceType>(RCDSurfaceType::INVALID));
+
+    const char* path = "port_down.png";
+    auto bitmap = LoadBitmapFromFile(path);
+    if (bitmap == nullptr) {
+        std::cout << "DoProcessRenderMainThreadTaskTest: current os no rcd source" << std::endl;
+        return;
+    }
+
+    rcdRenderNode->DoProcessRenderMainThreadTask(true, nullptr);
+
+    auto processor = std::make_shared<RSUniRenderProcessor>();
+    rcdRenderNode->DoProcessRenderMainThreadTask(true, processor);
+
+    rcdRenderNode->rcdExtInfo_.surfaceType = RCDSurfaceType::BOTTOM;
+    rcdRenderNode->DoProcessRenderMainThreadTask(true, processor);
+
+    auto surfaceHandler = rcdRenderNode->surfaceHandler_;
+    rcdRenderNode->surfaceHandler_ = nullptr;
+    rcdRenderNode->DoProcessRenderMainThreadTask(false, processor);
+
+    rcdRenderNode->surfaceHandler_ = surfaceHandler;
+    rcdRenderNode->surfaceHandler_->buffer_.buffer = nullptr;
+    rcdRenderNode->DoProcessRenderMainThreadTask(false, processor);
+
+    auto surfaceBuffer = new SurfaceBufferImpl();
+    rcdRenderNode->surfaceHandler_->buffer_.buffer = surfaceBuffer;
+    rcdRenderNode->DoProcessRenderMainThreadTask(false, processor);
+
+    EXPECT_TRUE(processor->layers_.size() == 0);
+}
+
+/*
+ * @tc.name: RegisterRcdMsgTest
+ * @tc.desc: Test RSRoundCornerDisplayTest.RegisterRcdMsgTest
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRoundCornerDisplayTest, RegisterRcdMsgTest, TestSize.Level1)
+{
+    auto& rcdInstance = RSSingleton<RoundCornerDisplayManager>::GetInstance();
+    auto& msgBus = RSSingleton<RsMessageBus>::GetInstance();
+    EXPECT_TRUE(!rcdInstance.isRcdMessageRegisted_);
+
+    rcdInstance.RegisterRcdMsg();
+    EXPECT_TRUE(rcdInstance.isRcdMessageRegisted_ == rcdInstance.GetRcdEnable());
+
+    NodeId id = 0;
+    msgBus.SendMsg<NodeId, uint32_t, uint32_t, uint32_t, uint32_t>(TOPIC_RCD_DISPLAY_SIZE, id, 0, 0, 0, 0);
+    msgBus.SendMsg<NodeId, ScreenRotation>(TOPIC_RCD_DISPLAY_ROTATION, id, ScreenRotation::ROTATION_0);
+    msgBus.SendMsg<NodeId, int>(TOPIC_RCD_DISPLAY_NOTCH, id, 0);
+    msgBus.SendMsg<NodeId, bool>(TOPIC_RCD_DISPLAY_HWRESOURCE, id, 0);
+}
+
+/*
+ * @tc.name: RcdCldLayerInfoTest
+ * @tc.desc: Test RSRoundCornerDisplayTest.RcdCldLayerInfoTest
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRoundCornerDisplayTest, RcdCldLayerInfoTest, TestSize.Level1)
+{
+    auto rcdNode = RSRcdSurfaceRenderNode::Create(0, static_cast<RCDSurfaceType>(RCDSurfaceType::BOTTOM));
+
+    InitRcdCldLayerInfo(&rcdNode->cldLayerInfo_);
+    rcdNode->UpdateRcdRenderParams(true, nullptr);
+
+    auto rcdParams = static_cast<RSRcdRenderParams*>(rcdNode->stagingRenderParams_.get());
+    EXPECT_TRUE(rcdParams->GetPathBin() == "/sys_prod/etc/display/RoundCornerDisplay/test.bin");
+    EXPECT_TRUE(rcdParams->GetBufferSize() == 1);
+    EXPECT_TRUE(rcdParams->GetCldWidth() == 1);
+    EXPECT_TRUE(rcdParams->GetCldHeight() == 1);
+}
+
+/*
+ * @tc.name: RcdExtInfoTest
+ * @tc.desc: Test RSRoundCornerDisplayTest.RcdExtInfoTest
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRoundCornerDisplayTest, RcdExtInfoTest, TestSize.Level1)
+{
+    auto rcdNode = RSRcdSurfaceRenderNode::Create(0, static_cast<RCDSurfaceType>(RCDSurfaceType::BOTTOM));
+
+    InitRcdExtInfo(&rcdNode->rcdExtInfo_);
+    rcdNode->UpdateRcdRenderParams(true, nullptr);
+
+    auto rcdParams = static_cast<RSRcdRenderParams*>(rcdNode->stagingRenderParams_.get());
+    EXPECT_FALSE(rcdParams->GetSrcRect().IsEmpty());
+    EXPECT_FALSE(rcdParams->GetDstRect().IsEmpty());
+
+    EXPECT_FALSE(rcdNode->GetSrcRect().IsEmpty());
+    EXPECT_FALSE(rcdNode->GetDstRect().IsEmpty());
+    EXPECT_TRUE(rcdNode->IsBottomSurface());
+
+    rcdNode->ResetCurrFrameState();
+    EXPECT_TRUE(rcdNode->GetSrcRect().IsEmpty());
+    EXPECT_TRUE(rcdNode->GetDstRect().IsEmpty());
+    EXPECT_TRUE(rcdNode->rcdExtInfo_.surfaceBounds.IsEmpty());
+    EXPECT_TRUE(rcdNode->rcdExtInfo_.frameBounds.IsEmpty());
+    EXPECT_TRUE(rcdNode->rcdExtInfo_.frameViewPort.IsEmpty());
+}
+
+/*
+ * @tc.name: RcdSourceInfoTest
+ * @tc.desc: Test RSRoundCornerDisplayTest.RcdSourceInfoTest
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRoundCornerDisplayTest, RcdSourceInfoTest, TestSize.Level1)
+{
+    auto rcdNode = RSRcdSurfaceRenderNode::Create(0, static_cast<RCDSurfaceType>(RCDSurfaceType::BOTTOM));
+
+    InitRcdSourceInfo(&rcdNode->rcdSourceInfo);
+    EXPECT_EQ(rcdNode->GetRcdBufferWidth(), 1);
+    EXPECT_EQ(rcdNode->GetRcdBufferHeight(), 1);
+    EXPECT_EQ(rcdNode->GetRcdBufferSize(), 1);
+
+    rcdNode->SetRcdBufferWidth(100);
+    rcdNode->SetRcdBufferHeight(100);
+    rcdNode->SetRcdBufferSize(10000);
+    EXPECT_EQ(rcdNode->GetRcdBufferWidth(), 100);
+    EXPECT_EQ(rcdNode->GetRcdBufferHeight(), 100);
+    EXPECT_EQ(rcdNode->GetRcdBufferSize(), 10000);
+}
+>>>>>>> ca25e5ef0f (Multi-screen total)
 } // OHOS::Rosen

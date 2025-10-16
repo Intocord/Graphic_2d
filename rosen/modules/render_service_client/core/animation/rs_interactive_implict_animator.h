@@ -37,8 +37,6 @@ class RSC_EXPORT RSInteractiveImplictAnimator : public std::enable_shared_from_t
 public:
     virtual ~RSInteractiveImplictAnimator();
     static std::shared_ptr<RSInteractiveImplictAnimator> Create(
-        const RSAnimationTimingProtocol& timingProtocol, const RSAnimationTimingCurve& timingCurve);
-    static std::shared_ptr<RSInteractiveImplictAnimator> Create(
         const std::shared_ptr<RSUIContext> rsUIContext, const RSAnimationTimingProtocol& timingProtocol,
         const RSAnimationTimingCurve& timingCurve);
     /*
@@ -48,7 +46,7 @@ public:
      *                 RSNode::Animate use self Animate protocal and curve crate aniamtion
      *
      */
-    size_t AddImplictAnimation(std::function<void()> callback);
+    size_t AddImplictAnimation(const std::shared_ptr<RSUIContext>& rsUIContext, std::function<void()> callback);
     /*
      * @brief add animations form callback
      * @param callback use RSNode::Animate to create aniamtion
@@ -56,7 +54,7 @@ public:
      *                 RSNode::Animate use self Animate protocal and curve crate aniamtion
      *
      */
-    size_t AddAnimation(std::function<void()> callback);
+    size_t AddAnimation(const std::shared_ptr<RSUIContext>& rsUIContext, std::function<void()> callback);
 
     // aniamtor operation
     int32_t StartAnimation();

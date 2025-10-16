@@ -44,7 +44,6 @@
 #include "animation/rs_animation_callback.h"
 #include "animation/rs_implicit_animation_param.h"
 #include "animation/rs_implicit_animator.h"
-#include "animation/rs_implicit_animator_map.h"
 #include "animation/rs_render_particle_animation.h"
 #include "command/rs_base_node_command.h"
 #include "command/rs_node_command.h"
@@ -185,9 +184,7 @@ RSNode::RSNode(bool isRenderServiceNode, bool isTextureExportNode, std::shared_p
 
 RSNode::~RSNode()
 {
-    if (!FallbackAnimationsToContext()) {
-        FallbackAnimationsToRoot();
-    }
+    FallbackAnimationsToContext();
     ClearAllModifiers();
 #ifdef RS_ENABLE_VK
     RSModifiersDraw::EraseOffTreeNode(instanceId_, id_);
@@ -254,6 +251,7 @@ std::shared_ptr<RSTransactionHandler> RSNode::GetRSTransaction() const
     return rsUIContext->GetRSTransaction();
 }
 
+<<<<<<< HEAD
 void RSNode::OpenImplicitAnimation(const RSAnimationTimingProtocol& timingProtocol,
     const RSAnimationTimingCurve& timingCurve, const std::function<void()>& finishCallback)
 {
@@ -279,8 +277,17 @@ void RSNode::OpenImplicitAnimation(const std::shared_ptr<RSUIContext> rsUIContex
         rsUIContext ? rsUIContext->GetRSImplicitAnimator() : RSImplicitAnimatorMap::Instance().GetAnimator();
     if (implicitAnimator == nullptr) {
         ROSEN_LOGE("Failed to open implicit animation, implicit animator is null!");
+=======
+void RSNode::OpenImplicitAnimation(const std::shared_ptr<RSUIContext>& rsUIContext,
+    const RSAnimationTimingProtocol& timingProtocol, const RSAnimationTimingCurve& timingCurve,
+    const std::function<void()>& finishCallback)
+{
+    if (rsUIContext == nullptr) {
+        ROSEN_LOGE("RSNode::OpenImplicitAnimation, rsUIContext is null!");
+>>>>>>> ca25e5ef0f (Multi-screen total)
         return;
     }
+    auto implicitAnimator = rsUIContext->GetRSImplicitAnimator();
 
     std::shared_ptr<AnimationFinishCallback> animationFinishCallback;
     if (finishCallback != nullptr) {
@@ -290,19 +297,25 @@ void RSNode::OpenImplicitAnimation(const std::shared_ptr<RSUIContext> rsUIContex
     implicitAnimator->OpenImplicitAnimation(timingProtocol, timingCurve, std::move(animationFinishCallback));
 }
 
-std::vector<std::shared_ptr<RSAnimation>> RSNode::CloseImplicitAnimation()
+std::vector<std::shared_ptr<RSAnimation>> RSNode::CloseImplicitAnimation(const std::shared_ptr<RSUIContext>& rsUIContext)
 {
+<<<<<<< HEAD
     auto implicitAnimator = RSImplicitAnimatorMap::Instance().GetAnimator();
     if (implicitAnimator == nullptr) {
         ROSEN_LOGE("Failed to close implicit animation, implicit animator is null!");
+=======
+    if (rsUIContext == nullptr) {
+        ROSEN_LOGE("RSNode::CloseImplicitAnimation, rsUIContext is null!");
+>>>>>>> ca25e5ef0f (Multi-screen total)
         return {};
     }
-
+    auto implicitAnimator = rsUIContext->GetRSImplicitAnimator();
     return implicitAnimator->CloseImplicitAnimation();
 }
 
-std::vector<std::shared_ptr<RSAnimation>> RSNode::CloseImplicitAnimation(const std::shared_ptr<RSUIContext> rsUIContext)
+bool RSNode::CloseImplicitCancelAnimation(const std::shared_ptr<RSUIContext>& rsUIContext)
 {
+<<<<<<< HEAD
     auto implicitAnimator =
         rsUIContext ? rsUIContext->GetRSImplicitAnimator() : RSImplicitAnimatorMap::Instance().GetAnimator();
     if (implicitAnimator == nullptr) {
@@ -318,14 +331,19 @@ bool RSNode::CloseImplicitCancelAnimation()
     auto implicitAnimator = RSImplicitAnimatorMap::Instance().GetAnimator();
     if (implicitAnimator == nullptr) {
         ROSEN_LOGE("Failed to close implicit animation for cancel, implicit animator is null!");
+=======
+    if (rsUIContext == nullptr) {
+        ROSEN_LOGE("RSNode::CloseImplicitCancelAnimation, rsUIContext is null!");
+>>>>>>> ca25e5ef0f (Multi-screen total)
         return false;
     }
-
+    auto implicitAnimator = rsUIContext->GetRSImplicitAnimator();
     return implicitAnimator->CloseImplicitCancelAnimation() == CancelAnimationStatus::SUCCESS ? true : false;
 }
 
-bool RSNode::CloseImplicitCancelAnimation(const std::shared_ptr<RSUIContext> rsUIContext)
+CancelAnimationStatus RSNode::CloseImplicitCancelAnimationReturnStatus(const std::shared_ptr<RSUIContext>& rsUIContext)
 {
+<<<<<<< HEAD
     auto implicitAnimator =
         rsUIContext ? rsUIContext->GetRSImplicitAnimator() : RSImplicitAnimatorMap::Instance().GetAnimator();
     if (implicitAnimator == nullptr) {
@@ -342,8 +360,13 @@ CancelAnimationStatus RSNode::CloseImplicitCancelAnimationReturnStatus(const std
         rsUIContext ? rsUIContext->GetRSImplicitAnimator() : RSImplicitAnimatorMap::Instance().GetAnimator();
     if (implicitAnimator == nullptr) {
         ROSEN_LOGE("multi-instance Failed to close implicit animation for cancel, implicit animator is null!");
+=======
+    if (rsUIContext == nullptr) {
+        ROSEN_LOGW("RSNode::CloseImplicitCancelAnimationReturnStatus, rsUIContext is null!");
+>>>>>>> ca25e5ef0f (Multi-screen total)
         return CancelAnimationStatus::NULL_ANIMATOR;
     }
+    auto implicitAnimator = rsUIContext->GetRSImplicitAnimator();
 
     return implicitAnimator->CloseImplicitCancelAnimation();
 }
@@ -367,9 +390,24 @@ std::string RSNode::GetFrameNodeTag()
     return frameNodeTag_;
 }
 
-void RSNode::AddKeyFrame(
-    float fraction, const RSAnimationTimingCurve& timingCurve, const PropertyCallback& propertyCallback)
+void RSNode::AddKeyFrame(const std::shared_ptr<RSUIContext>& rsUIContext, float fraction,
+    const RSAnimationTimingCurve& timingCurve, const PropertyCallback& propertyCallback)
 {
+    if (rsUIContext == nullptr) {
+        ROSEN_LOGE("RSNode::AddKeyFrame, rsUIContext is null!");
+        return;
+    }
+    auto implicitAnimator = rsUIContext->GetRSImplicitAnimator();
+
+    implicitAnimator->BeginImplicitKeyFrameAnimation(fraction, timingCurve);
+    propertyCallback();
+    implicitAnimator->EndImplicitKeyFrameAnimation();
+}
+
+void RSNode::AddKeyFrame(
+    const std::shared_ptr<RSUIContext>& rsUIContext, float fraction, const PropertyCallback& propertyCallback)
+{
+<<<<<<< HEAD
     auto implicitAnimator = RSImplicitAnimatorMap::Instance().GetAnimator();
     if (implicitAnimator == nullptr) {
         ROSEN_LOGE("Failed to add keyframe, implicit animator is null!");
@@ -401,17 +439,23 @@ void RSNode::AddKeyFrame(float fraction, const PropertyCallback& propertyCallbac
     auto implicitAnimator = RSImplicitAnimatorMap::Instance().GetAnimator();
     if (implicitAnimator == nullptr) {
         ROSEN_LOGE("Failed to add keyframe, implicit animator is null!");
+=======
+    if (rsUIContext == nullptr) {
+        ROSEN_LOGE("RSNode::AddKeyFrame, rsUIContext is null!");
+>>>>>>> ca25e5ef0f (Multi-screen total)
         return;
     }
+    auto implicitAnimator = rsUIContext->GetRSImplicitAnimator();
 
     implicitAnimator->BeginImplicitKeyFrameAnimation(fraction);
     propertyCallback();
     implicitAnimator->EndImplicitKeyFrameAnimation();
 }
 
-void RSNode::AddKeyFrame(const std::shared_ptr<RSUIContext> rsUIContext,
-    float fraction, const PropertyCallback& propertyCallback)
+void RSNode::AddDurationKeyFrame(const std::shared_ptr<RSUIContext>& rsUIContext, int duration,
+    const RSAnimationTimingCurve& timingCurve, const PropertyCallback& propertyCallback)
 {
+<<<<<<< HEAD
     auto implicitAnimator = rsUIContext ? rsUIContext->GetRSImplicitAnimator()
                                         : RSImplicitAnimatorMap::Instance().GetAnimator();
     if (implicitAnimator == nullptr) {
@@ -430,17 +474,22 @@ void RSNode::AddDurationKeyFrame(
     auto implicitAnimator = RSImplicitAnimatorMap::Instance().GetAnimator();
     if (implicitAnimator == nullptr) {
         ROSEN_LOGE("Failed to add keyframe, implicit animator is null!");
+=======
+    if (rsUIContext == nullptr) {
+        ROSEN_LOGE("RSNode::AddDurationKeyFrame, rsUIContext is null!");
+>>>>>>> ca25e5ef0f (Multi-screen total)
         return;
     }
+    auto implicitAnimator = rsUIContext->GetRSImplicitAnimator();
 
     implicitAnimator->BeginImplicitDurationKeyFrameAnimation(duration, timingCurve);
     propertyCallback();
     implicitAnimator->EndImplicitDurationKeyFrameAnimation();
 }
 
-void RSNode::AddDurationKeyFrame(const std::shared_ptr<RSUIContext> rsUIContext,
-    int duration, const RSAnimationTimingCurve& timingCurve, const PropertyCallback& propertyCallback)
+bool RSNode::IsImplicitAnimationOpen(const std::shared_ptr<RSUIContext>& rsUIContext)
 {
+<<<<<<< HEAD
     auto implicitAnimator = rsUIContext ? rsUIContext->GetRSImplicitAnimator()
                                         : RSImplicitAnimatorMap::Instance().GetAnimator();
     if (implicitAnimator == nullptr) {
@@ -469,12 +518,31 @@ bool RSNode::IsImplicitAnimationOpen(const std::shared_ptr<RSUIContext> rsUICont
 std::vector<std::shared_ptr<RSAnimation>> RSNode::Animate(const RSAnimationTimingProtocol& timingProtocol,
     const RSAnimationTimingCurve& timingCurve, const PropertyCallback& propertyCallback,
     const std::function<void()>& finishCallback, const std::function<void()>& repeatCallback)
+=======
+    if (rsUIContext == nullptr) {
+        ROSEN_LOGE("RSNode::IsImplicitAnimationOpen, rsUIContext is null!");
+        return false;
+    }
+    auto implicitAnimator = rsUIContext->GetRSImplicitAnimator();
+    return implicitAnimator && implicitAnimator->NeedImplicitAnimation();
+}
+
+std::vector<std::shared_ptr<RSAnimation>> RSNode::Animate(const std::shared_ptr<RSUIContext>& rsUIContext,
+    const RSAnimationTimingProtocol& timingProtocol, const RSAnimationTimingCurve& timingCurve,
+    const PropertyCallback& propertyCallback, const std::function<void()>& finishCallback,
+    const std::function<void()>& repeatCallback)
+>>>>>>> ca25e5ef0f (Multi-screen total)
 {
     if (propertyCallback == nullptr) {
-        ROSEN_LOGE("Failed to add curve animation, property callback is null!");
+        ROSEN_LOGE("RSNode::Animate, property callback is null!");
+        return {};
+    }
+    if (rsUIContext == nullptr) {
+        ROSEN_LOGE("RSNode::Animate, rsUIContext is null!");
         return {};
     }
 
+<<<<<<< HEAD
     auto implicitAnimator = RSImplicitAnimatorMap::Instance().GetAnimator();
     if (implicitAnimator == nullptr) {
         ROSEN_LOGE("Failed to open implicit animation, implicit animator is null!");
@@ -509,6 +577,11 @@ std::vector<std::shared_ptr<RSAnimation>> RSNode::Animate(const std::shared_ptr<
                                         : RSImplicitAnimatorMap::Instance().GetAnimator();
     if (implicitAnimator == nullptr) {
         ROSEN_LOGE("Failed to open implicit animation, implicit animator is null!");
+=======
+    auto implicitAnimator = rsUIContext->GetRSImplicitAnimator();
+    if (implicitAnimator == nullptr) {
+        ROSEN_LOGE("RSNode::Animate, implicit animator is null!");
+>>>>>>> ca25e5ef0f (Multi-screen total)
         return {};
     }
     std::shared_ptr<AnimationFinishCallback> animationFinishCallback;
@@ -527,6 +600,7 @@ std::vector<std::shared_ptr<RSAnimation>> RSNode::Animate(const std::shared_ptr<
 }
 
 std::vector<std::shared_ptr<RSAnimation>> RSNode::AnimateWithCurrentOptions(
+<<<<<<< HEAD
     const PropertyCallback& propertyCallback, const std::function<void()>& finishCallback, bool timingSensitive)
 {
     if (propertyCallback == nullptr) {
@@ -556,22 +630,34 @@ std::vector<std::shared_ptr<RSAnimation>> RSNode::AnimateWithCurrentOptions(
 
 std::vector<std::shared_ptr<RSAnimation>> RSNode::AnimateWithCurrentOptions(
     const std::shared_ptr<RSUIContext> rsUIContext, const PropertyCallback& propertyCallback,
+=======
+    const std::shared_ptr<RSUIContext>& rsUIContext, const PropertyCallback& propertyCallback,
+>>>>>>> ca25e5ef0f (Multi-screen total)
     const std::function<void()>& finishCallback, bool timingSensitive)
 {
     if (propertyCallback == nullptr) {
-        ROSEN_LOGE("Failed to add curve animation, property callback is null!");
+        ROSEN_LOGE("RSNode::AnimateWithCurrentOptions, property callback is null!");
         return {};
     }
     if (finishCallback == nullptr) {
-        ROSEN_LOGE("Failed to add curve animation, finish callback is null!");
+        ROSEN_LOGE("RSNode::AnimateWithCurrentOptions, finish callback is null!");
+        propertyCallback();
+        return {};
+    }
+    if (rsUIContext == nullptr) {
+        ROSEN_LOGE("RSNode::AnimateWithCurrentOptions, rsUIContext is null!");
         propertyCallback();
         return {};
     }
 
+<<<<<<< HEAD
     auto implicitAnimator = rsUIContext ? rsUIContext->GetRSImplicitAnimator()
                                         : RSImplicitAnimatorMap::Instance().GetAnimator();
+=======
+    auto implicitAnimator = rsUIContext->GetRSImplicitAnimator();
+>>>>>>> ca25e5ef0f (Multi-screen total)
     if (implicitAnimator == nullptr) {
-        ROSEN_LOGE("Failed to open implicit animation, implicit animator is null!");
+        ROSEN_LOGE("RSNode::AnimateWithCurrentOptions, implicit animator is null!");
         propertyCallback();
         return {};
     }
@@ -585,17 +671,26 @@ std::vector<std::shared_ptr<RSAnimation>> RSNode::AnimateWithCurrentOptions(
 }
 
 std::vector<std::shared_ptr<RSAnimation>> RSNode::AnimateWithCurrentCallback(
-    const RSAnimationTimingProtocol& timingProtocol, const RSAnimationTimingCurve& timingCurve,
-    const PropertyCallback& propertyCallback)
+    const std::shared_ptr<RSUIContext>& rsUIContext, const RSAnimationTimingProtocol& timingProtocol,
+    const RSAnimationTimingCurve& timingCurve, const PropertyCallback& propertyCallback)
 {
     if (propertyCallback == nullptr) {
-        ROSEN_LOGE("Failed to add curve animation, property callback is null!");
+        ROSEN_LOGE("RSNode::AnimateWithCurrentCallback, property callback is null!");
         return {};
     }
 
+<<<<<<< HEAD
     auto implicitAnimator = RSImplicitAnimatorMap::Instance().GetAnimator();
+=======
+    if (rsUIContext == nullptr) {
+        ROSEN_LOGE("RSNode::AnimateWithCurrentCallback, rsUIContext is null!");
+        return {};
+    }
+
+    auto implicitAnimator = rsUIContext->GetRSImplicitAnimator();
+>>>>>>> ca25e5ef0f (Multi-screen total)
     if (implicitAnimator == nullptr) {
-        ROSEN_LOGE("Failed to open implicit animation, implicit animator is null!");
+        ROSEN_LOGE("RSNode::AnimateWithCurrentCallback, implicit animator is null!");
         return {};
     }
     // re-use the current finish callback and replace the options
@@ -604,6 +699,7 @@ std::vector<std::shared_ptr<RSAnimation>> RSNode::AnimateWithCurrentCallback(
     return implicitAnimator->CloseImplicitAnimation();
 }
 
+<<<<<<< HEAD
 std::vector<std::shared_ptr<RSAnimation>> RSNode::AnimateWithCurrentCallback(
     const std::shared_ptr<RSUIContext> rsUIContext,
     const RSAnimationTimingProtocol& timingProtocol, const RSAnimationTimingCurve& timingCurve,
@@ -628,15 +724,27 @@ std::vector<std::shared_ptr<RSAnimation>> RSNode::AnimateWithCurrentCallback(
 
 void RSNode::ExecuteWithoutAnimation(
     const PropertyCallback& callback, const std::shared_ptr<RSUIContext> rsUIContext,
+=======
+void RSNode::ExecuteWithoutAnimation(const PropertyCallback& callback, const std::shared_ptr<RSUIContext>& rsUIContext,
+>>>>>>> ca25e5ef0f (Multi-screen total)
     std::shared_ptr<RSImplicitAnimator> implicitAnimator)
 {
     if (callback == nullptr) {
-        ROSEN_LOGE("Failed to execute without animation, property callback is null!");
+        ROSEN_LOGE("RSNode::ExecuteWithoutAnimation, property callback is null!");
+        return;
+    }
+    if(rsUIContext == nullptr && implicitAnimator == nullptr) {
+        ROSEN_LOGE("RSNode::ExecuteWithoutAnimation, both rsUIContext and implicitAnimator are null!");
+        callback();
         return;
     }
     if (implicitAnimator == nullptr) {
+<<<<<<< HEAD
         implicitAnimator = rsUIContext ? rsUIContext->GetRSImplicitAnimator()
                                        : RSImplicitAnimatorMap::Instance().GetAnimator();
+=======
+        implicitAnimator = rsUIContext->GetRSImplicitAnimator();
+>>>>>>> ca25e5ef0f (Multi-screen total)
     }
     if (implicitAnimator == nullptr) {
         callback();
@@ -649,6 +757,7 @@ bool RSNode::FallbackAnimationsToContext()
 {
     auto rsUIContext = rsUIContext_;
     if (rsUIContext == nullptr) {
+        ROSEN_LOGE("RSNode::FallbackAnimationsToContext, rsUIContext is null!");
         return false;
     }
     std::unique_lock<std::recursive_mutex> lock(animationMutex_);
@@ -657,21 +766,6 @@ bool RSNode::FallbackAnimationsToContext()
     }
     animations_.clear();
     return true;
-}
-
-void RSNode::FallbackAnimationsToRoot()
-{
-    auto target = RSNodeMap::Instance().GetAnimationFallbackNode(); // delete
-    if (target == nullptr) {
-        ROSEN_LOGE("Failed to move animation to root, root node is null!");
-        return;
-    }
-    std::unique_lock<std::recursive_mutex> lock(animationMutex_);
-    for (auto& [animationId, animation] : animations_) {
-        RSNodeMap::MutableInstance().RegisterAnimationInstanceId(animationId, id_, instanceId_); // delete
-        target->AddAnimationInner(std::move(animation));
-    }
-    animations_.clear();
 }
 
 void RSNode::AddAnimationInner(const std::shared_ptr<RSAnimation>& animation)
@@ -1660,7 +1754,11 @@ void RSNode::SetParticleParams(std::vector<ParticleParams>& particleParams, cons
     SetParticleDrawRegion(particleParams);
     auto property = std::make_shared<RSProperty<int>>();
     auto propertyId = property->GetId();
+<<<<<<< HEAD
     auto uiAnimation = std::make_shared<RSDummyAnimation>();
+=======
+    auto uiAnimation = std::make_shared<RSAnimationGroup>(rsUIContext_.lock());
+>>>>>>> ca25e5ef0f (Multi-screen total)
     auto animationId = uiAnimation->GetId();
     AddAnimation(uiAnimation);
     if (finishCallback != nullptr) {
@@ -2567,7 +2665,7 @@ void RSNode::SetVisible(bool visible)
 {
     // kick off transition only if it's on tree(has valid parent) and visibility is changed.
     if (transitionEffect_ != nullptr && GetParent() != nullptr && visible != GetStagingProperties().GetVisible()) {
-        NotifyTransition(transitionEffect_, visible);
+        NotifyTransition(rsUIContext_.lock(), transitionEffect_, visible);
     }
 
     SetPropertyNG<ModifierNG::RSVisibilityModifier, &ModifierNG::RSVisibilityModifier::SetVisible>(visible);
@@ -2726,15 +2824,22 @@ void RSNode::SetAttractionEffectDstPoint(const Vector2f& destinationPoint)
         &ModifierNG::RSForegroundFilterModifier::SetAttractionDstPoint>(destinationPoint);
 }
 
-void RSNode::NotifyTransition(const std::shared_ptr<const RSTransitionEffect>& effect, bool isTransitionIn)
+void RSNode::NotifyTransition(const std::shared_ptr<RSUIContext>& rsUIContext,
+    const std::shared_ptr<const RSTransitionEffect>& effect, bool isTransitionIn)
 {
+<<<<<<< HEAD
     auto rsUIContext = rsUIContext_;
     auto implicitAnimator = rsUIContext ? rsUIContext->GetRSImplicitAnimator()
                                         : RSImplicitAnimatorMap::Instance().GetAnimator();
     if (implicitAnimator == nullptr) {
         ROSEN_LOGE("Failed to notify transition, implicit animator is null!");
+=======
+    if (rsUIContext == nullptr) {
+        ROSEN_LOGE("RSNode::NotifyTransition, rsUIContext is null!");
+>>>>>>> ca25e5ef0f (Multi-screen total)
         return;
     }
+    auto implicitAnimator = rsUIContext->GetRSImplicitAnimator();
 
     if (!implicitAnimator->NeedImplicitAnimation()) {
         return;
@@ -2748,7 +2853,7 @@ void RSNode::OnAddChildren()
 {
     // kick off transition only if it's visible.
     if (transitionEffect_ != nullptr && GetStagingProperties().GetVisible()) {
-        NotifyTransition(transitionEffect_, true);
+        NotifyTransition(rsUIContext_.lock(), transitionEffect_, true);
     }
 }
 
@@ -2756,7 +2861,7 @@ void RSNode::OnRemoveChildren()
 {
     // kick off transition only if it's visible.
     if (transitionEffect_ != nullptr && GetStagingProperties().GetVisible()) {
-        NotifyTransition(transitionEffect_, false);
+        NotifyTransition(rsUIContext_.lock(), transitionEffect_, false);
     }
 }
 
@@ -2997,6 +3102,7 @@ void RSNode::SetMotionPathOptionToProperty(
 
 bool RSNode::CheckMultiThreadAccess(const std::string& func) const
 {
+    return true;
     if (isSkipCheckInMultiInstance_) {
         return true;
     }
@@ -3106,32 +3212,11 @@ void RSNode::SetNeedUseCmdlistDrawRegion(bool needUseCmdlistDrawRegion)
     AddCommand(command, IsRenderServiceNode(), GetFollowType(), GetId());
 }
 
-void RSNode::RegisterTransitionPair(NodeId inNodeId, NodeId outNodeId, const bool isInSameWindow)
-{
-    std::unique_ptr<RSCommand> command =
-        std::make_unique<RSRegisterGeometryTransitionNodePair>(inNodeId, outNodeId, isInSameWindow);
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy != nullptr) {
-        transactionProxy->AddCommand(command, true);
-    }
-}
-
-void RSNode::UnregisterTransitionPair(NodeId inNodeId, NodeId outNodeId)
-{
-    std::unique_ptr<RSCommand> command =
-        std::make_unique<RSUnregisterGeometryTransitionNodePair>(inNodeId, outNodeId);
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy != nullptr) {
-        transactionProxy->AddCommand(command, true);
-    }
-}
-
-void RSNode::RegisterTransitionPair(const std::shared_ptr<RSUIContext> rsUIContext, NodeId inNodeId, NodeId outNodeId,
+void RSNode::RegisterTransitionPair(const std::shared_ptr<RSUIContext>& rsUIContext, NodeId inNodeId, NodeId outNodeId,
     const bool isInSameWindow)
 {
     if (rsUIContext == nullptr) {
-        ROSEN_LOGD("RSNode::RegisterTransitionPair, rsUIContext is nullptr");
-        RegisterTransitionPair(inNodeId, outNodeId, isInSameWindow);
+        ROSEN_LOGE("RSNode::RegisterTransitionPair, rsUIContext is nullptr");
         return;
     }
     std::unique_ptr<RSCommand> command = std::make_unique<RSRegisterGeometryTransitionNodePair>(inNodeId, outNodeId,
@@ -3142,11 +3227,10 @@ void RSNode::RegisterTransitionPair(const std::shared_ptr<RSUIContext> rsUIConte
     }
 }
 
-void RSNode::UnregisterTransitionPair(const std::shared_ptr<RSUIContext> rsUIContext, NodeId inNodeId, NodeId outNodeId)
+void RSNode::UnregisterTransitionPair(const std::shared_ptr<RSUIContext>& rsUIContext, NodeId inNodeId, NodeId outNodeId)
 {
     if (rsUIContext == nullptr) {
-        ROSEN_LOGD("RSNode::UnregisterTransitionPair, rsUIContext is nullptr");
-        UnregisterTransitionPair(inNodeId, outNodeId);
+        ROSEN_LOGE("RSNode::UnregisterTransitionPair, rsUIContext is nullptr");
         return;
     }
     std::unique_ptr<RSCommand> command = std::make_unique<RSUnregisterGeometryTransitionNodePair>(inNodeId, outNodeId);

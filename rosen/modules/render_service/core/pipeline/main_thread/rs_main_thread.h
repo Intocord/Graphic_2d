@@ -47,6 +47,7 @@
 #include "pipeline/hwc/rs_direct_composition_helper.h"
 #include "feature/hyper_graphic_manager/hgm_context.h"
 #include "feature/image_detail_enhancer/rs_image_detail_enhancer_thread.h"
+#include "feature/lpp/render_process/lpp_video_handler.h"
 #include "feature/vrate/rs_vsync_rate_reduce_manager.h"
 #include "feature/watermark/rs_surface_watermark.h"
 #include "platform/common/rs_event_manager.h"
@@ -60,6 +61,8 @@
 #endif
 
 #include "hgm_core.h"
+#include "feature/hyper_graphic_manager/hgm_client.h"
+#include "feature/hyper_graphic_manager/hgm_info_parcel.h"
 
 namespace OHOS::Rosen {
 #if defined(ACCESSIBILITY_ENABLE)
@@ -67,6 +70,7 @@ class AccessibilityObserver;
 #endif
 class HgmFrameRateManager;
 class RSUniRenderVisitor;
+class HgmRPContext;
 struct FrameRateRangeData;
 namespace Detail {
 template<typename Task>
@@ -96,8 +100,11 @@ class RSMainThread {
 public:
     static RSMainThread* Instance();
 
-    void Init();
-    void Start();
+    void Init(const std::shared_ptr<AppExecFwk::EventHandler>& handler,
+        const std::shared_ptr<VSyncReceiver>& receiver);
+    void OnScreenConnected(const sptr<RSScreenProperty>& property, const std::shared_ptr<HgmClient>& hgmClient);
+    void OnScreenDisconnected(ScreenId screenId);
+    void OnScreenPropertyChanged(const sptr<RSScreenProperty>& rsScreenProperty);
     bool IsNeedProcessBySingleFrameComposer(std::unique_ptr<RSTransactionData>& rsTransactionData);
     void UpdateFocusNodeId(NodeId focusNodeId);
     void UpdateNeedDrawFocusChange(NodeId id);
@@ -196,10 +203,11 @@ public:
     void SetFocusAppInfo(const FocusAppInfo& info);
     const std::unordered_map<NodeId, bool>& GetCacheCmdSkippedNodes() const;
 
-    sptr<VSyncDistributor> rsVSyncDistributor_;
-    sptr<VSyncController> rsVSyncController_;
-    sptr<VSyncController> appVSyncController_;
-    sptr<VSyncGenerator> vsyncGenerator_;
+    // removed, not needed
+    // sptr<VSyncDistributor> rsVSyncDistributor_;
+    // sptr<VSyncController> rsVSyncController_;
+    // sptr<VSyncController> appVSyncController_;
+    // sptr<VSyncGenerator> vsyncGenerator_;
 
     void ReleaseSurface();
     void AddToReleaseQueue(std::shared_ptr<Drawing::Surface>&& surface);
@@ -222,8 +230,14 @@ public:
     void CheckFastCompose(int64_t bufferTimeStamp);
     bool CheckAdaptiveCompose();
     void ForceRefreshForUni(bool needDelay = false);
+<<<<<<< HEAD
     void DumpMem(std::unordered_set<std::u16string>& argSets, std::string& result, std::string& type,
         pid_t pid = 0, bool isLite = false);
+=======
+    void PostForceRefreshTask();
+    void RemoveForceRefreshTask();
+    void DumpMem(std::unordered_set<std::u16string>& argSets, std::string& result, std::string& type, pid_t pid = 0);
+>>>>>>> ca25e5ef0f (Multi-screen total)
     void CountMem(int pid, MemoryGraphic& mem);
     void CountMem(std::vector<MemoryGraphic>& mems);
     void SetAppWindowNum(uint32_t num);
@@ -263,10 +277,10 @@ public:
     {
         return curDrawStatusVec_;
     }
-    void SetAppVSyncDistributor(const sptr<VSyncDistributor>& appVSyncDistributor)
-    {
-        appVSyncDistributor_ = appVSyncDistributor;
-    }
+    // void SetAppVSyncDistributor(const sptr<VSyncDistributor>& appVSyncDistributor)
+    // {
+    //     appVSyncDistributor_ = appVSyncDistributor;
+    // }
 
     DeviceType GetDeviceType() const;
     bool IsSingleDisplay();
@@ -369,10 +383,10 @@ public:
         return systemAnimatedScenesList_.empty();
     }
 
-    RSVsyncRateReduceManager& GetRSVsyncRateReduceManager()
-    {
-        return rsVsyncRateReduceManager_;
-    }
+    // RSVsyncRateReduceManager& GetRSVsyncRateReduceManager()
+    // {
+    //     return rsVsyncRateReduceManager_;
+    // }
 
     bool IsFirstFrameOfOverdrawSwitch() const
     {
@@ -455,8 +469,6 @@ public:
 
     // Enable HWCompose
     bool IsHardwareEnabledNodesNeedSync();
-    bool WaitHardwareThreadTaskExecute();
-    void NotifyHardwareThreadCanExecuteTask();
     void SetTaskEndWithTime(int64_t time);
 
     uint32_t GetVsyncRefreshRate();
@@ -465,9 +477,13 @@ public:
 
     void SetHasSurfaceLockLayer(bool hasSurfaceLockLayer);
     bool HasDRMOrSurfaceLockLayer() const;
+<<<<<<< HEAD
 
     bool IsReadyForSyncTask() const;
 
+=======
+    void JudgeLppLayer(uint64_t vsyncId, std::set<uint64_t> lppLayerIds);
+>>>>>>> ca25e5ef0f (Multi-screen total)
 private:
     using TransactionDataIndexMap = std::unordered_map<pid_t,
         std::pair<uint64_t, std::vector<std::unique_ptr<RSTransactionData>>>>;
@@ -483,7 +499,11 @@ private:
 
     void OnVsync(uint64_t timestamp, uint64_t frameCount, void* data);
     void ProcessCommand();
+    void CreateScreenNode(const sptr<RSScreenProperty>& property);
+    void DestroyScreenNode(ScreenId screenId);
+    void UpdateScreenProperty(const sptr<RSScreenProperty>& property);
     void UpdateSubSurfaceCnt();
+    void HandleGameNode();
     void Animate(uint64_t timestamp);
     void ConsumeAndUpdateAllNodes();
     void ReleaseAllNodesBuffer();
@@ -506,7 +526,6 @@ private:
     void SetRSEventDetectorLoopStartTag();
     void SetRSEventDetectorLoopFinishTag();
     void CheckSystemSceneStatus();
-    void RegisterScreenNodeListener();
     void UpdateScreenNodeScreenId();
 
     uint32_t GetRefreshRate() const;
@@ -554,13 +573,11 @@ private:
     void TraverseCanvasDrawingNodes();
 
     void SetFocusLeashWindowId();
-    void ProcessHgmFrameRate(uint64_t timestamp);
     bool IsLastFrameUIFirstEnabled(NodeId appNodeId) const;
     RSVisibleLevel GetRegionVisibleLevel(const Occlusion::Region& curRegion,
         const Occlusion::Region& visibleRegion);
     void PrintCurrentStatus();
     void UpdateGpuContextCacheSize();
-    void ProcessScreenHotPlugEvents();
 #ifdef RES_SCHED_ENABLE
     void SubScribeSystemAbility();
 #endif
@@ -605,13 +622,6 @@ private:
     bool NeedConsumeMultiCommand(int32_t& dvsyncPid);
     bool NeedConsumeDVSyncCommand(uint32_t& endIndex,
         std::vector<std::unique_ptr<RSTransactionData>>& transactionVec);
-    class RSScreenNodeListener : public RSIScreenNodeListener {
-    public:
-        ~RSScreenNodeListener() override = default;
-
-        void OnScreenConnect(ScreenId id) override;
-        void OnScreenDisconnect(ScreenId id) override;
-    };
 
     bool IfStatusBarDirtyOnly();
     
@@ -632,7 +642,6 @@ private:
     const uint8_t opacity_ = 255;
     bool vsyncControlEnabled_ = true;
     bool systemAnimatedScenesEnabled_ = false;
-    bool isFoldScreenDevice_ = false;
     mutable std::atomic_bool hasWiredMirrorDisplay_ = false;
     mutable std::atomic_bool hasVirtualMirrorDisplay_ = false;
 
@@ -708,12 +717,9 @@ private:
     ScreenId screenNodeScreenId_ = 0;
     std::atomic<uint64_t> focusNodeId_ = 0;
     std::atomic<uint64_t> frameCount_ = 0;
-    std::atomic<bool> isRunning_ = false;
-    std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
     std::shared_ptr<RSContext> context_;
     std::shared_ptr<VSyncReceiver> receiver_ = nullptr;
-    sptr<VSyncDistributor> appVSyncDistributor_ = nullptr;
     std::shared_ptr<RSBaseRenderEngine> renderEngine_;
     std::shared_ptr<RSBaseEventDetector> rsCompositionTimeoutDetector_;
     std::shared_ptr<Drawing::Image> watermarkImg_ = nullptr; // display safterWatermask(true) or hide it(false)
@@ -737,6 +743,8 @@ private:
     int64_t requestNextVsyncTime_ = -1;
     bool isHdrSwitchChanged_ = false;
     bool isColorTemperatureOn_ = false;
+
+    LppVideoHandler lppVideoHandler_;
 
     /**
      * @brief A set to store buffer IDs of images that are about to be unmapped from GPU cache.
@@ -770,13 +778,12 @@ private:
 
     mutable std::mutex uniRenderMutex_;
 
+    // for fixed pipeline
+    PipelineParam pipelineParam_;
+
     // Used to refresh the whole display when luminance is changed
     std::unordered_map<ScreenId, bool> displayLuminanceChanged_;
     std::mutex luminanceMutex_;
-
-    // used for blocking mainThread when hardwareThread has 2 and more task to Execute
-    mutable std::mutex hardwareThreadTaskMutex_;
-    std::condition_variable hardwareThreadTaskCond_;
 
     VisibleData lastVisVec_;
     std::map<NodeId, uint64_t> lastDrawStatusMap_;
@@ -857,13 +864,17 @@ private:
 #endif
     std::unique_ptr<RSRenderThreadParams> renderThreadParams_ = nullptr; // sync to render thread
     std::unordered_set<int32_t> surfacePidNeedDropFrame_;
+<<<<<<< HEAD
     RSVsyncRateReduceManager rsVsyncRateReduceManager_;
     RSSurfaceWatermarkHelper surfaceWatermarkHelper_;
+=======
+    // RSVsyncRateReduceManager rsVsyncRateReduceManager_;
+>>>>>>> ca25e5ef0f (Multi-screen total)
 
     // for record fastcompose time change
     uint64_t lastFastComposeTimeStamp_ = 0;
     uint64_t lastFastComposeTimeStampDiff_ = 0;
-    std::atomic<bool> waitForDVSyncFrame_ = false;
+    // std::atomic<bool> waitForDVSyncFrame_ = false;
     std::atomic<uint64_t> vsyncRsTimestamp_ = 0;
     std::string dumpInfo_;
     std::atomic<uint32_t> currentNum_ = 0;
@@ -875,10 +886,17 @@ private:
 #endif
 
     std::function<void(const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode)> consumeAndUpdateNode_;
-    HgmContext hgmContext_;
     std::mutex dumpInfoMutex_;
 
+<<<<<<< HEAD
     bool hasCanvasDrawingNodeCachedOp_ = false;
+=======
+    void AddHgmClient(ScreenId screenId, const std::shared_ptr<HgmClient>& hgmClient);
+    void NotifyRenderServiceProcessHgmFrameRate();
+    mutable std::mutex hgmMutex_;
+    std::shared_ptr<HgmClient> hgmClient_ = nullptr;
+    std::shared_ptr<HgmRPContext> hgmRPContext_ = nullptr;
+>>>>>>> ca25e5ef0f (Multi-screen total)
 };
 } // namespace OHOS::Rosen
 #endif // RS_MAIN_THREAD

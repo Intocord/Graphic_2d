@@ -37,6 +37,7 @@
 #include "xml_parser.h"
 
 namespace OHOS::Rosen {
+class RSScreenManager;
 class HgmFrameRateManager;
 using RefreshRateModeChangeCallback = std::function<void(int32_t)>;
 using RefreshRateUpdateCallback = std::function<void(int32_t)>;
@@ -72,18 +73,22 @@ public:
         return mPolicyConfigVisitor_;
     }
 
+<<<<<<< HEAD
     const std::unordered_set<std::string>& GetImageEnhanceScene() const
     {
         return mImageEnhanceScene_;
     }
 
     // called by RSMainThread
+=======
+    // called by RenderService
+>>>>>>> ca25e5ef0f (Multi-screen total)
     void SetPendingScreenRefreshRate(uint32_t rate)
     {
         pendingScreenRefreshRate_.store(rate);
     }
 
-    // called by RSMainThread/RSUniRenderThread
+    // called by RenderService
     uint32_t GetPendingScreenRefreshRate() const
     {
         return pendingScreenRefreshRate_.load();
@@ -103,79 +108,31 @@ public:
         return screenRefreshRateImme_.exchange(0);
     }
 
-    // called by RSMainThread
+    // called by RenderService
     void SetPendingConstraintRelativeTime(uint64_t relativeTime)
     {
         pendingConstraintRelativeTime_.store(relativeTime);
     }
 
-    // called by RSMainThread/RSUniRenderThread
+    // called by RenderService
     uint64_t GetPendingConstraintRelativeTime() const
     {
         return pendingConstraintRelativeTime_.load();
     }
 
-    // called by RSMainThread
+    // called by RenderService
     void SetTimestamp(uint64_t timestamp)
     {
         timestamp_.store(timestamp);
     }
 
-    // called by RSMainThread/RSUniRenderThread
+    // called by RenderService
     uint64_t GetCurrentTimestamp() const
     {
         return timestamp_.load();
     }
 
-    // called by RSMainThread
-    void SetActualTimestamp(int64_t timestamp)
-    {
-        actualTimestamp_.store(timestamp);
-    }
-
-    // called by RSMainThread/RSUniRenderThread
-    int64_t GetActualTimestamp() const
-    {
-        return actualTimestamp_.load();
-    }
-
-    // called by RSMainThread
-    void SetVsyncId(uint64_t vsyncId)
-    {
-        vsyncId_.store(vsyncId);
-    }
-
-    // called by RSMainThread/RSUniRenderThread
-    uint64_t GetVsyncId() const
-    {
-        return vsyncId_.load();
-    }
-
-    // called by RSMainThread
-    void SetForceRefreshFlag(bool isForceRefresh)
-    {
-        isForceRefresh_.store(isForceRefresh);
-    }
-
-    // called by RSMainThread/RSUniRenderThread
-    bool GetForceRefreshFlag() const
-    {
-        return isForceRefresh_.load();
-    }
-
-    // called by RSMainThread
-    void SetFastComposeTimeStampDiff(uint64_t fastComposeTimeStampDiff)
-    {
-        fastComposeTimeStampDiff_.store(fastComposeTimeStampDiff);
-    }
-
-    // called by RSMainThread/RSUniRenderThread
-    uint64_t GetFastComposeTimeStampDiff() const
-    {
-        return fastComposeTimeStampDiff_.load();
-    }
-
-    // called by RSMainThread
+    // called by RenderService
     bool SetHgmTaskFlag(bool value)
     {
         return postHgmTaskFlag_.exchange(value);
@@ -238,6 +195,11 @@ public:
         return pipelineOffsetPulseNum_ * pulse;
     }
 
+    int32_t GetPipelineOffsetPulseNum() const
+    {
+        return pipelineOffsetPulseNum_;
+    }
+
     uint32_t GetSupportedMaxTE() const
     {
         return maxTE_;
@@ -253,18 +215,6 @@ public:
         return pluseNum_;
     }
 
-    // called by RSMainThread/RSUniRenderThread
-    bool GetDirectCompositionFlag() const
-    {
-        return doDirectComposition_.load();
-    }
-
-    // called by RSMainThread
-    void SetDirectCompositionFlag(bool doDirectComposition)
-    {
-        doDirectComposition_.store(doDirectComposition);
-    }
-
     // set refresh rates
     int32_t SetScreenRefreshRate(ScreenId id, int32_t sceneId, int32_t rate, bool shouldSendCallback = true);
     static int32_t SetRateAndResolution(ScreenId id, int32_t sceneId, int32_t rate, int32_t width, int32_t height);
@@ -275,7 +225,7 @@ public:
 
     // screen interface
     int32_t AddScreen(ScreenId id, int32_t defaultMode, ScreenSize& screenSize,
-        const std::vector<GraphicDisplayModeInfo>& supportedModes = {});
+        const std::vector<RSScreenModeInfo>& supportedModes = {});
     int32_t RemoveScreen(ScreenId id);
     uint32_t GetScreenCurrentRefreshRate(ScreenId id) const;
     int32_t GetCurrentRefreshRateMode() const;
@@ -335,6 +285,11 @@ public:
     {
         return hfbcConfig_;
     }
+
+    void SetScreenManager(RSScreenManager* screenManager);
+
+    RSScreenManager* GetScreenManager();
+
     static void SysModeChangeProcess(const char* key, const char* value, void* context);
 private:
     HgmCore();
@@ -379,10 +334,6 @@ private:
     std::atomic<uint32_t> screenRefreshRateImme_{ 0 };
     std::atomic<uint64_t> pendingConstraintRelativeTime_{ 0 };
     std::atomic<uint64_t> timestamp_{ 0 };
-    std::atomic<int64_t> actualTimestamp_{ 0 };
-    std::atomic<uint64_t> vsyncId_{ 0 };
-    std::atomic<bool> isForceRefresh_{ false };
-    std::atomic<uint64_t> fastComposeTimeStampDiff_{ 0 };
     bool isDelayMode_ = true;
     bool ltpoEnabled_ = false;
     uint32_t maxTE_ = 0;
@@ -400,6 +351,7 @@ private:
     std::atomic<bool> multiSelfOwnedScreenEnable_{ false };
     std::atomic<bool> postHgmTaskFlag_{ true };
     HgmHfbcConfig hfbcConfig_;
+    RSScreenManager* screenManager_;
 
     friend class HWCParam;
 };

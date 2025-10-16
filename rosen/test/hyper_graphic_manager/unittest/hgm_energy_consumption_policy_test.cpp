@@ -200,27 +200,6 @@ HWTEST_F(HgmEnergyConsumptionPolicyTest, StartNewAnimationTest1, TestSize.Level0
 }
 
 /**
- * @tc.name: StartNewAnimationTest2
- * @tc.desc: test results of StartNewAnimationTest2
- * @tc.type: FUNC
- * @tc.require: issuesIA96Q3
- */
-HWTEST_F(HgmEnergyConsumptionPolicyTest, StartNewAnimationTest2, TestSize.Level1)
-{
-    HgmEnergyConsumptionPolicy::Instance().lastAnimationTimestamp_ = 0;
-    SetConfigEnable("true");
-    SetIdleStateEnable(true);
-    std::string componentName = "";
-    HgmCore::Instance().SetActualTimestamp(0);
-    for (int i = 0; i < 2000; i++) {
-        RsCommonHook::Instance().OnStartNewAnimation(componentName);
-    }
-    ASSERT_EQ(HgmEnergyConsumptionPolicy::Instance().lastAnimationTimestamp_,
-        HgmCore::Instance().GetActualTimestamp() / NS_PER_MS);
-}
-
-
-/**
  * @tc.name: GetAnimationIdleFpsTest1
  * @tc.desc: test results of GetAnimationIdleFpsTest1
  * @tc.type: FUNC
