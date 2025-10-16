@@ -921,8 +921,6 @@ void RSPointLightDrawable::DrawLight(Drawing::Canvas* canvas) const
     }
 }
 
-
-
 const std::shared_ptr<Drawing::RuntimeShaderBuilder>& RSPointLightDrawable::GetPhongShaderBuilder()
 {
     static constexpr char phongShaderString[](R"(
