@@ -35,11 +35,11 @@ public:
         ani_int fYCount, ani_object fBounds, ani_object fRectTypes, ani_object fColors);
 
     std::shared_ptr<Lattice> GetLattice();
+    std::shared_ptr<Lattice>* GetLatticePtrAddr();
 
 private:
     static ani_object LatticeTransferStatic(ani_env* env, [[maybe_unused]]ani_object obj, ani_object input);
     static ani_long GetLatticeAddr(ani_env* env, [[maybe_unused]]ani_object obj, ani_object input);
-    std::shared_ptr<Lattice>* GetLatticePtrAddr();
     std::shared_ptr<Lattice> lattice_ = nullptr;
 };
 } // namespace Drawing
