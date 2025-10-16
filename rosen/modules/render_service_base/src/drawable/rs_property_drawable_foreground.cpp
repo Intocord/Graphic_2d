@@ -14,22 +14,12 @@
  */
 
 #include "drawable/rs_property_drawable_foreground.h"
-#include <algorithm>
-#include <cstddef>
-#include <cstdint>
-#include <stdint.h>
-#include <vector>
 
-#include "foundation/distributeddatamgr/kv_store/frameworks/libs/distributeddb/test/moduletest/common/distributeddb/include/distributeddb_data_generator.h"
-#include "foundation/distributedhardware/distributed_hardware_fwk/av_transport/av_trans_engine/plugin/plugins/av_trans_output/output_control/include/output_controller_constants.h"
 #include "ge_render.h"
 #include "ge_visual_effect.h"
 #include "ge_visual_effect_container.h"
-#include "gtest/gtest.h"
 
-#include "common/rs_common_def.h"
 #include "common/rs_obj_abs_geometry.h"
-#include "common/rs_vector2.h"
 #include "drawable/rs_property_drawable_utils.h"
 #include "effect/rs_render_shader_base.h"
 #include "memory/rs_tag_tracker.h"
@@ -37,9 +27,7 @@
 #include "pipeline/rs_render_node.h"
 #include "platform/common/rs_log.h"
 #include "property/rs_point_light_manager.h"
-#include "property/rs_properties_def.h"
 #include "render/rs_effect_luminance_manager.h"
-#include "render/rs_particles_drawable.h"
 
 namespace OHOS::Rosen {
 namespace DrawableV2 {
@@ -787,7 +775,7 @@ bool RSPointLightDrawable::CalcBezierResultY(
     const Vector2f& start, const Vector2f& end, const Vector2f& control, float x, float& y)
 {
     // Solve quadratic beziier formula with root formula
-    const float a = start[0] - 2 * control[2] + end[0];
+    const float a = start[0] - 2 * control[0] + end[0];
     const float b = 2 * (control[0] - start[0]);
     const float c = start[0] - x;
     const float discriminant = b * b - 4 * a * c;

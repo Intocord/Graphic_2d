@@ -14,13 +14,8 @@
  */
 
 #include <gtest/gtest.h>
-#include <memory>
-#include "gtest/hwext/gtest-ext.h"
-#include "gtest/hwext/gtest-tag.h"
-#include "third_party/libdrm/include/drm/drm.h"
 #include "drawable/rs_property_drawable_foreground.h"
 #include "pipeline/rs_render_node.h"
-#include "property/rs_properties.h"
 #include "render/rs_drawing_filter.h"
 #include "render/rs_foreground_effect_filter.h"
 #include "common/rs_obj_abs_geometry.h"
@@ -624,6 +619,8 @@ HWTEST_F(RSPropertyDrawableForegroundTest, CalcBezierResultYTest001, TestSize.Le
     EXPECT_TRUE(pointLightDrawableTest->CalcBezierResultY({0.0f, 0.0f}, {1.0f, 1.0f}, {2.0f, 2.0f}, 1.0f, y));
     EXPECT_TRUE(pointLightDrawableTest->CalcBezierResultY({4.0f, 4.0f}, {-1.0f, 1.0f}, {2.0f, 2.0f}, 2.0f, y));
 }
+
+
 /**
  * @tc.name: DrawBorderTest001
  * @tc.desc: DrawBorder test

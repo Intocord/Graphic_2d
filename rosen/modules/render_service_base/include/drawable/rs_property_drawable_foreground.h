@@ -16,10 +16,7 @@
 #ifndef RENDER_SERVICE_BASE_DRAWABLE_RS_PROPERTY_DRAWABLE_FOREGROUND_H
 #define RENDER_SERVICE_BASE_DRAWABLE_RS_PROPERTY_DRAWABLE_FOREGROUND_H
 
-#include <memory>
-#include "common/rs_common_def.h"
 #include "common/rs_rect.h"
-#include "common/rs_vector2.h"
 #include "common/rs_vector4.h"
 #include "drawable/rs_property_drawable.h"
 #include "property/rs_properties.h"
