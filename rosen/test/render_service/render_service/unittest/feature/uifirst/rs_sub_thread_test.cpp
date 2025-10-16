@@ -169,7 +169,7 @@ HWTEST_F(RsSubThreadTest, DumpMemTest001, TestSize.Level1)
     auto renderNode = std::make_shared<RSSurfaceRenderNode>(0);
     RSMainThread::Instance()->GetContext().GetMutableNodeMap().RegisterRenderNode(renderNode);
     curThread->DumpMem(log, false);
-    EXPECT_TRUE(curThread->grContext_);
+    ASSERT_TRUE(log.GetString().find("GPU Caches:") != std::string::npos);
 }
 
 /**
@@ -186,7 +186,7 @@ HWTEST_F(RsSubThreadTest, DumpMemTest002, TestSize.Level1)
     auto renderNode = std::make_shared<RSSurfaceRenderNode>(0);
     RSMainThread::Instance()->GetContext().GetMutableNodeMap().RegisterRenderNode(renderNode);
     curThread->DumpMem(log, true);
-    EXPECT_TRUE(curThread->grContext_);
+    ASSERT_TRUE(log.GetString().find("GPU Caches:") != std::string::npos);
 }
 
 /**
