@@ -532,7 +532,10 @@ HWTEST_F(RSMemoryTrackTest, DumpMemoryStatisticsTest001, testing::ext::TestSize.
     std::string str1 = log.GetString();
     ASSERT_EQ(str1, "");
     bool isLite = false;
-    std::function<std::tuple<uint64_t, std::string, RectI, bool> (uint64_t)> func;
+    std::function<std::tuple<uint64_t, std::string, RectI, bool> (uint64_t)> func =
+        [] (uint64_t) {
+            return std::make_tuple(0ULL, "", RectI(), false);
+        };
     MemoryTrack::Instance().DumpMemoryStatistics(log, func, isLite);
     std::string str2 = log.GetString();
     ASSERT_NE(str2, "");
@@ -550,7 +553,10 @@ HWTEST_F(RSMemoryTrackTest, DumpMemoryStatisticsTest002, testing::ext::TestSize.
     std::string str1 = log.GetString();
     ASSERT_EQ(str1, "");
     bool isLite = true;
-    std::function<std::tuple<uint64_t, std::string, RectI, bool> (uint64_t)> func;
+    std::function<std::tuple<uint64_t, std::string, RectI, bool> (uint64_t)> func =
+        [] (uint64_t) {
+            return std::make_tuple(0ULL, "", RectI(), false);
+        };
     MemoryTrack::Instance().DumpMemoryStatistics(log, func, isLite);
     std::string str2 = log.GetString();
     ASSERT_NE(str2, "");
@@ -738,7 +744,10 @@ HWTEST_F(RSMemoryTrackTest, DumpMemoryPicStatisticsTest001, testing::ext::TestSi
 {
     DfxString log;
     bool isLite = false;
-    std::function<std::tuple<uint64_t, std::string, RectI, bool> (uint64_t)> func;
+    std::function<std::tuple<uint64_t, std::string, RectI, bool> (uint64_t)> func =
+        [] (uint64_t) {
+            return std::make_tuple(0ULL, "", RectI(), false);
+        };
     MemoryTrack::Instance().DumpMemoryPicStatistics(log, func, isLite);
     std::string  str = log.GetString();
     EXPECT_NE("", str);
@@ -754,7 +763,10 @@ HWTEST_F(RSMemoryTrackTest, DumpMemoryPicStatisticsTest002, testing::ext::TestSi
 {
     DfxString log;
     bool isLite = true;
-    std::function<std::tuple<uint64_t, std::string, RectI, bool> (uint64_t)> func;
+    std::function<std::tuple<uint64_t, std::string, RectI, bool> (uint64_t)> func =
+        [] (uint64_t) {
+            return std::make_tuple(0ULL, "", RectI(), false);
+        };
     MemoryTrack::Instance().DumpMemoryPicStatistics(log, func, isLite);
     std::string  str = log.GetString();
     EXPECT_NE("", str);
