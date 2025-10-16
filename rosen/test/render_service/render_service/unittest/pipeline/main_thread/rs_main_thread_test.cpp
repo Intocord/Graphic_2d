@@ -4803,6 +4803,43 @@ HWTEST_F(RSMainThreadTest, UiCaptureTasks, TestSize.Level2)
 }
 
 /**
+ * @tc.name: AddUiCaptureTaskTest
+ * @tc.desc: test AddUiCaptureTask
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMainThreadTest, AddUiCaptureTaskTest, TestSize.Level2)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+
+    auto node1 = RSTestUtil::CreateSurfaceNode();
+    auto node2 = RSTestUtil::CreateSurfaceNode();
+    auto task = []() {};
+
+    mainThread->ProcessUiCaptureTasks();
+    ASSERT_EQ(mainThread->pendingUiCaptureTasks_.empty(), true);
+
+    mainThread->context_->nodeMap.RegisterRenderNode(node1);
+    mainThread->AddUiCaptureTask(node1->GetId(), task);
+    mainThread->AddUiCaptureTask(node2->GetId(), task);
+    ASSERT_EQ(mainThread->pendingUiCaptureTasks_.empty(), false);
+    ASSERT_EQ(mainThread->uiCaptureTasks_.empty(), true);
+
+    node1->SetDirty();
+    mainThread->AddUiCaptureTask(node1->GetId(), task);
+    mainThread->PrepareUiCaptureTasks(nullptr);
+    ASSERT_EQ(mainThread->pendingUiCaptureTasks_.empty(), true);
+    ASSERT_EQ(mainThread->uiCaptureTasks_.empty(), false);
+
+    mainThread->ProcessUiCaptureTasks();
+    ASSERT_EQ(mainThread->pendingUiCaptureTasks_.empty(), true);
+    ASSERT_EQ(mainThread->uiCaptureTasks_.empty(), true);
+
+    mainThread->context_->nodeMap.UnregisterRenderNode(node1->GetId());
+}
+
+/**
  * @tc.name: CheckUIExtensionCallbackDataChanged001
  * @tc.desc: test CheckUIExtensionCallbackDataChanged, no need to callback (2 frames of empty callback data)
  * @tc.type: FUNC
@@ -6708,5 +6745,57 @@ HWTEST_F(RSMainThreadTest, MarkNodeImageDirty001, TestSize.Level1)
     ASSERT_NE(mainThread, nullptr);
     uint64_t nodeId = 12345;
     mainThread->MarkNodeImageDirty(nodeId);
+}
+
+/**
+ * @tc.name: IsReadyForSyncTask001
+ * @tc.desc: Test RSMainThreadTest.IsReadyForSyncTask
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMainThreadTest, IsReadyForSyncTask001, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    mainThread->isRunning_ = false;
+    EXPECT_FALSE(mainThread->IsReadyForSyncTask());
+    mainThread->isRunning_ = true;
+    EXPECT_TRUE(mainThread->IsReadyForSyncTask());
+}
+
+/**
+ * @tc.name: IsReadyForSyncTask002
+ * @tc.desc: Test RSMainThreadTest.IsReadyForSyncTask
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMainThreadTest, IsReadyForSyncTask, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+
+    // launch multiple threads to read the state (expect false)
+    mainThread->isRunning_ = false;
+    const int numThreads = 11;
+    std::thread threads[numThreads];
+    for (int idx = 0; idx < numThreads; ++idx) {
+        threads[idx] = std::thread([] () {
+            EXPECT_FALSE(RSMainThread::Instance()->IsReadyForSyncTask());
+        });
+    }
+    for (int idx = 0; idx < numThreads; ++idx) {
+        threads[idx].join();
+    }
+
+    // launch multiple threads to read the state (expect true)
+    mainThread->isRunning_ = true;
+    for (int idx = 0; idx < numThreads; ++idx) {
+        threads[idx] = std::thread([] () {
+            EXPECT_TRUE(RSMainThread::Instance()->IsReadyForSyncTask());
+        });
+    }
+    for (int idx = 0; idx < numThreads; ++idx) {
+        threads[idx].join();
+    }
 }
 } // namespace OHOS::Rosen

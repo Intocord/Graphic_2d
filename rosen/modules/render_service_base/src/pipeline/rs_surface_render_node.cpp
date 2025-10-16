@@ -1296,7 +1296,7 @@ void RSSurfaceRenderNode::SetAncoFlags(uint32_t flags)
     surfaceParams->SetAncoFlags(flags);
     if (static_cast<uint32_t>(AncoFlags::ANCO_NATIVE_NODE) ==
         (flags & static_cast<uint32_t>(AncoFlags::ANCO_NATIVE_NODE))) {
-        surfaceParams->SetForceRefresh(true);
+        SetForceRefresh(true);
     }
 }
 
@@ -3501,6 +3501,19 @@ RSSurfaceNodeAbilityState RSSurfaceRenderNode::GetAbilityState() const
     return abilityState_;
 }
 
+void RSSurfaceRenderNode::SetCaptureEnableUifirst(bool val)
+{
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
+    if (surfaceParams) {
+        surfaceParams->SetCaptureEnableUifirst(val);
+    }
+}
+
+std::mutex& RSSurfaceRenderNode::GetCaptureUiFirstMutex()
+{
+    return captureUiFirstMutex_;
+}
+
 bool RSSurfaceRenderNode::IsWaitUifirstFirstFrame() const
 {
     return isWaitUifirstFirstFrame_;
@@ -3836,6 +3849,16 @@ GraphicColorGamut RSSurfaceRenderNode::GamutCollector::DetermineGamutStandard(in
     } else {
         return GRAPHIC_COLOR_GAMUT_SRGB;
     }
+}
+
+void RSSurfaceRenderNode::SetUIFirstVisibleFilterRect(const RectI& rect)
+{
+    auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
+    if (stagingSurfaceParams == nullptr) {
+        return;
+    }
+    stagingSurfaceParams->SetUIFirstVisibleFilterRect(rect);
+    AddToPendingSyncList();
 }
 } // namespace Rosen
 } // namespace OHOS

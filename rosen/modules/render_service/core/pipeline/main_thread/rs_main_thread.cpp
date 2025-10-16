@@ -437,10 +437,10 @@ void RSMainThread::TraverseCanvasDrawingNodes()
             if (canvasDrawingNode == nullptr) {
                 return;
             }
-            // Check on tree status
-            canvasDrawingNode->ContentStyleSlotUpdate();
             // Whether has cached op, if has, need render in next frame.
             hasCachedOp |= canvasDrawingNode->CheckCachedOp();
+            // Check on tree status
+            canvasDrawingNode->ContentStyleSlotUpdate();
         });
     if (hasCachedOp) {
         hasCanvasDrawingNodeCachedOp_ = true;
@@ -1010,8 +1010,11 @@ void RSMainThread::UpdateNeedDrawFocusChange(NodeId id)
 
 void RSMainThread::Start()
 {
+    RS_LOGW("%{public}s", __func__);
     if (runner_) {
         runner_->Run();
+    } else {
+        RS_LOGW("%{public}s runner_ is null", __func__);
     }
     isRunning_ = true;
 }
@@ -2203,6 +2206,25 @@ void RSMainThread::SetFrameIsRender(bool isRender)
 void RSMainThread::AddUiCaptureTask(NodeId id, std::function<void()> task)
 {
     pendingUiCaptureTasks_.emplace_back(id, task);
+    const auto& nodeMap = context_->GetNodeMap();
+    auto node = nodeMap.GetRenderNode(id);
+    if (!node) {
+        RS_LOGE("RSMainThread::AddUiCaptureTask node nullptr, id: %{public}" PRIu64, id);
+    } else {
+        bool isNeedSetTreeStateChangeDirty = node && (node->IsDirty() || node->IsSubTreeDirty());
+        RS_TRACE_NAME_FMT("RSMainThread::AddUiCaptureTask isDirty:%d, subDirty:%d, isOnTheTree:%d",
+            node->IsDirty(), node->IsSubTreeDirty(), node->IsOnTheTree());
+        if (isNeedSetTreeStateChangeDirty) {
+            node->SetChildrenTreeStateChangeDirty();
+            node->SetParentTreeStateChangeDirty(true);
+            auto surfaceNode = node->ReinterpretCastTo<RSSurfaceRenderNode>();
+            if (surfaceNode) {
+                std::lock_guard<std::mutex> lock(surfaceNode->GetCaptureUiFirstMutex());
+                RS_TRACE_NAME_FMT("RSMainThread::AddUiCaptureTask Set UiFirst Disable");
+                surfaceNode->SetCaptureEnableUifirst(false);
+            }
+        }
+    }
     if (!IsRequestedNextVSync()) {
         RequestNextVSync();
     }
@@ -3700,11 +3722,12 @@ void RSMainThread::RemoveTask(const std::string& name)
     }
 }
 
-void RSMainThread::PostSyncTask(RSTaskMessage::RSTask task)
+bool RSMainThread::PostSyncTask(RSTaskMessage::RSTask task)
 {
     if (handler_) {
-        handler_->PostSyncTask(task, AppExecFwk::EventQueue::Priority::IMMEDIATE);
+        return handler_->PostSyncTask(task, AppExecFwk::EventQueue::Priority::IMMEDIATE);
     }
+    return false;
 }
 
 bool RSMainThread::IsIdle() const
@@ -5458,6 +5481,11 @@ void RSMainThread::SetHasSurfaceLockLayer(bool hasSurfaceLockLayer)
 bool RSMainThread::HasDRMOrSurfaceLockLayer() const
 {
     return hasSurfaceLockLayer_ || hasProtectedLayer_;
+}
+
+bool RSMainThread::IsReadyForSyncTask() const
+{
+    return isRunning_.load();
 }
 
 void RSMainThread::RegisterHwcEvent()

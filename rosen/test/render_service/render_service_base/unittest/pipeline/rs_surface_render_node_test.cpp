@@ -2458,8 +2458,10 @@ HWTEST_F(RSSurfaceRenderNodeTest, SetAncoFlags, TestSize.Level1)
     ASSERT_NE(surfaceParams, nullptr);
  
     testNode->SetAncoFlags(static_cast<uint32_t>(AncoFlags::IS_ANCO_NODE));
+    EXPECT_EQ(testNode->isForceRefresh_, false);
     EXPECT_EQ(surfaceParams->isForceRefresh_, false);
     testNode->SetAncoFlags(static_cast<uint32_t>(AncoFlags::ANCO_NATIVE_NODE));
+    EXPECT_EQ(testNode->isForceRefresh_, true);
     EXPECT_EQ(surfaceParams->isForceRefresh_, true);
 }
 
@@ -2804,6 +2806,66 @@ HWTEST_F(RSSurfaceRenderNodeTest, SetSurfaceBufferOpaqueTest, TestSize.Level1)
     node->SetSurfaceBufferOpaque(false);
     ASSERT_FALSE(node->GetSurfaceBufferOpaque());
     ASSERT_EQ(node->GetBlendType(), GraphicBlendType::GRAPHIC_BLEND_SRCOVER);
+}
+
+/**
+ * @tc.name: SetCaptureEnableUifirstTest
+ * @tc.desc: test results of SetCaptureEnableUifirst
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSSurfaceRenderNodeTest, SetCaptureEnableUifirstTest, TestSize.Level1)
+{
+    std::shared_ptr<RSSurfaceRenderNode> testNode = std::make_shared<RSSurfaceRenderNode>(id, context);
+    ASSERT_NE(testNode, nullptr);
+    testNode->ResetSurfaceNodeStates();
+    testNode->stagingRenderParams_ = std::make_unique<RSSurfaceRenderParams>(id + 1);
+    ASSERT_NE(testNode->stagingRenderParams_, nullptr);
+
+    testNode->ResetSurfaceNodeStates();
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(testNode->stagingRenderParams_.get());
+    ASSERT_TRUE(surfaceParams->IsCaptureEnableUifirst());
+    testNode->SetCaptureEnableUifirst(false);
+    ASSERT_FALSE(surfaceParams->IsCaptureEnableUifirst());
+}
+
+/**
+ * @tc.name: GetCaptureUiFirstMutexTest
+ * @tc.desc: test results of GetCaptureUiFirstMutex
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSSurfaceRenderNodeTest, GetCaptureUiFirstMutexTest, TestSize.Level1)
+{
+    std::shared_ptr<RSSurfaceRenderNode> testNode = std::make_shared<RSSurfaceRenderNode>(id, context);
+    std::lock_guard<std::mutex> lock(testNode->GetCaptureUiFirstMutex());
+    ASSERT_NE(testNode, nullptr);
+    testNode->ResetSurfaceNodeStates();
+    testNode->stagingRenderParams_ = std::make_unique<RSSurfaceRenderParams>(id + 1);
+    ASSERT_NE(testNode->stagingRenderParams_, nullptr);
+}
+
+/**
+ * @tc.name: SetUIFirstVisibleFilterRectTest
+ * @tc.desc: Test set visible filter region to surface node
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSSurfaceRenderNodeTest, SetUIFirstVisibleFilterRectTest, TestSize.Level1)
+{
+    auto node = std::make_shared<RSSurfaceRenderNode>(id, context);
+    RectI rect { 0, 0, 50, 50 };
+    node->addedToPendingSyncList_ = false;
+    node->SetUIFirstVisibleFilterRect(rect);
+    ASSERT_FALSE(node->addedToPendingSyncList_);
+
+    auto context = std::make_shared<RSContext>();
+    node->context_ = context;
+    node->stagingRenderParams_ = std::make_unique<RSSurfaceRenderParams>(id);
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(node->stagingRenderParams_.get());
+    ASSERT_TRUE(surfaceParams->GetUifirstVisibleFilterRect().IsEmpty());
+    node->SetUIFirstVisibleFilterRect(rect);
+    ASSERT_TRUE(node->addedToPendingSyncList_);
+    ASSERT_FALSE(surfaceParams->GetUifirstVisibleFilterRect().IsEmpty());
 }
 } // namespace Rosen
 } // namespace OHOS
