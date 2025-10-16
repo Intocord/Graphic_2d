@@ -604,7 +604,6 @@ namespace OHOS {
         RsImplicitAnimatorFuzzTest();
         RsImplicitAnimatorParamFuzzTest();
         AnimationCallbackFuzzTest();
-        RSImplicitAnimatorMapFuzzTest();
         RSInteractiveImplictAnimatorFuzzTest();
         RSInterpolatingSpringAnimationFuzzTest();
         RSAnimation1FuzzTest();

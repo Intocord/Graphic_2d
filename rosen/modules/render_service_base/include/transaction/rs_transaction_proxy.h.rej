@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service_base/include/transaction/rs_transaction_proxy.h b/rosen/modules/render_service_base/include/transaction/rs_transaction_proxy.h	(rejected hunks)
+@@ -121,7 +121,7 @@ private:
+     bool needSync_ { false };
+     uint64_t syncId_ { 0 };
+     FlushEmptyCallback flushEmptyCallback_ = nullptr;
+-    CommitTransactionCallback commitTransactionCallback_ = nullptr;
++    // CommitTransactionCallback commitTransactionCallback_ = nullptr;
+     std::atomic<uint32_t> uiSkipCount_ = 0;
+     uint32_t transactionDataIndex_ = 0;
+     std::queue<std::string> taskNames_ {};

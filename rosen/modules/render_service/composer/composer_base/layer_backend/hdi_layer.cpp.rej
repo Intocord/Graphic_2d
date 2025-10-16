@@ -1,0 +1,9 @@
+diff a/rosen/modules/render_service/composer/composer_base/layer_backend/hdi_layer.cpp b/rosen/modules/render_service/composer/composer_base/layer_backend/hdi_layer.cpp	(rejected hunks)
+@@ -20,6 +20,7 @@
+ #include "common/rs_optional_trace.h"
+ #include "hdi_log.h"
+ #include "rs_surface_render_layer.h"
++#include "rs_surface_render_rcd_layer.h"
+ namespace OHOS {
+ namespace Rosen {
+ namespace {

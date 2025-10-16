@@ -1,0 +1,9 @@
+diff a/rosen/modules/render_service/main/render_process/rs_render_process_agent.h b/rosen/modules/render_service/main/render_process/rs_render_process_agent.h	(rejected hunks)
+@@ -30,7 +30,6 @@ public:
+         const sptr<IRSRenderToComposerConnection>& composerConn);
+     int32_t NotifyScreenDisconnectInfoToRender(ScreenId screenId);
+     int32_t NotifyScreenPropertyChangedInfoToRender(const sptr<RSScreenProperty>& screenProperty);
+-    int32_t NotifyHwcEventToRender(uint32_t deviceId, uint32_t eventId, const std::vector<int32_t>& eventData);
+ 
+ private:
+     RSRenderProcess& renderProcess_;

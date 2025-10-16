@@ -1,0 +1,12 @@
+diff a/rosen/modules/render_service_base/include/transaction/rs_transaction_handler.h b/rosen/modules/render_service_base/include/transaction/rs_transaction_handler.h	(rejected hunks)
+@@ -87,8 +87,8 @@ public:
+ 
+     void StartCloseSyncTransactionFallbackTask(std::shared_ptr<AppExecFwk::EventHandler> handler, bool isOpen);
+ 
+-    void BindScreenId(ScreenId screenId) { screenId_ = screenId;}
+-    ScreenId GetScreenId() const { return screenId_;}
++    void BindScreenId(ScreenId screenId) { screenId_ = screenId; }
++    ScreenId GetScreenId() const { return screenId_; }
+ 
+     void PostTask(const std::function<void()>& task);
+ 

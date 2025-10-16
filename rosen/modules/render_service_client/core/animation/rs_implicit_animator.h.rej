@@ -1,0 +1,9 @@
+diff a/rosen/modules/render_service_client/core/animation/rs_implicit_animator.h b/rosen/modules/render_service_client/core/animation/rs_implicit_animator.h	(rejected hunks)
+@@ -129,7 +129,6 @@ private:
+     std::stack<std::vector<std::pair<std::shared_ptr<RSAnimation>, NodeId>>> interactiveImplicitAnimations_;
+     bool isAddInteractiveAnimator_ { false };
+     std::weak_ptr<RSUIContext> rsUIContext_;
+-    friend class RSImplicitAnimatorMap;
+     friend class RSNode;
+     friend class RSUIContext;
+ };

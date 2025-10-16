@@ -1,0 +1,15 @@
+diff a/rosen/modules/render_service/screen_manager/rs_screen.h b/rosen/modules/render_service/screen_manager/rs_screen.h	(rejected hunks)
+@@ -76,13 +76,6 @@ public:
+     float GetSamplingScale() const;
+ 
+     void DisplayDump(int32_t screenIndex, std::string& dumpString);
+-    // TODO...Remove these funs with output start
+-    void SurfaceDump(int32_t screenIndex, std::string& dumpString) {}
+-    void FpsDump(int32_t screenIndex, std::string& dumpString, std::string& arg) {}
+-    void ClearFpsDump(int32_t screenIndex, std::string& dumpString, std::string& arg) {}
+-    void HitchsDump(int32_t screenIndex, std::string& dumpString, std::string& arg) {}
+-    // TODO...Remove these funs with output end
+-
+     void SetScreenSkipFrameInterval(uint32_t skipFrameInterval);
+     uint32_t GetScreenSkipFrameInterval() const;
+     void SetScreenExpectedRefreshRate(uint32_t expectedRefreshRate);

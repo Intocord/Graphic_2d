@@ -1,0 +1,42 @@
+diff a/rosen/modules/render_service/main/render_process/transaction/zidl/rs_service_to_render_connection_stub.cpp b/rosen/modules/render_service/main/render_process/transaction/zidl/rs_service_to_render_connection_stub.cpp	(rejected hunks)
+@@ -1034,17 +1034,6 @@ int RSServiceToRenderConnectionStub::OnRemoteRequest(
+             }
+             break;
+         }
+-        case static_cast<uint32_t>(RSIServiceToRenderConnectionInterfaceCode::NOTIFY_SCREEN_REFRESH): {
+-            auto interfaceToken = data.ReadInterfaceToken();
+-            if (interfaceToken != RSIServiceToRenderConnection::GetDescriptor()) {
+-                RS_LOGE("RSServiceToRenderStub::NOTIFY_SCREEN_REFRESH Read interfaceToken failed!");
+-                ret = ERR_INVALID_STATE;
+-                break;
+-            }
+-            auto screenId = data.ReadUint64();
+-            NotifyScreenRefresh(screenId);
+-            break;
+-        }
+         case static_cast<uint32_t>(RSIServiceToRenderConnectionInterfaceCode::GET_HDR_ON_DURATION) : {
+             int64_t hdrOnDuration = 0;
+             auto errCode = GetHdrOnDuration(hdrOnDuration);
+@@ -1055,6 +1044,22 @@ int RSServiceToRenderConnectionStub::OnRemoteRequest(
+             }
+             break;
+         }
++        case static_cast<uint32_t>(RSIServiceToRenderConnectionInterfaceCode::NOTIFY_SCREEN_REFRESH): {
++            auto interfaceToken = data.ReadInterfaceToken();
++            if (interfaceToken != RSIServiceToRenderConnection::GetDescriptor()) {
++                RS_LOGE("RSServiceToRenderStub::NOTIFY_SCREEN_REFRESH Read interfaceToken failed!");
++                ret = ERR_INVALID_STATE;
++                break;
++            }
++            ScreenId id{INVALID_SCREEN_ID};
++            if (!data.ReadUint64(id)) {
++                RS_LOGE("RSServiceToRenderStub::NOTIFY_SCREEN_REFRESH Read id failed!");
++                ret = ERR_INVALID_DATA;
++                break;
++            }
++            NotifyScreenRefresh(id);
++            break;
++        }
+         case static_cast<uint32_t>(RSIServiceToRenderConnectionInterfaceCode::REPORT_EVENT_GAMESTATE): {
+             auto interfaceToken = data.ReadInterfaceToken();
+             if (interfaceToken != RSIServiceToRenderConnection::GetDescriptor()) {

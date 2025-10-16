@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service_base/include/params/rs_render_params.h b/rosen/modules/render_service_base/include/params/rs_render_params.h	(rejected hunks)
+@@ -60,6 +60,8 @@ struct PipelineParam {
+     int64_t actualTimestamp = 0;
+     uint64_t fastComposeTimeStampDiff = 0;
+     uint64_t vsyncId = 0;
++    uint64_t pendingConstraintRelativeTime = 0;
++    uint32_t pendingScreenRefreshRate = 0;
+     bool isForceRefresh = false;
+ };
+ 

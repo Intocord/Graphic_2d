@@ -28,6 +28,7 @@
 #include "common/rs_singleton.h"
 #include "transaction/rs_irender_client.h"
 #include "transaction/rs_transaction_data.h"
+#include "platform/ohos/transaction/zidl/rs_iclient_to_render_connection.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -36,15 +37,16 @@ class RSTransactionHandler;
 class RSSyncTask;
 using FlushEmptyCallback = std::function<bool(const uint64_t)>;
 using CommitTransactionCallback =
-    std::function<void(std::shared_ptr<RSIRenderClient>&, std::unique_ptr<RSTransactionData>&&, uint32_t&,
+    std::function<void(sptr<RSIClientToRenderConnection>&, std::unique_ptr<RSTransactionData>&&, uint32_t&,
     std::shared_ptr<RSTransactionHandler>)>;
 class RSB_EXPORT RSTransactionHandler : public std::enable_shared_from_this<RSTransactionHandler> {
 public:
     RSTransactionHandler() = default;
-    RSTransactionHandler(uint64_t token) : token_(token) {}
+    RSTransactionHandler(uint64_t token, sptr<RSIClientToRenderConnection> clientToRender)
+        : token_(token), clientToRender_(clientToRender)
+    {}
     virtual ~RSTransactionHandler() = default;
     void SetRenderThreadClient(std::unique_ptr<RSIRenderClient>& renderThreadClient);
-    void SetRenderServiceClient(const std::shared_ptr<RSIRenderClient>& renderServiceClient);
 
     void AddCommand(std::unique_ptr<RSCommand>& command, bool isRenderServiceCommand = false,
         FollowType followType = FollowType::NONE, NodeId nodeId = 0);
@@ -116,10 +118,11 @@ private:
     std::mutex mutexForRT_;
     std::unique_ptr<RSTransactionData> implicitTransactionDataFromRT_ { std::make_unique<RSTransactionData>() };
 
-    std::shared_ptr<RSIRenderClient> renderServiceClient_ = RSIRenderClient::CreateRenderServiceClient();
     std::unique_ptr<RSIRenderClient> renderThreadClient_ = nullptr;
     uint64_t timestamp_ = 0;
     uint64_t token_ = 0;
+    sptr<RSIClientToRenderConnection> clientToRender_;
+    ScreenId screenId_ = INVALID_SCREEN_ID;
 
     bool needSync_ { false };
     uint64_t syncId_ { 0 };

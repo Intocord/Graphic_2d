@@ -35,9 +35,9 @@ namespace Rosen {
 class RSSyncTask;
 class RSTransactionHandler;
 using FlushEmptyCallback = std::function<bool(const uint64_t)>;
-using CommitTransactionCallback =
-    std::function<void(std::shared_ptr<RSIRenderClient>&, std::unique_ptr<RSTransactionData>&&, uint32_t&,
-    std::shared_ptr<RSTransactionHandler>)>;
+// using CommitTransactionCallback =
+//     std::function<void(std::shared_ptr<RSIRenderClient>&, std::unique_ptr<RSTransactionData>&&, uint32_t&,
+//     std::shared_ptr<RSTransactionHandler>)>;
 class RSB_EXPORT RSTransactionProxy final {
 public:
     static RSB_EXPORT RSTransactionProxy* GetInstance();
@@ -68,10 +68,10 @@ public:
         flushEmptyCallback_ = flushEmptyCallback;
     }
 
-    void SetCommitTransactionCallback(CommitTransactionCallback commitTransactionCallback)
-    {
-        commitTransactionCallback_ = commitTransactionCallback;
-    }
+    // void SetCommitTransactionCallback(CommitTransactionCallback commitTransactionCallback)
+    // {
+    //     commitTransactionCallback_ = commitTransactionCallback;
+    // }
 
     void SetSyncId(const uint64_t syncId)
     {

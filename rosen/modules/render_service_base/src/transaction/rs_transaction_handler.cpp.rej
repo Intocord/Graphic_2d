@@ -1,0 +1,16 @@
+diff a/rosen/modules/render_service_base/src/transaction/rs_transaction_handler.cpp b/rosen/modules/render_service_base/src/transaction/rs_transaction_handler.cpp	(rejected hunks)
+@@ -328,12 +322,12 @@ void RSTransactionHandler::CommitSyncTransaction(uint64_t timestamp, const std::
+     }
+ 
+     if (!implicitRemoteTransactionDataStack_.empty()) {
+-        if (renderServiceClient_ != nullptr && (!implicitRemoteTransactionDataStack_.top()->IsEmpty() ||
++        if (clientToRender_ != nullptr && (!implicitRemoteTransactionDataStack_.top()->IsEmpty() ||
+                                                    implicitRemoteTransactionDataStack_.top()->IsNeedSync())) {
+             implicitRemoteTransactionDataStack_.top()->timestamp_ = timestamp;
+             implicitRemoteTransactionDataStack_.top()->tid_ = tid;
+             implicitRemoteTransactionDataStack_.top()->SetSyncId(syncId_);
+-            renderServiceClient_->CommitTransaction(implicitRemoteTransactionDataStack_.top(), screenId_);
++            clientToRender_->CommitTransaction(implicitRemoteTransactionDataStack_.top());
+         }
+         implicitRemoteTransactionDataStack_.pop();
+     }

@@ -1,0 +1,17 @@
+diff a/rosen/modules/render_service/core/feature/round_corner_display/rs_rcd_surface_render_node.h b/rosen/modules/render_service/core/feature/round_corner_display/rs_rcd_surface_render_node.h	(rejected hunks)
+@@ -137,6 +140,15 @@ public:
+ 
+     static Drawing::Bitmap PareseBitmapFromRCDLayer(const std::shared_ptr<RSLayer>& layer);
+ 
++    static Drawing::Bitmap CreateBitmapFromPixelMap(const PixelMapPtr& pixelMap);
++
++    static PixelMapPtr CreatePixelMapFromBitmap(const Drawing::Bitmap& src);
++
++    PixelMapPtr GetPixelMap() const
++    {
++        return pixelMap_;
++    }
++
+     void PrintRcdNodeInfo();
+ private:
+     float GetSurfaceWidth() const;

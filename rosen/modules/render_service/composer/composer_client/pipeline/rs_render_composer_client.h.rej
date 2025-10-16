@@ -1,0 +1,13 @@
+diff a/rosen/modules/render_service/composer/composer_client/pipeline/rs_render_composer_client.h b/rosen/modules/render_service/composer/composer_client/pipeline/rs_render_composer_client.h	(rejected hunks)
+@@ -56,10 +56,10 @@ public:
+         return isMultiProcess_;
+     }
+     void CleanLayerBufferBySurfaceId(uint64_t surfaceId);
++    uint32_t GetUnExecuteTaskNum();
+ private:
+     bool WaitComposerThreadTaskExecute(std::unique_lock<std::mutex>& lock);
+     void NotifyComposerThreadCanExecuteTask();
+-    uint32_t GetUnExecuteTaskNum();
+     void IncUnExecuteTaskNum();
+     void SubUnExecuteTaskNum();
+     std::mutex clientMutex_;

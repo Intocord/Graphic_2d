@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service/main/render_server/transaction/rs_render_to_service_connection.h b/rosen/modules/render_service/main/render_server/transaction/rs_render_to_service_connection.h	(rejected hunks)
+@@ -30,7 +30,7 @@ public:
+     int32_t NotifyRenderProcessInitFinished() override;
+     void DumpCallback(int pid, unsigned long screenId, std::string& dumpString) override;
+     sptr<HgmServiceToProcessInfo> NotifyRenderServiceProcessHgmFrameRate(uint64_t timestamp, uint64_t vsyncId,
+-        const sptr<HgmProcessToServiceInfo>& processToServiceInfo) override;
++        std::unordered_set<ScreenId> screenIds, const sptr<HgmProcessToServiceInfo>& processToServiceInfo) override;
+         
+ private:
+     sptr<RSRenderServiceAgent> renderServiceAgent_ = nullptr;

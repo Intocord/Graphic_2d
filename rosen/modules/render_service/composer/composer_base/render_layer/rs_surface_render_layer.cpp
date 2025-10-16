@@ -41,14 +41,14 @@ static std::unordered_map<RSLayerCmdType, RSLayerCmdHandler> cmdHandlers_ = {
 RSSurfaceRenderLayer::RSSurfaceRenderLayer()
 {}
 
-RSLayerId RSSurfaceRenderLayer::GetRsLayerId() const
+RSLayerId RSSurfaceRenderLayer::GetRSLayerId() const
 {
     return rsLayerId_;
 }
 
-void RSSurfaceRenderLayer::SetRsLayerId(RSLayerId rsLayerId)
+void RSSurfaceRenderLayer::SetRSLayerId(RSLayerId rsLayerId)
 {
-    rsLayerId_ = rsLayer;
+    rsLayerId_ = rsLayerId;
 }
 
 std::shared_ptr<RSLayerContext> RSSurfaceRenderLayer::GetRSLayerContext()
@@ -106,34 +106,34 @@ GraphicCompositionType RSSurfaceRenderLayer::GetCompositionType() const
     return compositionType_;
 }
 
-void RSSurfaceRenderLayer::SetVisibleRegions(const std::vector &visibleRegions)
+void RSSurfaceRenderLayer::SetVisibleRegions(const std::vector<GraphicIRect>& visibleRegions)
 {
     visibleRegions_ = visibleRegions;
 }
 
-const std::vector &RSSurfaceRenderLayer::GetVisibleRegions()
+const std::vector<GraphicIRect>& RSSurfaceRenderLayer::GetVisibleRegions()
 {
-    return visibleRegions;
+    return visibleRegions_;
 }
 
-void RSSurfaceRenderLayer::SetDirtyRegions(const std::vector &dirtyRegions)
+void RSSurfaceRenderLayer::SetDirtyRegions(const std::vector<GraphicIRect>& dirtyRegions)
 {
     dirtyRegions_ = dirtyRegions;
 }
 
-const std::vector &RSSurfaceRenderLayer::GetDirtyRegions()
+const std::vector<GraphicIRect>& RSSurfaceRenderLayer::GetDirtyRegions()
 {
     return dirtyRegions_;
 }
 
 void RSSurfaceRenderLayer::SetBlendType(GraphicBlendType type)
 {
-    blendType_ = blending;
+    blendType_ = type;
 }
 
 GraphicBlendType RSSurfaceRenderLayer::GetBlendType() const
 {
-    return blending;
+    return blendType_;
 }
 
 void RSSurfaceRenderLayer::SetCropRect(const GraphicIRect &crop)
@@ -196,22 +196,22 @@ GraphicLayerColor RSSurfaceRenderLayer::GetBackgroundColor() const
     return backgroundColor_;
 }
 
-void RSSurfaceRenderLayer::SetCornerRadiusInfoForDRM(const std::vector& drmCornerRadiusInfo)
+void RSSurfaceRenderLayer::SetCornerRadiusInfoForDRM(const std::vector<float>& drmCornerRadiusInfo)
 {
     drmCornerRadiusInfo_ = drmCornerRadiusInfo;
 }
 
-const std::vector& RSSurfaceRenderLayer::GetCornerRadiusInfoForDRM() const
+const std::vector<float>& RSSurfaceRenderLayer::GetCornerRadiusInfoForDRM() const
 {
     return drmCornerRadiusInfo_;
 }
 
-void RSSurfaceRenderLayer::SetColorTransform(const std::vector& matrix)
+void RSSurfaceRenderLayer::SetColorTransform(const std::vector<float>& matrix)
 {
     colorTransformMatrix_ = matrix;
 }
 
-const std::vector &RSSurfaceRenderLayer::GetColorTransform()
+const std::vector<float>& RSSurfaceRenderLayer::GetColorTransform()
 {
     return colorTransformMatrix_;
 }
@@ -226,12 +226,12 @@ GraphicColorDataSpace RSSurfaceRenderLayer::GetColorDataSpace() const
     return colorSpace_;
 }
 
-void RSSurfaceRenderLayer::SetMetaData(const std::vector &metaData)
+void RSSurfaceRenderLayer::SetMetaData(const std::vector<GraphicHDRMetaData>& metaData)
 {
     metaData_ = metaData;
 }
 
-std::vector RSSurfaceRenderLayer::GetMetaData()
+std::vector<GraphicHDRMetaData>& RSSurfaceRenderLayer::GetMetaData()
 {
     return metaData_;
 }
@@ -263,7 +263,7 @@ void RSSurfaceRenderLayer::SetGravity(int32_t gravity)
 
 int32_t RSSurfaceRenderLayer::GetGravity() const
 {
-    return gravity;
+    return gravity_;
 }
 
 void RSSurfaceRenderLayer::SetUniRenderFlag(bool isUniRender)
@@ -286,12 +286,12 @@ bool RSSurfaceRenderLayer::GetTunnelHandleChange() const
     return tunnelHandleChange_;
 }
 
-void RSSurfaceRenderLayer::SetTunnelHandle(const sptr &handle)
+void RSSurfaceRenderLayer::SetTunnelHandle(const sptr<SurfaceTunnelHandle> &handle)
 {
     tunnelHandle_ = handle;
 }
 
-sptr RSSurfaceRenderLayer::GetTunnelHandle() const
+sptr<SurfaceTunnelHandle> RSSurfaceRenderLayer::GetTunnelHandle() const
 {
     return tunnelHandle_;
 }
@@ -366,12 +366,12 @@ float RSSurfaceRenderLayer::GetBrightnessRatio() const
     return brightnessRatio_;
 }
 
-void RSSurfaceRenderLayer::SetLayerLinearMatrix(const std::vector& layerLinearMatrix)
+void RSSurfaceRenderLayer::SetLayerLinearMatrix(const std::vector<float>& layerLinearMatrix)
 {
     layerLinearMatrix_ = layerLinearMatrix;
 }
 
-const std::vector& RSSurfaceRenderLayer::GetLayerLinearMatrix() const
+const std::vector<float>& RSSurfaceRenderLayer::GetLayerLinearMatrix() const
 {
     return layerLinearMatrix_;
 }
@@ -386,12 +386,12 @@ int32_t RSSurfaceRenderLayer::GetLayerSourceTuning() const
     return layerSource_;
 }
 
-void RSSurfaceRenderLayer::SetWindowsName(std::vectorstd::string& windowsName)
+void RSSurfaceRenderLayer::SetWindowsName(std::vector<std::string>& windowsName)
 {
     windowsName_ = windowsName;
 }
 
-const std::vectorstd::string& GetWindowsName()
+const std::vector<std::string>& RSSurfaceRenderLayer::GetWindowsName()
 {
     return windowsName_;
 }
@@ -469,7 +469,8 @@ uint32_t RSSurfaceRenderLayer::GetAncoFlags() const
 // to-do
 bool RSSurfaceRenderLayer::IsAncoNative() const
 {
-    return false;
+    constexpr uint32_t ANCO_NATIVE_NODE_FLAG = static_cast<uint32_t>(AncoFlags::ANCO_NATIVE_NODE);
+    return (ancoFlags_ & ANCO_NATIVE_NODE_FLAG) == ANCO_NATIVE_NODE_FLAG;
 }
 
 void RSSurfaceRenderLayer::SetLayerMaskInfo(LayerMask mask)
@@ -484,17 +485,22 @@ LayerMask RSSurfaceRenderLayer::GetLayerMaskInfo()
 
 void RSSurfaceRenderLayer::SetSurface(const sptr<IConsumerSurface>& surface)
 {
-    cSurface_ = surface;
+    (void)surface;
 }
 
 sptr<IConsumerSurface> RSSurfaceRenderLayer::GetSurface() const
 {
-    return cSurface_;
+    return nullptr;
+}
+
+void RSSurfaceRenderLayer::SetSurfaceUniqueId(uint64_t uniqueId)
+{
+    surfaceUniqueId_ = uniqueId;
 }
 
 uint64_t RSSurfaceRenderLayer::GetSurfaceUniqueId() const
 {
-    return cSurface_->GetUniqueId();
+    return surfaceUniqueId_;
 }
 
 void RSSurfaceRenderLayer::SetBuffer(const sptr<SurfaceBuffer>& sbuffer, const sptr<SyncFence>& acquireFence)
@@ -533,120 +539,74 @@ sptr<SyncFence> RSSurfaceRenderLayer::GetAcquireFence() const
     return acquireFence_;
 }
 
-uint32_t RSSurfaceRenderLayer::GetLayerInforId()
+void RSSurfaceRenderLayer::SetCycleBuffersNum(uint32_t cycleBuffersNum)
 {
-    return layerInfoId_;
+    cycleBuffersNum_ = cycleBuffersNum;
 }
 
-void RSSurfaceRenderLayer::SetLayerInforId(uint32_t id)
+uint32_t RSSurfaceRenderLayer::GetCycleBuffersNum()
 {
-    layerInfoId_ = id;
+    return cycleBuffersNum_;
 }
 
-RSSurfaceRenderLayer::CopyLayerInfo(const std::shared_ptr<RSLayer>& layerInfo)
+void RSSurfaceRenderLayer::SetSurfaceName(std::string surfaceName)
 {
-    rsLayerId_ = layerInfo->GetRsLayerId();
-    cSurface_ = layerInfo->GetSurface();
-    zOrder_ = layerInfo->GetZorder();
-    layerRect_ = layerInfo->GetLayerSize();
-    boundRect_ = layerInfo->GetBoundSize();
-    visibleRegions_ = layerInfo->GetVisibleRegions();
-    dirtyRegions_ = layerInfo->GetDirtyRegions();
-    cropRect_ = layerInfo->GetCropRect();
-    matrix_ = layerInfo->GetMatrix();
-    gravity_ = layerInfo->GetGravity();
-    layerAlpha_ = layerInfo->GetAlpha();
-    transformType_ = layerInfo->GetTransformType();
-    compositionType_ = layerInfo->GetCompositionType();
-    blendType_ = layerInfo->GetBlendType();
-    colorTransformMatrix_ = layerInfo->GetColorTransform();
-    colorSpace_ = layerInfo->GetColorDataSpace();
-    layerColor_ = layerInfo->GetLayerColor();
-    metaData_ = layerInfo->GetMetaData();
-    metaDataSet_ = layerInfo->GetMetaDataSet();
-    tunnelHandle_ = layerInfo->GetTunnelHandle();
-    tunnelHandleChange_ = layerInfo->GetTunnelHandleChange();
-    sbuffer_ = layerInfo->GetBuffer();
-    pbuffer_= layerInfo->GetPreBuffer();
-    acquireFence_ = layerInfo->GetAcquireFence();
-    preMulti_ = layerInfo->IsPreMulti();
-    sdrNit_ = layerInfo->GetSdrNit();
-    displayNit_ = layerInfo->GetDisplayNit();
-    brightnessRatio_ = layerInfo->GetBrightnessRatio();
-    layerLinearMatrix_ = layerInfo->GetLayerLinearMatrix();
-    layerSource_ = layerInfo->GetLayerSourceTuning();
-    rotationFixed_ = layerInfo->GetRotationFixed();
-    arsrTag_ = layerInfo->GetLayerArsr();
-    copybitTag_ = layerInfo->GetLayerCopybit();
-    needBilinearInterpolation_ = layerInfo->GetNeedBilinearInterpolation();
-    tunnelLayerId_ = layerInfo->GetTunnelLayerId();
-    tunnelLayerProperty_ = layerInfo->GetTunnelLayerProperty();
-    ancoFlags_ = layerInfo->GetAncoFlags();
+    surfaceName_ = surfaceName;
 }
 
-void RSSurfaceRenderLayer::Dump(std::string& result) const
+std::string RSSurfaceRenderLayer::GetSurfaceName()
 {
-    if (TransformTypeStrs.find(transformType_) != TransformTypeStrs.end() &&
-        CompositionTypeStrs.find(compositionType_) != CompositionTypeStrs.end() &&
-        BlendTypeStrs.find(blendType_) != BlendTypeStrs.end()) {
-        result += " zOrder = " + std::to_string(zOrder_) +
-            ", visibleNum = " + std::to_string(visibleRegions_.size()) +
-            ", transformType = " + TransformTypeStrs.at(transformType_) +
-            ", compositionType = " + CompositionTypeStrs.at(compositionType_) +
-            ", blendType = " + BlendTypeStrs.at(blendType_) +
-            ", layerAlpha = [enGlobalAlpha(" + std::to_string(layerAlpha_.enGlobalAlpha) + "), enPixelAlpha(" +
-            std::to_string(layerAlpha_.enPixelAlpha) + "), alpha0(" +
-            std::to_string(layerAlpha_.alpha0) + "), alpha1(" +
-            std::to_string(layerAlpha_.alpha1) + "), gAlpha(" +
-            std::to_string(layerAlpha_.gAlpha) + ")].\n";
-    }
-    result += " layerRect = [" + std::to_string(layerRect_.x) + ", " +
-        std::to_string(layerRect_.y) + ", " +
-        std::to_string(layerRect_.w) + ", " +
-        std::to_string(layerRect_.h) + "], ";
-    result += "cropRect = [" + std::to_string(cropRect_.x) + ", " +
-        std::to_string(cropRect_.y) + ", " +
-        std::to_string(cropRect_.w) + ", " +
-        std::to_string(cropRect_.h) + "],";
-    for (decltype(visibleRegions_.size()) i = 0; i < visibleRegions_.size(); i++) {
-        result += "visibleRegions[" + std::to_string(i) + "] = [" +
-            std::to_string(visibleRegions_[i].x) + ", " +
-            std::to_string(visibleRegions_[i].y) + ", " +
-            std::to_string(visibleRegions_[i].w) + ", " +
-            std::to_string(visibleRegions_[i].h) + "], ";
-    }
-    for (decltype(dirtyRegions_.size()) i = 0; i < dirtyRegions_.size(); i++) {
-        result += "dirtyRegions[" + std::to_string(i) + "] = [" +
-            std::to_string(dirtyRegions_[i].x) + ", " +
-            std::to_string(dirtyRegions_[i].y) + ", " +
-            std::to_string(dirtyRegions_[i].w) + ", " +
-            std::to_string(dirtyRegions_[i].h) + "], ";
-    }
-    result += "layerColor = [R:" + std::to_string(layerColor_.r) + ", G:" +
-        std::to_string(layerColor_.g) + ", B:" +
-        std::to_string(layerColor_.b) + ", A:" +
-        std::to_string(layerColor_.a) + "],";
-    if (cSurface_ != nullptr) {
-        cSurface_->Dump(result);
-    }
-    result += " displayNit = " + std::to_string(displayNit_) +
-        ", brightnessRatio = " + std::to_string(brightnessRatio_) + ", ";
-    result += " ancoFlags = " + std::to_string(ancoFlags_) + ", ";
+    return surfaceName_;
 }
 
-void RSSurfaceRenderLayer::DumpCurrentFrameLayer() const
+void RSSurfaceRenderLayer::CopyLayerInfo(const std::shared_ptr<RSLayer>& rsLayer)
 {
-    if (cSurface_ != nullptr) {
-        cSurface_->DumpCurrentFrameLayer();
-    }
+    rsLayerId_ = rsLayer->GetRSLayerId();
+    zOrder_ = rsLayer->GetZorder();
+    layerRect_ = rsLayer->GetLayerSize();
+    boundRect_ = rsLayer->GetBoundSize();
+    visibleRegions_ = rsLayer->GetVisibleRegions();
+    dirtyRegions_ = rsLayer->GetDirtyRegions();
+    cropRect_ = rsLayer->GetCropRect();
+    matrix_ = rsLayer->GetMatrix();
+    gravity_ = rsLayer->GetGravity();
+    layerAlpha_ = rsLayer->GetAlpha();
+    transformType_ = rsLayer->GetTransformType();
+    compositionType_ = rsLayer->GetCompositionType();
+    blendType_ = rsLayer->GetBlendType();
+    colorTransformMatrix_ = rsLayer->GetColorTransform();
+    colorSpace_ = rsLayer->GetColorDataSpace();
+    layerColor_ = rsLayer->GetLayerColor();
+    metaData_ = rsLayer->GetMetaData();
+    metaDataSet_ = rsLayer->GetMetaDataSet();
+    tunnelHandle_ = rsLayer->GetTunnelHandle();
+    tunnelHandleChange_ = rsLayer->GetTunnelHandleChange();
+    sbuffer_ = rsLayer->GetBuffer();
+    pbuffer_= rsLayer->GetPreBuffer();
+    acquireFence_ = rsLayer->GetAcquireFence();
+    preMulti_ = rsLayer->IsPreMulti();
+    sdrNit_ = rsLayer->GetSdrNit();
+    displayNit_ = rsLayer->GetDisplayNit();
+    brightnessRatio_ = rsLayer->GetBrightnessRatio();
+    layerLinearMatrix_ = rsLayer->GetLayerLinearMatrix();
+    layerSource_ = rsLayer->GetLayerSourceTuning();
+    rotationFixed_ = rsLayer->GetRotationFixed();
+    arsrTag_ = rsLayer->GetLayerArsr();
+    copybitTag_ = rsLayer->GetLayerCopybit();
+    needBilinearInterpolation_ = rsLayer->GetNeedBilinearInterpolation();
+    tunnelLayerId_ = rsLayer->GetTunnelLayerId();
+    tunnelLayerProperty_ = rsLayer->GetTunnelLayerProperty();
+    ancoFlags_ = rsLayer->GetAncoFlags();
+    cycleBuffersNum_ = rsLayer->GetCycleBuffersNum();
+    surfaceName_ = rsLayer->GetSurfaceName();
 }
 
-void RSSurfaceRenderLayer::UpdateRSLayerCmd(const std::shared_ptr<RSRenderLayerCmd>* command)
+void RSSurfaceRenderLayer::UpdateRSLayerCmd(const std::shared_ptr<RSRenderLayerCmd>& command)
 {
     auto type = command->GetRSRenderLayerCmdType();
     auto property = command->GetRSRenderLayerProperty();
     std::shared_ptr<RSSurfaceRenderLayer> rsRenderLayer =
-        std::static_pointer_cast<RSSurfaceRenderLayer>(shared_frome_this());
+        std::static_pointer_cast<RSSurfaceRenderLayer>(shared_from_this());
     if (rsRenderLayer == nullptr) {
         return;
     }

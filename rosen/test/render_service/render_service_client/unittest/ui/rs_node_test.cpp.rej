@@ -1,0 +1,9 @@
+diff a/rosen/test/render_service/render_service_client/unittest/ui/rs_node_test.cpp b/rosen/test/render_service/render_service_client/unittest/ui/rs_node_test.cpp	(rejected hunks)
+@@ -29,7 +29,6 @@
+ #include "animation/rs_animation_callback.h"
+ #include "animation/rs_implicit_animation_param.h"
+ #include "animation/rs_implicit_animator.h"
+-#include "animation/rs_implicit_animator_map.h"
+ #include "animation/rs_transition.h"
+ #include "common/rs_vector4.h"
+ #include "feature/composite_layer/rs_composite_layer_utils.h"

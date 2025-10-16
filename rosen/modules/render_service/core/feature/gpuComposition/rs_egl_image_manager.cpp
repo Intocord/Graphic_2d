@@ -20,7 +20,6 @@
 #include <platform/common/rs_log.h>
 #include "sync_fence.h"
 #include "pipeline/main_thread/rs_main_thread.h"
-#include "pipeline/hardware_thread/rs_hardware_thread.h"
 #include "rs_trace.h"
 #include "common/rs_optional_trace.h"
 #include "pipeline/rs_task_dispatcher.h"

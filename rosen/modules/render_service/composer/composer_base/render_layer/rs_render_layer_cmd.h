@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_COMPOSER_COMPOSER_BASE_RENDER_LAYER_RS_RENDER_LAYER_CMD_H
-#define RENDER_SERVICE_COMPOSER_COMPOSER_BASE_RENDER_LAYER_RS_RENDER_LAYER_CMD_H
+#ifndef RENDER_SERVICE_COMPOSER_BASE_RENDER_LAYER_RS_RENDER_LAYER_CMD_H
+#define RENDER_SERVICE_COMPOSER_BASE_RENDER_LAYER_RS_RENDER_LAYER_CMD_H
 
 #include <memory>
 #include "rs_layer_cmd_type.h"
@@ -34,7 +34,7 @@ public:
 
     explicit RSRenderLayerCmd(const std::shared_ptr<RSRenderLayerPropertyBase>& property)
     {
-        rsRenderLayerProperty_ = property ? property : std::shared_ptr<RSRenderLayerCmdProperty<bool>>();
+        rsRenderLayerProperty_ = property ? property : std::make_shared<RSRenderLayerCmdProperty<bool>>();
     }
 
     virtual std::shared_ptr<RSRenderLayerPropertyBase> GetRSRenderLayerProperty() const = 0;
@@ -50,14 +50,14 @@ protected:
 };
 
 #define DECLARE_RSLAYER_CMD(CMD_NAME, TYPE, CMD_TYPE, DELTA_OP, THRESHOLD_TYPE)                          \
-class RSB_EXPORT RSRenderLayer##CMD_NAME##cmd : public RSRenderLayerCmd {                                \
+class RSB_EXPORT RSRenderLayer##CMD_NAME##Cmd : public RSRenderLayerCmd {                                \
 public:                                                                                                  \
-    RSRenderLayer##CMD_NAME##cmd(const std::shared_ptr<RSRenderLayerPropertyBase>& property)             \
+    RSRenderLayer##CMD_NAME##Cmd(const std::shared_ptr<RSRenderLayerPropertyBase>& property)             \
     : RSRenderLayerCmd(property)                                                                         \
     {                                                                                                    \
         property->SetCmdType(RSLayerCmdType::CMD_TYPE);                                                  \
     }                                                                                                    \
-    virtual ~RSRenderLayer##CMD_NAME##cmd() = default;                                                   \
+    virtual ~RSRenderLayer##CMD_NAME##Cmd() = default;                                                   \
     bool Marshalling(OHOS::MessageParcel& parcel) override;                                              \
     RSLayerCmdType GetRSRenderLayerCmdType() const override                                              \
     {                                                                                                    \
@@ -66,8 +66,9 @@ public:                                                                         
     std::shared_ptr<RSRenderLayerPropertyBase> GetRSRenderLayerProperty() const override;                \
 };
 #include "rs_layer_cmd_def.in"
+DECLARE_RSLAYER_CMD(PixelMap, std::shared_ptr<Media::PixelMap>, PIXEL_MAP, Overwrite, ZERO)
 #undef DECLARE_RSLAYER_CMD
 
 } // namespace Rosen
 } // namespace OHOS
-#endif // RENDER_SERVICE_COMPOSER_COMPOSER_BASE_RENDER_LAYER_RS_RENDER_LAYER_CMD_H
+#endif // RENDER_SERVICE_COMPOSER_BASE_RENDER_LAYER_RS_RENDER_LAYER_CMD_H

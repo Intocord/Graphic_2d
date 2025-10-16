@@ -1,0 +1,19 @@
+diff a/rosen/modules/render_service/core/pipeline/hardware_thread/rs_hardware_thread.cpp b/rosen/modules/render_service/core/pipeline/hardware_thread/rs_hardware_thread.cpp	(rejected hunks)
+@@ -124,7 +124,7 @@ void RSHardwareThread::Start()
+     hdiBackend_ = HdiBackend::GetInstance();
+     runner_ = AppExecFwk::EventRunner::Create("RSHardwareThread");
+     handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
+-    redrawCb_ = [this](const sptr<Surface>& surface, const std::vector<RSLayerInfoPtr>& layers) {
++    redrawCb_ = [this](const sptr<Surface>& surface, const std::vector<RSLayerPtr>& layers) {
+         return this->Redraw(surface, layers);
+     };
+     if (handler_) {
+@@ -305,7 +305,7 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
+         }
+ 
+         if (RSSystemProperties::IsSuperFoldDisplay() && output->GetScreenId() == 0) {
+-            std::vector<RSLayerInfoPtr> reviseLayers = layers;
++            std::vector<RSLayerPtr> reviseLayers = layers;
+             ChangeLayersForActiveRectOutside(reviseLayers, curScreenId);
+             output->SetLayerInfo(reviseLayers); // todo
+         } else {

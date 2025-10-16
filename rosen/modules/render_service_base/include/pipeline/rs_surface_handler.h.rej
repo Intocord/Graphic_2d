@@ -1,0 +1,32 @@
+diff a/rosen/modules/render_service_base/include/pipeline/rs_surface_handler.h b/rosen/modules/render_service_base/include/pipeline/rs_surface_handler.h	(rejected hunks)
+@@ -81,6 +151,14 @@ public:
+         uint32_t seqNum = 0;
+ #endif
+         int64_t timestamp = 0;
++
++        void RegisterReleaseBufferListener(OnReleaseBufferFunc bufferReleaseCb)
++        {
++            if (bufferOwnerCount_ && bufferOwnerCount_->bufferReleaseCb_ == nullptr) {
++                bufferOwnerCount_->bufferReleaseCb_ = bufferReleaseCb;
++            }
++        }
++        std::shared_ptr<BufferOwnerCount> bufferOwnerCount_ = std::make_shared<BufferOwnerCount>();
+     };
+ 
+     void IncreaseAvailableBuffer();
+@@ -122,12 +200,14 @@ public:
+         const sptr<SurfaceBuffer>& buffer,
+         const sptr<SyncFence>& acquireFence,
+         const Rect& damage,
+-        const int64_t timestamp)
++        const int64_t timestamp,
++        std::shared_ptr<BufferOwnerCount> bufferOwnerCount)
+     {
+         std::lock_guard<std::mutex> lock(mutex_);
+         preBuffer_.Reset();
+         preBuffer_ = buffer_;
+         buffer_.buffer = buffer;
++        buffer_.bufferOwnerCount_ = bufferOwnerCount;
+         if (buffer != nullptr) {
+             buffer_.seqNum = buffer->GetSeqNum();
+         }

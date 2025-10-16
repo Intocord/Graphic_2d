@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service/main/render_server/rs_render_process_manager.cpp b/rosen/modules/render_service/main/render_server/rs_render_process_manager.cpp	(rejected hunks)
+@@ -53,7 +53,7 @@ void RSRenderProcessManager::OnScreenDisconnected(ScreenId id)
+ {
+     RS_LOGI("dmulti_process %{public}s: OnScreenDisconnected start", __func__);
+     renderService_.rsRenderComposerManager_->OnScreenDisconnected(id);
+-    renderService_.RemoveScreenFromHgm(id);
++    renderService_.GetHgmContext()->RemoveScreenFromHgm(id);
+ }
+ 
+ void RSRenderProcessManager::OnScreenPropertyChanged(ScreenId id, const sptr<RSScreenProperty>& property)

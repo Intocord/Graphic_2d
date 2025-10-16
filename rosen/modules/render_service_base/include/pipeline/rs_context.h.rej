@@ -1,0 +1,9 @@
+diff a/rosen/modules/render_service_base/include/pipeline/rs_context.h b/rosen/modules/render_service_base/include/pipeline/rs_context.h	(rejected hunks)
+@@ -263,7 +253,6 @@ private:
+     RSRenderNodeMap nodeMap;
+     std::vector<std::string> uiFrameworkTypeTable_;
+     std::vector<std::weak_ptr<RSRenderNode>> uiFrameworkDirtyNodes_;
+-    RSRenderFrameRateLinkerMap frameRateLinkerMap;
+     std::set<FrameRateLinkerId> frameRateLinkerDestoryIds_;
+     std::unordered_map<FrameRateLinkerId, FrameRateLinkerUpdateInfo> frameRateLinkerUpdateInfoMap_;
+     RSRenderInteractiveImplictAnimatorMap interactiveImplictAnimatorMap_;

@@ -1,0 +1,11 @@
+diff a/rosen/modules/render_service/core/feature/hpae/rs_hpae_manager.cpp b/rosen/modules/render_service/core/feature/hpae/rs_hpae_manager.cpp	(rejected hunks)
+@@ -193,7 +193,8 @@ void RSHpaeManager::OnSync(bool isHdrOn)
+     // After prepare
+     RS_OPTIONAL_TRACE_NAME("HpaeManager::OnSync");
+     // TODO: HGM to be deleted, need to be adapted
+-    auto vsyncId = 0;
++    // auto vsyncId = OHOS::Rosen::HgmCore::Instance().GetVsyncId();
++    auto vsyncId = 1;
+     bool notHebc = RSAncoManager::Instance()->GetAncoHebcStatus() == AncoHebcStatus::NOT_USE_HEBC;
+     if (isHdrOn || vsyncId == 0 || notHebc) {
+         stagingHpaeStatus_.gotHpaeBlurNode = false;

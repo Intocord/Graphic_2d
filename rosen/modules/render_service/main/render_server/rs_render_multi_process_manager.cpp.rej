@@ -1,0 +1,34 @@
+diff a/rosen/modules/render_service/main/render_server/rs_render_multi_process_manager.cpp b/rosen/modules/render_service/main/render_server/rs_render_multi_process_manager.cpp	(rejected hunks)
+@@ -293,32 +293,6 @@ sptr<RSIConnectToRenderProcess> RSMultiRenderProcessManager::GetConnectToRenderC
+     return nullptr;
+ }
+ 
+-void RSMultiRenderProcessManager::SetBehindWindowFilterEnabled(bool enabled)
+-{
+-    auto serviceToRenderConns = GetServiceToRenderConns();
+-    if (serviceToRenderConns.size() == 0) {
+-        RS_LOGE("%{public}s serviceToRenderConns is empty", __func__);
+-        return;
+-    }
+-    for (auto conn : serviceToRenderConns) {
+-        conn->SetBehindWindowFilterEnabled(enabled);
+-    }
+-}
+-
+-void RSMultiRenderProcessManager::GetBehindWindowFilterEnabled(bool &enabled)
+-{
+-    auto serviceToRenderConns = GetServiceToRenderConns();
+-    if (serviceToRenderConns.size() == 0) {
+-        RS_LOGE("%{public}s serviceToRenderConns is empty", __func__);
+-        return;
+-    }
+-    //Multiple users are performing the same operation temporarily
+-    for (auto conn : serviceToRenderConns) {
+-        conn->GetBehindWindowFilterEnabled(enabled);
+-        break;
+-    }
+-}
+-
+ bool RSMultiRenderProcessManager::RegisterTypeface(uint64_t globalUniqueId,
+     std::shared_ptr<Drawing::Typeface>& typeface)
+ {

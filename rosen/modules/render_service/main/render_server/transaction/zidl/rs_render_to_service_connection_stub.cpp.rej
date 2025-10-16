@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service/main/render_server/transaction/zidl/rs_render_to_service_connection_stub.cpp b/rosen/modules/render_service/main/render_server/transaction/zidl/rs_render_to_service_connection_stub.cpp	(rejected hunks)
+@@ -54,7 +54,7 @@ int RSRenderToServiceConnectionStub::OnRemoteRequest(
+             for (auto i = 0; i < size; ++i) {
+                 screenIds.insert(data.ReadUint64());
+             }
+-            auto serviceToProcessInfo = NotifyRenderServiceProcessHgmFrameRate(timestamp, vsyncId, processToServiceInfo);
++            auto serviceToProcessInfo = NotifyRenderServiceProcessHgmFrameRate(timestamp, vsyncId, screenIds, processToServiceInfo);
+             reply.WriteParcelable(serviceToProcessInfo.GetRefPtr());
+             break;
+         }

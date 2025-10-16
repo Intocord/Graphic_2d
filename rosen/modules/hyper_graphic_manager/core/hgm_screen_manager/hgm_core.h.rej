@@ -1,0 +1,17 @@
+diff a/rosen/modules/hyper_graphic_manager/core/hgm_screen_manager/hgm_core.h b/rosen/modules/hyper_graphic_manager/core/hgm_screen_manager/hgm_core.h	(rejected hunks)
+@@ -73,13 +73,13 @@ public:
+         return mPolicyConfigVisitor_;
+     }
+ 
+-    // called by RSMainThread
++    // called by RenderService
+     void SetPendingScreenRefreshRate(uint32_t rate)
+     {
+         pendingScreenRefreshRate_.store(rate);
+     }
+ 
+-    // called by RSMainThread/RSUniRenderThread
++    // called by RenderService
+     uint32_t GetPendingScreenRefreshRate() const
+     {
+         return pendingScreenRefreshRate_.load();

@@ -24,8 +24,6 @@
 
 namespace OHOS {
 namespace Rosen {
-class RSScreenManager;
-
 namespace RSHDRUtilConst {
 #ifdef USE_VIDEO_PROCESSING_ENGINE
     using namespace HDI::Display::Graphic::Common::V1_0;

@@ -1,0 +1,9 @@
+diff a/rosen/modules/render_service_base/include/screen_manager/rs_screen_property.h b/rosen/modules/render_service_base/include/screen_manager/rs_screen_property.h	(rejected hunks)
+@@ -58,7 +58,6 @@ public:
+     uint32_t GetScreenSkipFrameInterval() const;
+     uint32_t GetScreenExpectedRefreshRate() const;
+     SkipFrameStrategy GetScreenSkipFrameStrategy() const;
+-    bool GetEqualVsyncPeriod() const;
+     GraphicPixelFormat GetPixelFormat() const;
+     ScreenHDRFormat GetScreenHDRFormat() const;
+     bool GetEnableVisibleRect() const;

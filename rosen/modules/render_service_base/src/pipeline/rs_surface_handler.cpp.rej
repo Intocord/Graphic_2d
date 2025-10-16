@@ -1,0 +1,20 @@
+diff a/rosen/modules/render_service_base/src/pipeline/rs_surface_handler.cpp b/rosen/modules/render_service_base/src/pipeline/rs_surface_handler.cpp	(rejected hunks)
+@@ -76,14 +76,17 @@ void RSSurfaceHandler::ConsumeAndUpdateBufferInner(SurfaceBufferEntry& buffer)
+ }
+ 
+ void RSSurfaceHandler::UpdateBuffer(
+-    const sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& acquireFence, const Rect& damage, const int64_t timestamp)
++    const sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& acquireFence, const Rect& damage,
++    const int64_t timestamp, std::shared_ptr<BufferOwnerCount> bufferOwnerCount)
+ {
+     std::lock_guard<std::mutex> lock(mutex_);
+     preBuffer_.Reset(!RSSystemProperties::GetVKImageUseEnabled());
+     preBuffer_ = buffer_;
+     buffer_.buffer = buffer;
++    buffer_.bufferOwnerCount_ = bufferOwnerCount;
+     if (buffer != nullptr) {
+         buffer_.seqNum = buffer->GetSeqNum();
++        buffer_.bufferOwnerCount_->seqNum_ = buffer_.seqNum;
+     }
+     buffer_.acquireFence = acquireFence;
+     buffer_.damageRect = damage;

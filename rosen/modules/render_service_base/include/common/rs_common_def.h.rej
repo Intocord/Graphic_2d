@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service_base/include/common/rs_common_def.h b/rosen/modules/render_service_base/include/common/rs_common_def.h	(rejected hunks)
+@@ -333,7 +333,7 @@ struct RSSurfaceCaptureParam {
+     bool isSelfCapture = false;
+     bool isFreeze = false;
+     RSSurfaceCaptureBlurParam blurParam = {};
+-    bool ignoreSpecialLayer = false;
++    bool needCaptureSpecialLayer = false;
+ };
+ 
+ struct RSSurfaceCapturePermissions {

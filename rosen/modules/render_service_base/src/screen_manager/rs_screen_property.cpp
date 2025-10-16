@@ -147,6 +147,11 @@ ScreenId RSScreenProperty::GetScreenId() const
     return id_;
 }
 
+bool RSScreenProperty::IsVirtual() const
+{
+    return isVirtual_;
+}
+
 uint32_t RSScreenProperty::GetWidth() const
 {
     return width_;
@@ -165,6 +170,11 @@ uint32_t RSScreenProperty::GetPhyWidth() const
 uint32_t RSScreenProperty::GetPhyHeight() const
 {
     return phyHeight_;
+}
+
+uint32_t RSScreenProperty::GetRefreshRate() const
+{
+    return refreshRate_;
 }
 
 int32_t RSScreenProperty::GetOffsetX() const
@@ -207,6 +217,11 @@ ScreenState RSScreenProperty::GetState() const
     return state_;
 }
 
+ScreenRotation RSScreenProperty::GetScreenCorrection() const
+{
+    return correction_;
+}
+
 uint32_t RSScreenProperty::GetScreenSkipFrameInterval() const
 {
     return skipFrameInterval_;
@@ -220,11 +235,6 @@ uint32_t RSScreenProperty::GetScreenExpectedRefreshRate() const
 SkipFrameStrategy RSScreenProperty::GetScreenSkipFrameStrategy() const
 {
     return skipFrameStrategy_;
-}
-
-bool RSScreenProperty::GetEqualVsyncPeriod() const
-{
-    return isEqualVsyncPeriod_;
 }
 
 GraphicPixelFormat RSScreenProperty::GetPixelFormat() const
@@ -281,7 +291,6 @@ ScreenInfo RSScreenProperty::GetScreenInfo() const
     info.skipFrameInterval = skipFrameInterval_;
     info.expectedRefreshRate = expectedRefreshRate_;
     info.skipFrameStrategy = skipFrameStrategy_;
-    info.isEqualVsyncPeriod = isEqualVsyncPeriod_;
     info.pixelFormat = pixelFormat_;
     info.hdrFormat = hdrFormat_;
     info.whiteList = whiteList_;
@@ -289,6 +298,7 @@ ScreenInfo RSScreenProperty::GetScreenInfo() const
     info.activeRect = activeRect_;
     info.maskRect = maskRect_;
     info.reviseRect = reviseRect_;
+    info.powerStatus = powerStatus_;
     return info;
 }
 
@@ -296,6 +306,10 @@ bool RSScreenProperty::Marshalling(Parcel &data) const
 {
     if (!data.WriteUint64(id_)) {
         ROSEN_LOGE("WriteScreenProperty: WriteUint64 id err.");
+        return false;
+    }
+    if (!data.WriteBool(isVirtual_)) {
+        ROSEN_LOGE("WriteScreenProperty: WriteBool isVirtual err.");
         return false;
     }
     if (!data.WriteUint32(width_)) {
@@ -314,6 +328,10 @@ bool RSScreenProperty::Marshalling(Parcel &data) const
         ROSEN_LOGE("WriteScreenProperty: WriteUint32 phyHeight err.");
         return false;
     }
+    if (!data.WriteUint32(refreshRate_)) {
+        ROSEN_LOGE("WriteScreenProperty: WriteUint32 refreshRate err.");
+        return false;
+    }
     if (!data.WriteInt32(offsetX_)) {
         ROSEN_LOGE("WriteScreenProperty: WriteInt32 offsetX err.");
         return false;
@@ -324,10 +342,6 @@ bool RSScreenProperty::Marshalling(Parcel &data) const
     }
     if (!data.WriteBool(isSamplingOn_)) {
         ROSEN_LOGE("WriteScreenProperty: WriteBool isSamplingOn err.");
-        return false;
-    }
-    if (!data.WriteInt32(static_cast<int32_t>(samplingDistance_))) {
-        ROSEN_LOGE("WriteScreenProperty: Write samplingDistance err.");
         return false;
     }
     if (!data.WriteFloat(samplingTranslateX_)) {
@@ -397,10 +411,6 @@ bool RSScreenProperty::Marshalling(Parcel &data) const
     }
     if (!data.WriteInt32(static_cast<int32_t>(skipFrameStrategy_))) {
         ROSEN_LOGE("WriteScreenProperty: Write skipFrameStrategy err.");
-        return false;
-    }
-    if (!data.WriteBool(isEqualVsyncPeriod_)) {
-        ROSEN_LOGE("WriteScreenProperty: Write isEqualVsyncPeriod err.");
         return false;
     }
     if (!data.WriteInt32(static_cast<int32_t>(pixelFormat_))) {
@@ -486,6 +496,67 @@ bool RSScreenProperty::Marshalling(Parcel &data) const
         return false;
     }
 
+    if (!producerSurface_ || !producerSurface_->GetProducer()) {
+        data.WriteBool(false);
+    } else {
+        data.WriteBool(true);
+        auto producer = producerSurface_->GetProducer();
+        if (!data.WriteRemoteObject(producer->AsObject())) {
+            ROSEN_LOGE("WriteScreenProperty: WriteRemoteObject producer->AsObject() err.");
+            return false;
+        }
+    }
+
+    if (!data.WriteUint32(static_cast<uint32_t>(screenStatus_))) {
+        ROSEN_LOGE("WriteScreenProperty: WriteUint32 screenStatus err.");
+        return false;
+    }
+    if (!data.WriteInt32(virtualSecLayerOption_)) {
+        ROSEN_LOGE("WriteScreenProperty: WriteInt32 virtualSecLayerOption err.");
+        return false;
+    }
+    if (!data.WriteUint32(static_cast<uint32_t>(screenType_))) {
+        ROSEN_LOGE("WriteScreenProperty: WriteUint32 screenType err.");
+        return false;
+    }
+    if (!data.WriteBool(isHardCursorSupport_)) {
+        ROSEN_LOGE("WriteScreenProperty: WriteBool isHardCursorSupport err.");
+        return false;
+    }
+    uint32_t linearMatrixSize = linearMatrix_.size();
+    if (!data.WriteUint32(linearMatrixSize)) {
+        ROSEN_LOGE("WriteScreenProperty: WriteUint32 linearMatrixSize err.");
+        return false;
+    }
+    for (auto linearMatrixVal : linearMatrix_) {
+        if (!data.WriteFloat(linearMatrixVal)) {
+            ROSEN_LOGE("WriteScreenProperty: WriteFloat linearMatrix err.");
+            return false;
+        }
+    }
+    if (!data.WriteInt32(screenBacklightLevel_)) {
+        ROSEN_LOGE("WriteScreenProperty: WriteInt32 screenBacklightLevel err.");
+        return false;
+    }
+    if (!data.WriteInt32(static_cast<int32_t>(frameGravity_))) {
+        ROSEN_LOGE("WriteScreenProperty: WriteInt32 frameGravity err.");
+        return false;
+    }
+    uint32_t supportedColorGamutSize = supportedColorGamuts_.size();
+    if (!data.WriteUint32(supportedColorGamutSize)) {
+        ROSEN_LOGE("WriteScreenProperty: WriteUint32 supportedColorGamutSize err.");
+        return false;
+    }
+    for (auto supportedColorGamut : supportedColorGamuts_) {
+        if (!data.WriteUint32(supportedColorGamut)) {
+            ROSEN_LOGE("WriteScreenProperty: WriteUint32 supportedColorGamut err.");
+            return false;
+        }
+    }
+    if (!data.WriteBool(disablePowerOffRenderControl_)) {
+        ROSEN_LOGE("WriteScreenProperty: WriteBool disablePowerOffRenderControl err.");
+        return false;
+    }
     return true;
 }
 
@@ -504,6 +575,10 @@ bool RSScreenProperty::UnmarshallingData(Parcel &data)
         ROSEN_LOGE("RSScreenProperty::Unmarshalling: ReadUint64 id err.");
         return false;
     }
+    if (!data.ReadBool(isVirtual_)) {
+        ROSEN_LOGE("RSScreenProperty::Unmarshalling: ReadBool isVirtual err.");
+        return false;
+    }
     if (!data.ReadUint32(width_)) {
         ROSEN_LOGE("RSScreenProperty::Unmarshalling: ReadUint32 width err.");
         return false;
@@ -520,6 +595,10 @@ bool RSScreenProperty::UnmarshallingData(Parcel &data)
         ROSEN_LOGE("RSScreenProperty::Unmarshalling: ReadUint32 phyHeight err.");
         return false;
     }
+    if (!data.ReadUint32(refreshRate_)) {
+        ROSEN_LOGE("RSScreenProperty::Unmarshalling: ReadUint32 refreshRate err.");
+        return false;
+    }
     if (!data.ReadInt32(offsetX_)) {
         ROSEN_LOGE("RSScreenProperty::Unmarshalling: ReadInt32 offsetX err.");
         return false;
@@ -532,12 +611,6 @@ bool RSScreenProperty::UnmarshallingData(Parcel &data)
         ROSEN_LOGE("RSScreenProperty::Unmarshalling: ReadBool isSamplingOn err.");
         return false;
     }
-    int32_t samplingDistance = 0;
-    if (!data.ReadInt32(samplingDistance)) {
-        ROSEN_LOGE("RSScreenProperty::Unmarshalling: ReadInt32 samplingDistance err.");
-        return false;
-    }
-    samplingDistance_ = static_cast<int>(samplingDistance);
     if (!data.ReadFloat(samplingTranslateX_)) {
         ROSEN_LOGE("RSScreenProperty::Unmarshalling: ReadFloat samplingTranslateX err.");
         return false;
@@ -622,10 +695,6 @@ bool RSScreenProperty::UnmarshallingData(Parcel &data)
         return false;
     }
     skipFrameStrategy_ = static_cast<SkipFrameStrategy>(skipFrameStrategy);
-    if (!data.ReadBool(isEqualVsyncPeriod_)) {
-        ROSEN_LOGE("RSScreenProperty::Unmarshalling: ReadBool isEqualVsyncPeriod err.");
-        return false;
-    }
     int32_t pixelFormat = 0;
     if (!data.ReadInt32(pixelFormat)) {
         ROSEN_LOGE("RSScreenProperty::Unmarshalling: ReadInt32 pixelFormat err.");
@@ -730,6 +799,86 @@ bool RSScreenProperty::UnmarshallingData(Parcel &data)
         return false;
     }
     scaleMode_ = static_cast<ScreenScaleMode>(scaleMode);
+
+    bool hasSurface = false;
+    if (!data.ReadBool(hasSurface)) {
+        ROSEN_LOGE("RSScreenProperty::Unmarshalling: ReadBool producerSurface err.");
+        return false;
+    }
+    if (hasSurface) {
+        auto remoteObject = static_cast<MessageParcel*>(&data)->ReadRemoteObject();
+        if (remoteObject != nullptr) {
+            auto bufferProducer = iface_cast<IBufferProducer>(remoteObject);
+            producerSurface_ = Surface::CreateSurfaceAsProducer(bufferProducer);
+        }
+    } else {
+        producerSurface_ = nullptr;
+    }
+
+    uint32_t screenStatus = 0;
+    if (!data.ReadUint32(screenStatus)) {
+        ROSEN_LOGE("RSScreenProperty::Unmarshalling: ReadUint32 screenStatus err.");
+        return false;
+    }
+    screenStatus_ = static_cast<VirtualScreenStatus>(screenStatus);
+
+    if (!data.ReadInt32(virtualSecLayerOption_)) {
+        ROSEN_LOGE("RSScreenProperty::Unmarshalling: ReadInt32 virtualSecLayerOption err.");
+        return false;
+    }
+    uint32_t screenType = 0;
+    if (!data.ReadUint32(screenType)) {
+        ROSEN_LOGE("RSScreenProperty::Unmarshalling: ReadUint32 screenType err.");
+        return false;
+    }
+    screenType_ = static_cast<RSScreenType>(screenType);
+    if (!data.ReadBool(isHardCursorSupport_)) {
+        ROSEN_LOGE("RSScreenProperty::Unmarshalling: ReadBool isHardCursorSupport err.");
+        return false;
+    }
+    uint32_t linearMatrixSize = 0;
+    float linearMatrixVal = 0;
+    linearMatrix_.clear();
+    if (!data.ReadUint32(linearMatrixSize)) {
+        ROSEN_LOGE("RSScreenProperty::Unmarshalling: ReadUint32 linearMatrixSize err.");
+        return false;
+    }
+    for (uint32_t i = 0; i < linearMatrixSize; i++) {
+        if (!data.ReadFloat(linearMatrixVal)) {
+            ROSEN_LOGE("RSScreenProperty::Unmarshalling: ReadFloat linearMatrix err.");
+            return false; 
+        }
+        linearMatrix_.emplace_back(linearMatrixVal);
+    }
+    if (!data.ReadInt32(screenBacklightLevel_)) {
+        ROSEN_LOGE("RSScreenProperty::Unmarshalling: ReadInt32 screenBacklightLevel err.");
+        return false;
+    }
+    int32_t frameGravity = 0;
+    if (!data.ReadInt32(frameGravity)) {
+        ROSEN_LOGE("RSScreenProperty::Unmarshalling: ReadInt32 frameGravity err.");
+        return false;
+    }
+    frameGravity_ = static_cast<Gravity>(frameGravity);
+    supportedColorGamuts_.clear();
+    uint32_t supportedColorGamutSize = 0;
+    uint32_t supportedColorGamutVal = 0;
+    if (!data.ReadUint32(supportedColorGamutSize)) {
+        ROSEN_LOGE("RSScreenProperty::Unmarshalling: ReadUint32 supportedColorGamutSize err.");
+        return false;
+    }
+    for (uint32_t i = 0; i < supportedColorGamutSize; i++) {
+        if (!data.ReadUint32(supportedColorGamutVal)) {
+            ROSEN_LOGE("RSScreenProperty::Unmarshalling: ReadUint32 supportedColorGamut err.");
+            return false;
+        }
+        supportedColorGamuts_.emplace_back(static_cast<ScreenColorGamut>(supportedColorGamutVal));
+    }
+
+    if (!data.ReadBool(disablePowerOffRenderControl_)) {
+        ROSEN_LOGE("RSScreenProperty::Unmarshalling: ReadBool disablePowerOffRenderControl err.");
+        return false;
+    }
     return true;
 }
 

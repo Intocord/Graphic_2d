@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021 Huawei Device Co., Ltd.
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -13,29 +13,24 @@
  * limitations under the License.
  */
 
-#include "rs_surface_layer.h"
+
 #include <memory>
-#include <vector>
-#include <mutex>
+#include "rs_surface_layer.h"
+#include "surface_type.h"
+#include "rs_layer_parcel.h"
+#include "rs_layer_context.h"
+#include "rs_surface_layer_parcel.h"
 
 namespace OHOS {
 namespace Rosen {
-std::shared_ptr<RSLayerContext> RSSurfaceLayer::GetRSLayerContext() const
+std::shared_ptr<RSLayerContext> RSSurfaceLayer::GetRSLayerContext()
 {
     return rsLayerContext_.lock();
 }
 
-void RSSurfaceLayer::UpdateRSLayerCmd(const std::shared_ptr<RSRenderLayerCmd> command)
-{}
-
-uint32_t RSSurfaceLayer::GetLayerInfoId() const
+void RSSurfaceLayer::SetRSLayerContext(std::shared_ptr<RSLayerContext> rsLayerContext)
 {
-    return layerInfoId_;
-}
-
-void RSSurfaceLayer::SetLayerInfoId(uint32_t layerInfoId)
-{
-    layerInfoId_ = layerInfoId;
+    rsLayerContext_ = rsLayerContext;
 }
 
 RSSurfaceLayer::RSSurfaceLayer(RSLayerId rsLayerId, std::shared_ptr<RSLayerContext> rsLayerContext)
@@ -43,18 +38,18 @@ RSSurfaceLayer::RSSurfaceLayer(RSLayerId rsLayerId, std::shared_ptr<RSLayerConte
     rsLayerId_ = rsLayerId;
     rsLayerContext_ = rsLayerContext;
 
-    SetRSLayerCmd<RSLayerRsLayerIdCmd, RSLayerCmdProperty<uint64_t, RSLayerPropertyType::UINT64_T>>(
+    SetRSLayerCmd<RSLayerRSLayerIdCmd, RSLayerCmdProperty<uint64_t>>(
         RSLayerCmdType::ID, rsLayerId);
 }
 
-void RSSurfaceLayer::SetRsLayerId(RSLayerId rsLayerId)
+void RSSurfaceLayer::SetRSLayerId(RSLayerId rsLayerId)
 {
     rsLayerId_ = rsLayerId;
-    SetRSLayerCmd<RSLayerRsLayerIdCmd, RSLayerCmdProperty<uint64_t, RSLayerPropertyType::UINT64_T>>(
+    SetRSLayerCmd<RSLayerRSLayerIdCmd, RSLayerCmdProperty<uint64_t>>(
         RSLayerCmdType::ID, rsLayerId);
 }
 
-RSLayerId RSSurfaceLayer::GetRsLayerId() const
+RSLayerId RSSurfaceLayer::GetRSLayerId() const
 {
     return rsLayerId_;
 }
@@ -68,11 +63,11 @@ std::shared_ptr<RSLayerTransactionHandler> RSSurfaceLayer::GetRSLayerTransaction
     return rsLayerContext->GetRSLayerTransaction();
 }
 
-bool RSSurfaceLayer::AddRsLayerParcel(const std::shared_ptr<RSLayerParcel>& layerParcel, RSLayerId rsLayerId)
+bool RSSurfaceLayer::AddRsLayerParcel(std::shared_ptr<RSLayerParcel>& layerParcel, RSLayerId rsLayerId)
 {
     auto rsLayerTransaction = GetRSLayerTransaction();
     if (rsLayerTransaction != nullptr) {
-        rsLayerTransaction->AddRsLayerParcel(layerParcel, rsLayerId)
+        rsLayerTransaction->AddRsLayerParcel(layerParcel, rsLayerId);
         return true;
     }
     return false;
@@ -84,56 +79,60 @@ void RSSurfaceLayer::AddRSLayerCmd(const std::shared_ptr<RSLayerCmd> layerCmd)
         return;
     }
     std::shared_ptr<RSLayerParcel> layerParcel =
-        std::make_shared<RSUpdateRSLayerCmd>(GetRsLayerId(), layerCmd->CreateRenderLayerCmd());
-    AddRsLayerParcel(layerParcel, GetRsLayerId());
+        std::make_shared<RSUpdateRSLayerCmd>(GetRSLayerId(), layerCmd->CreateRenderLayerCmd());
+    AddRsLayerParcel(layerParcel, GetRSLayerId());
 }
 
 template<typename RSLayerCmdName, typename RSLayerPropertyName, typename T>
 void RSSurfaceLayer::SetRSLayerCmd(RSLayerCmdType rsLayerCmdType, T value)
 {
     auto rsLayerProperty = std::make_shared<RSLayerPropertyName>(value);
-    auto rsLayerCmd = std::make_shared<RSLayerCmdName>(RSLayerPropertyName);
+    auto rsLayerCmd = std::make_shared<RSLayerCmdName>(rsLayerProperty);
     AddRSLayerCmd(rsLayerCmd);
 }
 
-GraphicCompositionType RSSurfaceLayer::GetCompositionType() const
+// to-do
+void RSSurfaceLayer::SetAlpha(const GraphicLayerAlpha &alpha)
 {
-    return compositionType_;
+    bool isSame = (layerAlpha_.enGlobalAlpha == alpha.enGlobalAlpha &&
+        layerAlpha_.enPixelAlpha == alpha.enPixelAlpha &&
+        layerAlpha_.alpha0 == alpha.alpha0 && layerAlpha_.alpha1 == alpha.alpha1 &&
+        layerAlpha_.gAlpha == alpha.gAlpha);
+    if (isSame) {
+        return;
+    }
+    layerAlpha_ = alpha;
+    SetRSLayerCmd<RSLayerAlphaCmd, RSLayerCmdProperty<GraphicLayerAlpha>>(
+        RSLayerCmdType::ALPHA, alpha);
 }
 
-void RSSurfaceLayer::SetSurface(const sptr<IConsumerSurface> &surface)
+GraphicLayerAlpha& RSSurfaceLayer::GetAlpha()
 {
-    cSurface_ = surface;
-}
-
-void RSSurfaceLayer::SetBuffer(const sptr<SurfaceBuffer> &sbuffer, const sptr<SyncFence> &acquireFence)
-{
-    sbuffer_ = sbuffer;
-    acquireFence_ = acquireFence;
-    SetRSLayerCmd<RSLayerBufferCmd, RSLayerCmdProperty<sptr<SurfaceBuffer>, RSLayerPropertyType::BUFFER>>(
-        RSLayerCmdType::BUFFER, sbuffer);
-    SetRSLayerCmd<RSLayerAcquireFenceCmd, RSLayerCmdProperty<sptr<SyncFence>, RSLayerPropertyType::ACQUIRE_FENCE>>(
-        RSLayerCmdType::ACQUIRE_FENCE, acquireFence);
-}
-
-void RSSurfaceLayer::SetPreBuffer(const sptr<SurfaceBuffer> &buffer)
-{
-    pbuffer_ = buffer;
-    SetRSLayerCmd<RSLayerPreBufferCmd, RSLayerCmdProperty<sptr<SurfaceBuffer>, RSLayerPropertyType::PRE_BUFFER>>(
-        RSLayerCmdType::PRE_BUFFER, buffer);
+    return layerAlpha_;
 }
 
 void RSSurfaceLayer::SetZorder(int32_t zOrder)
 {
+    if (zOrder_ == zOrder) {
+        return;
+    }
     zOrder_ = zOrder;
-    SetRSLayerCmd<RSLayerZOrderCmd, RSLayerCmdProperty<int32_t, RSLayerPropertyType::INT>>(
-        RSLayerCmdType::Z_ORDER, zOrder);
+    SetRSLayerCmd<RSLayerZorderCmd, RSLayerCmdProperty<int32_t>>(
+        RSLayerCmdType::ZORDER, zOrder);
+}
+
+int32_t RSSurfaceLayer::GetZorder() const
+{
+    return zOrder_;
 }
 
 void RSSurfaceLayer::SetType(const GraphicLayerType& layerType)
 {
+    if (layerType_ == layerType) {
+        return;
+    }
     layerType_ = layerType;
-    SetRSLayerCmd<RSLayerTypeCmd, RSLayerCmdProperty<GraphicLayerType, RSLayerPropertyType::LAYER_TYPE>>(
+    SetRSLayerCmd<RSLayerTypeCmd, RSLayerCmdProperty<GraphicLayerType>>(
         RSLayerCmdType::TYPE, layerType);
 }
 
@@ -142,164 +141,328 @@ GraphicLayerType RSSurfaceLayer::GetType() const
     return layerType_;
 }
 
-void RSSurfaceLayer::SetAlpha(const GraphicLayerAlpha &alpha)
-{
-    layerAlpha_ = alpha;
-    // SetRSLayerCmd<RSLayerAlphaCmd, RSLayerCmdProperty<GraphicLayerAlpha, RSLayerPropertyType::ALPHA>>(
-    //     RSLayerCmdType::ALPHA, alpha);
-}
-
 void RSSurfaceLayer::SetTransform(GraphicTransformType type)
 {
+    if (transformType_ == type) {
+        return;
+    }
     transformType_ = type;
-    SetRSLayerCmd<RSLayerTransformCmd, RSLayerCmdProperty<GraphicTransformType, RSLayerPropertyType::TRANSFORM>>(
+    SetRSLayerCmd<RSLayerTransformCmd, RSLayerCmdProperty<GraphicTransformType>>(
         RSLayerCmdType::TRANSFORM, type);
+}
+
+GraphicTransformType RSSurfaceLayer::GetTransformType() const
+{
+    return transformType_;
 }
 
 void RSSurfaceLayer::SetCompositionType(GraphicCompositionType type)
 {
+    if (compositionType_ == type) {
+        return;
+    }
     compositionType_ = type;
-    SetRSLayerCmd<RSLayerCompositionTypeCmd, RSLayerCmdProperty<GraphicCompositionType, RSLayerPropertyType::COMPOSITION_TYPE>>(
+    SetRSLayerCmd<RSLayerCompositionTypeCmd, RSLayerCmdProperty<GraphicCompositionType>>(
         RSLayerCmdType::COMPOSITION_TYPE, type);
 }
 
-void RSSurfaceLayer::SetVisibleRegions(const std::vector<GraphicIRect> &visibleRegions)
+GraphicCompositionType RSSurfaceLayer::GetCompositionType() const
 {
+    return compositionType_;
+}
+
+void RSSurfaceLayer::SetVisibleRegions(const std::vector<GraphicIRect>& visibleRegions)
+{
+    if (visibleRegions_ == visibleRegions) {
+        return;
+    }
     visibleRegions_ = visibleRegions;
-    SetRSLayerCmd<RSLayerVisibleRegionsCmd, RSLayerCmdProperty<std::vector<GraphicIRect>, RSLayerPropertyType::VISIBLE_REGIONS>>(
+    SetRSLayerCmd<RSLayerVisibleRegionsCmd, RSLayerCmdProperty<std::vector<GraphicIRect>>>(
         RSLayerCmdType::VISIBLE_REGIONS, visibleRegions);
+}
+
+const std::vector<GraphicIRect> &RSSurfaceLayer::GetVisibleRegions()
+{
+    return visibleRegions_;
 }
 
 void RSSurfaceLayer::SetDirtyRegions(const std::vector<GraphicIRect> &dirtyRegions)
 {
+    if (dirtyRegions_ == dirtyRegions) {
+        return;
+    }
     dirtyRegions_ = dirtyRegions;
-    SetRSLayerCmd<RSLayerDirtyRegionsCmd, RSLayerCmdProperty<std::vector<GraphicIRect>, RSLayerPropertyType::DIRTY_REGIONS>>(
+    SetRSLayerCmd<RSLayerDirtyRegionsCmd, RSLayerCmdProperty<std::vector<GraphicIRect>>>(
         RSLayerCmdType::DIRTY_REGIONS, dirtyRegions);
+}
+
+const std::vector<GraphicIRect> &RSSurfaceLayer::GetDirtyRegions()
+{
+    return dirtyRegions_;
 }
 
 void RSSurfaceLayer::SetBlendType(GraphicBlendType type)
 {
+    if (blendType_ == type) {
+        return;
+    }
     blendType_ = type;
-    SetRSLayerCmd<RSLayerBlendTypeCmd, RSLayerCmdProperty<GraphicBlendType, RSLayerPropertyType::BLEND_TYPE>>(
+    SetRSLayerCmd<RSLayerBlendTypeCmd, RSLayerCmdProperty<GraphicBlendType>>(
         RSLayerCmdType::BLEND_TYPE, type);
+}
+
+GraphicBlendType RSSurfaceLayer::GetBlendType() const
+{
+    return blendType_;
 }
 
 void RSSurfaceLayer::SetCropRect(const GraphicIRect &crop)
 {
+    if (cropRect_ == crop) {
+        return;
+    }
     cropRect_ = crop;
-    SetRSLayerCmd<RSLayerCropRectCmd, RSLayerCmdProperty<GraphicIRect, RSLayerPropertyType::CROP_RECT>>(
+    SetRSLayerCmd<RSLayerCropRectCmd, RSLayerCmdProperty<GraphicIRect>>(
         RSLayerCmdType::CROP_RECT, crop);
+}
+
+const GraphicIRect &RSSurfaceLayer::GetCropRect()
+{
+    return cropRect_;
 }
 
 void RSSurfaceLayer::SetPreMulti(bool preMulti)
 {
+    if (preMulti_ == preMulti) {
+        return;
+    }
     preMulti_ = preMulti;
-    SetRSLayerCmd<RSLayerPreMultiCmd, RSLayerCmdProperty<bool, RSLayerPropertyType::PRE_MULTI>>(
+    SetRSLayerCmd<RSLayerPreMultiCmd, RSLayerCmdProperty<bool>>(
         RSLayerCmdType::PRE_MULTI, preMulti);
+}
+
+bool RSSurfaceLayer::IsPreMulti() const
+{
+    return preMulti_;
 }
 
 void RSSurfaceLayer::SetLayerSize(const GraphicIRect &layerRect)
 {
+    if (layerRect_ == layerRect) {
+        return;
+    }
     layerRect_ = layerRect;
-    SetRSLayerCmd<RSLayerLayerRectCmd, RSLayerCmdProperty<GraphicIRect, RSLayerPropertyType::LAYER_RECT>>(
-        RSLayerCmdType::LAYER_RECT, layerRect);
+    SetRSLayerCmd<RSLayerLayerSizeCmd, RSLayerCmdProperty<GraphicIRect>>(
+        RSLayerCmdType::LAYER_SIZE, layerRect);
+}
+
+const GraphicIRect &RSSurfaceLayer::GetLayerSize()
+{
+    return layerRect_;
 }
 
 void RSSurfaceLayer::SetBoundSize(const GraphicIRect &boundRect)
 {
+    if (boundRect_ == boundRect) {
+        return;
+    }
     boundRect_ = boundRect;
-    SetRSLayerCmd<RSLayerBoundRectCmd, RSLayerCmdProperty<GraphicIRect, RSLayerPropertyType::BOUND_RECT>>(
-        RSLayerCmdType::BOUND_RECT, boundRect);
+    SetRSLayerCmd<RSLayerBoundSizeCmd, RSLayerCmdProperty<GraphicIRect>>(
+        RSLayerCmdType::BOUND_SIZE, boundRect);
+}
+
+GraphicIRect RSSurfaceLayer::GetBoundSize() const
+{
+    return boundRect_;
 }
 
 void RSSurfaceLayer::SetLayerColor(GraphicLayerColor layerColor)
 {
+    if (layerColor_ == layerColor) {
+        return;
+    }
     layerColor_ = layerColor;
-    SetRSLayerCmd<RSLayerLayerColorCmd, RSLayerCmdProperty<GraphicLayerColor, RSLayerPropertyType::LAYER_COLOR>>(
+    SetRSLayerCmd<RSLayerLayerColorCmd, RSLayerCmdProperty<GraphicLayerColor>>(
         RSLayerCmdType::LAYER_COLOR, layerColor);
+}
+
+GraphicLayerColor RSSurfaceLayer::GetLayerColor() const
+{
+    return layerColor_;
 }
 
 void RSSurfaceLayer::SetBackgroundColor(GraphicLayerColor backgroundColor)
 {
+    if (backgroundColor_ == backgroundColor) {
+        return;
+    }
     backgroundColor_ = backgroundColor;
-    SetRSLayerCmd<RSLayerBackgroundColorCmd, RSLayerCmdProperty<GraphicLayerColor, RSLayerPropertyType::BACKGROUND_COLOR>>(
+    SetRSLayerCmd<RSLayerBackgroundColorCmd, RSLayerCmdProperty<GraphicLayerColor>>(
         RSLayerCmdType::BACKGROUND_COLOR, backgroundColor);
+}
+
+GraphicLayerColor RSSurfaceLayer::GetBackgroundColor() const
+{
+    return backgroundColor_;
 }
 
 void RSSurfaceLayer::SetCornerRadiusInfoForDRM(const std::vector<float>& drmCornerRadiusInfo)
 {
+    if (drmCornerRadiusInfo_ == drmCornerRadiusInfo) {
+        return;
+    }
     drmCornerRadiusInfo_ = drmCornerRadiusInfo;
-    SetRSLayerCmd<RSLayerDrmCornerRadiusInfoCmd, RSLayerCmdProperty<std::vector<float>, RSLayerPropertyType::DRM_CORNER_RADIUS_INFO>>(
-        RSLayerCmdType::DRM_CORNER_RADIUS_INFO, drmCornerRadiusInfo);
+    SetRSLayerCmd<RSLayerCornerRadiusInfoForDRMCmd, RSLayerCmdProperty<std::vector<float>>>(
+        RSLayerCmdType::CORNER_RADIUS_INFO_FOR_DRM, drmCornerRadiusInfo);
+}
+
+const std::vector<float>& RSSurfaceLayer::GetCornerRadiusInfoForDRM() const
+{
+    return drmCornerRadiusInfo_;
 }
 
 void RSSurfaceLayer::SetColorTransform(const std::vector<float> &matrix)
 {
+    if (colorTransformMatrix_ == matrix) {
+        return;
+    }
     colorTransformMatrix_ = matrix;
-    SetRSLayerCmd<RSLayerColorTransformMatrixCmd, RSLayerCmdProperty<std::vector<float>, RSLayerPropertyType::COLOR_TRANSFORM_MATRIX>>(
-        RSLayerCmdType::COLOR_TRANSFORM_MATRIX, matrix);
+    SetRSLayerCmd<RSLayerColorTransformCmd, RSLayerCmdProperty<std::vector<float>>>(
+        RSLayerCmdType::COLOR_TRANSFORM, matrix);
+}
+
+const std::vector<float> &RSSurfaceLayer::GetColorTransform()
+{
+    return colorTransformMatrix_;
 }
 
 void RSSurfaceLayer::SetColorDataSpace(GraphicColorDataSpace colorSpace)
 {
+    if (colorSpace_ == colorSpace) {
+        return;
+    }
     colorSpace_ = colorSpace;
-    SetRSLayerCmd<RSLayerColorSpaceCmd, RSLayerCmdProperty<GraphicColorDataSpace, RSLayerPropertyType::COLOR_SPACE>>(
-        RSLayerCmdType::COLOR_SPACE, colorSpace);
+    SetRSLayerCmd<RSLayerColorDataSpaceCmd, RSLayerCmdProperty<GraphicColorDataSpace>>(
+        RSLayerCmdType::COLOR_DATA_SPACE, colorSpace);
+}
+
+GraphicColorDataSpace RSSurfaceLayer::GetColorDataSpace() const
+{
+    return colorSpace_;
 }
 
 void RSSurfaceLayer::SetMetaData(const std::vector<GraphicHDRMetaData> &metaData)
 {
+    if (metaData_ == metaData) {
+        return;
+    }
     metaData_ = metaData;
-    SetRSLayerCmd<RSLayerMetaDataCmd, RSLayerCmdProperty<std::vector<GraphicHDRMetaData>, RSLayerPropertyType::HDR_META_DATA>>(
-        RSLayerCmdType::HDR_META_DATA, metaData);
+    SetRSLayerCmd<RSLayerMetaDataCmd, RSLayerCmdProperty<std::vector<GraphicHDRMetaData>>>(
+        RSLayerCmdType::META_DATA, metaData);
+}
+
+std::vector<GraphicHDRMetaData>& RSSurfaceLayer::GetMetaData()
+{
+    return metaData_;
 }
 
 void RSSurfaceLayer::SetMetaDataSet(const GraphicHDRMetaDataSet &metaDataSet)
 {
+    if (metaDataSet_ == metaDataSet) {
+        return;
+    }
     metaDataSet_ = metaDataSet;
-    SetRSLayerCmd<RSLayerMetaDataSetCmd, RSLayerCmdProperty<GraphicHDRMetaDataSet, RSLayerPropertyType::HDR_META_DATA_SET>>(
-        RSLayerCmdType::HDR_META_DATA_SET, metaDataSet);
+    SetRSLayerCmd<RSLayerMetaDataSetCmd, RSLayerCmdProperty<GraphicHDRMetaDataSet>>(
+        RSLayerCmdType::META_DATA_SET, metaDataSet);
+}
+
+GraphicHDRMetaDataSet& RSSurfaceLayer::GetMetaDataSet()
+{
+    return metaDataSet_;
 }
 
 void RSSurfaceLayer::SetMatrix(GraphicMatrix matrix)
 {
+    if (matrix_ == matrix) {
+        return;
+    }
     matrix_ = matrix;
-    SetRSLayerCmd<RSLayerMatrixCmd, RSLayerCmdProperty<GraphicMatrix, RSLayerPropertyType::MATRIX>>(
+    SetRSLayerCmd<RSLayerMatrixCmd, RSLayerCmdProperty<GraphicMatrix>>(
         RSLayerCmdType::MATRIX, matrix);
+}
+
+GraphicMatrix RSSurfaceLayer::GetMatrix() const
+{
+    return matrix_;
 }
 
 void RSSurfaceLayer::SetGravity(int32_t gravity)
 {
+    if (gravity_ == gravity) {
+        return;
+    }
     gravity_ = gravity;
-    SetRSLayerCmd<RSLayerGravityCmd, RSLayerCmdProperty<int32_t, RSLayerPropertyType::INT>>(
+    SetRSLayerCmd<RSLayerGravityCmd, RSLayerCmdProperty<int32_t>>(
         RSLayerCmdType::GRAVITY, gravity);
+}
+
+int32_t RSSurfaceLayer::GetGravity() const
+{
+    return gravity_;
 }
 
 void RSSurfaceLayer::SetUniRenderFlag(bool isUniRender)
 {
+    if (isUniRender_ == isUniRender) {
+        return;
+    }
     isUniRender_ = isUniRender;
-    SetRSLayerCmd<RSLayerUniRenderFlagCmd, RSLayerCmdProperty<bool, RSLayerPropertyType::UNI_RENDER_FLAG>>(
+    SetRSLayerCmd<RSLayerUniRenderFlagCmd, RSLayerCmdProperty<bool>>(
         RSLayerCmdType::UNI_RENDER_FLAG, isUniRender);
+}
+
+bool RSSurfaceLayer::GetUniRenderFlag() const
+{
+    return isUniRender_;
 }
 
 void RSSurfaceLayer::SetTunnelHandleChange(bool change)
 {
+    if (tunnelHandleChange_ == change) {
+        return;
+    }
     tunnelHandleChange_ = change;
-    SetRSLayerCmd<RSLayerTunnelHandleChangeCmd, RSLayerCmdProperty<bool, RSLayerPropertyType::TUNNEL_HANDLE_CHANGE>>(
+    SetRSLayerCmd<RSLayerTunnelHandleChangeCmd, RSLayerCmdProperty<bool>>(
         RSLayerCmdType::TUNNEL_HANDLE_CHANGE, change);
+}
+
+bool RSSurfaceLayer::GetTunnelHandleChange() const
+{
+    return tunnelHandleChange_;
 }
 
 void RSSurfaceLayer::SetTunnelHandle(const sptr<SurfaceTunnelHandle> &handle)
 {
+    if (tunnelHandle_ == handle) {
+        return;
+    }
     tunnelHandle_ = handle;
-    SetRSLayerCmd<RSLayerTunnelHandleCmd, RSLayerCmdProperty<sptr<SurfaceTunnelHandle>, RSLayerPropertyType::TUNNEL_HANDLE>>(
+    SetRSLayerCmd<RSLayerTunnelHandleCmd, RSLayerCmdProperty<sptr<SurfaceTunnelHandle>>>(
         RSLayerCmdType::TUNNEL_HANDLE, handle);
+}
+
+sptr<SurfaceTunnelHandle> RSSurfaceLayer::GetTunnelHandle() const
+{
+    return tunnelHandle_;
 }
 
 void RSSurfaceLayer::SetTunnelLayerId(const uint64_t &tunnelLayerId)
 {
+    if (tunnelLayerId_ == tunnelLayerId) {
+        return;
+    }
     tunnelLayerId_ = tunnelLayerId;
-    SetRSLayerCmd<RSLayerTunnelLayerIdCmd, RSLayerCmdProperty<uint64_t, RSLayerPropertyType::TUNNEL_LAYER_ID>>(
+    SetRSLayerCmd<RSLayerTunnelLayerIdCmd, RSLayerCmdProperty<uint64_t>>(
         RSLayerCmdType::TUNNEL_LAYER_ID, tunnelLayerId);
 }
 
@@ -310,8 +473,11 @@ uint64_t RSSurfaceLayer::GetTunnelLayerId() const
 
 void RSSurfaceLayer::SetTunnelLayerProperty(uint32_t tunnelLayerProperty)
 {
+    if (tunnelLayerProperty_ == tunnelLayerProperty) {
+        return;
+    }
     tunnelLayerProperty_ = tunnelLayerProperty;
-    SetRSLayerCmd<RSLayerTunnelLayerPropertyCmd, RSLayerCmdProperty<uint32_t, RSLayerPropertyType::TUNNEL_LAYER_PROPERTY>>(
+    SetRSLayerCmd<RSLayerTunnelLayerPropertyCmd, RSLayerCmdProperty<uint32_t>>(
         RSLayerCmdType::TUNNEL_LAYER_PROPERTY, tunnelLayerProperty);
 }
 
@@ -320,11 +486,14 @@ uint32_t RSSurfaceLayer::GetTunnelLayerProperty() const
     return tunnelLayerProperty_;
 }
 
-bool RSSurfaceLayer::IsSupportedPresentTimestamp() const
+void RSSurfaceLayer::SetPresentTimestamp(const GraphicPresentTimestamp &timestamp)
 {
-    return IsSupportedPresentTimestamp_;
-    SetRSLayerCmd<RSLayerIsSupportedPresentTimestampCmd, RSLayerCmdProperty<bool, RSLayerPropertyType::IS_SUPPORTED_PRESENT_TIMESTAMP>>(
-        RSLayerCmdType::IS_SUPPORTED_PRESENT_TIMESTAMP, isSupported);
+    if (presentTimestamp_ == timestamp) {
+        return;
+    }
+    presentTimestamp_ = timestamp;
+    SetRSLayerCmd<RSLayerPresentTimestampCmd, RSLayerCmdProperty<GraphicPresentTimestamp>>(
+        RSLayerCmdType::PRESENT_TIMESTAMP, timestamp);
 }
 
 const GraphicPresentTimestamp &RSSurfaceLayer::GetPresentTimestamp()
@@ -332,298 +501,29 @@ const GraphicPresentTimestamp &RSSurfaceLayer::GetPresentTimestamp()
     return presentTimestamp_;
 }
 
-void RSSurfaceLayer::SetWindowsName(std::vector<std::string>& windowsName)
-{
-    windowsName_ = windowsName;
-    SetRSLayerCmd<RSLayerWindowsNameCmd, RSLayerCmdProperty<std::vector<std::string>, RSLayerPropertyType::WINDOWS_NAME>>(
-        RSLayerCmdType::WINDOWS_NAME, windowsName);
-}
-
 void RSSurfaceLayer::SetIsSupportedPresentTimestamp(bool isSupported)
 {
+    if (IsSupportedPresentTimestamp_ == isSupported) {
+        return;
+    }
     IsSupportedPresentTimestamp_ = isSupported;
-    SetRSLayerCmd<RSLayerIsSupportedPresentTimestampCmd, RSLayerCmdProperty<bool, RSLayerPropertyType::IS_SUPPORTED_PRESENT_TIMESTAMP>>(
+    SetRSLayerCmd<RSLayerIsSupportedPresentTimestampCmd, RSLayerCmdProperty<bool>>(
         RSLayerCmdType::IS_SUPPORTED_PRESENT_TIMESTAMP, isSupported);
 }
 
-void RSSurfaceLayer::SetPresentTimestamp(const GraphicPresentTimestamp &timestamp)
+bool RSSurfaceLayer::IsSupportedPresentTimestamp() const
 {
-    presentTimestamp_ = timestamp;
-    SetRSLayerCmd<RSLayerPresentTimestampCmd, RSLayerCmdProperty<GraphicPresentTimestamp, RSLayerPropertyType::PRESENT_TIMESTAMP>>(
-        RSLayerCmdType::PRESENT_TIMESTAMP, timestamp);
+    return IsSupportedPresentTimestamp_;
 }
 
 void RSSurfaceLayer::SetSdrNit(float sdrNit)
 {
-    sdrNit_ = sdrNit;
-    SetRSLayerCmd<RSLayerSdrNitCmd, RSLayerCmdProperty<float, RSLayerPropertyType::SDR_NIT>>(
-        RSLayerCmdType::SDR_NIT, sdrNit);
-}
-
-void RSSurfaceLayer::SetDisplayNit(float displayNit)
-{
-    displayNit_ = displayNit;
-    SetRSLayerCmd<RSLayerDisplayNitCmd, RSLayerCmdProperty<float, RSLayerPropertyType::DISPLAY_NIT>>(
-        RSLayerCmdType::DISPLAY_NIT, displayNit);
-}
-
-void RSSurfaceLayer::SetBrightnessRatio(float brightnessRatio)
-{
-    brightnessRatio_ = brightnessRatio;
-    SetRSLayerCmd<RSLayerBrightnessRatioCmd, RSLayerCmdProperty<float, RSLayerPropertyType::BRIGHTNESS_RATIO>>(
-        RSLayerCmdType::BRIGHTNESS_RATIO, brightnessRatio);
-}
-
-void RSSurfaceLayer::SetLayerLinearMatrix(const std::vector<float>& layerLinearMatrix)
-{
-    layerLinearMatrix_ = layerLinearMatrix;
-    SetRSLayerCmd<RSLayerLayerLinearMatrixCmd, RSLayerCmdProperty<std::vector<float>, RSLayerPropertyType::LAYER_LINEAR_MATRIX>>(
-        RSLayerCmdType::LAYER_LINEAR_MATRIX, layerLinearMatrix);
-}
-
-void RSSurfaceLayer::SetLayerSourceTuning(int32_t layerSouce)
-{
-    layerSource_ = layerSouce;
-    SetRSLayerCmd<RSLayerLayerSourceCmd, RSLayerCmdProperty<int32_t, RSLayerPropertyType::LAYER_SOURCE>>(
-        RSLayerCmdType::LAYER_SOURCE, layerSouce);
-}
-
-void RSSurfaceLayer::SetRotationFixed(bool rotationFixed)
-{
-    rotationFixed_ = rotationFixed;
-    SetRSLayerCmd<RSLayerRotationFixedCmd, RSLayerCmdProperty<bool, RSLayerPropertyType::ROTATION_FIXED>>(
-        RSLayerCmdType::ROTATION_FIXED, rotationFixed);
-}
-
-void RSSurfaceLayer::SetLayerArsr(bool arsrTag)
-{
-    arsrTag_ = arsrTag;
-    SetRSLayerCmd<RSLayerArsrTagCmd, RSLayerCmdProperty<bool, RSLayerPropertyType::ARSR_TAG>>(
-        RSLayerCmdType::ARSR_TAG, arsrTag);
-}
-
-void RSSurfaceLayer::SetLayerCopybit(bool copybitTag)
-{
-    copybitTag_ = copybitTag;
-    SetRSLayerCmd<RSLayerCopybitTagCmd, RSLayerCmdProperty<bool, RSLayerPropertyType::COPYBIT_TAG>>(
-        RSLayerCmdType::COPYBIT_TAG, copybitTag);
-}
-
-void RSSurfaceLayer::SetNeedBilinearInterpolation(bool need)
-{
-    needBilinearInterpolation_ = need;
-    SetRSLayerCmd<RSLayerNeedBilinearInterpolationCmd, RSLayerCmdProperty<bool, RSLayerPropertyType::NEED_BILINEAR_INTERPOLATION>>(
-        RSLayerCmdType::NEED_BILINEAR_INTERPOLATION, need);
-}
-
-void RSSurfaceLayer::SetIsMaskLayer(bool isMaskLayer)
-{
-    isMaskLayer_ = isMaskLayer;
-    SetRSLayerCmd<RSLayerIsMaskLayerCmd, RSLayerCmdProperty<bool, RSLayerPropertyType::IS_MASK_LAYER>>(
-        RSLayerCmdType::IS_MASK_LAYER, isMaskLayer);
-}
-
-void RSSurfaceLayer::SetNodeId(uint64_t nodeId)
-{
-    nodeId_ = nodeId;
-    SetRSLayerCmd<RSLayerNodeIdCmd, RSLayerCmdProperty<uint64_t, RSLayerPropertyType::NODE_ID>>(
-        RSLayerCmdType::NODE_ID, nodeId);
-}
-
-void RSSurfaceLayer::CopyLayerInfo(const std::shared_ptr<RSSurfaceLayer> &layerInfo)
-{
-    zOrder_ = layerInfo->GetZorder();
-    layerRect_ = layerInfo->GetLayerSize();
-    boundRect_ = layerInfo->GetBoundSize();
-    visibleRegions_ = layerInfo->GetVisibleRegions();
-    dirtyRegions_ = layerInfo->GetDirtyRegions();
-    cropRect_ = layerInfo->GetCropRect();
-    matrix_ = layerInfo->GetMatrix();
-    gravity_ = layerInfo->GetGravity();
-    layerAlpha_ = layerInfo->GetAlpha();
-    transformType_ = layerInfo->GetTransformType();
-    compositionType_ = layerInfo->GetCompositionType();
-    blendType_ = layerInfo->GetBlendType();
-    colorTransformMatrix_ = layerInfo->GetColorTransform();
-    colorSpace_ = layerInfo->GetColorDataSpace();
-    layerColor_ = layerInfo->GetLayerColor();
-    metaData_ = layerInfo->GetMetaData();
-    metaDataSet_ = layerInfo->GetMetaDataSet();
-    tunnelHandle_ = layerInfo->GetTunnelHandle();
-    tunnelHandleChange_ = layerInfo->GetTunnelHandleChange();
-    sbuffer_ = layerInfo->GetBuffer();
-    pbuffer_= layerInfo->GetPreBuffer();
-    acquireFence_ = layerInfo->GetAcquireFence();
-    preMulti_ = layerInfo->IsPreMulti();
-    sdrNit_ = layerInfo->GetSdrNit();
-    displayNit_ = layerInfo->GetDisplayNit();
-    brightnessRatio_ = layerInfo->GetBrightnessRatio();
-    layerLinearMatrix_ = layerInfo->GetLayerLinearMatrix();
-    layerSource_ = layerInfo->GetLayerSourceTuning();
-    rotationFixed_ = layerInfo->GetRotationFixed();
-    arsrTag_ = layerInfo->GetLayerArsr();
-    copybitTag_ = layerInfo->GetLayerCopybit();
-    needBilinearInterpolation_ = layerInfo->GetNeedBilinearInterpolation();
-    tunnelLayerId_ = layerInfo->GetTunnelLayerId();
-    tunnelLayerProperty_ = layerInfo->GetTunnelLayerProperty();
-    ancoFlags_ = layerInfo->GetAncoFlags();
-    isMaskLayer_ = layerInfo->IsMaskLayer();
-}
-
-RosenError RSSurfaceLayer::SetLayerMaskInfo(LayerMask mask)
-{
-    switch (mask) {
-        case LayerMask::LAYER_MASK_NORMAL:
-        case LayerMask::LAYER_MASK_HBM_SYNC:
-            break;
-        default:
-            return ROSEN_ERROR_INVALID_ARGUMENTS;
+    if (sdrNit_ == sdrNit) {
+        return;
     }
-
-    layerMask_ = mask;
-    SetRSLayerCmd<RSLayerLayerMaskInfoCmd, RSLayerCmdProperty<LayerMask, RSLayerPropertyType::LAYER_MASK_INFO>>(
-        RSLayerCmdType::LAYER_MASK_INFO, mask);
-    return ROSEN_ERROR_OK;
-}
-
-RSSurfaceLayer::LayerMask RSSurfaceLayer::GetLayerMaskInfo()
-{
-    return layerMask_;
-}
-
-sptr<IConsumerSurface> RSSurfaceLayer::GetSurface() const
-{
-    return cSurface_;
-}
-
-sptr<SurfaceBuffer> RSSurfaceLayer::GetBuffer() const
-{
-    return sbuffer_;
-}
-
-sptr<SurfaceBuffer> RSSurfaceLayer::GetPreBuffer() const
-{
-    return pbuffer_;
-}
-
-int32_t RSSurfaceLayer::GetZorder() const
-{
-    return zOrder_;
-}
-
-sptr<SyncFence> RSSurfaceLayer::GetAcquireFence() const
-{
-    return acquireFence_;
-}
-
-const GraphicLayerAlpha &RSSurfaceLayer::GetAlpha()
-{
-    return layerAlpha_;
-}
-
-GraphicTransformType RSSurfaceLayer::GetTransformType() const
-{
-    return transformType_;
-}
-
-const std::vector<GraphicIRect> &RSSurfaceLayer::GetVisibleRegions()
-{
-    return visibleRegions_;
-}
-
-const std::vector<GraphicIRect> &RSSurfaceLayer::GetDirtyRegions()
-{
-    return dirtyRegions_;
-}
-
-GraphicBlendType RSSurfaceLayer::GetBlendType() const
-{
-    return blendType_;
-}
-
-const GraphicIRect &RSSurfaceLayer::GetCropRect()
-{
-    return cropRect_;
-}
-
-const GraphicIRect &RSSurfaceLayer::GetLayerSize()
-{
-    return layerRect_;
-}
-
-GraphicIRect RSSurfaceLayer::GetBoundSize() const
-{
-    return boundRect_;
-}
-
-GraphicMatrix RSSurfaceLayer::GetMatrix() const
-{
-    return matrix_;
-}
-
-int32_t RSSurfaceLayer::GetGravity() const
-{
-    return gravity_;
-}
-
-bool RSSurfaceLayer::GetUniRenderFlag() const
-{
-    return isUniRender_;
-}
-
-bool RSSurfaceLayer::IsPreMulti() const
-{
-    return preMulti_;
-}
-
-const std::vector<std::string>& RSSurfaceLayer::GetWindowsName()
-{
-    return windowsName_;
-}
-
-const std::vector<float> &RSSurfaceLayer::GetColorTransform()
-{
-    return colorTransformMatrix_;
-}
-
-GraphicColorDataSpace RSSurfaceLayer::GetColorDataSpace() const
-{
-    return colorSpace_;
-}
-
-GraphicLayerColor RSSurfaceLayer::GetLayerColor() const
-{
-    return layerColor_;
-}
-
-GraphicLayerColor RSSurfaceLayer::GetBackgroundColor() const
-{
-    return backgroundColor_;
-}
-
-const std::vector<float>& RSSurfaceLayer::GetCornerRadiusInfoForDRM() const
-{
-    return drmCornerRadiusInfo_;
-}
-
-std::vector<GraphicHDRMetaData> &RSSurfaceLayer::GetMetaData()
-{
-    return metaData_;
-}
-
-GraphicHDRMetaDataSet &RSSurfaceLayer::GetMetaDataSet()
-{
-    return metaDataSet_;
-}
-
-bool RSSurfaceLayer::GetTunnelHandleChange() const
-{
-    return tunnelHandleChange_;
-}
-
-sptr<SurfaceTunnelHandle> RSSurfaceLayer::GetTunnelHandle() const
-{
-    return tunnelHandle_;
+    sdrNit_ = sdrNit;
+    SetRSLayerCmd<RSLayerSdrNitCmd, RSLayerCmdProperty<float>>(
+        RSLayerCmdType::SDR_NIT, sdrNit);
 }
 
 float RSSurfaceLayer::GetSdrNit() const
@@ -631,9 +531,29 @@ float RSSurfaceLayer::GetSdrNit() const
     return sdrNit_;
 }
 
+void RSSurfaceLayer::SetDisplayNit(float displayNit)
+{
+    if (displayNit_ == displayNit) {
+        return;
+    }
+    displayNit_ = displayNit;
+    SetRSLayerCmd<RSLayerDisplayNitCmd, RSLayerCmdProperty<float>>(
+        RSLayerCmdType::DISPLAY_NIT, displayNit);
+}
+
 float RSSurfaceLayer::GetDisplayNit() const
 {
     return displayNit_;
+}
+
+void RSSurfaceLayer::SetBrightnessRatio(float brightnessRatio)
+{
+    if (brightnessRatio_ == brightnessRatio) {
+        return;
+    }
+    brightnessRatio_ = brightnessRatio;
+    SetRSLayerCmd<RSLayerBrightnessRatioCmd, RSLayerCmdProperty<float>>(
+        RSLayerCmdType::BRIGHTNESS_RATIO, brightnessRatio);
 }
 
 float RSSurfaceLayer::GetBrightnessRatio() const
@@ -641,9 +561,29 @@ float RSSurfaceLayer::GetBrightnessRatio() const
     return brightnessRatio_;
 }
 
+void RSSurfaceLayer::SetLayerLinearMatrix(const std::vector<float>& layerLinearMatrix)
+{
+    if (layerLinearMatrix_ == layerLinearMatrix) {
+        return;
+    }
+    layerLinearMatrix_ = layerLinearMatrix;
+    SetRSLayerCmd<RSLayerLayerLinearMatrixCmd, RSLayerCmdProperty<std::vector<float>>>(
+        RSLayerCmdType::LAYER_LINEAR_MATRIX, layerLinearMatrix);
+}
+
 const std::vector<float>& RSSurfaceLayer::GetLayerLinearMatrix() const
 {
     return layerLinearMatrix_;
+}
+
+void RSSurfaceLayer::SetLayerSourceTuning(int32_t layerSouce)
+{
+    if (layerSource_ == layerSouce) {
+        return;
+    }
+    layerSource_ = layerSouce;
+    SetRSLayerCmd<RSLayerLayerSourceTuningCmd, RSLayerCmdProperty<int32_t>>(
+        RSLayerCmdType::LAYER_SOURCE_TUNING, layerSouce);
 }
 
 int32_t RSSurfaceLayer::GetLayerSourceTuning() const
@@ -651,9 +591,44 @@ int32_t RSSurfaceLayer::GetLayerSourceTuning() const
     return layerSource_;
 }
 
+void RSSurfaceLayer::SetWindowsName(std::vector<std::string>& windowsName)
+{
+    if (windowsName_ == windowsName) {
+        return;
+    }
+    windowsName_ = windowsName;
+    SetRSLayerCmd<RSLayerWindowsNameCmd, RSLayerCmdProperty<std::vector<std::string>>>(
+        RSLayerCmdType::WINDOWS_NAME, windowsName);
+}
+
+const std::vector<std::string>& RSSurfaceLayer::GetWindowsName()
+{
+    return windowsName_;
+}
+
+void RSSurfaceLayer::SetRotationFixed(bool rotationFixed)
+{
+    if (rotationFixed_ == rotationFixed) {
+        return;
+    }
+    rotationFixed_ = rotationFixed;
+    SetRSLayerCmd<RSLayerRotationFixedCmd, RSLayerCmdProperty<bool>>(
+        RSLayerCmdType::ROTATION_FIXED, rotationFixed);
+}
+
 bool RSSurfaceLayer::GetRotationFixed() const
 {
     return rotationFixed_;
+}
+
+void RSSurfaceLayer::SetLayerArsr(bool arsrTag)
+{
+    if (arsrTag_ == arsrTag) {
+        return;
+    }
+    arsrTag_ = arsrTag;
+    SetRSLayerCmd<RSLayerLayerArsrCmd, RSLayerCmdProperty<bool>>(
+        RSLayerCmdType::LAYER_ARSR, arsrTag);
 }
 
 bool RSSurfaceLayer::GetLayerArsr() const
@@ -661,9 +636,29 @@ bool RSSurfaceLayer::GetLayerArsr() const
     return arsrTag_;
 }
 
+void RSSurfaceLayer::SetLayerCopybit(bool copybitTag)
+{
+    if (copybitTag_ == copybitTag) {
+        return;
+    }
+    copybitTag_ = copybitTag;
+    SetRSLayerCmd<RSLayerLayerCopybitCmd, RSLayerCmdProperty<bool>>(
+        RSLayerCmdType::LAYER_COPYBIT, copybitTag);
+}
+
 bool RSSurfaceLayer::GetLayerCopybit() const
 {
     return copybitTag_;
+}
+
+void RSSurfaceLayer::SetNeedBilinearInterpolation(bool need)
+{
+    if (needBilinearInterpolation_ == need) {
+        return;
+    }
+    needBilinearInterpolation_ = need;
+    SetRSLayerCmd<RSLayerNeedBilinearInterpolationCmd, RSLayerCmdProperty<bool>>(
+        RSLayerCmdType::NEED_BILINEAR_INTERPOLATION, need);
 }
 
 bool RSSurfaceLayer::GetNeedBilinearInterpolation() const
@@ -671,20 +666,43 @@ bool RSSurfaceLayer::GetNeedBilinearInterpolation() const
     return needBilinearInterpolation_;
 }
 
+void RSSurfaceLayer::SetIsMaskLayer(bool isMaskLayer)
+{
+    if (isMaskLayer_ == isMaskLayer) {
+        return;
+    }
+    isMaskLayer_ = isMaskLayer;
+    SetRSLayerCmd<RSLayerIsMaskLayerCmd, RSLayerCmdProperty<bool>>(
+        RSLayerCmdType::IS_MASK_LAYER, isMaskLayer);
+}
+
 bool RSSurfaceLayer::IsMaskLayer() const
 {
     return isMaskLayer_;
 }
 
-uint64_t RSSurfaceLayer::GetNodeId()
+void RSSurfaceLayer::SetNodeId(uint64_t nodeId)
+{
+    if (nodeId_ == nodeId) {
+        return;
+    }
+    nodeId_ = nodeId;
+    SetRSLayerCmd<RSLayerNodeIdCmd, RSLayerCmdProperty<uint64_t>>(
+        RSLayerCmdType::NODE_ID, nodeId);
+}
+
+uint64_t RSSurfaceLayer::GetNodeId() const
 {
     return nodeId_;
 }
 
 void RSSurfaceLayer::SetAncoFlags(const uint32_t ancoFlags)
 {
+    if (ancoFlags_ == ancoFlags) {
+        return;
+    }
     ancoFlags_ = ancoFlags;
-    SetRSLayerCmd<RSLayerAncoFlagsCmd, RSLayerCmdProperty<uint32_t, RSLayerPropertyType::ANCO_FLAGS>>(
+    SetRSLayerCmd<RSLayerAncoFlagsCmd, RSLayerCmdProperty<uint32_t>>(
         RSLayerCmdType::ANCO_FLAGS, ancoFlags);
 }
 
@@ -695,11 +713,134 @@ uint32_t RSSurfaceLayer::GetAncoFlags() const
 
 bool RSSurfaceLayer::IsAncoNative() const
 {
-    constexpr uint32_t ANCO_NATIVE_NODE_FLAG = static_cast<uint32_t>(AncoFlags::ANCO_NATIVE_NODE);
-    return (ancoFlags_ & ANCO_NATIVE_NODE_FLAG) == ANCO_NATIVE_NODE_FLAG;
+    return false;
 }
 
-void RSSurfaceLayer::Dump(std::string &result) const
+void RSSurfaceLayer::SetLayerMaskInfo(LayerMask mask)
+{
+    if (mask == layerMask_) {
+        return;
+    }
+
+    layerMask_ = mask;
+    SetRSLayerCmd<RSLayerLayerMaskInfoCmd, RSLayerCmdProperty<LayerMask>>(
+        RSLayerCmdType::LAYER_MASK_INFO, mask);
+    return;
+}
+
+LayerMask RSSurfaceLayer::GetLayerMaskInfo()
+{
+    return layerMask_;
+}
+
+void RSSurfaceLayer::SetSurface(const sptr<IConsumerSurface> &surface)
+{
+    cSurface_ = surface;
+}
+
+sptr<IConsumerSurface> RSSurfaceLayer::GetSurface() const
+{
+    return cSurface_;
+}
+
+uint64_t RSSurfaceLayer::GetSurfaceUniqueId() const
+{
+    return surfaceUniqueId_;
+}
+
+void RSSurfaceLayer::SetSurfaceUniqueId(uint64_t uniqueId)
+{
+    if (uniqueId == surfaceUniqueId_) {
+        return;
+    }
+    surfaceUniqueId_ = uniqueId;
+    SetRSLayerCmd<RSLayerSurfaceUniqueIdCmd, RSLayerCmdProperty<uint64_t>>(
+        RSLayerCmdType::SURFACE_UNIQUE_ID, uniqueId);
+}
+
+void RSSurfaceLayer::SetBuffer(const sptr<SurfaceBuffer> &sbuffer, const sptr<SyncFence> &acquireFence)
+{
+    sbuffer_ = sbuffer;
+    acquireFence_ = acquireFence;
+    SetRSLayerCmd<RSLayerBufferCmd, RSLayerCmdProperty<sptr<SurfaceBuffer>>>(
+        RSLayerCmdType::BUFFER, sbuffer);
+    SetRSLayerCmd<RSLayerAcquireFenceCmd, RSLayerCmdProperty<sptr<SyncFence>>>(
+        RSLayerCmdType::ACQUIRE_FENCE, acquireFence);
+}
+
+void RSSurfaceLayer::SetBuffer(const sptr<SurfaceBuffer>& sbuffer)
+{
+    sbuffer_ = sbuffer;
+    SetRSLayerCmd<RSLayerBufferCmd, RSLayerCmdProperty<sptr<SurfaceBuffer>>>(
+        RSLayerCmdType::BUFFER, sbuffer);
+}
+
+sptr<SurfaceBuffer> RSSurfaceLayer::GetBuffer() const
+{
+    return sbuffer_;
+}
+
+void RSSurfaceLayer::SetPreBuffer(const sptr<SurfaceBuffer> &buffer)
+{
+    if (buffer == pbuffer_) {
+        return;
+    }
+    pbuffer_ = buffer;
+    SetRSLayerCmd<RSLayerPreBufferCmd, RSLayerCmdProperty<sptr<SurfaceBuffer>>>(
+        RSLayerCmdType::PRE_BUFFER, buffer);
+}
+
+sptr<SurfaceBuffer> RSSurfaceLayer::GetPreBuffer() const
+{
+    return pbuffer_;
+}
+
+void RSSurfaceLayer::SetAcquireFence(const sptr<SyncFence>& acquireFence)
+{
+    if (acquireFence == acquireFence_) {
+        return;
+    }
+    acquireFence_ = acquireFence;
+    SetRSLayerCmd<RSLayerAcquireFenceCmd, RSLayerCmdProperty<sptr<SyncFence>>>(
+        RSLayerCmdType::ACQUIRE_FENCE, acquireFence);
+}
+
+sptr<SyncFence> RSSurfaceLayer::GetAcquireFence() const
+{
+    return acquireFence_;
+}
+
+void RSSurfaceLayer::SetCycleBuffersNum(uint32_t cycleBuffersNum)
+{
+    if (cycleBuffersNum_ == cycleBuffersNum) {
+        return;
+    }
+    cycleBuffersNum_ = cycleBuffersNum;
+    SetRSLayerCmd<RSLayerCycleBuffersNumCmd, RSLayerCmdProperty<uint32_t>>(
+        RSLayerCmdType::CYCLE_BUFFERS_NUM, cycleBuffersNum);
+}
+
+uint32_t RSSurfaceLayer::GetCycleBuffersNum()
+{
+    return cycleBuffersNum_;
+}
+
+void RSSurfaceLayer::SetSurfaceName(std::string surfaceName)
+{
+    if (surfaceName_ == surfaceName) {
+        return;
+    }
+    surfaceName_ = surfaceName;
+    SetRSLayerCmd<RSLayerSurfaceNameCmd, RSLayerCmdProperty<std::string>>(
+        RSLayerCmdType::SURFACE_NAME, surfaceName);
+}
+
+std::string RSSurfaceLayer::GetSurfaceName()
+{
+    return surfaceName_;
+}
+
+void RSSurfaceLayer::Dump(std::string& result) const
 {
     if (TransformTypeStrs.find(transformType_) != TransformTypeStrs.end() &&
         CompositionTypeStrs.find(compositionType_) != CompositionTypeStrs.end() &&
@@ -747,6 +888,8 @@ void RSSurfaceLayer::Dump(std::string &result) const
     result += " displayNit = " + std::to_string(displayNit_) +
         ", brightnessRatio = " + std::to_string(brightnessRatio_) + ", ";
     result += " ancoFlags = " + std::to_string(ancoFlags_) + ", ";
+    result += " cycleBuffersNum = " + std::to_string(cycleBuffersNum_) + ", ";
+    result += "surfaceName = " + surfaceName_ + ";";
 }
 
 void RSSurfaceLayer::DumpCurrentFrameLayer() const
@@ -754,6 +897,40 @@ void RSSurfaceLayer::DumpCurrentFrameLayer() const
     if (cSurface_ != nullptr) {
         cSurface_->DumpCurrentFrameLayer();
     }
+}
+void RSSurfaceLayer::SetBufferOwnerCount(std::shared_ptr<RSSurfaceHandler::BufferOwnerCount> bufferOwnerCount)
+{
+    if (bufferOwnerCount == nullptr) {
+        return;
+    }
+
+    RS_LOGI("RSBufferManager SetBufferOwnerCount AddRef seqNum %{public}u", uint32_t(bufferOwnerCount->seqNum_));
+    RS_TRACE_NAME_FMT("RSBufferManager SetBufferOwnerCount AddRef seqNum %u", uint32_t(bufferOwnerCount->seqNum_));
+    std::lock_guard<std::mutex> lockGuard(ownerCountMutex_);
+    if (bufferOwnerCounts_.find(bufferOwnerCount->seqNum_) == bufferOwnerCounts_.end()) {
+        bufferOwnerCount->AddRef();
+
+        bufferOwnerCounts_[bufferOwnerCount->seqNum_] = bufferOwnerCount;
+        bufferOwnerCount_ = bufferOwnerCount;
+    }
+}
+
+std::shared_ptr<RSSurfaceHandler::BufferOwnerCount> RSSurfaceLayer::GetSeqNumFromBufferOwnerCounts(uint64_t seqNum)
+{
+    std::lock_guard<std::mutex> lockGuard(ownerCountMutex_);
+    auto iter = bufferOwnerCounts_.find(seqNum);
+    if (iter != bufferOwnerCounts_.end()) {
+        auto bufferOwnerCount = iter->second;
+        bufferOwnerCounts_.erase(iter);
+        return bufferOwnerCount;
+    }
+    return nullptr;
+}
+
+std::shared_ptr<RSSurfaceHandler::BufferOwnerCount> RSSurfaceLayer::GetBufferOwnerCount()
+{
+    std::lock_guard<std::mutex> lockGuard(ownerCountMutex_);
+    return bufferOwnerCount_;
 }
 
 } // namespace Rosen

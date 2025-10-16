@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service/main/render_server/rs_render_multi_process_manager.h b/rosen/modules/render_service/main/render_server/rs_render_multi_process_manager.h	(rejected hunks)
+@@ -58,8 +58,6 @@ public:
+     std::vector<sptr<RSIServiceToRenderConnection>> GetServiceToRenderConns() override;
+     sptr<RSIConnectToRenderProcess> GetConnectToRenderConnection(ScreenId screenId) override;
+ 
+-    void SetBehindWindowFilterEnabled(bool enabled) override;
+-    void GetBehindWindowFilterEnabled(bool& enabled) override;
+     bool RegisterTypeface(uint64_t globalUniqueId, std::shared_ptr<Drawing::Typeface>& typeface) override;
+     bool UnRegisterTypeface(uint64_t globalUniqueId) override;
+ 

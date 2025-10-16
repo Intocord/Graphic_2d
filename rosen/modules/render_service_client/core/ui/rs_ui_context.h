@@ -30,6 +30,7 @@
 #define RENDER_SERVICE_CLIENT_CORE_UI_RS_UI_CONTEXT_H
 
 #include <functional>
+#include <iremote_object.h>
 #include <memory>
 #include <mutex>
 
@@ -195,6 +196,7 @@ private:
 
     RSNodeMapV2 nodeMap_;
     std::shared_ptr<RSTransactionHandler> rsTransactionHandler_;
+    std::shared_ptr<RSRenderInterface> rsRenderInterface_;
     std::shared_ptr<RSSyncTransactionHandler> rsSyncTransactionHandler_;
     std::unordered_map<pid_t, std::shared_ptr<RSImplicitAnimator>> rsImplicitAnimators_;
     std::shared_ptr<RSModifierManager> rsModifierManager_;

@@ -306,7 +306,7 @@ void DrawingEngineSample::OutPutDisplay()
 
         std::vector<LayerInfoPtr> layers;
         layers.push_back(drawingLayer);
-        output_->SetLayerInfo(layers);
+        output_->SetRSLayers(layers);
 
         GraphicIRect damageRect;
         damageRect.x = 0;

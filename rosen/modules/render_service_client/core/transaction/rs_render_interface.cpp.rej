@@ -1,0 +1,17 @@
+diff a/rosen/modules/render_service_client/core/transaction/rs_render_interface.cpp b/rosen/modules/render_service_client/core/transaction/rs_render_interface.cpp	(rejected hunks)
+@@ -321,6 +321,15 @@ std::shared_ptr<RSSurface> RSRenderInterface::CreateNodeAndSurface(const RSSurfa
+     return CreateRSSurface(surface);
+ }
+ 
++void RSRenderInterface::ClearUifirstCache(NodeId id)
++{
++    if (clientToRenderConnection_ == nullptr) {
++        ROSEN_LOGE("RSRenderInterface::ClearUifirstCache nullptr");
++        return;
++    }
++    clientToRenderConnection_->ClearUifirstCache(id);
++}
++
+ RSInterfaceErrorCode RSRenderInterface::SetHidePrivacyContent(NodeId id, bool needHidePrivacyContent)
+ {
+     if (clientToRenderConnection_) {

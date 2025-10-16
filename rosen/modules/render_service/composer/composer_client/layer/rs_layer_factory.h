@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef COMPOSER_CLIENT_LAYER_RS_LAYER_FACTORY_H
-#define COMPOSER_CLIENT_LAYER_RS_LAYER_FACTORY_H
+#ifndef RENDER_SERVICE_COMPOSER_CLIENT_LAYER_RS_LAYER_FACTORY_H
+#define RENDER_SERVICE_COMPOSER_CLIENT_LAYER_RS_LAYER_FACTORY_H
 
 #include "rs_layer.h"
 #include "rs_render_composer_client.h"
@@ -23,8 +23,9 @@ namespace OHOS {
 namespace Rosen {
 class RSLayerFactory {
 public:
-    static std::shared_ptr<RSLayer> CreateRSLayer(const std::shared_ptr<RSRenderComposerClient>& client, RSLayerId rsLayerId);
+    static std::shared_ptr<RSLayer> CreateRSLayer(const std::shared_ptr<RSRenderComposerClient>& client,
+        RSLayerId rsLayerId = 0, bool isSreenRCDLayer = false);
 };
 }
 }
-#endif // COMPOSER_CLIENT_LAYER_RS_LAYER_FACTORY_H
+#endif // RENDER_SERVICE_COMPOSER_CLIENT_LAYER_RS_LAYER_FACTORY_H

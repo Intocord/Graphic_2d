@@ -40,13 +40,14 @@ bool HWCParam::IsDisableHwcOnExpandScreen()
     return isDisableHwcOnExpandScreen_;
 }
 
-void HWCParam::MoveDataToHgmCore()
+std::unordered_map<std::string, std::string> HWCParam::GetSourceTuningForAppMap()
 {
-    HgmCore& hgmCore = HgmCore::Instance();
-    if (hgmCore.mPolicyConfigData_ != nullptr) {
-        hgmCore.mPolicyConfigData_->hwcSourceTuningConfig_ = std::move(sourceTuningMap_);
-        hgmCore.mPolicyConfigData_->hwcSolidLayerConfig_ = std::move(solidColorLayerMap_);
-    }
+    return sourceTuningMap_;
+}
+
+std::unordered_map<std::string, std::string> HWCParam::GetSolidColorLayerMap()
+{
+    return sourceTuningMap_;
 }
 
 bool HWCParam::IsSolidLayerEnable()

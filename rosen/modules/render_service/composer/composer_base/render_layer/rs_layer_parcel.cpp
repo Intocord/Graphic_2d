@@ -18,11 +18,10 @@
 #include "rs_surface_layer_parcel.h"
 #include "rs_render_composer_context.h"
 #include "rs_surface_render_layer.h"
+#include "rs_surface_render_rcd_layer.h"
 
 namespace OHOS {
 namespace Rosen {
-class RSRenderComposerContext;
-
 void RSLayerParcelHelper::AddRSLayerCmd(std::shared_ptr<RSRenderComposerContext> context, RSLayerId layerId,
     const std::shared_ptr<RSRenderLayerCmd>& command)
 {
@@ -60,5 +59,28 @@ void RSLayerParcelHelper::UpdateRSLayerCmd(std::shared_ptr<RSRenderComposerConte
         static_cast<int32_t>(context->GetRSRenderLayerCount()));
 }
 
+void RSLayerParcelHelper::UpdateRSRCDLayerCmd(std::shared_ptr<RSRenderComposerContext> context, RSLayerId layerId,
+    const std::shared_ptr<RSRenderLayerCmd>& command)
+{
+    ROSEN_LOGE("RSLayerParcelHelper::UpdateRSRCDLayerCmd entry");
+    if (context == nullptr) {
+        ROSEN_LOGE("RSLayerParcelHelper::UpdateRSRCDLayerCmd context is nullptr");
+        return;
+    }
+    auto rsLayer = context->GetRSRenderLayer(layerId);
+    if (rsLayer == nullptr) {
+        ROSEN_LOGD("RSLayerParcelHelper::UpdateRSRCDLayerCmd add rsLayer");
+        rsLayer = std::make_shared<RSSurfaceRenderRCDLayer>();
+        context->AddRSRenderLayer(layerId, rsLayer);
+    }
+    if (!rsLayer->IsScreenRCDLayer()) {
+        auto rcdLayer = std::make_shared<RSSurfaceRenderRCDLayer>();
+        rcdLayer->CopyLayerInfo(rsLayer);
+        context->AddRSRenderLayer(layerId, rcdLayer);
+    }
+    rsLayer->UpdateRSLayerCmd(command);
+    ROSEN_LOGD("RSLayerParcelHelper::UpdateRSRCDLayerCmd rslayermap size:%{public}d",
+        static_cast<int32_t>(context->GetRSRenderLayerCount()));
+}
 } // namespace Rosen
 } // namespace OHOS

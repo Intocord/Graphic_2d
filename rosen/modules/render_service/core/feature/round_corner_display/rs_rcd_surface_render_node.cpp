@@ -215,6 +215,7 @@ bool RSRcdSurfaceRenderNode::SetHardwareResourceToBuffer()
         RS_LOGE("RSRcdSurfaceRenderNode:: copy hardware resource to buffer failed");
         return false;
     }
+    pixelMap_ = CreatePixelMapFromBitmap(layerBitmap);
     return true;
 }
 
@@ -248,12 +249,12 @@ bool RSRcdSurfaceRenderNode::FillHardwareResource(HardwareLayerInfo &cldLayerInf
     uint8_t *img = static_cast<uint8_t*>(nodeBuffer->GetVirAddr());
     uint32_t bufferSize = nodeBuffer->GetSize();
     if (img == nullptr || offsetCldInfo < 0 || bufferSize < static_cast<uint32_t>(offsetCldInfo) + sizeof(cldInfo_)) {
-        RS_LOGE("[%s] check nodebuffer failed", __func__);
+        RS_LOGE("[%{public}s] check nodebuffer failed", __func__);
         return false;
     }
     errno_t ret = memcpy_s(reinterpret_cast<void*>(img + offsetCldInfo), sizeof(cldInfo_), &cldInfo_, sizeof(cldInfo_));
     if (ret != EOK) {
-        RS_LOGE("[%s] memcpy_s failed", __func__);
+        RS_LOGE("[%{public}s] memcpy_s failed", __func__);
         return false;
     }
     std::ifstream addBufferFile(cldLayerInfo.pathBin, std::ifstream::binary | std::ifstream::in);

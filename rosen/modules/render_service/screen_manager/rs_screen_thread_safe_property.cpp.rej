@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service/screen_manager/rs_screen_thread_safe_property.cpp b/rosen/modules/render_service/screen_manager/rs_screen_thread_safe_property.cpp	(rejected hunks)
+@@ -71,6 +72,8 @@ const sptr<RSScreenProperty> RSScreenThreadSafeProperty::Clone() const
+     cloned->linearMatrix_ = property_->linearMatrix_;
+     cloned->screenBacklightLevel_ = property_->screenBacklightLevel_;
+     cloned->disablePowerOffRenderControl_ = property_->disablePowerOffRenderControl_;
++    cloned->frameGravity_ = property_->frameGravity_;
++    cloned->supportedColorGamuts_ = property_->supportedColorGamuts_;
+     return cloned;
+ }
+ 

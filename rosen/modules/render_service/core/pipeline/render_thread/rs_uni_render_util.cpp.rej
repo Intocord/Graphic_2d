@@ -1,0 +1,28 @@
+diff a/rosen/modules/render_service/core/pipeline/render_thread/rs_uni_render_util.cpp b/rosen/modules/render_service/core/pipeline/render_thread/rs_uni_render_util.cpp	(rejected hunks)
+@@ -1073,6 +1073,26 @@ void RSUniRenderUtil::OptimizedFlushAndSubmit(std::shared_ptr<Drawing::Surface>&
+         drawingFlushInfo.finishedContext = destroyInfo;
+         surface->Flush(&drawingFlushInfo);
+         grContext->Submit();
++
++        if (acquireFence) {
++            int fenceFd = -1;
++            auto backendTexture = surface->GetBackendTexture().GetTextureInfo().GetVKTextureInfo();;
++
++            auto err = RsVulkanContext::HookedVkQueueSignalReleaseImageOHOS(
++                vkContext.GetQueue(), 1, &semaphore,
++                backendTexture ? backendTexture->vkImage : VK_NULL_HANDLE /* VkImage */, &fenceFd);
++            if (err != VK_SUCCESS) {
++                if (err == VK_ERROR_DEVICE_LOST) {
++                    vkContext.DestroyAllSemaphoreFence();
++                }
++                RsVulkanInterface::CallbackSemaphoreInfo::DestroyCallbackRefsFromRS(destroyInfo);
++                destroyInfo = nullptr;
++                ROSEN_LOGE("QueueSignalReleaseImageOHOS failed %{public}d", err);
++                return;
++            }
++            acquireFence = SyncFence::MergeFence("OptimizedFlushAndSubmit", acquireFence, sptr<SyncFence>(new SyncFence(::dup(fenceFd))));
++        }
++
+         DestroySemaphoreInfo::DestroySemaphore(destroyInfo);
+         
+         std::vector<uint64_t> frameIdVec = RSHDRPatternManager::Instance().MHCGetFrameIdForGpuTask();

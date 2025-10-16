@@ -19,13 +19,13 @@
 #include <mutex>
 
 #include "platform/common/rs_log.h"
-#include <platform/ohos/transaction/rs_irender_connection_token.h>
-#include <platform/ohos/transaction/zidl/rs_iclient_to_render_connection.h>
-#include <platform/ohos/transaction/zidl/rs_irender_service.h>
+#include "platform/ohos/transaction/rs_irender_connection_token.h"
+#include "platform/ohos/transaction/zidl/rs_iclient_to_render_connection.h"
+#include "platform/ohos/transaction/zidl/rs_irender_service.h"
 
 namespace OHOS {
 namespace Rosen {
-using OnConnectCallback = std::function<void(sptr<RSIRenderServiceConnection>&)>;
+using OnConnectCallback = std::function<void(sptr<RSIClientToRenderConnection>&)>;
 class RSRenderServiceConnectHub : public RefBase {
 public:
     static std::pair<sptr<RSIClientToServiceConnection>, sptr<RSIClientToRenderConnection>> GetRenderService();
@@ -33,10 +33,15 @@ public:
     {
         onConnectCallback_ = cb;
         // if already connected, call the callback immediately
-        if (instance_ && instance_->conn_ && onConnectCallback_) {
-            onConnectCallback_(instance_->conn_);
+        if (instance_ && onConnectCallback_) {
+            for (auto& [_, conn] : instance_->renderConns_) {
+                RS_LOGE("ccc: RSRenderServiceConnectHub::SetOnConnectCallback");
+                onConnectCallback_(conn);
+            }
         }
     }
+
+    static std::map<ScreenId, sptr<RSIClientToRenderConnection>> GetAllClientToRenderConnection();
 
     static sptr<RSRenderServiceConnectHub> GetConnectHubInstance()
     {

@@ -1,0 +1,24 @@
+diff a/rosen/modules/render_service/core/screen_manager/rs_screen.h b/rosen/modules/render_service/core/screen_manager/rs_screen.h	(rejected hunks)
+@@ -186,12 +186,11 @@ public:
+     virtual void SetPSurfaceChange(bool pSurfaceChange) = 0;
+ };
+ 
+-namespace impl {
+-class RSScreen : public OHOS::Rosen::RSScreen {
++class RSScreen : public RSScreenBase {
+ public:
+     RSScreen(ScreenId id, bool isVirtual, std::shared_ptr<HdiOutput> output, sptr<Surface> surface);
+     RSScreen(const VirtualScreenConfigs& configs);
+-    ~RSScreen() override = default;
++    ~RSScreen() = default;
+ 
+     RSScreen(const RSScreen&) = delete;
+     RSScreen& operator=(const RSScreen&) = delete;
+@@ -450,7 +449,6 @@ private:
+ 
+     std::atomic<bool> pSurfaceChange_ = false; // just for dirty region to use
+ };
+-} // namespace impl
+ } // namespace Rosen
+ } // namespace OHOS
+ 

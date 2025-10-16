@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service/main/render_server/rs_render_process_manager_agent.h b/rosen/modules/render_service/main/render_server/rs_render_process_manager_agent.h	(rejected hunks)
+@@ -27,8 +27,6 @@ public:
+ 
+     std::promise<bool>& GetRenderProcessReadyPromise(pid_t pid);
+     void HandleHwcPackageEvent(uint32_t listSize, const std::vector<std::string>& packageList);
+-    void SetBehindWindowFilterEnabled(bool enabled);
+-    void GetBehindWindowFilterEnabled(bool& enabled);
+     bool RegisterTypeface(uint64_t globalUniqueId, std::shared_ptr<Drawing::Typeface>& typeface);
+     bool UnRegisterTypeface(uint64_t globalUniqueId);
+ 

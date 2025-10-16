@@ -1,0 +1,23 @@
+diff a/rosen/modules/render_service/main/render_server/rs_render_service.cpp b/rosen/modules/render_service/main/render_server/rs_render_service.cpp	(rejected hunks)
+@@ -251,7 +251,7 @@ bool RSRenderService::SAMgrRegister()
+         return false;
+     }
+ 
+-    rsDumper_ = std::make_shared<RSServiceDumper>(handler_);
++    rsDumper_ = std::make_shared<RSServiceDumper>(handler_, screenManager_, rsRenderComposerManager_);
+     rsDumper_->RsDumpInit();
+     
+     samgr->AddSystemAbility(RENDER_SERVICE, this);
+@@ -469,5 +469,12 @@ void RSRenderService::HandleTouchEvent(int32_t touchStatus, int32_t touchCnt)
+     RS_LOGI("dmulti_process yxp RSRenderService::HandleTouchEvent");
+     rsVSyncDistributor_->HandleTouchEvent(touchStatus, touchCnt);
+ }
++
++void RSRenderService::FpsDump(std::string& dumpString, std::string& arg)
++{
++    if (rsRenderComposerManager_) {
++        rsRenderComposerManager_->FpsDump(dumpString, arg);
++    }
++}
+ } // namespace Rosen
+ } // namespace OHOS

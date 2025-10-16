@@ -202,7 +202,7 @@ void RsFrameReport::CheckBeginFlushPoint()
 
 void RsFrameReport::ReportBufferCount(int count)
 {
-    if (bufferCount_ == count) {
+    if (bufferCount_ == count || count == INT_MAX) {
         return;
     }
     bufferCount_ = count;
@@ -244,6 +244,14 @@ void RsFrameReport::ReportUnmarshalData(int unmarshalTid, size_t dataSize)
 void RsFrameReport::ReportDDGRTaskInfo()
 {
     ReportSchedEvent(FrameSchedEvent::RS_DDGR_TASK, {});
+}
+
+void RsFrameReport::ReportComposerInfo(const int screenId, const int composerTid)
+{
+    std::unordered_map<std::string, std::string> payload;
+    payload["screenId"] = std::to_string(screenId);
+    payload["composerTid"] = std::to_string(composerTid);
+    ReportSchedEvent(FrameSchedEvent::RS_COMPOSER_INFO, payload);
 }
 
 void RsFrameReport::ReportScbSceneInfo(const std::string& description, bool eventStatus)

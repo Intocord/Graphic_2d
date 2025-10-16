@@ -34,17 +34,13 @@
 
 #include "draw/canvas.h"
 #include "drawable/rs_screen_render_node_drawable.h"
+#include "rs_layer_factory.h"
 
 namespace OHOS {
 namespace Rosen {
 bool RSComposerAdapter::Init(const ScreenInfo& screenInfo, int32_t offsetX, int32_t offsetY,
     float mirrorAdaptiveCoefficient, const FallbackCallback& cb)
 {
-    hdiBackend_ = HdiBackend::GetInstance();
-    if (hdiBackend_ == nullptr) {
-        RS_LOGE("RSComposerAdapter::Init: hdiBackend is nullptr");
-        return false;
-    }
     auto screenManager = CreateOrGetScreenManager();
     if (screenManager == nullptr) {
         RS_LOGE("RSComposerAdapter::Init: ScreenManager is nullptr");
@@ -60,7 +56,7 @@ bool RSComposerAdapter::Init(const ScreenInfo& screenInfo, int32_t offsetX, int3
     auto onPrepareCompleteFunc = [this](auto& surface, const auto& param, void* data) {
         OnPrepareComplete(surface, param, data);
     };
-    hdiBackend_->RegPrepareComplete(onPrepareCompleteFunc, this);
+    output_->RegPrepareComplete(onPrepareCompleteFunc, this);
 
     offsetX_ = offsetX;
     offsetY_ = offsetY;
@@ -78,11 +74,6 @@ bool RSComposerAdapter::Init(const ScreenInfo& screenInfo, int32_t offsetX, int3
 bool RSComposerAdapter::Init(const RSScreenRenderNode& node, const ScreenInfo& screenInfo,
     const ScreenInfo& mirroredScreenInfo, float mirrorAdaptiveCoefficient, const FallbackCallback& cb)
 {
-    hdiBackend_ = HdiBackend::GetInstance();
-    if (hdiBackend_ == nullptr) {
-        RS_LOGE("RSComposerAdapter::Init: hdiBackend is nullptr");
-        return false;
-    }
     auto screenManager = CreateOrGetScreenManager();
     if (screenManager == nullptr) {
         RS_LOGE("RSComposerAdapter::Init: ScreenManager is nullptr");
@@ -98,7 +89,7 @@ bool RSComposerAdapter::Init(const RSScreenRenderNode& node, const ScreenInfo& s
     auto onPrepareCompleteFunc = [this](auto& surface, const auto& param, void* data) {
         OnPrepareComplete(surface, param, data);
     };
-    hdiBackend_->RegPrepareComplete(onPrepareCompleteFunc, this);
+    output_->RegPrepareComplete(onPrepareCompleteFunc, this);
 
     offsetX_ = node.GetScreenOffsetX();
     offsetY_ = node.GetScreenOffsetY();
@@ -116,11 +107,6 @@ bool RSComposerAdapter::Init(const RSScreenRenderNode& node, const ScreenInfo& s
 
 void RSComposerAdapter::CommitLayers(const std::vector<LayerInfoPtr>& layers)
 {
-    if (hdiBackend_ == nullptr) {
-        RS_LOGE("RSComposerAdapter::CommitLayers: backend is nullptr");
-        return;
-    }
-
     if (output_ == nullptr) {
         RS_LOGE("RSComposerAdapter::CommitLayers: output is nullptr");
         return;
@@ -129,8 +115,8 @@ void RSComposerAdapter::CommitLayers(const std::vector<LayerInfoPtr>& layers)
     DumpLayersToFile(layers);
 
     // do composition.
-    output_->SetLayerInfo(layers);
-    hdiBackend_->Repaint(output_);
+    output_->SetRSLayers(layers);
+    output_->Repaint();
 
     // get present timestamp from and set present timestamp to surface
     for (const auto& layer : layers) {
@@ -538,7 +524,7 @@ LayerInfoPtr RSComposerAdapter::CreateBufferLayer(RSSurfaceRenderNode& node) con
         info.srcRect.w, info.srcRect.h, info.buffer->GetWidth(), info.buffer->GetHeight(),
         info.buffer->GetSurfaceBufferWidth(), info.buffer->GetSurfaceBufferHeight(),
         surfaceHandler->GetGlobalZOrder(), info.zOrder, info.blendType);
-    LayerInfoPtr layer = HdiLayerInfo::CreateHdiLayerInfo();
+    LayerInfoPtr layer = RSLayerFactory::CreateRSLayer(nullptr, node.GetId());
     SetComposeInfoToLayer(layer, info, surfaceHandler->GetConsumer(), &node);
     LayerRotate(layer, node);
     LayerCrop(layer);
@@ -563,7 +549,7 @@ LayerInfoPtr RSComposerAdapter::CreateTunnelLayer(RSSurfaceRenderNode& node) con
     AppendFormat(traceInfo, "ProcessSurfaceNode:%s XYWH[%d %d %d %d]", node.GetName().c_str(),
         info.dstRect.x, info.dstRect.y, info.dstRect.w, info.dstRect.h);
     RS_TRACE_NAME(traceInfo.c_str());
-    LayerInfoPtr layer = HdiLayerInfo::CreateHdiLayerInfo();
+    LayerInfoPtr layer = RSLayerFactory::CreateRSLayer(nullptr, node.GetId());
     SetComposeInfoToLayer(layer, info, surfaceHandler->GetConsumer(), &node);
     LayerRotate(layer, node);
     RS_LOGD("RsDebug RSComposerAdapter::CreateTunnelLayer surfaceNode id:%{public}" PRIu64 " name:[%{public}s] dst"
@@ -618,7 +604,7 @@ LayerInfoPtr RSComposerAdapter::CreateLayer(RSScreenRenderNode& node) const
         node.GetId(), info.dstRect.x, info.dstRect.y, info.dstRect.w, info.dstRect.h, info.srcRect.w, info.srcRect.h,
         info.buffer->GetWidth(), info.buffer->GetHeight(), info.buffer->GetSurfaceBufferWidth(),
         info.buffer->GetSurfaceBufferHeight(), info.zOrder, info.blendType);
-    LayerInfoPtr layer = HdiLayerInfo::CreateHdiLayerInfo();
+    LayerInfoPtr layer = RSLayerFactory::CreateRSLayer(nullptr, node.GetId());
     SetComposeInfoToLayer(layer, info, surfaceHandler->GetConsumer(), &node);
     LayerRotate(layer, node);
     // do not crop or scale down for screenNode's layer.

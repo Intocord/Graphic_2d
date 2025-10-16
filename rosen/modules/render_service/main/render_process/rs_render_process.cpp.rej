@@ -1,0 +1,17 @@
+diff a/rosen/modules/render_service/main/render_process/rs_render_process.cpp b/rosen/modules/render_service/main/render_process/rs_render_process.cpp	(rejected hunks)
+@@ -169,12 +170,14 @@ std::tuple<sptr<RSScreenProperty>, sptr<IRSRenderToComposerConnection>, std::sha
+     sptr<RSRenderPipelineAgent> renderPipelineAgent = new RSRenderPipelineAgent(renderPipeline_);
+     // called from service
+     auto serviceToRenderConnection = sptr<RSServiceToRenderConnection>::MakeSptr(renderProcessAgent, renderPipelineAgent);
++    auto composerToRenderConnection = sptr<RSComposerToRenderConnection>::MakeSptr();
+     // called from others
+     auto remotePid = getpid();
+     renderPipelineAgent = new RSRenderPipelineAgent(renderPipeline_);
+     auto connectToRender = sptr<RSConnectToRenderProcess>::MakeSptr(remotePid, this, mainThread_, renderPipelineAgent);
+     sptr<VSyncIConnectionToken> token = new IRemoteStub<VSyncIConnectionToken>();
+-    auto connectToServiceInfo = sptr<ConnectToServiceInfo>::MakeSptr(serviceToRenderConnection->AsObject(), connectToRender->AsObject(), token->AsObject());
++    auto connectToServiceInfo = sptr<ConnectToServiceInfo>::MakeSptr(serviceToRenderConnection->AsObject(),
++        composerToRenderConnection->AsObject(), connectToRender->AsObject(), token->AsObject());
+     // make first connection to service
+     auto replyToRenderInfo = renderServer->RegisterRenderProcessConnection(connectToServiceInfo);
+     if (IsInvalidReplyInfo(replyToRenderInfo)) {

@@ -1,0 +1,30 @@
+diff a/rosen/modules/render_service_base/src/screen_manager/rs_screen_property.cpp b/rosen/modules/render_service_base/src/screen_manager/rs_screen_property.cpp	(rejected hunks)
+@@ -227,6 +232,16 @@ bool RSScreenProperty::IsHardCursorSupport() const
+     return isHardCursorSupport_;
+ }
+ 
++Gravity RSScreenProperty::GetFrameGravity() const
++{
++    return frameGravity_;
++}
++
++const std::vector<ScreenColorGamut>& RSScreenProperty::GetScreenSupportedColorGamuts() const
++{
++    return supportedColorGamuts_;
++}
++
+ bool RSScreenProperty::GetDisablePowerOffRenderControl() const
+ {
+     return disablePowerOffRenderControl_;
+@@ -237,11 +252,6 @@ ScreenPowerStatus RSScreenProperty::GetPowerStatus() const
+     return powerStatus_;
+ }
+ 
+-bool RSScreenProperty::IsVirtual() const
+-{
+-    return isVirtual_;
+-}
+-
+ ScreenInfo RSScreenProperty::GetScreenInfo() const
+ {
+     ScreenInfo info;

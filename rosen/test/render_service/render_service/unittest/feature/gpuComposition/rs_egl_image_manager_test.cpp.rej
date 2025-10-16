@@ -1,0 +1,48 @@
+diff a/rosen/test/render_service/render_service/unittest/feature/gpuComposition/rs_egl_image_manager_test.cpp b/rosen/test/render_service/render_service/unittest/feature/gpuComposition/rs_egl_image_manager_test.cpp	(rejected hunks)
+@@ -367,23 +365,18 @@ HWTEST_F(RSEglImageManagerTest, CreateImageFromBufferTest003, TestSize.Level1)
+  */
+ HWTEST_F(RSEglImageManagerTest, GetIntersectImageTest, TestSize.Level1)
+ {
+-    if (RSSystemProperties::GetGpuApiType() != GpuApiType::VULKAN &&
+-        RSSystemProperties::GetGpuApiType() != GpuApiType::DDGR && RSUniRenderJudgement::IsUniRender()) {
+-        std::shared_ptr<RenderContext> renderContext = std::make_shared<RenderContext>();
+-        renderContext->InitializeEglContext();
+-        renderContext->SetUpGpuContext();
+-        auto imageManager = std::make_shared<RSEglImageManager>(renderContext->GetEGLDisplay());
+-        Drawing::RectI imgCutRect = Drawing::RectI{0, 0, 10, 10};
+-        std::shared_ptr<Drawing::GPUContext> context = std::make_shared<Drawing::GPUContext>();
+-        sptr<OHOS::SurfaceBuffer> buffer = nullptr;
+-        sptr<SyncFence> acquireFence = nullptr;
+-        pid_t threadIndex = 0;
+-        auto res = imageManager->GetIntersectImage(imgCutRect, context, buffer, acquireFence, threadIndex);
+-        EXPECT_EQ(res, nullptr);
+-        buffer = SurfaceBuffer::Create();
+-        res = imageManager->GetIntersectImage(imgCutRect, context, buffer, acquireFence, threadIndex);
+-        EXPECT_EQ(res, nullptr);
+-    }
++    auto renderContext = std::make_shared<RenderContextGL>();
++    renderContext->Init();
++    renderContext->SetUpGpuContext();
++    std::shared_ptr<RSImageManager> imageManager = std::make_shared<RSEglImageManager>(renderContext->GetEGLDisplay());
++    Drawing::RectI imgCutRect = Drawing::RectI{0, 0, 10, 10};
++    std::shared_ptr<Drawing::GPUContext> context = std::make_shared<Drawing::GPUContext>();
++    sptr<OHOS::SurfaceBuffer> buffer = nullptr;
++    sptr<SyncFence> acquireFence = nullptr;
++    pid_t threadIndex = 0;
++    buffer = SurfaceBuffer::Create();
++    auto res = imageManager->GetIntersectImage(imgCutRect, context, buffer, acquireFence, threadIndex);
++    EXPECT_EQ(res, nullptr);
+ }
+ 
+ /**
+@@ -414,8 +407,8 @@ HWTEST_F(RSEglImageManagerTest, GetIntersectImageTest002, TestSize.Level1)
+         if (auto displayNode = node->ReinterpretCastTo<RSScreenRenderNode>()) {
+             sptr<OHOS::SurfaceBuffer> buffer = surfaceHandler->GetBuffer();
+             sptr<SyncFence> acquireFence;
+-            std::shared_ptr<RenderContext> renderContext = std::make_shared<RenderContext>();
+-            renderContext->InitializeEglContext();
++            auto renderContext = std::make_shared<RenderContextGL>();
++            renderContext->Init();
+             renderContext->SetUpGpuContext();
+             auto eglImageManager = std::make_shared<RSEglImageManager>(renderContext->GetEGLDisplay());
+             Drawing::RectI imgCutRect = Drawing::RectI{0, 0, 10, 10};

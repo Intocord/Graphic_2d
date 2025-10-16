@@ -1,0 +1,170 @@
+diff a/rosen/test/render_service/render_service_base/unittest/property/rs_point_light_manager_test.cpp b/rosen/test/render_service/render_service_base/unittest/property/rs_point_light_manager_test.cpp	(rejected hunks)
+@@ -209,43 +200,42 @@ HWTEST_F(RSPointLightManagerTest, PrepareLight002, TestSize.Level1)
+  */
+ HWTEST_F(RSPointLightManagerTest, PrepareLight003, TestSize.Level1)
+ {
+-    auto instance = RSPointLightManager::Instance(0);
+-    instance->illuminatedNodeMap_.clear();
+-    instance->PrepareLight();
+-    EXPECT_TRUE(instance->illuminatedNodeMap_.empty());
++    RSPointLightManager::Instance(0)->illuminatedNodeMap_.clear();
++    RSPointLightManager::Instance(0)->PrepareLight();
++    EXPECT_TRUE(RSPointLightManager::Instance(0)->illuminatedNodeMap_.empty());
+ 
+     std::shared_ptr<RSRenderNode> sharedRenderNode = std::make_shared<RSRenderNode>(0);
+-    instance->lightSourceNodeMap_[0] = sharedRenderNode;
+-    instance->PrepareLight();
+-    EXPECT_TRUE(!instance->lightSourceNodeMap_.empty());
+-
+-    instance->illuminatedNodeMap_.clear();
+-    instance->lightSourceNodeMap_.clear();
+-    instance->lightSourceNodeMap_[0] = sharedRenderNode;
+-    instance->PrepareLight();
+-    EXPECT_TRUE(!instance->lightSourceNodeMap_.empty());
+-
+-    instance->illuminatedNodeMap_.clear();
+-    instance->lightSourceNodeMap_.clear();
+-    instance->lightSourceNodeMap_[0] = sharedRenderNode;
+-    instance->illuminatedNodeMap_[0] = sharedRenderNode;
+-    instance->PrepareLight();
+-    EXPECT_TRUE(!instance->illuminatedNodeMap_.empty());
+-
+-    instance->dirtyLightSourceList_.push_back(sharedRenderNode);
+-    instance->PrepareLight();
+-    EXPECT_TRUE(instance->dirtyLightSourceList_.empty());
+-
+-    instance->dirtyIlluminatedList_.push_back(sharedRenderNode);
++    RSPointLightManager::Instance(0)->lightSourceNodeMap_[0] = sharedRenderNode;
++    RSPointLightManager::Instance(0)->PrepareLight();
++    EXPECT_TRUE(!RSPointLightManager::Instance(0)->lightSourceNodeMap_.empty());
++
++    RSPointLightManager::Instance(0)->illuminatedNodeMap_.clear();
++    RSPointLightManager::Instance(0)->lightSourceNodeMap_.clear();
++    RSPointLightManager::Instance(0)->lightSourceNodeMap_[0] = sharedRenderNode;
++    RSPointLightManager::Instance(0)->PrepareLight();
++    EXPECT_TRUE(!RSPointLightManager::Instance(0)->lightSourceNodeMap_.empty());
++
++    RSPointLightManager::Instance(0)->illuminatedNodeMap_.clear();
++    RSPointLightManager::Instance(0)->lightSourceNodeMap_.clear();
++    RSPointLightManager::Instance(0)->lightSourceNodeMap_[0] = sharedRenderNode;
++    RSPointLightManager::Instance(0)->illuminatedNodeMap_[0] = sharedRenderNode;
++    RSPointLightManager::Instance(0)->PrepareLight();
++    EXPECT_TRUE(!RSPointLightManager::Instance(0)->illuminatedNodeMap_.empty());
++
++    RSPointLightManager::Instance(0)->dirtyLightSourceList_.push_back(sharedRenderNode);
++    RSPointLightManager::Instance(0)->PrepareLight();
++    EXPECT_TRUE(RSPointLightManager::Instance(0)->dirtyLightSourceList_.empty());
++
++    RSPointLightManager::Instance(0)->dirtyIlluminatedList_.push_back(sharedRenderNode);
+     sharedRenderNode->GetMutableRenderProperties().illuminatedPtr_ = std::make_shared<RSIlluminated>();
+-    instance->PrepareLight();
+-    EXPECT_TRUE(instance->dirtyIlluminatedList_.empty());
++    RSPointLightManager::Instance(0)->PrepareLight();
++    EXPECT_TRUE(RSPointLightManager::Instance(0)->dirtyIlluminatedList_.empty());
+ 
+     sharedRenderNode = nullptr;
+-    instance->dirtyIlluminatedList_.clear();
+-    instance->dirtyIlluminatedList_.push_back(sharedRenderNode);
+-    instance->PrepareLight();
+-    EXPECT_TRUE(instance->dirtyIlluminatedList_.empty());
++    RSPointLightManager::Instance(0)->dirtyIlluminatedList_.clear();
++    RSPointLightManager::Instance(0)->dirtyIlluminatedList_.push_back(sharedRenderNode);
++    RSPointLightManager::Instance(0)->PrepareLight();
++    EXPECT_TRUE(RSPointLightManager::Instance(0)->dirtyIlluminatedList_.empty());
+ }
+ 
+ /**
+@@ -304,30 +293,29 @@ HWTEST_F(RSPointLightManagerTest, PrepareLight004, TestSize.Level1)
+  */
+ HWTEST_F(RSPointLightManagerTest, CheckIlluminated001, TestSize.Level1)
+ {
+-    auto instance = RSPointLightManager::Instance(0);
+     auto lightSourceNode = std::make_shared<RSRenderNode>(1);
+     auto illuminatedNode = std::make_shared<RSRenderNode>(1);
+-    instance->SetScreenRotation(ScreenRotation::ROTATION_0);
+-    instance->CheckIlluminated(lightSourceNode, illuminatedNode);
++    RSPointLightManager::Instance(0)->SetScreenRotation(ScreenRotation::ROTATION_0);
++    RSPointLightManager::Instance(0)->CheckIlluminated(lightSourceNode, illuminatedNode);
+     EXPECT_TRUE(true);
+ 
+-    instance->SetScreenRotation(ScreenRotation::ROTATION_90);
+-    instance->CheckIlluminated(lightSourceNode, illuminatedNode);
++    RSPointLightManager::Instance(0)->SetScreenRotation(ScreenRotation::ROTATION_90);
++    RSPointLightManager::Instance(0)->CheckIlluminated(lightSourceNode, illuminatedNode);
+     EXPECT_TRUE(true);
+ 
+-    instance->SetScreenRotation(ScreenRotation::ROTATION_0);
++    RSPointLightManager::Instance(0)->SetScreenRotation(ScreenRotation::ROTATION_0);
+     illuminatedNode->GetMutableRenderProperties().SetBounds({0, 0, 10, 10});
+     lightSourceNode->GetMutableRenderProperties().lightSourcePtr_ = std::make_shared<RSLightSource>();
+-    instance->CheckIlluminated(lightSourceNode, illuminatedNode);
++    RSPointLightManager::Instance(0)->CheckIlluminated(lightSourceNode, illuminatedNode);
+     EXPECT_TRUE(true);
+-    instance->SetScreenRotation(ScreenRotation::ROTATION_90);
+-    instance->CheckIlluminated(lightSourceNode, illuminatedNode);
++    RSPointLightManager::Instance(0)->SetScreenRotation(ScreenRotation::ROTATION_90);
++    RSPointLightManager::Instance(0)->CheckIlluminated(lightSourceNode, illuminatedNode);
+     EXPECT_TRUE(true);
+-    instance->SetScreenRotation(ScreenRotation::ROTATION_180);
+-    instance->CheckIlluminated(lightSourceNode, illuminatedNode);
++    RSPointLightManager::Instance(0)->SetScreenRotation(ScreenRotation::ROTATION_180);
++    RSPointLightManager::Instance(0)->CheckIlluminated(lightSourceNode, illuminatedNode);
+     EXPECT_TRUE(true);
+-    instance->SetScreenRotation(ScreenRotation::ROTATION_270);
+-    instance->CheckIlluminated(lightSourceNode, illuminatedNode);
++    RSPointLightManager::Instance(0)->SetScreenRotation(ScreenRotation::ROTATION_270);
++    RSPointLightManager::Instance(0)->CheckIlluminated(lightSourceNode, illuminatedNode);
+     EXPECT_TRUE(true);
+ }
+ 
+@@ -339,38 +327,37 @@ HWTEST_F(RSPointLightManagerTest, CheckIlluminated001, TestSize.Level1)
+  */
+ HWTEST_F(RSPointLightManagerTest, CheckIlluminated002, TestSize.Level1)
+ {
+-    auto instance = RSPointLightManager::Instance(0);
+     auto lightSourceNode = std::make_shared<RSRenderNode>(0);
+     auto illuminatedNode = std::make_shared<RSRenderNode>(0);
+-    instance->CheckIlluminated(lightSourceNode, illuminatedNode);
++    RSPointLightManager::Instance(0)->CheckIlluminated(lightSourceNode, illuminatedNode);
+     EXPECT_TRUE(lightSourceNode != nullptr);
+ 
+     illuminatedNode->GetMutableRenderProperties().boundsGeo_->width_ = 1.f;
+-    instance->CheckIlluminated(lightSourceNode, illuminatedNode);
++    RSPointLightManager::Instance(0)->CheckIlluminated(lightSourceNode, illuminatedNode);
+     EXPECT_TRUE(lightSourceNode != nullptr);
+ 
+     illuminatedNode->GetMutableRenderProperties().boundsGeo_->height_ = 1.f;
+-    instance->CheckIlluminated(lightSourceNode, illuminatedNode);
++    RSPointLightManager::Instance(0)->CheckIlluminated(lightSourceNode, illuminatedNode);
+     EXPECT_TRUE(lightSourceNode != nullptr);
+ 
+     illuminatedNode->GetMutableRenderProperties().lightSourcePtr_ = std::make_shared<RSLightSource>();
+-    instance->CheckIlluminated(lightSourceNode, illuminatedNode);
++    RSPointLightManager::Instance(0)->CheckIlluminated(lightSourceNode, illuminatedNode);
+     EXPECT_TRUE(lightSourceNode != nullptr);
+ 
+-    instance->screenRotation_ = ScreenRotation::ROTATION_0;
+-    instance->CheckIlluminated(lightSourceNode, illuminatedNode);
++    RSPointLightManager::Instance(0)->screenRotation_ = ScreenRotation::ROTATION_0;
++    RSPointLightManager::Instance(0)->CheckIlluminated(lightSourceNode, illuminatedNode);
+     EXPECT_TRUE(lightSourceNode != nullptr);
+ 
+-    instance->screenRotation_ = ScreenRotation::ROTATION_180;
+-    instance->CheckIlluminated(lightSourceNode, illuminatedNode);
++    RSPointLightManager::Instance(0)->screenRotation_ = ScreenRotation::ROTATION_180;
++    RSPointLightManager::Instance(0)->CheckIlluminated(lightSourceNode, illuminatedNode);
+     EXPECT_TRUE(lightSourceNode != nullptr);
+ 
+-    instance->screenRotation_ = ScreenRotation::ROTATION_90;
+-    instance->CheckIlluminated(lightSourceNode, illuminatedNode);
++    RSPointLightManager::Instance(0)->screenRotation_ = ScreenRotation::ROTATION_90;
++    RSPointLightManager::Instance(0)->CheckIlluminated(lightSourceNode, illuminatedNode);
+     EXPECT_TRUE(lightSourceNode != nullptr);
+ 
+-    instance->screenRotation_ = ScreenRotation::ROTATION_270;
+-    instance->CheckIlluminated(lightSourceNode, illuminatedNode);
++    RSPointLightManager::Instance(0)->screenRotation_ = ScreenRotation::ROTATION_270;
++    RSPointLightManager::Instance(0)->CheckIlluminated(lightSourceNode, illuminatedNode);
+     EXPECT_TRUE(lightSourceNode != nullptr);
+ }
+ 

@@ -25,6 +25,7 @@
 
 namespace OHOS {
 namespace Rosen {
+using VideoVoterFunc = std::function<void(const std::string& key, const std::string& value)>;
 class RSFrameRateVote {
     DECLARE_DELAYED_SINGLETON(RSFrameRateVote);
 

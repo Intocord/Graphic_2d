@@ -1,0 +1,14 @@
+diff a/rosen/modules/render_service/main/render_server/rs_render_service_agent.cpp b/rosen/modules/render_service/main/render_server/rs_render_service_agent.cpp	(rejected hunks)
+@@ -42,6 +42,12 @@ sptr<IRemoteObject> RSRenderServiceAgent::GetConnectToRenderToken(ScreenId scree
+     return nullptr;
+ }
+ 
++void RSRenderServiceAgent::FpsDump(std::string& dumpString, std::string& arg)
++{
++    RS_LOGI("dmulti_process RSRenderServiceAgent::FpsDump");
++    renderService_.FpsDump(dumpString, arg);
++}
++
+ void RSRenderServiceAgent::HandleTouchEvent(int32_t touchStatus, int32_t touchCnt)
+ {
+     RS_LOGI("dmulti_process yxp RSRenderServiceAgent::HandleTouchEvent");

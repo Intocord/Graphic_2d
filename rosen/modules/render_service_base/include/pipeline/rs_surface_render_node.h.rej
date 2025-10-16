@@ -1,0 +1,12 @@
+diff a/rosen/modules/render_service_base/include/pipeline/rs_surface_render_node.h b/rosen/modules/render_service_base/include/pipeline/rs_surface_render_node.h	(rejected hunks)
+@@ -305,8 +305,8 @@ public:
+     }
+ 
+ #ifndef ROSEN_CROSS_PLATFORM
+-    void UpdateBufferInfo(const sptr<SurfaceBuffer>& buffer, const Rect& damageRect,
+-        const sptr<SyncFence>& acquireFence, const sptr<SurfaceBuffer>& preBuffer);
++    void UpdateBufferInfo(const sptr<SurfaceBuffer>& buffer, std::shared_ptr<RSSurfaceHandler::BufferOwnerCount> bufferOwnerCount, const Rect& damageRect,
++        const sptr<SyncFence>& acquireFence, const sptr<SurfaceBuffer>& preBuffer, std::shared_ptr<RSSurfaceHandler::BufferOwnerCount> preBufferOwnerCount);
+ #endif
+ 
+     bool IsLastFrameHardwareEnabled() const

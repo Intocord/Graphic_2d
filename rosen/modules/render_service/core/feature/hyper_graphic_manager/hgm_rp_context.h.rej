@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service/core/feature/hyper_graphic_manager/hgm_rp_context.h b/rosen/modules/render_service/core/feature/hyper_graphic_manager/hgm_rp_context.h	(rejected hunks)
+@@ -107,7 +107,7 @@ public:
+     }
+ 
+ private:
+-    RPFrameRatePolicy RPFrameRatePolicy_;
++    RPFrameRatePolicy rpFrameRatePolicy_;
+     std::shared_ptr<HgmRPEnergy> hgmRPEnergy_;
+     bool isAdaptive_ = false;
+     std::string gameNodeName_ = "";

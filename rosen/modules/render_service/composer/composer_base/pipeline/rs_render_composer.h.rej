@@ -1,0 +1,13 @@
+diff a/rosen/modules/render_service/composer/composer_base/pipeline/rs_render_composer.h b/rosen/modules/render_service/composer/composer_base/pipeline/rs_render_composer.h	(rejected hunks)
+@@ -51,7 +51,10 @@ protected:
+     void OnScreenConnected(const std::shared_ptr<HdiOutput>& output, const sptr<RSScreenProperty>& property);
+     void OnScreenDisconnected();
+     void CleanLayerBufferBySurfaceId(uint64_t surfaceId);
+-    
++    void SurfaceDump(std::string& dumpString);
++    void FpsDump(std::string& dumpString, std::string& arg);
++    void ClearFpsDump(std::string& dumpString, std::string& arg);
++    void HitchsDump(std::string& dumpString, std::string& arg);
+ private:
+     void CreateAndInitComposer(const std::shared_ptr<HdiOutput>& output, const sptr<RSScreenProperty>& property);
+ #ifdef USE_VIDEO_PROCESSING_ENGINE

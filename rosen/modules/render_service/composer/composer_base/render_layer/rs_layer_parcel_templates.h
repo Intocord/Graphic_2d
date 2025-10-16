@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_COMPOSER_COMPOSER_BASE_RENDER_LAYER_RS_LAYER_PARCEL_TEMPLATES_H
-#define RENDER_SERVICE_COMPOSER_COMPOSER_BASE_RENDER_LAYER_RS_LAYER_PARCEL_TEMPLATES_H
+#ifndef RENDER_SERVICE_COMPOSER_BASE_RENDER_LAYER_RS_LAYER_PARCEL_TEMPLATES_H
+#define RENDER_SERVICE_COMPOSER_BASE_RENDER_LAYER_RS_LAYER_PARCEL_TEMPLATES_H
 
 #include "message_parcel.h"
 #include "rs_layer_parcel.h"
@@ -73,7 +73,7 @@ public:
     {
         std::tuple<Params...> params;
         if (!std::apply(
-            [&parcel](auto& args) { return RSLayerMarshallingHelper::Unmarshalling(parcel, args...); }, params)) {
+            [&parcel](auto&... args) { return RSLayerMarshallingHelper::Unmarshalling(parcel, args...); }, params)) {
             return nullptr;
         }
         return new RSLayerParcelTemplate(std::move(params));
@@ -86,4 +86,4 @@ private:
 };
 } // namespace Rosen
 } // namespace OHOS
-#endif // RENDER_SERVICE_COMPOSER_COMPOSER_BASE_RENDER_LAYER_RS_LAYER_PARCEL_TEMPLATES_H
+#endif // RENDER_SERVICE_COMPOSER_BASE_RENDER_LAYER_RS_LAYER_PARCEL_TEMPLATES_H

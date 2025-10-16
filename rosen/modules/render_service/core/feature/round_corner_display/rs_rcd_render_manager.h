@@ -76,8 +76,6 @@ private:
     void RemoveRcdResource(NodeId id);
 
     bool rcdRenderEnabled_ = false;
-    constexpr static NodeId TOP_RCD_NODE_ID = 1;
-    constexpr static NodeId BACKGROUND_RCD_NODE_ID = 2;
 
     std::mutex topNodeMapMut_;
     std::mutex bottomNodeMapMut_;

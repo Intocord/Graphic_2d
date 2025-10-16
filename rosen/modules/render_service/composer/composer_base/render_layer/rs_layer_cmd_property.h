@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef COMPOSER_BASE_RENDER_LAYER_RS_LAYER_CMD_PROPERTY_H
-#define COMPOSER_BASE_RENDER_LAYER_RS_LAYER_CMD_PROPERTY_H
+#ifndef RENDER_SERVICE_COMPOSER_BASE_RENDER_LAYER_RS_LAYER_CMD_PROPERTY_H
+#define RENDER_SERVICE_COMPOSER_BASE_RENDER_LAYER_RS_LAYER_CMD_PROPERTY_H
 
 #include <type_traits>
 #include <unistd.h>
@@ -26,7 +26,7 @@
 namespace OHOS {
 namespace Rosen {
 
-class RSLayerPropertyBase : public std::enable_shared_forme_this<RSLayerPropertyBase> {
+class RSB_EXPORT RSLayerPropertyBase : public std::enable_shared_from_this<RSLayerPropertyBase> {
 public:
     RSLayerPropertyBase();
     virtual ~RSLayerPropertyBase() = default;
@@ -39,19 +39,17 @@ protected:
     virtual void SetValue(const std::shared_ptr<RSLayerPropertyBase>& value) = 0;
     virtual std::shared_ptr<RSLayerPropertyBase> Clone() const = 0;
 
-    virtual RSLayerPropertyType GetRSLayerPropertyType() const = 0;
-
-    virtual std::shared_ptr<RSRenderLayerPropertyBase> GetRenderLayerProperty() const = 0;
+    virtual std::shared_ptr<RSRenderLayerPropertyBase> GetRSRenderLayerProperty() = 0;
 
     RSLayerPropertyId id_;
     RSLayerCmdType type_ {RSLayerCmdType::INVALID};
 private:
-    virtual std::shared_ptr<RSLayerPropertyBase> Add(const std::shared_ptr<RSLayerPropertyBase>& value)
+    virtual std::shared_ptr<RSLayerPropertyBase> Add(const std::shared_ptr<const RSLayerPropertyBase>& value)
     {
         return shared_from_this();
     }
 
-    virtual std::shared_ptr<RSLayerPropertyBase> Minus(const std::shared_ptr<RSLayerPropertyBase>& value)
+    virtual std::shared_ptr<RSLayerPropertyBase> Minus(const std::shared_ptr<const RSLayerPropertyBase>& value)
     {
         return shared_from_this();
     }
@@ -61,18 +59,22 @@ private:
         return shared_from_this();
     }
 
-    virtual bool IsEqual(const std::shared_ptr<RSLayerPropertyBase>& value) const
+    virtual bool IsEqual(const std::shared_ptr<const RSLayerPropertyBase>& value) const
     {
         return true;
     }
 
     friend std::shared_ptr<RSLayerPropertyBase> operator+=(
-        const std::shared_ptr<RSLayerPropertyBase>& a, const std::shared_ptr<RSLayerPropertyBase>& b);
+        const std::shared_ptr<RSLayerPropertyBase>& a, const std::shared_ptr<const RSLayerPropertyBase>& b);
     friend std::shared_ptr<RSLayerPropertyBase> operator-=(
-        const std::shared_ptr<RSLayerPropertyBase>& a, const std::shared_ptr<RSLayerPropertyBase>& b);
+        const std::shared_ptr<RSLayerPropertyBase>& a, const std::shared_ptr<const RSLayerPropertyBase>& b);
     friend std::shared_ptr<RSLayerPropertyBase> operator*=(const std::shared_ptr<RSLayerPropertyBase>& value, const float scale);
     friend std::shared_ptr<RSLayerPropertyBase> operator+(
         const std::shared_ptr<const RSLayerPropertyBase>& a, const std::shared_ptr<const RSLayerPropertyBase>& b);
+    friend std::shared_ptr<RSLayerPropertyBase> operator-(
+        const std::shared_ptr<const RSLayerPropertyBase>& a, const std::shared_ptr<const RSLayerPropertyBase>& b);
+    friend std::shared_ptr<RSLayerPropertyBase> operator*(
+        const std::shared_ptr<const RSLayerPropertyBase>& value, const float scale);
     friend bool operator==(
         const std::shared_ptr<const RSLayerPropertyBase>& a, const std::shared_ptr<const RSLayerPropertyBase>& b);
     friend bool operator!=(
@@ -80,7 +82,7 @@ private:
 
     friend class RSLayerCmd;
 };
-template<typename T, RSLayerPropertyType TYPE>
+template<typename T>
 class RSLayerCmdProperty : public RSLayerPropertyBase {
 public:
     RSLayerCmdProperty() : RSLayerPropertyBase() {}
@@ -106,14 +108,9 @@ public:
         return stagingValue_;
     }
 protected:
-    RSLayerPropertyType GetRSLayerPropertyType() const override
-    {
-        return type_;
-    }
-
     void SetValue(const std::shared_ptr<RSLayerPropertyBase>& value) override
     {
-        auto property = std::static_pointer_cast<RSLayerCmdProperty<T, TYPE>>(value);
+        auto property = std::static_pointer_cast<RSLayerCmdProperty<T>>(value);
         if (property != nullptr) {
             stagingValue_ = property->stagingValue_;
         }
@@ -121,7 +118,7 @@ protected:
 
     std::shared_ptr<RSLayerPropertyBase> Clone() const override
     {
-        return std::make_shared<RSLayerCmdProperty<T, TYPE>>(stagingValue_);
+        return std::make_shared<RSLayerCmdProperty<T>>(stagingValue_);
     }
 
     bool IsValid(const T& value)
@@ -134,7 +131,6 @@ protected:
         return std::make_shared<RSRenderLayerCmdProperty<T>>(stagingValue_, id_);
     }
 
-    inline static const RSLayerPropertyType type_ = TYPE;
     T stagingValue_ {};
     friend class RSLayerCmd;
 };
@@ -142,4 +138,4 @@ protected:
 } // namespace Rosen
 } // namespace OHOS
 
-#endif // COMPOSER_BASE_RENDER_LAYER_RS_LAYER_CMD_PROPERTY_H
+#endif // RENDER_SERVICE_COMPOSER_BASE_RENDER_LAYER_RS_LAYER_CMD_PROPERTY_H

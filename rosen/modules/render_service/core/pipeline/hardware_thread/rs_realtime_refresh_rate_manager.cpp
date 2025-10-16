@@ -19,7 +19,6 @@
 #include <condition_variable>
 #include <mutex>
 
-#include "hgm_core.h"
 #include "rs_trace.h"
 #include "pipeline/main_thread/rs_main_thread.h"
 
@@ -34,9 +33,7 @@ void RSRealtimeRefreshRateManager::SetShowRefreshRateEnabled(bool enabled, int32
 {
     RS_LOGD("SetShowRefreshRateEnabled: enabled[%{public}d] type[%{public}d]", enabled, type);
     std::unique_lock<std::mutex> threadLock(threadMutex_);
-    auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
-    if (frameRateMgr == nullptr ||
-        type <= static_cast<int32_t>(RealtimeRefreshRateType::START) ||
+    if (type <= static_cast<int32_t>(RealtimeRefreshRateType::START) ||
         type >= static_cast<int32_t>(RealtimeRefreshRateType::END)) {
         return;
     }
@@ -56,10 +53,10 @@ void RSRealtimeRefreshRateManager::SetShowRefreshRateEnabled(bool enabled, int32
         return;
     }
 
-    StatisticsRefreshRateDataLocked(frameRateMgr);
+    StatisticsRefreshRateDataLocked();
 }
 
-void RSRealtimeRefreshRateManager::StatisticsRefreshRateDataLocked(std::shared_ptr<HgmFrameRateManager> frameRateMgr)
+void RSRealtimeRefreshRateManager::StatisticsRefreshRateDataLocked()
 {
     if (!showEnabled_ && !collectEnabled_) {
         HgmTaskHandleThread::Instance().RemoveEvent(EVENT_ID);
@@ -75,7 +72,7 @@ void RSRealtimeRefreshRateManager::StatisticsRefreshRateDataLocked(std::shared_p
     }
 
     startTime_ = std::chrono::steady_clock::now();
-    showRefreshRateTask_ = [this, frameRateMgr] () {
+    showRefreshRateTask_ = [this] () {
         std::unique_lock<std::mutex> lock(showRealtimeFrameMutex_);
         auto diff = std::chrono::duration_cast<std::chrono::nanoseconds>(
             std::chrono::steady_clock::now() - startTime_);
@@ -88,9 +85,7 @@ void RSRealtimeRefreshRateManager::StatisticsRefreshRateDataLocked(std::shared_p
                 isRealtimeRefreshRateChange_ = true;
             }
         }
-        auto refreshRate = HgmCore::Instance().GetScreenCurrentRefreshRate(frameRateMgr->GetCurScreenId());
-        if (isRealtimeRefreshRateChange_|| lastRefreshRate_ != refreshRate) {
-            lastRefreshRate_ = refreshRate;
+        if (isRealtimeRefreshRateChange_) {
             isRealtimeRefreshRateChange_ = false;
             if (showEnabled_) {
                 RSMainThread::Instance()->SetDirtyFlag();
@@ -114,18 +109,10 @@ uint32_t RSRealtimeRefreshRateManager::GetRealtimeRefreshRate(ScreenId screenId)
         }
     }
     if (screenId == INVALID_SCREEN_ID) {
-        auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
-        if (frameRateMgr == nullptr) {
-            return DEFAULT_REALTIME_REFRESH_RATE;
-        }
-        screenId = frameRateMgr->GetCurScreenId();
+        return DEFAULT_REALTIME_REFRESH_RATE;
     }
     std::unique_lock<std::mutex> lock(showRealtimeFrameMutex_);
     if (auto iter = currRealtimeRefreshRateMap_.find(screenId); iter != currRealtimeRefreshRateMap_.end()) {
-        uint32_t currentRefreshRate = OHOS::Rosen::HgmCore::Instance().GetScreenCurrentRefreshRate(screenId);
-        if (iter->second > currentRefreshRate) {
-            return currentRefreshRate;
-        }
         return iter->second;
     }
     return DEFAULT_REALTIME_REFRESH_RATE;

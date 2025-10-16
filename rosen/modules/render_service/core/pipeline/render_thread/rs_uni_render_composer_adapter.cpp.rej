@@ -1,0 +1,23 @@
+diff a/rosen/modules/render_service/core/pipeline/render_thread/rs_uni_render_composer_adapter.cpp b/rosen/modules/render_service/core/pipeline/render_thread/rs_uni_render_composer_adapter.cpp	(rejected hunks)
+@@ -43,6 +43,7 @@
+ #include "feature/hwc/hpae_offline/rs_hpae_offline_util.h"
+ 
+ #include "rs_layer_factory.h"
++#include "rs_surface_rcd_layer.h"
+ 
+ namespace OHOS {
+ namespace Rosen {
+@@ -1152,7 +1153,12 @@ RSLayerPtr RSUniRenderComposerAdapter::CreateLayer(RSRcdSurfaceRenderNode& node)
+             info.buffer->GetWidth(), info.buffer->GetHeight(), info.buffer->GetSurfaceBufferWidth(),
+             info.buffer->GetSurfaceBufferHeight(), info.zOrder, info.blendType);
+     }
+-    RSLayerPtr layer = RSLayerFactory::CreateRSLayer(composerClient_, node.GetId(), true);
++    auto layer = RSLayerFactory::CreateRSLayer(composerClient_, node.GetId(), true);
++    if (layer == nullptr) {
++        return nullptr;
++    }
++    auto rcdLayer = std::static_pointer_cast<RSSurfaceRCDLayer>(layer);
++    rcdLayer->SetPixelMap(node.GetPixelMap());
+     SetComposeInfoToLayer(layer, info, node.GetConsumer());
+     auto drawable = node.GetRenderDrawable();
+     if (drawable) {

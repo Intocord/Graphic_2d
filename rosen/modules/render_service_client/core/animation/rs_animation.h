@@ -49,6 +49,7 @@ class RSRenderAnimation;
 class RSC_EXPORT RSAnimation : public RSAnimationTimingProtocol, public std::enable_shared_from_this<RSAnimation> {
 public:
     virtual ~RSAnimation();
+    explicit RSAnimation(const std::shared_ptr<RSUIContext>& rsUIContext);
 
     AnimationId GetId() const;
 

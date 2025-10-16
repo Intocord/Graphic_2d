@@ -196,12 +196,12 @@ void RSTransactionProxy::FlushImplicitTransaction(uint64_t timestamp, const std:
     transactionData->tid_ = tid;
     transactionData->dvsyncTimeUpdate_ = dvsyncTimeUpdate;
     transactionData->dvsyncTime_ = dvsyncTime;
-    if (RSSystemProperties::GetHybridRenderEnabled() && commitTransactionCallback_ != nullptr) {
-        RS_TRACE_NAME_FMT("HybridRender transactionFlag:[%d,%" PRIu64 "]", GetRealPid(), transactionDataIndex_ + 1);
-        commitTransactionCallback_(renderServiceClient_,
-            std::move(transactionData), transactionDataIndex_, nullptr);
-        return;
-    }
+    // if (RSSystemProperties::GetHybridRenderEnabled() && commitTransactionCallback_ != nullptr) {
+    //     RS_TRACE_NAME_FMT("HybridRender transactionFlag:[%d,%" PRIu64 "]", GetRealPid(), transactionDataIndex_ + 1);
+    //     commitTransactionCallback_(renderServiceClient_,
+    //         std::move(transactionData), transactionDataIndex_, nullptr);
+    //     return;
+    // }
     renderServiceClient_->CommitTransaction(transactionData);
     transactionDataIndex_ = transactionData->GetIndex();
 }

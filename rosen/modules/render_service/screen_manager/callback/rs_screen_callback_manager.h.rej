@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service/screen_manager/callback/rs_screen_callback_manager.h b/rosen/modules/render_service/screen_manager/callback/rs_screen_callback_manager.h	(rejected hunks)
+@@ -45,7 +45,7 @@ public:
+     void NotifyScreenPresenceChanged(const ScreenPresenceEvent& event);
+     void NotifyScreenPropertyUpdated(ScreenId id, const sptr<RSScreenProperty>& property,
+         std::optional<ScreenId> associatedScreenId);
+-    void NotifyFrameRefresh();
++    void NotifyScreenRefresh(ScreenId id);
+     void NotifyHwcDead(ScreenId id);
+     void NotifyHwcEvent(uint32_t deviceId, uint32_t eventId, const std::vector<int32_t>& eventData);
+     void NotifyVBlankIdle(ScreenId id, uint64_t ns);

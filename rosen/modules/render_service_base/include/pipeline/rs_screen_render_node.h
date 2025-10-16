@@ -34,6 +34,7 @@
 #include "pipeline/rs_surface_handler.h"
 #include <screen_manager/screen_types.h>
 #include "screen_manager/rs_screen_info.h"
+#include "screen_manager/rs_screen_property.h"
 #include "platform/drawing/rs_surface.h"
 
 namespace OHOS {
@@ -86,6 +87,16 @@ public:
     const ScreenInfo& GetScreenInfo() const
     {
         return screenInfo_;
+    }
+
+    void SetScreenProperty(RSScreenProperty& property)
+    {
+        rsScreenProperty_ = property;
+    }
+
+    const RSScreenProperty& GetScreenProperty() const
+    {
+        return rsScreenProperty_;
     }
 
     void SetScreenRect(RectI rect)
@@ -521,6 +532,9 @@ public:
     void SetForceFreeze(bool forceFreeze);
     bool GetForceFreeze() const;
 
+    void CheckSurfaceChanged();
+    bool IsVirtualSurfaceChanged() const;
+
 protected:
     void OnSync() override;
 private:
@@ -545,12 +559,9 @@ private:
 
     // Use in vulkan parallel rendering
     bool isParallelDisplayNode_ = false;
-    mutable bool isNeedWaitNewScbPid_ = false;
     bool curZoomState_ = false;
     bool preZoomState_ = false;
     CompositeType compositeType_ = CompositeType::HARDWARE_COMPOSITE;
-    int32_t currentScbPid_ = -1;
-    int32_t lastScbPid_ = -1;
     HdrStatus displayTotalHdrStatus_ = HdrStatus::NO_HDR;
     mutable HdrStatus lastDisplayTotalHdrStatus_ = HdrStatus::NO_HDR;
     uint64_t screenId_ = 0;
@@ -603,6 +614,7 @@ private:
 
     NodeId targetSurfaceRenderNodeId_ = INVALID_NODEID;
     ScreenInfo screenInfo_;
+    RSScreenProperty rsScreenProperty_; // yzy above screenInfo_ can be removed.
     friend class DisplayNodeCommandHelper;
 
     // Enable HWCompose

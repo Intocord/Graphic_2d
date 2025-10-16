@@ -1,0 +1,9 @@
+diff a/rosen/modules/render_service/core/feature/hyper_graphic_manager/hgm_hardware_utils.cpp b/rosen/modules/render_service/core/feature/hyper_graphic_manager/hgm_hardware_utils.cpp	(rejected hunks)
+@@ -189,7 +189,6 @@ void HgmHardwareUtils::AddRefreshRateCount(const std::shared_ptr<HdiOutput> hdiO
+         iter->second++;
+     }
+     ScreenId screenId = hdiOutput->GetScreenId();
+-    RSRealtimeRefreshRateManager::Instance().CountRealtimeFrame(screenId);
+     auto frameRateMgr = hgmCore_.GetFrameRateMgr();
+     if (frameRateMgr == nullptr) {
+         return;

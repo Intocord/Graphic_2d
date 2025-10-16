@@ -39,12 +39,12 @@ std::shared_ptr<RSRenderLayerPropertyBase> operator-=(
 }
 
 std::shared_ptr<RSRenderLayerPropertyBase> operator*=(
-    const std::shared_ptr<RSRenderLayerPropertyBase>& a, const float scale)
+    const std::shared_ptr<RSRenderLayerPropertyBase>& value, const float scale)
 {
-    if (a == nullptr) {
+    if (value == nullptr) {
         return {};
     }
-    return a->Multiply(b);
+    return value->Multiply(scale);
 }
 
 std::shared_ptr<RSRenderLayerPropertyBase> operator+(

@@ -1,0 +1,17 @@
+diff a/rosen/modules/render_service_client/core/transaction/rs_interfaces.cpp b/rosen/modules/render_service_client/core/transaction/rs_interfaces.cpp	(rejected hunks)
+@@ -259,15 +259,6 @@ bool RSInterfaces::SetWindowFreezeImmediately(std::shared_ptr<RSSurfaceNode> nod
+         node->GetId(), isFreeze, callback, captureConfig, blurParam);
+ }
+ 
+-bool RSInterfaces::FreezeScreen(std::shared_ptr<RSDisplayNode> node, bool isFreeze)
+-{
+-    if (!node) {
+-        ROSEN_LOGE("%{public}s node is nullptr", __func__);
+-        return false;
+-    }
+-    return renderServiceClient_->FreezeScreen(node->GetId(), isFreeze);
+-}
+-
+ #ifndef ROSEN_ARKUI_X
+ void RSInterfaces::SetScreenActiveMode(ScreenId id, uint32_t modeId)
+ {

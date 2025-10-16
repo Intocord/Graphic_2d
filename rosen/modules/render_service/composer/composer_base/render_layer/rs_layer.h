@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_COMPOSER_COMPOSER_BASE_RENDER_LAYER_RS_LAYER_H
-#define RENDER_SERVICE_COMPOSER_COMPOSER_BASE_RENDER_LAYER_RS_LAYER_H
+#ifndef RENDER_SERVICE_COMPOSER_BASE_RENDER_LAYER_RS_LAYER_H
+#define RENDER_SERVICE_COMPOSER_BASE_RENDER_LAYER_RS_LAYER_H
 
 #include "common/rs_anco_type.h"
 #include "common/rs_macros.h"
@@ -23,6 +23,8 @@
 #include "sync_fence.h"
 #include "hdi_display_type.h"
 #include "rs_layer_common_def.h"
+
+#include "pipeline/rs_surface_handler.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -77,11 +79,11 @@ static const std::map<GraphicBlendType, std::string> BlendTypeStrs = {
     {GRAPHIC_BLEND_BUTT,                     "16 <Uninitialized>"},
 };
 
-class RSB_EXPORT RSLayer : public std::enable_shared_forme_this<RSLayer> {
+class RSB_EXPORT RSLayer : public std::enable_shared_from_this<RSLayer> {
 public:
     virtual ~RSLayer() = default;
-    virtual RSLayerId GetRsLayerId() const = 0;
-    virtual void SetRsLayerId(RSLayerId rsLayerId) = 0;
+    virtual RSLayerId GetRSLayerId() const = 0;
+    virtual void SetRSLayerId(RSLayerId rsLayerId) = 0;
     virtual std::shared_ptr<RSLayerContext> GetRSLayerContext() = 0;
     virtual void SetRSLayerContext(std::shared_ptr<RSLayerContext> rsLayerContext) = 0;
     virtual void UpdateRSLayerCmd(const std::shared_ptr<RSRenderLayerCmd>& command) = 0;
@@ -96,10 +98,10 @@ public:
     virtual GraphicTransformType GetTransformType() const = 0;
     virtual void SetCompositionType(GraphicCompositionType type) = 0;
     virtual GraphicCompositionType GetCompositionType() const = 0;
-    virtual void SetVisibleRegions(const std::vector &visibleRegions) = 0;
-    virtual const std::vector &GetVisibleRegions() = 0;
-    virtual void SetDirtyRegions(const std::vector &dirtyRegions) = 0;
-    virtual const std::vector &GetDirtyRegions() = 0;
+    virtual void SetVisibleRegions(const std::vector<GraphicIRect>& visibleRegions) = 0;
+    virtual const std::vector<GraphicIRect>& GetVisibleRegions() = 0;
+    virtual void SetDirtyRegions(const std::vector<GraphicIRect>& dirtyRegions) = 0;
+    virtual const std::vector<GraphicIRect>& GetDirtyRegions() = 0;
     virtual void SetBlendType(GraphicBlendType type) = 0;
     virtual GraphicBlendType GetBlendType() const = 0;
     virtual void SetCropRect(const GraphicIRect &crop) = 0;
@@ -114,14 +116,14 @@ public:
     virtual GraphicLayerColor GetLayerColor() const = 0;
     virtual void SetBackgroundColor(GraphicLayerColor backgroundColor) = 0;
     virtual GraphicLayerColor GetBackgroundColor() const = 0;
-    virtual void SetCornerRadiusInfoForDRM(const std::vector& drmCornerRadiusInfo) = 0;
-    virtual const std::vector& GetCornerRadiusInfoForDRM() const = 0;
-    virtual void SetColorTransform(const std::vector& matrix) = 0;
-    virtual const std::vector &GetColorTransform() = 0;
+    virtual void SetCornerRadiusInfoForDRM(const std::vector<float>& drmCornerRadiusInfo) = 0;
+    virtual const std::vector<float>& GetCornerRadiusInfoForDRM() const = 0;
+    virtual void SetColorTransform(const std::vector<float>& matrix) = 0;
+    virtual const std::vector<float>& GetColorTransform() = 0;
     virtual void SetColorDataSpace(GraphicColorDataSpace colorSpace) = 0;
     virtual GraphicColorDataSpace GetColorDataSpace() const = 0;
-    virtual void SetMetaData(const std::vector &metaData) = 0;
-    virtual std::vector GetMetaData() = 0;
+    virtual void SetMetaData(const std::vector<GraphicHDRMetaData>& metaData) = 0;
+    virtual std::vector<GraphicHDRMetaData>& GetMetaData() = 0;
     virtual void SetMetaDataSet(const GraphicHDRMetaDataSet& metaDataSet) = 0;
     virtual GraphicHDRMetaDataSet& GetMetaDataSet() = 0;
     virtual void SetMatrix(GraphicMatrix matrix) = 0;
@@ -132,8 +134,8 @@ public:
     virtual bool GetUniRenderFlag() const = 0;
     virtual void SetTunnelHandleChange(bool change) = 0;
     virtual bool GetTunnelHandleChange() const = 0;
-    virtual void SetTunnelHandle(const sptr &handle) = 0;
-    virtual sptr GetTunnelHandle() const = 0;
+    virtual void SetTunnelHandle(const sptr<SurfaceTunnelHandle> &handle) = 0;
+    virtual sptr<SurfaceTunnelHandle> GetTunnelHandle() const = 0;
     virtual void SetTunnelLayerId(const uint64_t &tunnelLayerId) = 0;
     virtual uint64_t GetTunnelLayerId() const = 0;
     virtual void SetTunnelLayerProperty(uint32_t tunnelLayerProperty) = 0;
@@ -148,12 +150,12 @@ public:
     virtual float GetDisplayNit() const = 0;
     virtual void SetBrightnessRatio(float brightnessRatio) = 0;
     virtual float GetBrightnessRatio() const = 0;
-    virtual void SetLayerLinearMatrix(const std::vector& layerLinearMatrix) = 0;
-    virtual const std::vector& GetLayerLinearMatrix() const = 0;
+    virtual void SetLayerLinearMatrix(const std::vector<float>& layerLinearMatrix) = 0;
+    virtual const std::vector<float>& GetLayerLinearMatrix() const = 0;
     virtual void SetLayerSourceTuning(int32_t layerSouce) = 0;
     virtual int32_t GetLayerSourceTuning() const = 0;
-    virtual void SetWindowsName(std::vectorstd::string& windowsName) = 0;
-    virtual const std::vectorstd::string& GetWindowsName() = 0;
+    virtual void SetWindowsName(std::vector<std::string>& windowsName) = 0;
+    virtual const std::vector<std::string>& GetWindowsName() = 0;
     virtual void SetRotationFixed(bool rotationFixed) = 0;
     virtual bool GetRotationFixed() const = 0;
     virtual void SetLayerArsr(bool arsrTag) = 0;
@@ -165,7 +167,7 @@ public:
     virtual void SetIsMaskLayer(bool isMaskLayer) = 0;
     virtual bool IsMaskLayer() const = 0;
     virtual void SetNodeId(uint64_t nodeId) = 0;
-    virtual inline uint64_t GetNodeId() const = 0;
+    virtual uint64_t GetNodeId() const = 0;
     virtual void SetAncoFlags(const uint32_t ancoFlags) = 0;
     virtual uint32_t GetAncoFlags() const = 0;
     virtual bool IsAncoNative() const = 0;
@@ -174,6 +176,7 @@ public:
 
     virtual void SetSurface(const sptr<IConsumerSurface>& surface) = 0;
     virtual sptr<IConsumerSurface> GetSurface() const = 0;
+    virtual void SetSurfaceUniqueId(uint64_t uniqueId) = 0;
     virtual uint64_t GetSurfaceUniqueId() const = 0;
     virtual void SetBuffer(const sptr<SurfaceBuffer>& sbuffer, const sptr<SyncFence>& acquireFence) = 0;
     virtual void SetBuffer(const sptr<SurfaceBuffer>& sbuffer) = 0;
@@ -182,13 +185,21 @@ public:
     virtual sptr<SurfaceBuffer> GetPreBuffer() const = 0;
     virtual void SetAcquireFence(const sptr<SyncFence>& acquireFence) = 0;
     virtual sptr<SyncFence> GetAcquireFence() const = 0;
-    virtual uint32_t GetLayerInforId() = 0;
-    virtual void SetLayerInforId(uint32_t id) = 0;
+    virtual void SetCycleBuffersNum(uint32_t cycleBuffersNum) = 0;
+    virtual uint32_t GetCycleBuffersNum() = 0;
+    virtual void SetSurfaceName(std::string surfaceName) = 0;
+    virtual void SetBufferOwnerCount(std::shared_ptr<RSSurfaceHandler::BufferOwnerCount>) = 0;
+    virtual std::shared_ptr<RSSurfaceHandler::BufferOwnerCount> GetSeqNumFromBufferOwnerCounts(uint64_t seqNum) = 0;
+    virtual std::shared_ptr<RSSurfaceHandler::BufferOwnerCount> GetBufferOwnerCount() = 0;
+    virtual std::string GetSurfaceName() = 0;
 
-    virtual CopyLayerInfo(const std::shared_ptr<RSLayer>& layerInfo) = 0;
+    virtual void CopyLayerInfo(const std::shared_ptr<RSLayer>& rsLayer) = 0;
     virtual void Dump(std::string& result) const = 0;
     virtual void DumpCurrentFrameLayer() const = 0;
+    virtual bool IsScreenRCDLayer() const { return false; };
 };
+
+using RSLayerPtr = std::shared_ptr<RSLayer>;
 } // namespace Rosen
 } // namespace OHOS
-#endif // RENDER_SERVICE_COMPOSER_COMPOSER_BASE_RENDER_LAYER_RS_LAYER_H
+#endif // RENDER_SERVICE_COMPOSER_BASE_RENDER_LAYER_RS_LAYER_H

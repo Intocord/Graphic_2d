@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service/main/render_server/transaction/zidl/rs_render_to_service_connection_proxy.h b/rosen/modules/render_service/main/render_server/transaction/zidl/rs_render_to_service_connection_proxy.h	(rejected hunks)
+@@ -31,7 +31,7 @@ public:
+     int32_t NotifyRenderProcessInitFinished() override;
+     void DumpCallback(int pid, unsigned long screenId, std::string& dumpString) override;
+     sptr<HgmServiceToProcessInfo> NotifyRenderServiceProcessHgmFrameRate(uint64_t timestamp, uint64_t vsyncId,
+-        const sptr<HgmProcessToServiceInfo>& processToServiceInfo) override;
++        std::unordered_set<ScreenId> screenIds, const sptr<HgmProcessToServiceInfo>& processToServiceInfo) override;
+         
+ private:
+     static inline BrokerDelegator<RSRenderToServiceConnectionProxy> delegator_;

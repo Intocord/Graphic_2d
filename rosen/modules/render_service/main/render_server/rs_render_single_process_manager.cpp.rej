@@ -1,0 +1,28 @@
+diff a/rosen/modules/render_service/main/render_server/rs_render_single_process_manager.cpp b/rosen/modules/render_service/main/render_server/rs_render_single_process_manager.cpp	(rejected hunks)
+@@ -141,26 +141,6 @@ sptr<RSIConnectToRenderProcess> RSSingleRenderProcessManager::GetConnectToRender
+     return connectToRenderConnection_;
+ }
+ 
+-void RSSingleRenderProcessManager::SetBehindWindowFilterEnabled(bool enabled)
+-{
+-    auto conn = GetServiceToRenderConn();
+-    if (conn == nullptr) {
+-        RS_LOGE("%{public}s conn is nullptr", __func__);
+-        return;
+-    }
+-    conn->SetBehindWindowFilterEnabled(enabled);
+-}
+-
+-void RSSingleRenderProcessManager::GetBehindWindowFilterEnabled(bool &enabled)
+-{
+-    auto conn = GetServiceToRenderConn();
+-    if (conn == nullptr) {
+-        RS_LOGE("%{public}s conn is nullptr", __func__);
+-        return;
+-    }
+-    conn->GetBehindWindowFilterEnabled(enabled);
+-}
+-
+ bool RSSingleRenderProcessManager::RegisterTypeface(uint64_t globalUniqueId,
+     std::shared_ptr<Drawing::Typeface>& typeface)
+ {

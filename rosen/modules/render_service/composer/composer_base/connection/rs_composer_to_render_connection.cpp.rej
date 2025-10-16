@@ -1,0 +1,11 @@
+diff a/rosen/modules/render_service/composer/composer_base/connection/rs_composer_to_render_connection.cpp b/rosen/modules/render_service/composer/composer_base/connection/rs_composer_to_render_connection.cpp	(rejected hunks)
+@@ -38,6 +38,9 @@ int32_t RSComposerToRenderConnection::ReleaseLayerBuffers(uint64_t screenId,
+         return COMPOSITOR_ERROR_NULLPTR;
+     }
+     RS_LOGE("RSComposerToRenderConnection::ReleaseLayerBuffers, screenId:%{public}" PRIu64, screenId);
++    composerClient->RegistOnBufferReleaseFunc([](uint64_t seqNum, sptr<SyncFence> fence) {
++        RSUniRenderThread::OnComposedBufferCallBack(seqNum, fence);
++    });
+     composerClient->ReleaseLayerBuffers(screenId, timestampVec, releaseBufferFenceVec);
+     uniRenderThread->NotifyScreenNodeBufferReleased();
+     return COMPOSITOR_ERROR_OK;

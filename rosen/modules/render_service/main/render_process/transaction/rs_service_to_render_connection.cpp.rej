@@ -1,0 +1,13 @@
+diff a/rosen/modules/render_service/main/render_process/transaction/rs_service_to_render_connection.cpp b/rosen/modules/render_service/main/render_process/transaction/rs_service_to_render_connection.cpp	(rejected hunks)
+@@ -427,5 +427,10 @@ void RSServiceToRenderConnection::ReportGameStateData(GameStateData info)
+         info.bundleName.c_str(), info.uid, info.state, info.pid, info.renderTid);
+     FrameReport::GetInstance().SetGameScene(info.pid, info.state);
+ }
++
++int32_t RSServiceToRenderConnection::NotifyScreenRefresh(ScreenId screenId)
++{
++    return renderPipelineAgent_->NotifyScreenRefresh(screenId);
++}
+ } // namespace Rosen
+ } // namespace OHOS
+\ No newline at end of file

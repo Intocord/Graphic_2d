@@ -1,0 +1,9 @@
+diff a/rosen/modules/render_service_client/core/ui/rs_ui_director.h b/rosen/modules/render_service_client/core/ui/rs_ui_director.h	(rejected hunks)
+@@ -327,6 +319,7 @@ public:
+      */
+     void SetDVSyncUpdate(uint64_t dvsyncTime);
+ private:
++    void Init(sptr<IRemoteObject>& connectToRenderRemote, std::shared_ptr<RSUIContext> rsUIContext);
+     void ReportUiSkipEvent(const std::string& abilityName);
+     void AttachSurface();
+     static void RecvMessages();

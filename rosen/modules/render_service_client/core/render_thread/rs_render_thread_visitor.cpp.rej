@@ -1,0 +1,19 @@
+diff a/rosen/modules/render_service_client/core/render_thread/rs_render_thread_visitor.cpp b/rosen/modules/render_service_client/core/render_thread/rs_render_thread_visitor.cpp	(rejected hunks)
+@@ -424,8 +424,16 @@ void RSRenderThreadVisitor::ProcessRootRenderNode(RSRootRenderNode& node)
+ #if defined(RS_ENABLE_GL) || defined (RS_ENABLE_VK)
+     auto rc = RSRenderThread::Instance().GetRenderContext();
+     rsSurface->SetRenderContext(rc);
++#endif
++
++#ifdef RS_ENABLE_VK
+     if (RSSystemProperties::IsUseVulkan()) {
+-        rsSurface->GetRenderContext()->SetUpGpuContext();
++        auto skContext = RsVulkanContext::GetSingleton().CreateDrawingContext();
++        if (skContext == nullptr) {
++            ROSEN_LOGE("RSRenderThreadVisitor::ProcessRootRenderNode CreateDrawingContext is null");
++            return;
++        }
++        std::static_pointer_cast<RSSurfaceOhosVulkan>(rsSurface)->SetSkContext(skContext);
+     }
+ #endif
+     uiTimestamp_ = RSRenderThread::Instance().GetUITimestamp();

@@ -1,0 +1,15 @@
+diff a/rosen/modules/render_service/main/render_server/transaction/rs_render_to_service_connection.cpp b/rosen/modules/render_service/main/render_server/transaction/rs_render_to_service_connection.cpp	(rejected hunks)
+@@ -38,11 +38,11 @@ void RSRenderToServiceConnection::DumpCallback(int pid, unsigned long screenId,
+ }
+ 
+ sptr<HgmServiceToProcessInfo> RSRenderToServiceConnection::NotifyRenderServiceProcessHgmFrameRate(uint64_t timestamp, uint64_t vsyncId,
+-    const sptr<HgmProcessToServiceInfo>& processToServiceInfo)
++    std::unordered_set<ScreenId> screenIds, const sptr<HgmProcessToServiceInfo>& processToServiceInfo)
+ {
+     RS_LOGI("dmulti_process RSRenderToServiceConnection::NotifyRenderServiceProcessHgmFrameRate");
+     sptr<HgmServiceToProcessInfo> serviceToProcessInfo = sptr<HgmServiceToProcessInfo>::MakeSptr();
+-    renderServiceAgent_->ProcessHgmFrameRate(timestamp, vsyncId, processToServiceInfo, serviceToProcessInfo);
++    renderServiceAgent_->ProcessHgmFrameRate(timestamp, vsyncId, screenIds, processToServiceInfo, serviceToProcessInfo);
+     return serviceToProcessInfo;
+ }
+ } // namespace Rosen

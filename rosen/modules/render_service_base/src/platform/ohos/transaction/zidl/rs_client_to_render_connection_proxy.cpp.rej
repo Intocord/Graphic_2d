@@ -1,0 +1,56 @@
+diff a/rosen/modules/render_service_base/src/platform/ohos/transaction/zidl/rs_client_to_render_connection_proxy.cpp b/rosen/modules/render_service_base/src/platform/ohos/transaction/zidl/rs_client_to_render_connection_proxy.cpp	(rejected hunks)
+@@ -1356,54 +1356,6 @@ ErrCode RSClientToRenderConnectionProxy::SetHidePrivacyContent(NodeId id, bool n
+     return ERR_OK;
+ }
+ 
+-ErrCode RSClientToRenderConnectionProxy::SetCacheEnabledForRotation(bool isEnabled)
+-{
+-    MessageParcel data;
+-    MessageParcel reply;
+-    MessageOption option;
+-    if (!data.WriteInterfaceToken(GetDescriptor())) {
+-        ROSEN_LOGE("SetCacheEnabledForRotation: WriteInterfaceToken GetDescriptor err.");
+-        return ERR_INVALID_VALUE;
+-    }
+-    if (!data.WriteBool(isEnabled)) {
+-        ROSEN_LOGE("SetCacheEnabledForRotation: WriteBool isEnabled err.");
+-        return ERR_INVALID_VALUE;
+-    }
+-    option.SetFlags(MessageOption::TF_ASYNC);
+-    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_ROTATION_CACHE_ENABLED);
+-    int32_t err = SendRequest(code, data, reply, option);
+-    if (err != NO_ERROR) {
+-        ROSEN_LOGE("RSClientToRenderConnectionProxy::SetCacheEnabledForRotation: Send Request err.");
+-        return ERR_INVALID_VALUE;
+-    }
+-    return ERR_OK;
+-}
+-
+-ErrCode RSClientToRenderConnectionProxy::NotifyHgmConfigEvent(const std::string &eventName, bool state)
+-{
+-    MessageParcel data;
+-    MessageParcel reply;
+-    MessageOption option;
+-    if (!data.WriteInterfaceToken(RSIClientToRenderConnection::GetDescriptor())) {
+-        ROSEN_LOGE("NotifyHgmConfigEvent: GetDescriptor err.");
+-        return ERR_INVALID_VALUE;
+-    }
+-    if (!data.WriteString(eventName)) {
+-        return ERR_INVALID_VALUE;
+-    }
+-    if (!data.WriteBool(state)) {
+-        return ERR_INVALID_VALUE;
+-    }
+-    option.SetFlags(MessageOption::TF_ASYNC);
+-    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_HGMCONFIG_EVENT);
+-    int32_t err = SendRequest(code, data, reply, option);
+-    if (err != NO_ERROR) {
+-        ROSEN_LOGE("RSClientToRenderConnectionProxy::NotifyHgmConfigEvent: Send Request err.");
+-        return ERR_INVALID_VALUE;
+-    }
+-    return ERR_OK;
+-}
+-
+ std::vector<ActiveDirtyRegionInfo> RSClientToRenderConnectionProxy::GetActiveDirtyRegionInfo()
+ {
+     MessageParcel data;

@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service/core/pipeline/hardware_thread/rs_hardware_thread.h b/rosen/modules/render_service/core/pipeline/hardware_thread/rs_hardware_thread.h	(rejected hunks)
+@@ -61,7 +61,7 @@ public:
+     void ClearRedrawGPUCompositionCache(const std::set<uint32_t>& bufferIds);
+     void DumpEventQueue();
+     void PreAllocateProtectedBuffer(sptr<SurfaceBuffer> buffer, uint64_t screenId);
+-    void ChangeLayersForActiveRectOutside(std::vector<RSLayerInfoPtr>& layers, ScreenId screenId);
++    void ChangeLayersForActiveRectOutside(std::vector<RSLayerPtr>& layers, ScreenId screenId);
+     void DumpVkImageInfo(std::string &dumpString);
+ 
+     int64_t GetDelayTime()

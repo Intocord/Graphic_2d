@@ -1,0 +1,15 @@
+diff a/rosen/modules/render_service/core/transaction/rs_client_to_service_connection.cpp b/rosen/modules/render_service/core/transaction/rs_client_to_service_connection.cpp	(rejected hunks)
+@@ -1625,6 +1625,13 @@ ErrCode RSClientToServiceConnection::GetScreenSupportedColorSpaces(
+     }
+ }
+ 
++ErrCode RSClientToServiceConnection::SetCacheEnabledForRotation(bool isEnabled)
++{
++    std::lock_guard<std::mutex> lock(mutex_);
++    RSSystemProperties::SetCacheEnabledForRotation(isEnabled);
++    return ERR_OK;
++}
++
+ ErrCode RSClientToServiceConnection::GetScreenColorSpace(
+     ScreenId id, GraphicCM_ColorSpaceType& colorSpace, int32_t& resCode)
+ {

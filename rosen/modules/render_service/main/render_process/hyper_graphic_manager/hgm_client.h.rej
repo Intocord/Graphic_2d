@@ -1,0 +1,16 @@
+diff a/rosen/modules/render_service/main/render_process/hyper_graphic_manager/hgm_client.h b/rosen/modules/render_service/main/render_process/hyper_graphic_manager/hgm_client.h	(rejected hunks)
+@@ -29,12 +29,12 @@ public:
+     HgmClient(const sptr<RSIRenderToServiceConnection>& renderToServiceConnection);
+     ~HgmClient() = default;
+ 
+-    void NotifyRenderServiceProcessHgmFrameRate(uint64_t timestamp, uint64_t vsyncId, sptr<HgmProcessToServiceInfo> info);
++    sptr<ServiceToProcessInfo> NotifyRenderServiceProcessHgmFrameRate(uint64_t timestamp, uint64_t vsyncId, sptr<HgmProcessToServiceInfo> info);
+     void AddScreenId(ScreenId screenId);
+ 
+ private:
+     mutable std::mutex hgmMutex_;
+-    std::vector<ScreenId> screenIds;
++    std::unordered_set<ScreenId> screenIds_;
+     sptr<RSIRenderToServiceConnection> renderToServiceConnection_;
+ };
+ 

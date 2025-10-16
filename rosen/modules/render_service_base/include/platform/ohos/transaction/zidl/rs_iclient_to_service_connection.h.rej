@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service_base/include/platform/ohos/transaction/zidl/rs_iclient_to_service_connection.h b/rosen/modules/render_service_base/include/platform/ohos/transaction/zidl/rs_iclient_to_service_connection.h	(rejected hunks)
+@@ -393,6 +393,8 @@ public:
+     virtual bool UnRegisterTypeface(uint64_t globalUniqueId) = 0;
+ 
+     virtual void SetFreeMultiWindowStatus(bool enable) = 0;
++
++    virtual ErrCode ReportGameStateData(GameStateData info) = 0;
+ };
+ } // namespace Rosen
+ } // namespace OHOS

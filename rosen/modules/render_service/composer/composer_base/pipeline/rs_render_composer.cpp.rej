@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service/composer/composer_base/pipeline/rs_render_composer.cpp b/rosen/modules/render_service/composer/composer_base/pipeline/rs_render_composer.cpp	(rejected hunks)
+@@ -752,8 +752,6 @@ void RSRenderComposer::ComposerPrepare(RefreshRateParam& param, uint32_t& curren
+     int64_t& delayTime)
+ {
+     // todo : singleton adaptation
+-    LayerComposeCollection::GetInstance().UpdateUniformOrOfflineComposeFrameNumberForDFX(
+-        rsRenderComposerContext_->GetRSRenderLayerCount());
+     if (updateParamFromHgmCb_ != nullptr) {
+         param = updateParamFromHgmCb_(currentRate);
+     }

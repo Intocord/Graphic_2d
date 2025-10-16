@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service/composer/composer_base/pipeline/rs_render_composer_agent.h b/rosen/modules/render_service/composer/composer_base/pipeline/rs_render_composer_agent.h	(rejected hunks)
+@@ -25,7 +25,7 @@ public:
+     RSRenderComposerAgent(std::shared_ptr<RSRenderComposer> rsRenderComposer);
+     ~RSRenderComposerAgent() = default;
+ 
+-    void SetServiceToRenderConnection(sptr<RSIServiceToRenderConnection> conn);
++    void SetComposerToRenderConnection(sptr<RSIComposerToRenderConnection> conn);
+     void ComposerProcess(std::shared_ptr<RSLayerTransactionData> transactionData);
+     void OnScreenConnected(const std::shared_ptr<HdiOutput>& output, const sptr<RSScreenProperty>& property);
+     void OnScreenDisconnected();

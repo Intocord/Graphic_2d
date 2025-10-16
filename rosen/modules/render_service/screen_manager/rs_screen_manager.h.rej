@@ -1,0 +1,17 @@
+diff a/rosen/modules/render_service/screen_manager/rs_screen_manager.h b/rosen/modules/render_service/screen_manager/rs_screen_manager.h	(rejected hunks)
+@@ -87,15 +87,8 @@ public:
+     void RemoveScreenChangeCallback(const sptr<RSIScreenChangeCallback>& callback);
+     int32_t SetScreenSwitchingNotifyCallback(const sptr<RSIScreenSwitchingNotifyCallback>& callback);
+     void RegisterScreenNodeListener(std::shared_ptr<RSIScreenNodeListener> listener);
+-
+     void DisplayDump(std::string& dumpString);
+-    void SurfaceDump(std::string& dumpString);
+-    void FpsDump(std::string& dumpString, std::string& arg);
+-    void ClearFpsDump(std::string& dumpString, std::string& arg);
+-    void HitchsDump(std::string& dumpString, std::string& arg);
+-
+     int32_t SetScreenSkipFrameInterval(ScreenId id, uint32_t skipFrameInterval);
+-
+     void ClearFrameBufferIfNeed();
+     void ReleaseScreenDmaBuffer(ScreenId screenId);
+ 

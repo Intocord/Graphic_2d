@@ -20,9 +20,10 @@
 #include <map>
 #include <memory>
 #include <mutex>
-#include <shared_mutex>
 #include <refbase.h>
+#include <shared_mutex>
 #include <surface_type.h>
+
 #ifndef ROSEN_CROSS_PLATFORM
 #include <surface.h>
 #include <utility>
@@ -34,7 +35,21 @@
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
 #include "ipc_callbacks/pointer_render/pointer_luminance_change_callback.h"
 #endif
+#include "info_collection/rs_gpu_dirty_region_collection.h"
+#include "info_collection/rs_hardware_compose_disabled_reason_collection.h"
+#include "info_collection/rs_layer_compose_collection.h"
+#include "rs_hgm_config_data.h"
+#include "rs_irender_client.h"
+#include "rs_occlusion_data.h"
+#include "rs_render_service_client_info.h"
+#include "rs_self_drawing_node_rect_data.h"
+#include "rs_uiextension_data.h"
+#include "variable_frame_rate/rs_variable_frame_rate.h"
+#include "vsync_receiver.h"
+
+#include "ipc_callbacks/rs_iocclusion_change_callback.h"
 #include "ipc_callbacks/rs_surface_buffer_callback.h"
+#include "ipc_callbacks/rs_transaction_data_callback.h"
 #include "ipc_callbacks/screen_change_callback.h"
 #include "ipc_callbacks/screen_switching_notify_callback.h"
 #include "ipc_callbacks/surface_capture_callback.h"
@@ -75,48 +90,15 @@ using BufferClearCallback = std::function<void()>;
 using OcclusionChangeCallback = std::function<void(std::shared_ptr<RSOcclusionData>)>;
 using SurfaceOcclusionChangeCallback = std::function<void(float)>;
 using HgmConfigChangeCallback = std::function<void(std::shared_ptr<RSHgmConfigData>)>;
-using OnRemoteDiedCallback = std::function<void()>;
 using HgmRefreshRateModeChangeCallback = std::function<void(int32_t)>;
 using HgmRefreshRateUpdateCallback = std::function<void(int32_t)>;
 using FrameRateLinkerExpectedFpsUpdateCallback = std::function<void(int32_t, const std::string&, int32_t)>;
 using UIExtensionCallback = std::function<void(std::shared_ptr<RSUIExtensionData>, uint64_t)>;
 using SelfDrawingNodeRectChangeCallback = std::function<void(std::shared_ptr<RSSelfDrawingNodeRectData>)>;
 using FirstFrameCommitCallback = std::function<void(uint64_t, int64_t)>;
-struct DataBaseRs {
-    int32_t appPid = -1;
-    int32_t eventType = -1;
-    int32_t versionCode = -1;
-    int64_t uniqueId = 0;
-    int64_t inputTime = 0;
-    int64_t beginVsyncTime = 0;
-    int64_t endVsyncTime = 0;
-    bool isDisplayAnimator = false;
-    std::string sceneId;
-    std::string versionName;
-    std::string bundleName;
-    std::string processName;
-    std::string abilityName;
-    std::string pageUrl;
-    std::string sourceType;
-    std::string note;
-};
 
-struct AppInfo {
-    int64_t startTime = 0;
-    int64_t endTime = 0;
-    int32_t pid = 0;
-    std::string versionName;
-    int32_t versionCode = -1;
-    std::string bundleName;
-    std::string processName;
-};
-struct GameStateData {
-    int32_t pid = -1;
-    int32_t uid = 0;
-    int32_t state = 0;
-    int32_t renderTid = -1;
-    std::string bundleName;
-};
+class RSIClientToServiceConnection;
+class RSIClientToRenderConnection;
 
 class SurfaceCaptureCallback {
 public:
@@ -137,20 +119,23 @@ public:
 
 class RSB_EXPORT RSRenderServiceClient : public RSIRenderClient {
 public:
-    RSRenderServiceClient() = default;
+    // TODO: 等RSRenderProcessClient上线之后，将此处逻辑删除，并把截图逻辑迁移过去
+    RSRenderServiceClient(sptr<RSIClientToRenderConnection> clientToRenderConnection = nullptr) : clientToRenderConnection_(clientToRenderConnection) {}
     virtual ~RSRenderServiceClient() = default;
 
     RSRenderServiceClient(const RSRenderServiceClient&) = delete;
     void operator=(const RSRenderServiceClient&) = delete;
 
-    void CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData) override;
+    void CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData, ScreenId screenId) override;
     void ExecuteSynchronousTask(const std::shared_ptr<RSSyncTask>& task) override;
 
     bool GetUniRenderEnabled();
 
-    bool CreateNode(const RSSurfaceRenderNodeConfig& config);
-    bool CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId);
-    std::shared_ptr<RSSurface> CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config, bool unobscured = false);
+    sptr<IRemoteObject> GetConnectToRenderToken(ScreenId screenId);
+
+    // bool CreateNode(const RSSurfaceRenderNodeConfig& config);
+    // bool CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId);
+    // std::shared_ptr<RSSurface> CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config, bool unobscured = false);
     std::shared_ptr<VSyncReceiver> CreateVSyncReceiver(
         const std::string& name,
         const std::shared_ptr<OHOS::AppExecFwk::EventHandler> &looper = nullptr,
@@ -176,6 +161,7 @@ public:
     bool SetWindowFreezeImmediately(NodeId id, bool isFreeze, std::shared_ptr<SurfaceCaptureCallback> callback,
         const RSSurfaceCaptureConfig& captureConfig, const RSSurfaceCaptureBlurParam& blurParam = {});
 
+    // chenke fix : 先注释掉
     bool TakeSurfaceCaptureWithAllWindows(NodeId id,
         std::shared_ptr<SurfaceCaptureCallback> callback, const RSSurfaceCaptureConfig& captureConfig,
         bool checkDrmAndSurfaceLock);
@@ -185,8 +171,8 @@ public:
     bool TakeUICaptureInRange(
         NodeId id, std::shared_ptr<SurfaceCaptureCallback> callback, const RSSurfaceCaptureConfig& captureConfig);
 
-    bool SetHwcNodeBounds(int64_t rsNodeId, float positionX, float positionY,
-        float positionZ, float positionW);
+    // bool SetHwcNodeBounds(int64_t rsNodeId, float positionX, float positionY,
+    //     float positionZ, float positionW);
 
     int32_t SetFocusAppInfo(const FocusAppInfo& info);
 
@@ -198,7 +184,7 @@ public:
 #ifndef ROSEN_CROSS_PLATFORM
     std::shared_ptr<RSSurface> CreateRSSurface(const sptr<Surface> &surface);
     ScreenId CreateVirtualScreen(const std::string& name, uint32_t width, uint32_t height, sptr<Surface> surface,
-        ScreenId mirrorId, int32_t flags, std::vector<NodeId> whiteList = {});
+        ScreenId associatedScreenId, int32_t flags, std::vector<NodeId> whiteList = {});
 
     int32_t SetVirtualScreenSurface(ScreenId id, sptr<Surface> surface);
 
@@ -312,13 +298,13 @@ public:
 
     void SetScreenBacklight(ScreenId id, uint32_t level);
 
-    bool RegisterBufferAvailableListener(
-        NodeId id, const BufferAvailableCallback &callback, bool isFromRenderThread = false);
+    // bool RegisterBufferAvailableListener(
+    //     NodeId id, const BufferAvailableCallback &callback, bool isFromRenderThread = false);
 
-    bool RegisterBufferClearListener(
-        NodeId id, const BufferClearCallback &callback);
+    // bool RegisterBufferClearListener(
+    //     NodeId id, const BufferClearCallback &callback);
 
-    bool UnregisterBufferAvailableListener(NodeId id);
+    // bool UnregisterBufferAvailableListener(NodeId id);
 
     int32_t GetScreenSupportedColorGamuts(ScreenId id, std::vector<ScreenColorGamut>& mode);
 
@@ -444,6 +430,12 @@ public:
 
     void ReportRsSceneJankEnd(AppInfo info);
 
+    void AvcodecVideoStart(const std::vector<uint64_t>& uniqueIdList,
+        const std::vector<std::string>& surfaceNameList, uint32_t fps, uint64_t reportTime);
+
+    void AvcodecVideoStop(const std::vector<uint64_t>& uniqueIdList,
+        const std::vector<std::string>& surfaceNameList, uint32_t fps);
+
     void ReportGameStateData(GameStateData info);
 
     void SetHardwareEnabled(NodeId id, bool isEnabled, SelfDrawingNodeType selfDrawingType, bool dynamicHardwareEnable);
@@ -469,8 +461,6 @@ public:
     int32_t RegisterUIExtensionCallback(uint64_t userId, const UIExtensionCallback& callback, bool unobscured = false);
 
     bool SetAncoForceDoDirect(bool direct);
-
-    void SetLayerTopForHWC(NodeId nodeId, bool isTop, uint32_t zOrder);
 
     void SetLayerTop(const std::string &nodeIdStr, bool isTop);
 
@@ -542,6 +532,11 @@ private:
     void TriggerOnFinish(const FinishCallbackRet& ret) const;
     void TriggerOnAfterAcquireBuffer(const AfterAcquireBufferRet& ret) const;
     void TriggerTransactionDataCallbackAndErase(uint64_t token, uint64_t timeStamp);
+
+    // chenke fix: use of undeclared identifier 'RSIClientToServiceConnection' and 'RSIClientToRenderConnection'
+    sptr<RSIClientToServiceConnection> GetClientToServiceConnection();
+    sptr<RSIClientToRenderConnection> GetClientToRenderConnection();
+
     struct RectHash {
         std::size_t operator()(const Drawing::Rect& rect) const {
             std::size_t h1 = std::hash<Drawing::scalar>()(rect.left_);
@@ -589,6 +584,7 @@ private:
     sptr<RSITransactionDataCallback> transactionDataCbDirector_;
     std::map<std::pair<uint64_t, uint64_t>, std::function<void()>> transactionDataCallbacks_;
     std::mutex transactionDataCallbackMutex_;
+    sptr<RSIClientToRenderConnection> clientToRenderConnection_ = nullptr;
 
     friend class SurfaceCaptureCallbackDirector;
     friend class SurfaceBufferCallbackDirector;

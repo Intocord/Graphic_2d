@@ -1,0 +1,14 @@
+diff a/rosen/modules/render_service_base/src/pipeline/rs_render_node.cpp b/rosen/modules/render_service_base/src/pipeline/rs_render_node.cpp	(rejected hunks)
+@@ -4567,10 +4567,10 @@ void RSRenderNode::ValidateLightResources()
+     auto& properties = GetMutableRenderProperties();
+     if (properties.lightSourcePtr_ && properties.lightSourcePtr_->IsLightSourceValid()) {
+         properties.CalculateAbsLightPosition();
+-        RSPointLightManager::Instance()->AddDirtyLightSource(weak_from_this());
++        RSPointLightManager::Instance(GetLogicalDisplayNodeId())->AddDirtyLightSource(weak_from_this());
+     }
+     if (properties.illuminatedPtr_ && properties.illuminatedPtr_->IsIlluminatedValid()) {
+-        RSPointLightManager::Instance()->AddDirtyIlluminated(weak_from_this());
++        RSPointLightManager::Instance(GetLogicalDisplayNodeId())->AddDirtyIlluminated(weak_from_this());
+     }
+ }
+ 

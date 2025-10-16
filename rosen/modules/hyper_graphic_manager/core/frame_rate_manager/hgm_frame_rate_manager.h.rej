@@ -1,0 +1,12 @@
+diff a/rosen/modules/hyper_graphic_manager/core/frame_rate_manager/hgm_frame_rate_manager.h b/rosen/modules/hyper_graphic_manager/core/frame_rate_manager/hgm_frame_rate_manager.h	(rejected hunks)
+@@ -177,7 +178,9 @@ public:
+     void HandleAppStrategyConfigEvent(pid_t pid, const std::string& pkgName,
+         const std::vector<std::pair<std::string, std::string>>& newConfig);
+     HgmFrameVoter& FrameVoterRef() { return frameVoter_; }
+-    void SetHgmConfigUpdateCallback(std::function<void(std::shared_ptr<RPHgmConfigData>)> hgmConfigUpdateCallback);
++    void SetHgmConfigUpdateCallback(
++        std::function<void(std::shared_ptr<RPHgmConfigData>, bool, bool, int32_t)> hgmConfigUpdateCallback);
++
+     void SetAdaptiveVsyncUpdateCallback(std::function<void(bool, const std::string&)> adaptiveVsyncUpdateCallback)
+     {
+         adaptiveVsyncUpdateCallback_ = adaptiveVsyncUpdateCallback;

@@ -19,6 +19,10 @@
 #include <parameters.h>
 #include <string>
 
+#include "display_engine/rs_luminance_control.h"
+#include "feature/anco_manager/rs_anco_manager.h"
+#include "feature/hpae/rs_hpae_manager.h"
+#include "feature/uifirst/rs_uifirst_manager.h"
 #include "graphic_feature_param_manager.h"
 #include "rs_trace.h"
 #include "system/rs_system_parameters.h"
@@ -77,6 +81,8 @@
 // hpae offline
 #include "feature/hwc/hpae_offline/rs_hpae_offline_processor.h"
 
+// #include "rs_layer_context.h"
+// #include "rs_layer_factory.h"
 #ifdef SUBTREE_PARALLEL_ENABLE
 #include "rs_parallel_manager.h"
 #endif
@@ -85,7 +91,7 @@ namespace OHOS::Rosen::DrawableV2 {
 namespace {
 constexpr const char* CLEAR_GPU_CACHE = "ClearGpuCache";
 constexpr const char* DEFAULT_CLEAR_GPU_CACHE = "DefaultClearGpuCache";
-constexpr int32_t CAPTURE_WINDOW = 2; // To be deleted after captureWindow being deleted
+constexpr int32_t CAPTURE_WINDOW = 2;     // To be deleted after captureWindow being deleted
 constexpr int64_t MAX_JITTER_NS = 2000000; // 2ms
 
 std::string RectVectorToString(const std::vector<RectI>& regionRects)
@@ -113,8 +119,8 @@ Drawing::Region GetFlippedRegion(const std::vector<RectI>& rects, ScreenInfo& sc
 #endif
         Drawing::Region tmpRegion;
         tmpRegion.SetRect(Drawing::RectI(r.left_, topAfterFilp, r.left_ + r.width_, topAfterFilp + r.height_));
-        RS_OPTIONAL_TRACE_NAME_FMT("GetFlippedRegion orig ltrb[%d %d %d %d] to fliped rect ltrb[%d %d %d %d]",
-            r.left_, r.top_, r.left_ + r.width_, r.top_ + r.height_, r.left_, topAfterFilp, r.left_ + r.width_,
+        RS_OPTIONAL_TRACE_NAME_FMT("GetFlippedRegion orig ltrb[%d %d %d %d] to fliped rect ltrb[%d %d %d %d]", r.left_,
+            r.top_, r.left_ + r.width_, r.top_ + r.height_, r.left_, topAfterFilp, r.left_ + r.width_,
             topAfterFilp + r.height_);
         region.Op(tmpRegion, Drawing::RegionOp::UNION);
     }
@@ -149,7 +155,8 @@ RSScreenRenderNodeDrawable::Registrar RSScreenRenderNodeDrawable::instance_;
 RSScreenRenderNodeDrawable::RSScreenRenderNodeDrawable(std::shared_ptr<const RSRenderNode>&& node)
     : RSRenderNodeDrawable(std::move(node)), surfaceHandler_(std::make_shared<RSSurfaceHandler>(nodeId_)),
       syncDirtyManager_(std::make_shared<RSDirtyRegionManager>(true))
-{}
+{
+}
 
 RSRenderNodeDrawable::Ptr RSScreenRenderNodeDrawable::OnGenerate(std::shared_ptr<const RSRenderNode> node)
 {
@@ -175,7 +182,7 @@ std::unique_ptr<RSRenderFrame> RSScreenRenderNodeDrawable::RequestFrame(
     if (!IsSurfaceCreated()) {
         sptr<IBufferConsumerListener> listener = new RSUniRenderListener(surfaceHandler_);
         if (!CreateSurface(listener)) {
-            RS_LOGE("RSScreenRenderNodeDrawable::RequestFrame CreateSurface failed");
+            RS_LOGE("yt release RSScreenRenderNodeDrawable::RequestFrame CreateSurface failed");
             return nullptr;
         }
     }
@@ -185,8 +192,8 @@ std::unique_ptr<RSRenderFrame> RSScreenRenderNodeDrawable::RequestFrame(
         RS_LOGE("RSScreenRenderNodeDrawable::RequestFrame No RSSurface found");
         return nullptr;
     }
-    auto bufferConfig = RSBaseRenderUtil::GetFrameBufferRequestConfig(params.GetScreenInfo(), false,
-        params.GetNewColorSpace(), params.GetNewPixelFormat());
+    auto bufferConfig = RSBaseRenderUtil::GetFrameBufferRequestConfig(
+        params.GetScreenProperty().GetScreenInfo(), false, params.GetNewColorSpace(), params.GetNewPixelFormat());
     RS_LOGD("RequestFrame colorspace is %{public}d, pixelformat is %{public}d, lastPixelFormat: %{public}d",
         params.GetNewColorSpace(), params.GetNewPixelFormat(), GetLastPixelFormat());
 
@@ -208,12 +215,14 @@ std::unique_ptr<RSRenderFrame> RSScreenRenderNodeDrawable::RequestFrame(
         }
     }
     SetLastPixelFormat(params.GetNewPixelFormat());
-    auto renderFrame = renderEngine->RequestFrame(std::static_pointer_cast<RSSurfaceOhos>(rsSurface),
+    auto renderFrame = 
+        renderEngine->RequestFrame(std::static_pointer_cast<RSSurfaceOhos>(rsSurface),
         bufferConfig, false, isHebc);
     if (!renderFrame) {
-        RS_LOGE("RSScreenRenderNodeDrawable::RequestFrame renderEngine requestFrame is null");
+        RS_LOGE("yt release RSScreenRenderNodeDrawable::RequestFrame renderEngine requestFrame is null");
         return nullptr;
     }
+    RS_LOGE("yt release RSScreenRenderNodeDrawable::RequestFrame renderEngine requestFrame ok");
 
     return renderFrame;
 }
@@ -251,6 +260,7 @@ static void ClipRegion(Drawing::Canvas& canvas, Drawing::Region& region, bool cl
 
 bool RSScreenRenderNodeDrawable::HardCursorCreateLayer(std::shared_ptr<RSProcessor> processor)
 {
+    RS_TRACE_NAME_FMT("HardCursorCreateLayer");
     auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
     if (!uniParam) {
         RS_LOGE("RSScreenRenderNodeDrawable::HardCursorCreateLayer uniParam is null");
@@ -260,9 +270,8 @@ bool RSScreenRenderNodeDrawable::HardCursorCreateLayer(std::shared_ptr<RSProcess
     if (hardCursorDrawables.empty()) {
         return false;
     }
-    auto iter = std::find_if(hardCursorDrawables.begin(), hardCursorDrawables.end(), [id = GetId()](const auto& node) {
-        return std::get<0>(node) == id;
-    });
+    auto iter = std::find_if(hardCursorDrawables.begin(), hardCursorDrawables.end(),
+        [id = GetId()](const auto& node) { return std::get<0>(node) == id; });
     if (iter == hardCursorDrawables.end()) {
         return false;
     }
@@ -331,15 +340,14 @@ void RSScreenRenderNodeDrawable::RenderOverDraw()
     curCanvas_->DetachBrush();
 }
 
-static inline bool IsForceCommit(uint32_t forceCommitReason, bool needForceUpdateHwcNode,
-    bool hasHardCursor)
+static inline bool IsForceCommit(uint32_t forceCommitReason, bool needForceUpdateHwcNode, bool hasHardCursor)
 {
     /* force commit in 3 situations:
      1.force commit reasons is not hwc nodes updated or cursor moved
      2.hwc nodes forced commit and hwc nodes is visible
      3.soft cursor's position changed */
-    return (forceCommitReason & ~(ForceCommitReason::FORCED_BY_HWC_UPDATE |
-                                  ForceCommitReason::FORCED_BY_POINTER_WINDOW)) ||
+    return (forceCommitReason &
+           ~(ForceCommitReason::FORCED_BY_HWC_UPDATE | ForceCommitReason::FORCED_BY_POINTER_WINDOW)) ||
            ((forceCommitReason & ForceCommitReason::FORCED_BY_HWC_UPDATE) && needForceUpdateHwcNode) ||
            ((forceCommitReason & ForceCommitReason::FORCED_BY_POINTER_WINDOW) && !hasHardCursor);
 }
@@ -398,7 +406,7 @@ bool RSScreenRenderNodeDrawable::CheckScreenNodeSkip(
         if (drawable->GetRenderParams()->GetHardwareEnabled()) {
             auto surfaceDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(drawable);
             auto surfaceParams = static_cast<RSSurfaceRenderParams*>(drawable->GetRenderParams().get());
-            // hpae offline
+            // hpae offline 这里有差异
             if (surfaceParams->GetLayerInfo().useDeviceOffline &&
                 ProcessOfflineSurfaceDrawable(processor, surfaceDrawable, false)) {
                 continue;
@@ -423,7 +431,7 @@ void RSScreenRenderNodeDrawable::PostClearMemoryTask() const
 {
     auto& unirenderThread = RSUniRenderThread::Instance();
     if (unirenderThread.IsDefaultClearMemroyFinished()) {
-        unirenderThread.DefaultClearMemoryCache(); //default clean with no rendering in 5s
+        unirenderThread.DefaultClearMemoryCache(); // default clean with no rendering in 5s
         unirenderThread.SetDefaultClearMemoryFinished(false);
     }
 }
@@ -458,13 +466,15 @@ void RSScreenRenderNodeDrawable::CheckFilterCacheFullyCovered(RSSurfaceRenderPar
         auto filterNodeDrawable = std::static_pointer_cast<DrawableV2::RSRenderNodeDrawable>(drawableAdapter);
         if (filterNodeDrawable == nullptr) {
             RS_LOGD("CheckFilterCacheFullyCovered filter node drawable is nullptr, Name[%{public}s],"
-                "NodeId[%" PRIu64 "]", surfaceParams.GetName().c_str(), filterNodeId);
+                    "NodeId[%" PRIu64 "]",
+                surfaceParams.GetName().c_str(), filterNodeId);
             continue;
         }
         const auto& filterParams = filterNodeDrawable->GetRenderParams();
         if (filterParams == nullptr || !filterParams->HasBlurFilter()) {
             RS_LOGD("CheckFilterCacheFullyCovered filter params is nullptr or has no blur, Name[%{public}s],"
-                "NodeId[%" PRIu64 "]", surfaceParams.GetName().c_str(), filterNodeId);
+                    "NodeId[%" PRIu64 "]",
+                surfaceParams.GetName().c_str(), filterNodeId);
             continue;
         }
         // Filter cache occlusion need satisfy:
@@ -501,7 +511,7 @@ void RSScreenRenderNodeDrawable::CheckAndUpdateFilterCacheOcclusion(
         return;
     }
     bool isScreenOccluded = false;
-    RectI screenRect = {0, 0, screenInfo.width, screenInfo.height};
+    RectI screenRect = { 0, 0, screenInfo.width, screenInfo.height };
     // top-down traversal all mainsurface
     // if upper surface reuse filter cache which fully cover whole screen
     // mark lower layers for process skip
@@ -568,7 +578,8 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         SetDrawSkipType(DrawSkipType::NO_DISPLAY_NODE);
         return;
     }
-    auto screenInfo = params->GetScreenInfo();
+    const auto& screenProperty = params->GetScreenProperty();
+    auto screenInfo = screenProperty.GetScreenInfo();
     if (screenInfo.state == ScreenState::DISABLED) {
         SetDrawSkipType(DrawSkipType::SCREEN_STATE_INVALID);
         return;
@@ -576,16 +587,14 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     // [Attention] do not return before layer created set false, otherwise will result in buffer not released
     auto& hardwareDrawables = uniParam->GetHardwareEnabledTypeDrawables();
     for (const auto& [screenNodeId, _, drawable] : hardwareDrawables) {
-        if (UNLIKELY(!drawable || !drawable->GetRenderParams()) ||
-            screenNodeId != params->GetId()) {
+        if (UNLIKELY(!drawable || !drawable->GetRenderParams()) || screenNodeId != params->GetId()) {
             continue;
         }
         drawable->GetRenderParams()->SetLayerCreated(false);
     }
     auto& hardCursorDrawables = uniParam->GetHardCursorDrawables();
-    auto iter = std::find_if(hardCursorDrawables.begin(), hardCursorDrawables.end(), [id = GetId()](const auto& node) {
-        return std::get<0>(node) == id;
-    });
+    auto iter = std::find_if(hardCursorDrawables.begin(), hardCursorDrawables.end(),
+        [id = GetId()](const auto& node) { return std::get<0>(node) == id; });
     if (iter != hardCursorDrawables.end()) {
         auto drawable = std::get<2>(*iter);
         if (drawable && drawable->GetRenderParams()) {
@@ -594,7 +603,7 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     }
 
     // if screen power off, skip on draw, needs to draw one more frame.
-    isRenderSkipIfScreenOff_ = RSUniRenderUtil::CheckRenderSkipIfScreenOff(true, params->GetScreenId());
+    isRenderSkipIfScreenOff_ = RSPowerOffRenderSkipManager::Instance().GetScreenRenderSkipStatus(params->GetScreenId());
     if (isRenderSkipIfScreenOff_) {
         SetDrawSkipType(DrawSkipType::RENDER_SKIP_IF_SCREEN_OFF);
         return;
@@ -606,19 +615,19 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 
     PostClearMemoryTask();
 
-    sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
-    if (!screenManager) {
-        SetDrawSkipType(DrawSkipType::SCREEN_MANAGER_NULL);
-        RS_LOGE("RSScreenRenderNodeDrawable::OnDraw ScreenManager is nullptr");
-        return;
-    }
+    // sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
+    // if (!screenManager) {
+    //     SetDrawSkipType(DrawSkipType::SCREEN_MANAGER_NULL);
+    //     RS_LOGE("RSScreenRenderNodeDrawable::OnDraw ScreenManager is nullptr");
+    //     return;
+    // }
 
-    if (RSSystemProperties::IsFoldScreenFlag() && screenManager->IsScreenSwitching()) {
-        SetDrawSkipType(DrawSkipType::RENDER_SKIP_IF_SCREEN_SWITCHING);
-        RS_LOGI("RSScreenRenderNodeDrawable::OnDraw FoldScreenNodeSwitching is true, do not drawframe");
-        RS_TRACE_NAME_FMT("RSScreenRenderNodeDrawable FoldScreenNodeSwitching is true");
-        return;
-    }
+    // if (RSSystemProperties::IsFoldScreenFlag() && screenManager->IsScreenSwitching()) {
+    //     SetDrawSkipType(DrawSkipType::RENDER_SKIP_IF_SCREEN_SWITCHING);
+    //     RS_LOGI("RSScreenRenderNodeDrawable::OnDraw FoldScreenNodeSwitching is true, do not drawframe");
+    //     RS_TRACE_NAME_FMT("RSScreenRenderNodeDrawable FoldScreenNodeSwitching is true");
+    //     return;
+    // }
 
     // dfx
     RSRenderNodeDrawable::InitDfxForCacheInfo();
@@ -632,23 +641,22 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     offsetX_ = params->GetScreenOffsetX();
     offsetY_ = params->GetScreenOffsetY();
     curDisplayScreenId_ = paramScreenId;
-    RS_LOGD("RSScreenRenderNodeDrawable::OnDraw curScreenId=[%{public}" PRIu64 "], "
-        "offsetX=%{public}d, offsetY=%{public}d", paramScreenId, offsetX_, offsetY_);
+    RS_LOGD("yzy RSScreenRenderNodeDrawable::OnDraw curScreenId=[%{public}" PRIu64 "], "
+            "offsetX=%{public}d, offsetY=%{public}d",
+        paramScreenId, offsetX_, offsetY_);
 
     auto syncDirtyManager = GetSyncDirtyManager();
     const RectI& dirtyRegion = syncDirtyManager->GetCurrentFrameDirtyRegion();
-    const auto& activeSurfaceRect = syncDirtyManager->GetActiveSurfaceRect().IsEmpty() ?
-        syncDirtyManager->GetSurfaceRect() : syncDirtyManager->GetActiveSurfaceRect();
+    const auto& activeSurfaceRect = syncDirtyManager->GetActiveSurfaceRect().IsEmpty()
+                                        ? syncDirtyManager->GetSurfaceRect()
+                                        : syncDirtyManager->GetActiveSurfaceRect();
     uint32_t vsyncRefreshRate = RSMainThread::Instance()->GetVsyncRefreshRate();
     RS_TRACE_NAME_FMT("RSScreenRenderNodeDrawable::OnDraw[%" PRIu64 "][%" PRIu64"] zoomed(%d), "
-        "currentFrameDirty(%d, %d, %d, %d), screen(%d, %d), active(%d, %d, %d, %d), vsyncRefreshRate(%u)",
-        paramScreenId, GetId(), params->GetZoomed(),
-        dirtyRegion.left_, dirtyRegion.top_, dirtyRegion.width_, dirtyRegion.height_,
-        screenInfo.width, screenInfo.height,
-        activeSurfaceRect.left_, activeSurfaceRect.top_, activeSurfaceRect.width_, activeSurfaceRect.height_,
-        vsyncRefreshRate);
+                      "currentFrameDirty(%d, %d, %d, %d), screen(%d, %d), active(%d, %d, %d, %d), vsyncRefreshRate(%u)",
+        paramScreenId, GetId(), params->GetZoomed(), dirtyRegion.left_, dirtyRegion.top_, dirtyRegion.width_,
+        dirtyRegion.height_, screenInfo.width, screenInfo.height, activeSurfaceRect.left_, activeSurfaceRect.top_,
+        activeSurfaceRect.width_, activeSurfaceRect.height_, vsyncRefreshRate);
     RS_LOGD("RSScreenRenderNodeDrawable::OnDraw node: %{public}" PRIu64 "", GetId());
-    ScreenId activeScreenId = HgmCore::Instance().GetActiveScreenId();
 
     // when set expectedRefreshRate, the vsyncRefreshRate maybe change from 60 to 120
     // so that need change whether equal vsync period and whether use virtual dirty
@@ -695,12 +703,26 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     }
 
     uniParam->SetRSProcessor(processor);
+    PipelineParam param = {
+        .frameTimestamp = RSUniRenderThread::Instance().GetCurrentTimestamp(),
+        .actualTimestamp = RSUniRenderThread::Instance().GetActualTimestamp(),
+        .fastComposeTimeStampDiff = RSUniRenderThread::Instance().GetFastComposeTimeStampDiff(),
+        .vsyncId = RSUniRenderThread::Instance().GetVsyncId(),
+        .pendingConstraintRelativeTime = RSUniRenderThread::Instance().GetPendingConstraintRelativeTime(),
+        .pendingScreenRefreshRate = RSUniRenderThread::Instance().GetPendingScreenRefreshRate(),
+        .isForceRefresh = RSUniRenderThread::Instance().GetForceRefreshFlag(),
+    };
+    if (composerClient) {
+        composerClient->UpdatePipelineParam(param);
+    } else {
+        RS_LOGE("composerClient->UpdatePipelineParam failed!");
+    }
+
     RSUniRenderThread::Instance().SetEnableVisibleRect(false);
     auto mirroredDrawable = params->GetMirrorSourceDrawable().lock();
-    auto mirroredRenderParams = mirroredDrawable ?
-        static_cast<RSScreenRenderParams*>(mirroredDrawable->GetRenderParams().get()) : nullptr;
-    if (mirroredRenderParams ||
-        params->GetCompositeType() == CompositeType::UNI_RENDER_EXPAND_COMPOSITE) {
+    auto mirroredRenderParams =
+        mirroredDrawable ? static_cast<RSScreenRenderParams*>(mirroredDrawable->GetRenderParams().get()) : nullptr;
+    if (mirroredRenderParams || params->GetCompositeType() == CompositeType::UNI_RENDER_EXPAND_COMPOSITE) {
         DirtyStatusAutoUpdate dirtyStatusAutoUpdate(*uniParam, params->GetChildDisplayCount() == 1);
         if (!processor->InitForRenderThread(*this, RSUniRenderThread::Instance().GetRenderEngine())) {
             SetDrawSkipType(DrawSkipType::RENDER_ENGINE_NULL);
@@ -714,7 +736,7 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             offsetY_ = mirroredRenderParams->GetScreenOffsetY();
             RSUniRenderThread::Instance().SetEnableVisibleRect(screenInfo.enableVisibleRect);
             if (screenInfo.enableVisibleRect) {
-                const auto& rect = screenManager->GetMirrorScreenVisibleRect(paramScreenId);
+                const auto& rect = screenProperty.GetVisibleRect();
                 auto curVisibleRect = Drawing::RectI(rect.x, rect.y, rect.x + rect.w, rect.y + rect.h);
                 RSUniRenderThread::Instance().SetVisibleRect(curVisibleRect);
             }
@@ -832,12 +854,12 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         hdrBrightnessRatio = 1.0f;
     }
     params->SetHdrBrightnessRatio(hdrBrightnessRatio);
-    RS_LOGD("RSScreenRenderNodeDrawable::OnDraw HDRDraw isHdrOn: %{public}d, BrightnessRatio: %{public}f",
-        isHdrOn, hdrBrightnessRatio);
+    RS_LOGD("RSScreenRenderNodeDrawable::OnDraw HDRDraw isHdrOn: %{public}d, BrightnessRatio: %{public}f", isHdrOn,
+        hdrBrightnessRatio);
 
     // checkScreenNodeSkip need to be judged at the end
-    if (RSAncoManager::Instance()->GetAncoHebcStatus() == AncoHebcStatus::INITIAL &&
-        uniParam->IsOpDropped() && CheckScreenNodeSkip(*params, processor)) {
+    if (RSAncoManager::Instance()->GetAncoHebcStatus() == AncoHebcStatus::INITIAL && uniParam->IsOpDropped() &&
+        CheckScreenNodeSkip(*params, processor)) {
         SetDrawSkipType(DrawSkipType::SCREEN_NODE_SKIP);
         RSMainThread::Instance()->SetFrameIsRender(false);
         SetScreenNodeSkipFlag(*uniParam, true);
@@ -861,11 +883,12 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         isHdrOn, params->GetNewPixelFormat(), params->GetNewColorSpace(), isHebc);
 #endif
     RSUniRenderThread::Instance().WaitUntilScreenNodeBufferReleased(*this);
-    // displayNodeSp to get  rsSurface witch only used in renderThread
+    RS_TRACE_NAME_FMT("yzy RequestFrame");
     auto renderFrame = RequestFrame(*params, processor);
     if (!renderFrame) {
         SetDrawSkipType(DrawSkipType::REQUEST_FRAME_FAIL);
-        RS_LOGE("RSScreenRenderNodeDrawable::OnDraw failed to request frame");
+        RS_TRACE_NAME_FMT("yzy RequestFrame fail");
+        RS_LOGE("yzy RSScreenRenderNodeDrawable::OnDraw failed to request frame");
         return;
     }
 
@@ -881,8 +904,8 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         rsDirtyRectsDfx.SetCurrentFrameVisibleDirtyRects(curFrameVisibleRegionRects);
         uniParam->Reset();
         clipRegion = GetFlippedRegion(damageRegionrects, screenInfo);
-        RS_TRACE_NAME_FMT("SetDamageRegion damageRegionrects num: %zu, info: %s",
-            damageRegionrects.size(), RectVectorToString(damageRegionrects).c_str());
+        RS_TRACE_NAME_FMT("SetDamageRegion damageRegionrects num: %zu, info: %s", damageRegionrects.size(),
+            RectVectorToString(damageRegionrects).c_str());
         if (!uniParam->IsRegionDebugEnabled()) {
             renderFrame->SetDamageRegion(damageRegionrects);
         }
@@ -891,6 +914,7 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     auto drSurface = renderFrame->GetFrame()->GetSurface();
     if (!drSurface) {
         SetDrawSkipType(DrawSkipType::SURFACE_NULL);
+        RS_TRACE_NAME_FMT("yzy GetSurface fail");
         RS_LOGE("RSScreenRenderNodeDrawable::OnDraw DrawingSurface is null");
         return;
     }
@@ -898,6 +922,7 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     curCanvas_ = std::make_shared<RSPaintFilterCanvas>(drSurface.get());
     if (!curCanvas_) {
         SetDrawSkipType(DrawSkipType::CANVAS_NULL);
+        RS_TRACE_NAME_FMT("yzy CANVAS_NULL fail");
         RS_LOGE("RSScreenRenderNodeDrawable::OnDraw failed to create canvas");
         return;
     }
@@ -909,10 +934,12 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 
 #ifdef DDGR_ENABLE_FEATURE_OPINC
     if (RSOpincDrawCache::IsAutoCacheEnable()) {
-        RSOpincDrawCache::SetScreenRectInfo({0, 0, screenInfo.width, screenInfo.height});
+        RSOpincDrawCache::SetScreenRectInfo({ 0, 0, screenInfo.width, screenInfo.height });
     }
 #endif
     UpdateSurfaceDrawRegion(curCanvas_, params);
+
+    RSUniRenderThread::Instance().OnDrawStart();
 
     // canvas draw
     {
@@ -940,6 +967,7 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             curCanvas_->SetHighContrast(RSUniRenderThread::Instance().IsHighContrastTextModeOn());
             // cpu boost feature start
             ffrt_cpu_boost_start(CPUBOOST_START_POINT + 1);
+            // 绘制字节点
             RSRenderNodeDrawable::OnDraw(*curCanvas_);
             // cpu boost feature end
             ffrt_cpu_boost_end(CPUBOOST_START_POINT + 1);
@@ -961,13 +989,13 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             auto dirtyManager = GetSyncDirtyManager();
             const auto& activeRect = dirtyManager->GetActiveSurfaceRect();
             if (!activeRect.IsEmpty() && (!dirtyManager->GetDirtyRegion().IsInsideOf(activeRect) ||
-                !uniParam->IsPartialRenderEnabled() || uniParam->IsRegionDebugEnabled())) {
+                                             !uniParam->IsPartialRenderEnabled() || uniParam->IsRegionDebugEnabled())) {
                 RS_TRACE_NAME_FMT("global dirty region:[%s] is not inside of active surface rect:[%s], "
-                    "clear extra area to black", dirtyManager->GetDirtyRegion().ToString().c_str(),
-                    activeRect.ToString().c_str());
+                                  "clear extra area to black", 
+                    dirtyManager->GetDirtyRegion().ToString().c_str(), activeRect.ToString().c_str());
                 curCanvas_->Save();
-                auto activeRegion = RSUniDirtyComputeUtil::ScreenIntersectDirtyRects(
-                    Occlusion::Region(activeRect), screenInfo);
+                auto activeRegion = 
+                    RSUniDirtyComputeUtil::ScreenIntersectDirtyRects(Occlusion::Region(activeRect), screenInfo);
                 curCanvas_->ClipRegion(GetFlippedRegion(activeRegion, screenInfo), Drawing::ClipOp::DIFFERENCE);
                 curCanvas_->Clear(Drawing::Color::COLOR_BLACK);
                 curCanvas_->Restore();
@@ -996,6 +1024,12 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     Drawing::GPUResourceTag::SetCurrentNodeId(GetId());
 
     renderFrame->Flush();
+    sptr<SyncFence> acquireFence = renderFrame->GetAcquireFence();
+
+    if (!acquireFence || !acquireFence->IsValid()) {
+        acquireFence = SyncFence::InvalidFence();
+    }
+    RSUniRenderThread::Instance().OnDrawEnd(acquireFence);
     RS_TRACE_END();
     if (Drawing::PerformanceCaculate::GetDrawingFlushPrint()) {
         RS_LOGI("Drawing Performance Flush end %{public}lld", Drawing::PerformanceCaculate::GetUpTime(false));
@@ -1022,6 +1056,7 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         if (drawable->GetRenderParams()->GetHardwareEnabled()) {
             auto surfaceParams = static_cast<RSSurfaceRenderParams*>(drawable->GetRenderParams().get());
             // hpae offline: wait task and create layer
+            // 函数有差异
             if (surfaceParams->GetLayerInfo().useDeviceOffline &&
                 ProcessOfflineSurfaceDrawable(processor, surfaceDrawable, true)) {
                 continue;
@@ -1030,18 +1065,17 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         }
     }
     HardCursorCreateLayer(processor);
-    if (screenInfo.activeRect.IsEmpty() ||
-        screenInfo.activeRect == RectI(0, 0, screenInfo.width, screenInfo.height) ||
+    if (screenInfo.activeRect.IsEmpty() || screenInfo.activeRect == RectI(0, 0, screenInfo.width, screenInfo.height) ||
         DirtyRegionParam::IsComposeDirtyRegionEnableInPartialDisplay()) {
         if (uniParam->IsRegionDebugEnabled()) {
             std::vector<RectI> emptyRegionRects = {};
             SetDirtyRects(emptyRegionRects);
         } else {
-            SetDirtyRects(RSSystemProperties::GetOptimizeHwcComposeAreaEnabled() ?
-                curFrameVisibleRegionRects : damageRegionrects);
+            SetDirtyRects(RSSystemProperties::GetOptimizeHwcComposeAreaEnabled() ? curFrameVisibleRegionRects
+                                                                                 : damageRegionrects);
         }
     } else {
-        SetDirtyRects({GetSyncDirtyManager()->GetRectFlipWithinSurface(screenInfo.activeRect)});
+        SetDirtyRects({ GetSyncDirtyManager()->GetRectFlipWithinSurface(screenInfo.activeRect) });
     }
     processor->ProcessScreenSurfaceForRenderThread(*this);
     processor->PostProcess();
@@ -1053,6 +1087,24 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         RSMagicPointerRenderManager::GetInstance().SetCacheImgForPointer(nullptr);
     }
 #endif
+    // {
+    //     auto surfacehandler = GetRSSurfaceHandlerOnDraw();
+    //     if (surfacehandler != nullptr) {
+    //         {
+    //             RS_TRACE_NAME_FMT("pengq yzy RSDisplayRenderNodeDrawable 18");
+    //         }
+    //         if (RSBaseRenderUtil::ConsumeAndUpdateBuffer(*surfacehandler)) {
+    //             {
+    //                 RS_TRACE_NAME_FMT("pengq yzy RSDisplayRenderNodeDrawable 18");
+    //             }
+    //             auto syncFence = surfacehandler->GetAcquireFence();
+    //             syncFence->Wait(200); // 3000ms
+    //             auto pre = surfacehandler->GetPreBuffer();
+    //             auto fence = surfacehandler->GetPreBufferReleaseFence();
+    //             surfacehandler->GetConsumer()->ReleaseBuffer(pre, fence);
+    //         }
+    //     }
+    // }
 }
 
 void RSScreenRenderNodeDrawable::UpdateSlrScale(ScreenInfo& screenInfo)
@@ -1066,6 +1118,8 @@ void RSScreenRenderNodeDrawable::UpdateSlrScale(ScreenInfo& screenInfo)
         uniParam->SetSLRScaleManager(scaleManager);
     }
 }
+
+//没有clearCanvasStencil函数
 
 void RSScreenRenderNodeDrawable::DrawCurtainScreen() const
 {
@@ -1131,8 +1185,9 @@ bool RSScreenRenderNodeDrawable::SkipFrameByInterval(uint32_t refreshRate, uint3
     if (refreshRate == 0 || skipFrameInterval <= 1) {
         return false;
     }
-    int64_t currentTime = std::chrono::duration_cast<std::chrono::nanoseconds>(
-        std::chrono::steady_clock::now().time_since_epoch()).count();
+    int64_t currentTime =
+        std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch())
+            .count();
     // the skipFrameInterval is equal to 60 divide the virtual screen refresh rate
     int64_t refreshInterval = currentTime - lastRefreshTime_;
     // 1000000000ns == 1s, 110/100 allows 10% over.
@@ -1188,8 +1243,7 @@ bool RSScreenRenderNodeDrawable::SkipFrame(uint32_t refreshRate, ScreenInfo scre
     return needSkip;
 }
 
-bool RSScreenRenderNodeDrawable::ProcessOfflineSurfaceDrawable(
-    const std::shared_ptr<RSProcessor>& processor,
+bool RSScreenRenderNodeDrawable::ProcessOfflineSurfaceDrawable(const std::shared_ptr<RSProcessor>& processor,
     std::shared_ptr<RSSurfaceRenderNodeDrawable>& surfaceDrawable, bool async)
 {
     if (processor->ProcessOfflineLayer(surfaceDrawable, async)) {
@@ -1218,7 +1272,7 @@ void RSScreenRenderNodeDrawable::CheckAndPostAsyncProcessOfflineTask()
         if (surfaceDrawable->GetRenderParams()->GetHardwareEnabled() &&
             surfaceDrawable->GetRenderParams()->GetLayerInfo().useDeviceOffline) {
             if (!RSHpaeOfflineProcessor::GetOfflineProcessor().PostProcessOfflineTask(
-                surfaceDrawable, RSUniRenderThread::Instance().GetVsyncId())) {
+                    surfaceDrawable, RSUniRenderThread::Instance().GetVsyncId())) {
                 RS_LOGW("RSUniRenderProcessor::ProcessSurface: post offline task failed, go redraw");
             }
         }

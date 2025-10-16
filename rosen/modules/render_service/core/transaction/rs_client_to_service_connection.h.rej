@@ -1,0 +1,12 @@
+diff a/rosen/modules/render_service/core/transaction/rs_client_to_service_connection.h b/rosen/modules/render_service/core/transaction/rs_client_to_service_connection.h	(rejected hunks)
+@@ -65,6 +65,10 @@ private:
+     // IPC RSIClientToServiceConnection Interfaces
+     // ErrCode CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData) override;
+     // ErrCode ExecuteSynchronousTask(const std::shared_ptr<RSSyncTask>& task) override;
++    int32_t RegisterOcclusionChangeCallback(sptr<RSIOcclusionChangeCallback> callback) override;
++    int32_t RegisterSurfaceOcclusionChangeCallback(
++        NodeId id, sptr<RSISurfaceOcclusionChangeCallback> callback, std::vector<float>& partitionPoints) override;
++    int32_t UnRegisterSurfaceOcclusionChangeCallback(NodeId id) override;
+     ErrCode GetMemoryGraphic(int pid, MemoryGraphic& memoryGraphic) override;
+     ErrCode GetMemoryGraphics(std::vector<MemoryGraphic>& memoryGraphics) override;
+     ErrCode GetTotalAppMemSize(float& cpuMemSize, float& gpuMemSize) override;

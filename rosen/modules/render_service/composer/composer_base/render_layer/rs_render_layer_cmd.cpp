@@ -28,18 +28,19 @@ using RSRenderLayerCmdUnmarshallingFunc = std::shared_ptr<RSRenderLayerCmd> (*)(
     {                                                                                                            \
         RSLayerCmdType::CMD_TYPE,                                                                                \
         [](OHOS::MessageParcel& parcel) -> std::shared_ptr<RSRenderLayerCmd> {                                   \
-            std::shared_ptr<RSRenderLayerCmdProperty<TYPe>> prop;                                                \
+            std::shared_ptr<RSRenderLayerCmdProperty<TYPE>> prop;                                                \
             prop = std::make_shared<RSRenderLayerCmdProperty<TYPE>>();                                           \
             if (!prop->OnUnmarshalling(parcel, prop)) {                                                          \
                 return nullptr;                                                                                  \
             }                                                                                                    \
-            auto command = std::make_shared<RSRenderLayer##CMD_NAME##cmd>(prop);                                 \
+            auto command = std::make_shared<RSRenderLayer##CMD_NAME##Cmd>(prop);                                 \
             return command;                                                                                      \
         },                                                                                                       \
     },
 
 static std::unordered_map<RSLayerCmdType, RSRenderLayerCmdUnmarshallingFunc> funcRSRLUT = {
 #include "rs_layer_cmd_def.in"
+DECLARE_RSLAYER_CMD(PixelMap, std::shared_ptr<Media::PixelMap>, PIXEL_MAP, Overwrite, ZERO)
 };
 #undef DECLARE_RSLAYER_CMD
 
@@ -57,7 +58,7 @@ std::shared_ptr<RSRenderLayerCmd> RSRenderLayerCmd::Unmarshalling(OHOS::MessageP
 }
 
 #define DECLARE_RSLAYER_CMD(CMD_NAME, TYPE, CMD_TYPE, DELTA_OP, THRESHOLD_TYPE)                                   \
-bool RSRenderLayer##CMD_NAME##cmd::Marshalling(OHOS::MessageParcel& parcel)                                       \
+bool RSRenderLayer##CMD_NAME##Cmd::Marshalling(OHOS::MessageParcel& parcel)                                       \
 {                                                                                                                 \
     auto renderProperty = std::static_pointer_cast<RSRenderLayerCmdProperty<TYPE>>(rsRenderLayerProperty_);       \
     bool flag = parcel.WriteUint16(static_cast<uint16_t>(RSLayerCmdType::CMD_TYPE)) &&                            \
@@ -67,11 +68,12 @@ bool RSRenderLayer##CMD_NAME##cmd::Marshalling(OHOS::MessageParcel& parcel)     
     }                                                                                                             \
     return flag;                                                                                                  \
 }                                                                                                                 \
-std::shared_ptr<RSRenderLayerPropertyBase> RSRenderLayer##CMD_NAME##cmd::GetRSRenderLayerProperty() const         \
+std::shared_ptr<RSRenderLayerPropertyBase> RSRenderLayer##CMD_NAME##Cmd::GetRSRenderLayerProperty() const         \
 {                                                                                                                 \
     return rsRenderLayerProperty_;                                                                                \
 }
 #include "rs_layer_cmd_def.in"
+DECLARE_RSLAYER_CMD(PixelMap, std::shared_ptr<Media::PixelMap>, PIXEL_MAP, Overwrite, ZERO)
 #undef DECLARE_RSLAYER_CMD
 } // namespace Rosen
 } // namespace OHOS

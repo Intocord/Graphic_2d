@@ -1,0 +1,72 @@
+diff a/rosen/modules/render_service/core/pipeline/main_thread/rs_uni_render_visitor.cpp b/rosen/modules/render_service/core/pipeline/main_thread/rs_uni_render_visitor.cpp	(rejected hunks)
+@@ -382,35 +357,21 @@ void RSUniRenderVisitor::HandleColorGamuts(RSScreenRenderNode& node)
+         node.SetColorSpace(GRAPHIC_COLOR_GAMUT_SRGB);
+         return;
+     }
+-    std::vector<ScreenColorGamut> mode{};
+-    int32_t ret = screenManager_->GetScreenSupportedColorGamuts(node.GetScreenId(), mode);
+-    if (ret != SUCCESS) {
+-        RS_LOGD("HandleColorGamuts GetScreenSupportedColorGamuts failed, ret=%{public}d", ret);
+-        node.SetColorSpace(GRAPHIC_COLOR_GAMUT_SRGB);
+-    } else {
+-        node.SelectBestGamut(mode);
+-    }
++    const auto& modes = screenProperty.GetScreenSupportedColorGamuts();
++    node.SelectBestGamut(modes);
+ 
+     if (RSMainThread::Instance()->HasWiredMirrorDisplay() && !MultiScreenParam::IsMirrorDisplayCloseP3()) {
+         std::shared_ptr<RSScreenRenderNode> mirrorNode = node.GetMirrorSource().lock();
+         if (!mirrorNode) {
+             return;
+         }
+-        std::vector<ScreenColorGamut> mode;
+-        int32_t ret = screenManager_->GetScreenSupportedColorGamuts(node.GetScreenId(), mode);
+-        if (ret != SUCCESS) {
+-            RS_LOGD("HandleColorGamuts GetScreenSupportedColorGamuts failed, errorCode=%{public}d",
+-                ret);
+-            return;
+-        }
+         bool isSupportedDisplayP3 =
+-            std::any_of(mode.begin(), mode.end(), [](const auto& gamut) { return gamut == COLOR_GAMUT_DISPLAY_P3; });
++            std::any_of(modes.begin(), modes.end(), [](const auto& gamut) { return gamut == COLOR_GAMUT_DISPLAY_P3; });
+         if (isSupportedDisplayP3) {
+             // wired mirror and mirror support P3, mirror gamut = main gamut
+             node.SetColorSpace(mirrorNode->GetColorSpace());
+         }
+     }
+-    */
+ }
+ 
+ void RSUniRenderVisitor::CheckPixelFormat(RSSurfaceRenderNode& node)
+@@ -663,8 +616,8 @@ void RSUniRenderVisitor::ResetDisplayDirtyRegion()
+         IsFirstFrameOfOverdrawSwitch() ||
+         IsFirstFrameOfDrawingCacheDfxSwitch() ||
+         IsAccessibilityConfigChanged() ||
+-        curScreenNode_->HasMirroredScreenChanged();
+-        // screenManager_->CheckPSurfaceChanged(curScreenNode_->GetScreenId());
++        curScreenNode_->HasMirroredScreenChanged() ||
++        curScreenNode_->IsVirtualSurfaceChanged();
+ 
+ #ifdef RS_ENABLE_OVERLAY_DISPLAY
+     // if overlay display status changed, ......
+@@ -1919,6 +1872,7 @@ bool RSUniRenderVisitor::InitScreenInfo(RSScreenRenderNode& node)
+     node.SetPixelFormat(GraphicPixelFormat::GRAPHIC_PIXEL_FMT_RGBA_8888);
+     node.SetExistHWCNode(false);
+     CheckLuminanceStatusChange(curScreenNode_->GetScreenId());
++    node.CheckSurfaceChanged();
+ 
+     // 2 init screenManager info
+     auto screenInfo = curScreenNode_->GetScreenProperty().GetScreenInfo();
+@@ -3510,11 +3463,7 @@ void RSUniRenderVisitor::CheckMergeScreenDirtyByRoundCornerDisplay() const
+         RS_LOGD("RSUniRenderVisitor::CheckMergeScreenDirtyByRoundCornerDisplay rcd disabled!");
+         return;
+     }
+-    RSScreenType screenType = BUILT_IN_TYPE_SCREEN;
+-    // if (screenManager_->GetScreenType(curScreenNode_->GetScreenId(), screenType) != SUCCESS) {
+-    //     RS_LOGD("RSUniRenderVisitor::CheckMergeScreenDirtyByRoundCornerDisplay get screen type failed.");
+-    //     return;
+-    // }
++    auto screenType = curScreenNode_->GetScreenProperty().GetScreenType();
+     if (screenType != EXTERNAL_TYPE_SCREEN) {
+         RectI dirtyRectTop;
+         RectI dirtyRectBottom;

@@ -17,8 +17,8 @@
 
 #include <vector>
 
-#include "hdi_layer.h"
-#include "hdi_layer_info.h"
+// #include "hdi_layer.h"
+// #include "hdi_layer_info.h"
 #include "rs_trace.h"
 #include "rs_uni_render_util.h"
 #include "string_utils.h"
@@ -31,6 +31,7 @@
 #include "drawable/rs_screen_render_node_drawable.h"
 #include "drawable/rs_surface_render_node_drawable.h"
 #include "feature/dirty/rs_uni_dirty_compute_util.h"
+#include "info_collection/rs_layer_compose_collection.h"
 #include "params/rs_screen_render_params.h"
 #include "params/rs_surface_render_params.h"
 #include "feature/round_corner_display/rs_rcd_surface_render_node.h"
@@ -43,11 +44,14 @@
 #include "feature/hwc/hpae_offline/rs_hpae_offline_processor.h"
 #include "feature/hwc/hpae_offline/rs_hpae_offline_util.h"
 
+#include "rs_layer_factory.h"
+
 namespace OHOS {
 namespace Rosen {
 constexpr std::chrono::milliseconds HPAE_OFFLINE_TIMEOUT{100};
-RSUniRenderProcessor::RSUniRenderProcessor()
-    : uniComposerAdapter_(std::make_unique<RSUniRenderComposerAdapter>())
+RSUniRenderProcessor::RSUniRenderProcessor(std::shared_ptr<RSRenderComposerClient> composerClient)
+    : uniComposerAdapter_(std::make_unique<RSUniRenderComposerAdapter>()),
+    composerClient_(std::move(composerClient))
 {
 }
 
@@ -55,17 +59,17 @@ RSUniRenderProcessor::~RSUniRenderProcessor() noexcept
 {
 }
 
-bool RSUniRenderProcessor::Init(RSScreenRenderNode& node, int32_t offsetX, int32_t offsetY, ScreenId mirroredId,
+bool RSUniRenderProcessor::Init(RSScreenRenderNode& node, int32_t offsetX, int32_t offsetY,
                                 std::shared_ptr<RSBaseRenderEngine> renderEngine)
 {
-    if (!RSProcessor::Init(node, offsetX, offsetY, mirroredId, renderEngine)) {
+    if (!RSProcessor::Init(node, offsetX, offsetY, renderEngine)) {
         return false;
     }
     // In uni render mode, we can handle screen rotation in the rendering process,
     // so we do not need to handle rotation in composer adapter any more,
     // just pass the buffer to composer straightly.
     screenInfo_.rotation = ScreenRotation::ROTATION_0;
-    return uniComposerAdapter_->Init(screenInfo_, offsetX_, offsetY_);
+    return uniComposerAdapter_->Init(screenInfo_, offsetX_, offsetY_, composerClient_);
 }
 
 bool RSUniRenderProcessor::InitForRenderThread(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable,
@@ -78,7 +82,7 @@ bool RSUniRenderProcessor::InitForRenderThread(DrawableV2::RSScreenRenderNodeDra
     // so we do not need to handle rotation in composer adapter any more,
     // just pass the buffer to composer straightly.
     screenInfo_.rotation = ScreenRotation::ROTATION_0;
-    return uniComposerAdapter_->Init(screenInfo_, offsetX_, offsetY_);
+    return uniComposerAdapter_->Init(screenInfo_, offsetX_, offsetY_, composerClient_);
 }
 
 bool RSUniRenderProcessor::UpdateMirrorInfo(DrawableV2::RSLogicalDisplayRenderNodeDrawable& displayDrawable)
@@ -91,7 +95,21 @@ bool RSUniRenderProcessor::UpdateMirrorInfo(DrawableV2::RSLogicalDisplayRenderNo
 
 void RSUniRenderProcessor::PostProcess()
 {
-    uniComposerAdapter_->CommitLayers(layers_);
+    if (uniLayer_) {
+        auto uniBufferOwnerCount = uniLayer_->GetBufferOwnerCount();
+        if (uniBufferOwnerCount) {
+            for (auto layer : layers_) {
+                if (layer == nullptr || layer == uniLayer_ || layer->GetBuffer() == nullptr) {
+                    continue;
+                }
+                uniBufferOwnerCount->InsertUniOnDrawSet(layer->GetRSLayerId(), layer->GetBuffer()->GetSeqNum());
+            }
+        }
+    } else {
+        RS_TRACE_NAME_FMT("PostProcess() uniLayer_ is nullptr;");
+    }
+
+    uniComposerAdapter_->CommitLayers();
     RS_LOGD("RSUniRenderProcessor::PostProcess layers_:%{public}zu", layers_.size());
 }
 
@@ -195,13 +213,13 @@ void RSUniRenderProcessor::CreateLayerForRenderThread(DrawableV2::RSSurfaceRende
     params.SetLayerCreated(true);
 }
 
-void RSUniRenderProcessor::CreateSolidColorLayer(LayerInfoPtr layer, RSSurfaceRenderParams& params)
+void RSUniRenderProcessor::CreateSolidColorLayer(RSLayerPtr layer, RSSurfaceRenderParams& params)
 {
     // color can be APP Node color or XCOM color
     auto color = params.GetSolidLayerColor();
     if (!params.GetIsHwcEnabledBySolidLayer()) {
-        auto solidColorLayer = HdiLayerInfo::CreateHdiLayerInfo();
-        solidColorLayer->CopyLayerInfo(layer);
+        auto solidColorLayer = RSLayerFactory::CreateRSLayer(composerClient_, params.GetId());
+        // solidColorLayer->CopyLayerInfo(layer);
         if (layer->GetZorder() > 0) {
             solidColorLayer->SetZorder(layer->GetZorder() - 1);
         } else {
@@ -381,6 +399,11 @@ LayerInfoPtr RSUniRenderProcessor::GetLayerInfo(RSSurfaceRenderParams& params, s
     layer->SetLayerSourceTuning(params.GetLayerSourceTuning());
     layer->SetLayerArsr(layerInfo.arsrTag);
     layer->SetLayerCopybit(layerInfo.copybitTag);
+    uint32_t cycleBufferNum = 0;
+    consumer->GetCycleBuffersNumber(cycleBufferNum);
+    layer->SetCycleBuffersNum(cycleBufferNum);
+    layer->SetSurfaceName(consumer->GetName());
+    layer->SetSurfaceUniqueId(consumer->GetUniqueId());
     HandleTunnelLayerParameters(params, layer);
     return layer;
 }
@@ -460,11 +483,12 @@ void RSUniRenderProcessor::ProcessScreenSurface(RSScreenRenderNode& node)
         return;
     }
     if (node.GetFingerprint()) {
-        layer->SetLayerMaskInfo(HdiLayerInfo::LayerMask::LAYER_MASK_HBM_SYNC);
+        // layer->SetLayerMaskInfo(HdiLayerInfo::LayerMask::LAYER_MASK_HBM_SYNC);
         RS_LOGD("RSUniRenderProcessor::ProcessScreenSurface, set layer mask hbm sync");
     } else {
-        layer->SetLayerMaskInfo(HdiLayerInfo::LayerMask::LAYER_MASK_NORMAL);
+        // layer->SetLayerMaskInfo(HdiLayerInfo::LayerMask::LAYER_MASK_NORMAL);
     }
+    uniLayer_ = layer;
     layers_.emplace_back(layer);
     auto drawable = node.GetRenderDrawable();
     if (!drawable) {
@@ -484,15 +508,16 @@ void RSUniRenderProcessor::ProcessScreenSurfaceForRenderThread(
             screenDrawable.GetId());
         return;
     }
+    uniLayer_ = layer;
     auto& params = screenDrawable.GetRenderParams();
     if (!params) {
         return;
     }
     if (params->GetFingerprint()) {
-        layer->SetLayerMaskInfo(HdiLayerInfo::LayerMask::LAYER_MASK_HBM_SYNC);
+        // layer->SetLayerMaskInfo(HdiLayerInfo::LayerMask::LAYER_MASK_HBM_SYNC);
         RS_LOGD("RSUniRenderProcessor::ProcessScreenSurface, set layer mask hbm sync");
     } else {
-        layer->SetLayerMaskInfo(HdiLayerInfo::LayerMask::LAYER_MASK_NORMAL);
+        // layer->SetLayerMaskInfo(HdiLayerInfo::LayerMask::LAYER_MASK_NORMAL);
     }
     layers_.emplace_back(layer);
     auto surfaceHandler = screenDrawable.GetRSSurfaceHandlerOnDraw();
@@ -513,7 +538,7 @@ void RSUniRenderProcessor::ProcessRcdSurface(RSRcdSurfaceRenderNode& node)
     layers_.emplace_back(layer);
 }
 
-void RSUniRenderProcessor::HandleTunnelLayerParameters(RSSurfaceRenderParams& params, LayerInfoPtr& layer)
+void RSUniRenderProcessor::HandleTunnelLayerParameters(RSSurfaceRenderParams& params, RSLayerPtr& layer)
 {
     if (!layer || !params.GetTunnelLayerId()) {
         return;
@@ -524,7 +549,7 @@ void RSUniRenderProcessor::HandleTunnelLayerParameters(RSSurfaceRenderParams& pa
 }
 
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
-std::vector<LayerInfoPtr> RSUniRenderProcessor::GetLayers() const
+std::vector<RSLayerPtr> RSUniRenderProcessor::GetLayers() const
 {
     return layers_;
 }

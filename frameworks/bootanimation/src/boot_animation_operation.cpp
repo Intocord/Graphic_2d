@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2024-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -36,7 +36,7 @@ BootAnimationOperation::~BootAnimationOperation()
     if (rsDisplayNode_) {
         rsDisplayNode_->RemoveFromTree();
     }
-    OHOS::Rosen::RSTransaction::FlushImplicitTransaction();
+    rsUIDirector_->SendMessages();
     LOGI("Release RsNode");
 }
 
@@ -48,6 +48,30 @@ void BootAnimationOperation::Init(const BootAnimationConfig& config, int32_t wid
     windowWidth_ = width;
     windowHeight_ = height;
     duration_ = duration * DELAY_TIME_MS;
+    connectToRender_ = Rosen::RSInterfaces::GetInstance().GetConnectToRenderToken(currentScreenId_);
+    if (connectToRender_ == nullptr) {
+        std::mutex mutex;
+        std::unique_lock<std::mutex> lock(mutex);
+        auto cv = std::make_shared<std::condition_variable>();
+        sptr<IRemoteObject> connectToRender = nullptr;
+        Rosen::RSInterfaces::GetInstance().SetScreenChangeCallback(
+            [cv, &connectToRender, this](
+                Rosen::ScreenId rsScreenId, Rosen::ScreenEvent screenEvent, Rosen::ScreenChangeReason reason, sptr<IRemoteObject> obj) {
+                if (rsScreenId != currentScreenId_) {
+                    LOGI("ccc SetScreenChangeCallback screenId not same");
+                    return;
+                }
+                if (screenEvent == Rosen::ScreenEvent::CONNECTED) {
+                    LOGI("ccc SetScreenChangeCallback Connected");
+                    connectToRender = obj;
+                } else if (screenEvent == Rosen::ScreenEvent::DISCONNECTED) {
+                    LOGI("ccc SetScreenChangeCallback DISCONNECTED");
+                }
+                cv->notify_all();
+            });
+        cv->wait(lock);
+        connectToRender_ = connectToRender;
+    }
 
     eventThread_ = std::thread([this, &config] { this->StartEventHandler(config); });
 }
@@ -91,33 +115,34 @@ bool BootAnimationOperation::InitRsDisplayNode()
 {
     LOGI("InitRsDisplayNode start");
     OHOS::Rosen::RSDisplayNodeConfig config = { currentScreenId_ };
-    rsUIDirector_ = OHOS::Rosen::RSUIDirector::Create();
-    rsUIDirector_->Init(false, false);
+    rsUIDirector_ = OHOS::Rosen::RSUIDirector::Create(connectToRender_);
     auto rsUIContext = rsUIDirector_->GetRSUIContext();
     rsDisplayNode_ = OHOS::Rosen::RSDisplayNode::Create(config, rsUIContext);
     if (rsDisplayNode_ == nullptr) {
         LOGE("init display node failed");
         return false;
     }
+    rsDisplayNode_->SetSkipCheckInMultiInstance(true);
     rsDisplayNode_->SetFrame(0, 0, windowWidth_, windowHeight_);
     rsDisplayNode_->SetBounds(0, 0, windowWidth_, windowHeight_);
     rsDisplayNode_->SetBootAnimation(true);
     rsDisplayNode_->SetBackgroundColor(0xFF000000);
-    if (rsUIContext != nullptr) {
+    // if (rsUIContext != nullptr) {
         auto transaction = rsUIContext->GetRSTransaction();
         if (transaction == nullptr) {
             LOGE("transaction is nullptr");
             return false;
         }
+        transaction->BindScreenId(currentScreenId_);
         transaction->FlushImplicitTransaction();
-    } else {
-        auto transactionProxy = OHOS::Rosen::RSTransactionProxy::GetInstance();
-        if (transactionProxy == nullptr) {
-            LOGE("transactionProxy is nullptr");
-            return false;
-        }
-        transactionProxy->FlushImplicitTransaction();
-    }
+    // } else {
+    //     auto transactionProxy = OHOS::Rosen::RSTransactionProxy::GetInstance();
+    //     if (transactionProxy == nullptr) {
+    //         LOGE("transactionProxy is nullptr");
+    //         return false;
+    //     }
+    //     transactionProxy->FlushImplicitTransaction();
+    // }
     return true;
 }
 
@@ -135,6 +160,7 @@ bool BootAnimationOperation::InitRsSurfaceNode(int32_t degree)
         LOGE("create rsSurfaceNode failed");
         return false;
     }
+    rsSurfaceNode_->SetSkipCheckInMultiInstance(true);
     LOGI("rotation degree: %{public}d", degree);
     rsSurfaceNode_->SetRotation(degree);
     rsSurfaceNode_->SetPositionZ(MAX_ZORDER);
@@ -142,9 +168,23 @@ bool BootAnimationOperation::InitRsSurfaceNode(int32_t degree)
     rsSurfaceNode_->SetBackgroundColor(0xFF000000);
     rsSurfaceNode_->SetFrameGravity(Rosen::Gravity::RESIZE_ASPECT);
     rsSurfaceNode_->SetBootAnimation(true);
-    OHOS::Rosen::RSTransaction::FlushImplicitTransaction();
+    if (auto rsUIContext = rsUIDirector_->GetRSUIContext()) {
+        auto transaction = rsUIContext->GetRSTransaction();
+        if (transaction == nullptr) {
+            LOGE("transaction is nullptr");
+            return false;
+        }
+        transaction->FlushImplicitTransaction();
+    }
     rsSurfaceNode_->AttachToDisplay(currentScreenId_);
-    OHOS::Rosen::RSTransaction::FlushImplicitTransaction();
+    if (auto rsUIContext = rsUIDirector_->GetRSUIContext()) {
+        auto transaction = rsUIContext->GetRSTransaction();
+        if (transaction == nullptr) {
+            LOGE("transaction is nullptr");
+            return false;
+        }
+        transaction->FlushImplicitTransaction();
+    }
     if (!system::GetBoolParameter(BOOT_ANIMATION_READY, false)) {
         system::SetParameter(BOOT_ANIMATION_READY, "true");
         LOGI("set boot animation ready true");
@@ -213,13 +253,13 @@ bool BootAnimationOperation::InitRsSurface()
 #ifdef ACE_ENABLE_GL
     LOGI("init egl context start");
     if (Rosen::RSSystemProperties::GetGpuApiType() == OHOS::Rosen::GpuApiType::OPENGL) {
-        OHOS::Rosen::RenderContext* rc = OHOS::Rosen::RenderContextFactory::GetInstance().CreateEngine();
+        auto rc = OHOS::Rosen::RenderContext::Create();
         if (rc == nullptr) {
             LOGE("init egl context failed");
             return false;
         } else {
             LOGI("init egl context success");
-            rc->InitializeEglContext();
+            rc->Init();
             rsSurface_->SetRenderContext(rc);
         }
     }

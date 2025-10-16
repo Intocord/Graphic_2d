@@ -47,8 +47,11 @@ struct RSB_EXPORT ConnectToServiceInfo : public Parcelable {
 public:
     ConnectToServiceInfo() = default;
     ConnectToServiceInfo(const sptr<IRemoteObject>& serviceToRenderConnection,
-        const sptr<IRemoteObject>& clientToRenderConnection, const sptr<RSScreenProperty>& vsyncToken) :
-        serviceToRenderConnection_(serviceToRenderConnection), clientToRenderConnection_(clientToRenderConnection),
+        const sptr<IRemoteObject>& composerToRenderConnection,
+        const sptr<IRemoteObject>& connectToRenderConnection, const sptr<IRemoteObject>& vsyncToken) :
+        serviceToRenderConnection_(serviceToRenderConnection),
+        composerToRenderConnection_(composerToRenderConnection),
+        connectToRenderConnection_(connectToRenderConnection),
         vsyncToken_(vsyncToken)
     {}
     ~ConnectToServiceInfo() = default;
@@ -57,7 +60,8 @@ public:
     static ConnectToServiceInfo* Unmarshalling(Parcel& data);
 
     sptr<IRemoteObject> serviceToRenderConnection_ = nullptr;
-    sptr<IRemoteObject> clientToRenderConnection_ = nullptr;
+    sptr<IRemoteObject> composerToRenderConnection_ = nullptr;
+    sptr<IRemoteObject> connectToRenderConnection_ = nullptr;
     sptr<IRemoteObject> vsyncToken_ = nullptr;
 };
 } // namespace Rosen

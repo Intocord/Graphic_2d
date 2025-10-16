@@ -1,0 +1,26 @@
+diff a/rosen/modules/render_service/main/render_server/rs_render_process_manager_agent.cpp b/rosen/modules/render_service/main/render_server/rs_render_process_manager_agent.cpp	(rejected hunks)
+@@ -36,24 +36,6 @@ void RSRenderProcessManagerAgent::HandleHwcPackageEvent(uint32_t listSize, const
+     renderProcessManager_->HandleHwcPackageEvent(listSize, packageList);
+ }
+ 
+-void RSRenderProcessManagerAgent::SetBehindWindowFilterEnabled(bool enabled)
+-{
+-    if (renderProcessManager_ == nullptr) {
+-        RS_LOGE("dmulti_process RSRenderProcessManagerAgent renderProcessManager_ is nullptr");
+-        return;
+-    }
+-    renderProcessManager_->SetBehindWindowFilterEnabled(enabled);
+-}
+-
+-void RSRenderProcessManagerAgent::GetBehindWindowFilterEnabled(bool &enabled)
+-{
+-    if (renderProcessManager_ == nullptr) {
+-        RS_LOGE("dmulti_process RSRenderProcessManagerAgent renderProcessManager_ is nullptr");
+-        return;
+-    }
+-    renderProcessManager_->GetBehindWindowFilterEnabled(enabled);
+-}
+-
+ bool RSRenderProcessManagerAgent::RegisterTypeface(uint64_t globalUniqueId,
+     std::shared_ptr<Drawing::Typeface>& typeface)
+ {

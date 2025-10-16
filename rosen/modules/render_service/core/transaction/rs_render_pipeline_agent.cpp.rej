@@ -1,0 +1,18 @@
+diff a/rosen/modules/render_service/core/transaction/rs_render_pipeline_agent.cpp b/rosen/modules/render_service/core/transaction/rs_render_pipeline_agent.cpp	(rejected hunks)
+@@ -236,6 +236,16 @@ ErrCode RSRenderPipelineAgent::SetForceRefresh(const std::string &nodeIdStr, boo
+     return ERR_INVALID_VALUE;
+ }
+ 
++int32_t RSRenderPipelineAgent::NotifyScreenRefresh(ScreenId screenId)
++{
++    if (rsRenderPipeline_ == nullptr) {
++        RS_LOGE("dmulti_process RSRenderPipelineAgent renderPipeline is nullptr");
++        return -1;
++    }
++    rsRenderPipeline_->OnScreenRefresh(screenId);
++    return 0;
++}
++
+ void RSRenderPipelineAgent::DoDump(std::unordered_set<std::u16string> &argSets)
+ {
+     if (rsRenderPipeline_ != nullptr) {

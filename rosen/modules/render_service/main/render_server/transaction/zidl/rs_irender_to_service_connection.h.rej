@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service/main/render_server/transaction/zidl/rs_irender_to_service_connection.h b/rosen/modules/render_service/main/render_server/transaction/zidl/rs_irender_to_service_connection.h	(rejected hunks)
+@@ -32,7 +32,7 @@ public:
+     virtual int32_t NotifyRenderProcessInitFinished() = 0;
+     virtual void DumpCallback(int pid, unsigned long screenId, std::string& dumpString) = 0;
+     virtual sptr<HgmServiceToProcessInfo> NotifyRenderServiceProcessHgmFrameRate(uint64_t timestamp, uint64_t vsyncId,
+-        const sptr<HgmProcessToServiceInfo>& processToServiceInfo) = 0;
++        std::unordered_set<ScreenId> screenIds, const sptr<HgmProcessToServiceInfo>& processToServiceInfo) = 0;
+ };
+ 
+ } // namespace Rosen

@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service_base/src/platform/ohos/transaction/zidl/rs_client_to_render_connection_proxy.h b/rosen/modules/render_service_base/src/platform/ohos/transaction/zidl/rs_client_to_render_connection_proxy.h	(rejected hunks)
+@@ -122,8 +122,6 @@ public:
+     ErrCode SetSystemAnimatedScenes(
+         SystemAnimatedScenes systemAnimatedScenes, bool isRegularAnimation, bool& success) override;
+ 
+-    ErrCode NotifyHgmConfigEvent(const std::string &eventName, bool state) override;
+-
+     // chenke fix : 蓝区新增的，需要在client_to_render适配
+     // ErrCode NotifyXComponentExpectedFrameRate(const std::string& id, int32_t expectedFrameRate) override;
+ 

@@ -22,14 +22,13 @@
 #include "sync_fence.h"
 #include "common/rs_optional_trace.h"
 #include "screen_manager/rs_screen_manager.h"
-#include "pipeline/hardware_thread/rs_hardware_thread.h"
 namespace OHOS {
 namespace Rosen {
 
 RSRenderServiceListener::~RSRenderServiceListener() {}
 
-RSRenderServiceListener::RSRenderServiceListener(std::weak_ptr<RSSurfaceRenderNode> surfaceRenderNode)
-    : surfaceRenderNode_(surfaceRenderNode)
+RSRenderServiceListener::RSRenderServiceListener(std::weak_ptr<RSSurfaceRenderNode> surfaceRenderNode, RSUniRenderThread* uniRenderThread)
+    : surfaceRenderNode_(surfaceRenderNode), uniRenderThread_(uniRenderThread)
 {}
 
 void RSRenderServiceListener::OnBufferAvailable()
@@ -180,21 +179,12 @@ void RSRenderServiceListener::CleanLayerBufferCache()
         return;
     }
     uint64_t surfaceId = consumer->GetUniqueId();
-    RSHardwareThread::Instance().PostTask([surfaceId]() {
-        sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
-        if (!screenManager) {
-            RS_LOGE("RSRenderServiceListener get screenManager fail!");
-            return;
+    auto rsRenderComposerClientMap = uniRenderThread_->GetRSRenderComposerClientMap();
+    for (auto iter = rsRenderComposerClientMap.begin(); iter != rsRenderComposerClientMap.end(); iter++) {
+        if (iter->second->GetRSLayer(node->GetId()) != nullptr) {
+            iter->second->CleanLayerBufferBySurfaceId(surfaceId);
         }
-        std::vector<ScreenId> screenIds = screenManager->GetAllScreenIds();
-        for (size_t i = 0; i < screenIds.size(); ++i) {
-            auto output = screenManager->GetOutput(screenIds[i]);
-            if (output == nullptr) {
-                continue;
-            }
-            output->CleanLayerBufferBySurfaceId(surfaceId);
-        }
-    });
+    }
 }
 
 void RSRenderServiceListener::OnGoBackground()
@@ -213,7 +203,7 @@ void RSRenderServiceListener::OnGoBackground()
         RSMainThread::Instance()->AddToUnmappedCacheSet(tmpSet);
         surfaceHandler->ResetBufferAvailableCount();
         surfaceHandler->CleanCache();
-        node->UpdateBufferInfo(nullptr, {}, nullptr, nullptr);
+        node->UpdateBufferInfo(nullptr, nullptr, {}, nullptr, nullptr, nullptr);
         node->SetNotifyRTBufferAvailable(false);
         node->SetContentDirty();
         node->ResetHardwareEnabledStates();

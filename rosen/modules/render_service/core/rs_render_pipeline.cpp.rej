@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service/core/rs_render_pipeline.cpp b/rosen/modules/render_service/core/rs_render_pipeline.cpp	(rejected hunks)
+@@ -947,6 +947,7 @@ ErrCode RSRenderPipeline::GetHdrOnDuration(int64_t& hdrOnDuration)
+     }
+     hdrOnDuration = rsHdrCollection->GetHdrOnDuration();
+     rsHdrCollection->ResetHdrOnDuration();
++    return ERR_OK;
+ }
+ } // namespace Rosen
+ } // namespace OHOS
+\ No newline at end of file

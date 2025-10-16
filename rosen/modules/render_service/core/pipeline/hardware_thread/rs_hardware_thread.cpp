@@ -138,11 +138,11 @@ void RSHardwareThread::Start()
                 RsVulkanContext::GetSingleton().SetIsProtected(false);
             }
 #endif
-            auto screenManager = CreateOrGetScreenManager();
-            if (screenManager == nullptr || !screenManager->Init()) {
-                RS_LOGE("RSHardwareThread CreateOrGetScreenManager or init fail.");
-                return;
-            }
+            // auto screenManager = CreateOrGetScreenManager();
+            // if (screenManager == nullptr || !screenManager->Init()) {
+            //     RS_LOGE("RSHardwareThread CreateOrGetScreenManager or init fail.");
+            //     return;
+            // } // todo 
 #ifdef RES_SCHED_ENABLE
             SubScribeSystemAbility();
 #endif
@@ -157,7 +157,7 @@ void RSHardwareThread::Start()
         OnPrepareComplete(surface, param, data);
     };
     if (hdiBackend_ != nullptr) {
-        hdiBackend_->RegPrepareComplete(onPrepareCompleteFunc, this);
+        // hdiBackend_->RegPrepareComplete(onPrepareCompleteFunc, this, 0);
     }
 }
 
@@ -239,14 +239,14 @@ void RSHardwareThread::ClearRefreshRateCounts(std::string& dumpString)
     RS_LOGD("RefreshRateCounts refresh rate counts info is cleared");
 }
 
-void PrintHiperfSurfaceLog(const std::string& counterContext, uint64_t counter)
-{
-#ifdef HIPERF_TRACE_ENABLE
-    RS_LOGW("hiperf_surface_%{public}s %{public}" PRIu64, counterContext.c_str(), counter);
-#endif
-}
+// void PrintHiperfSurfaceLog(const std::string& counterContext, uint64_t counter)
+// {
+// #ifdef HIPERF_TRACE_ENABLE
+//     RS_LOGW("hiperf_surface_%{public}s %{public}" PRIu64, counterContext.c_str(), counter);
+// #endif
+// }
 
-void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vector<LayerInfoPtr>& layers)
+void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vector<RSLayerPtr>& layers)
 {
     if (!handler_) {
         RS_LOGE("CommitAndReleaseLayers handler is nullptr");
@@ -254,7 +254,7 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
     }
     delayTime_ = 0;
     RSTimer timer("Hardware", HARDWARE_TIMEOUT);
-    LayerComposeCollection::GetInstance().UpdateUniformOrOfflineComposeFrameNumberForDFX(layers.size());
+    // LayerComposeCollection::GetInstance().UpdateUniformOrOfflineComposeFrameNumberForDFX(layers.size());
     hgmHardwareUtils_.UpdateRefreshRateParam();
     RefreshRateParam param = hgmHardwareUtils_.GetRefreshRateParam();
     auto& hgmCore = OHOS::Rosen::HgmCore::Instance();
@@ -266,7 +266,7 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
 #endif
     RSTaskMessage::RSTask task = [this, output = output, layers = layers, param = param,
         currentRate = currentRate, hasGameScene = hasGameScene, curScreenId = curScreenId]() {
-        PrintHiperfSurfaceLog("counter3", static_cast<uint64_t>(layers.size()));
+        // PrintHiperfSurfaceLog("counter3", static_cast<uint64_t>(layers.size()));
         int64_t startTime = GetCurTimeCount();
         std::string surfaceName = GetSurfaceNameInLayers(layers);
         RS_LOGD("CommitAndReleaseLayers task execute, %{public}s", surfaceName.c_str());
@@ -277,7 +277,7 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
         int64_t startTimeNs = 0;
         int64_t endTimeNs = 0;
 
-        RSFirstFrameNotifier::GetInstance().ExecIfFirstFrameCommit(output->GetScreenId());
+        // RSFirstFrameNotifier::GetInstance().ExecIfFirstFrameCommit(output->GetScreenId());
 
         RS_LOGI_IF(DEBUG_COMPOSER, "CommitAndReleaseData hasGameScene is %{public}d %{public}s",
             hasGameScene, surfaceName.c_str());
@@ -363,7 +363,7 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
     };
     RSBaseRenderUtil::IncAcquiredBufferCount();
     unExecuteTaskNum_++;
-    RSMainThread::Instance()->SetHardwareTaskNum(unExecuteTaskNum_.load());
+    // RSMainThread::Instance()->SetHardwareTaskNum(unExecuteTaskNum_.load());
     RS_LOGI_IF(DEBUG_COMPOSER, "CommitAndReleaseData hgmCore's LtpoEnabled is %{public}d", hgmCore.GetLtpoEnabled());
     int64_t currTime = SystemTime();
     if (IsDelayRequired(hgmCore, param, output, hasGameScene)) {
@@ -419,7 +419,7 @@ void RSHardwareThread::EndCheck(RSTimer timer)
     }
 }
 
-void RSHardwareThread::ChangeLayersForActiveRectOutside(std::vector<LayerInfoPtr>& layers, ScreenId screenId)
+void RSHardwareThread::ChangeLayersForActiveRectOutside(std::vector<RSLayerPtr>& layers, ScreenId screenId)
 {
 #ifdef ROSEN_EMULATOR
     RS_LOGD("emulator device do not need add layer");
@@ -439,20 +439,21 @@ void RSHardwareThread::ChangeLayersForActiveRectOutside(std::vector<LayerInfoPtr
     }
     const RectI& maskRect = screenInfo.maskRect;
     if (maskRect.width_ > 0 && maskRect.height_ > 0) {
-        auto solidColorLayer = HdiLayerInfo::CreateHdiLayerInfo();
-        solidColorLayer->SetZorder(INT_MAX - 1);
-        solidColorLayer->SetTransform(GraphicTransformType::GRAPHIC_ROTATE_NONE);
-        GraphicIRect dstRect = {maskRect.left_, maskRect.top_, maskRect.width_, maskRect.height_};
-        solidColorLayer->SetLayerSize(dstRect);
-        solidColorLayer->SetIsMaskLayer(true);
-        solidColorLayer->SetCompositionType(GraphicCompositionType::GRAPHIC_COMPOSITION_SOLID_COLOR);
-        bool debugFlag = (system::GetParameter("debug.foldscreen.shaft.color", "0") == "1");
-        if (debugFlag) {
-            solidColorLayer->SetLayerColor({0, 255, 0, 255});
-        } else {
-            solidColorLayer->SetLayerColor({0, 0, 0, 255});
-        }
-        layers.emplace_back(solidColorLayer);
+        // todo adapt
+        // auto solidColorLayer = HdiLayerInfo::CreateHdiLayerInfo();
+        // solidColorLayer->SetZorder(INT_MAX - 1);
+        // solidColorLayer->SetTransform(GraphicTransformType::GRAPHIC_ROTATE_NONE);
+        // GraphicIRect dstRect = {maskRect.left_, maskRect.top_, maskRect.width_, maskRect.height_};
+        // solidColorLayer->SetLayerSize(dstRect);
+        // solidColorLayer->SetIsMaskLayer(true);
+        // solidColorLayer->SetCompositionType(GraphicCompositionType::GRAPHIC_COMPOSITION_SOLID_COLOR);
+        // bool debugFlag = (system::GetParameter("debug.foldscreen.shaft.color", "0") == "1");
+        // if (debugFlag) {
+        //     solidColorLayer->SetLayerColor({0, 255, 0, 255});
+        // } else {
+        //     solidColorLayer->SetLayerColor({0, 0, 0, 255});
+        // }
+        // layers.emplace_back(solidColorLayer);
     }
     using RSRcdManager = RSSingleton<RoundCornerDisplayManager>;
     for (auto& layerInfo : layers) {
@@ -475,7 +476,7 @@ void RSHardwareThread::ChangeLayersForActiveRectOutside(std::vector<LayerInfoPtr
     }
 }
 
-std::string RSHardwareThread::GetSurfaceNameInLayers(const std::vector<LayerInfoPtr>& layers)
+std::string RSHardwareThread::GetSurfaceNameInLayers(const std::vector<RSLayerPtr>& layers)
 {
     std::string surfaceName = "SurfaceName: [";
     bool isFirst = true;
@@ -494,7 +495,7 @@ std::string RSHardwareThread::GetSurfaceNameInLayers(const std::vector<LayerInfo
     return surfaceName;
 }
 
-std::string RSHardwareThread::GetSurfaceNameInLayersForTrace(const std::vector<LayerInfoPtr>& layers)
+std::string RSHardwareThread::GetSurfaceNameInLayersForTrace(const std::vector<RSLayerPtr>& layers)
 {
     uint32_t count = layers.size();
     uint32_t max = 0;
@@ -526,7 +527,7 @@ std::string RSHardwareThread::GetSurfaceNameInLayersForTrace(const std::vector<L
     return surfaceName;
 }
 
-void RSHardwareThread::RecordTimestamp(const std::vector<LayerInfoPtr>& layers)
+void RSHardwareThread::RecordTimestamp(const std::vector<RSLayerPtr>& layers)
 {
     uint64_t currentTime = static_cast<uint64_t>(
         std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -588,7 +589,8 @@ void RSHardwareThread::CalculateDelayTime(OHOS::Rosen::HgmCore& hgmCore, Refresh
     int64_t periodNum = 0;
     int64_t idealPeriod = hgmCore.GetIdealPeriod(currentRate);
     int64_t period  = CreateVSyncSampler()->GetHardwarePeriod();
-    uint64_t dvsyncOffset = RSMainThread::Instance()->GetRealTimeOffsetOfDvsync(param.frameTimestamp);
+    uint64_t dvsyncOffset = 0;
+    // uint64_t dvsyncOffset = RSMainThread::Instance()->GetRealTimeOffsetOfDvsync(param.frameTimestamp);
     int64_t compositionTime = period;
 
     if (!hgmCore.GetLtpoEnabled()) {
@@ -748,7 +750,7 @@ void RSHardwareThread::OnScreenVBlankIdleCallback(ScreenId screenId, uint64_t ti
     hgmHardwareUtils_.SetScreenVBlankIdle(screenId);
 }
 
-bool RSHardwareThread::IsDropDirtyFrame(const std::vector<LayerInfoPtr>& layerInfos, uint32_t screenId)
+bool RSHardwareThread::IsDropDirtyFrame(const std::vector<RSLayerPtr>& layerInfos, uint32_t screenId)
 {
 #ifdef ROSEN_EMULATOR
     RS_LOGD("emulator device do not need drop dirty frame");
@@ -799,7 +801,7 @@ void RSHardwareThread::OnPrepareComplete(sptr<Surface>& surface,
     }
 
     if (redrawCb_ != nullptr) {
-        redrawCb_(surface, param.layers, param.screenId);
+        redrawCb_(surface, param.layers);
     }
 }
 
@@ -856,7 +858,7 @@ std::shared_ptr<RSSurfaceOhos> RSHardwareThread::CreateFrameBufferSurfaceOhos(co
     return rsSurface;
 }
 
-void RSHardwareThread::RedrawScreenRCD(RSPaintFilterCanvas& canvas, const std::vector<LayerInfoPtr>& layers)
+void RSHardwareThread::RedrawScreenRCD(RSPaintFilterCanvas& canvas, const std::vector<RSLayerPtr>& layers)
 {
     RS_TRACE_NAME("RSHardwareThread::RedrawScreenRCD");
     using RSRcdManager = RSSingleton<RoundCornerDisplayManager>;
@@ -888,8 +890,9 @@ void RSHardwareThread::RedrawScreenRCD(RSPaintFilterCanvas& canvas, const std::v
     }
 }
 
-void RSHardwareThread::Redraw(const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers, uint32_t screenId)
+void RSHardwareThread::Redraw(const sptr<Surface>& surface, const std::vector<RSLayerPtr>& layers)
 {
+    /*
     RS_TRACE_NAME("RSHardwareThread::Redraw");
     std::unique_lock<std::mutex> lock(preAllocMutex_, std::try_to_lock);
     auto screenManager = CreateOrGetScreenManager();
@@ -993,6 +996,7 @@ void RSHardwareThread::Redraw(const sptr<Surface>& surface, const std::vector<La
 #endif
     renderFrame->Flush();
     RS_LOGD("RsDebug Redraw flush frame buffer end");
+    */
 }
 
 void RSHardwareThread::AddRefreshRateCount(const OutputPtr& output)
@@ -1043,7 +1047,7 @@ void RSHardwareThread::SubScribeSystemAbility()
 }
 
 #ifdef USE_VIDEO_PROCESSING_ENGINE
-GraphicColorGamut RSHardwareThread::ComputeTargetColorGamut(const std::vector<LayerInfoPtr>& layers)
+GraphicColorGamut RSHardwareThread::ComputeTargetColorGamut(const std::vector<RSLayerPtr>& layers)
 {
     using namespace HDI::Display::Graphic::Common::V1_0;
     GraphicColorGamut colorGamut = GRAPHIC_COLOR_GAMUT_SRGB;
@@ -1106,7 +1110,7 @@ bool RSHardwareThread::IsAllRedraw(const std::vector<LayerInfoPtr>& layers)
     return true;
 }
 
-GraphicPixelFormat RSHardwareThread::ComputeTargetPixelFormat(const std::vector<LayerInfoPtr>& layers)
+GraphicPixelFormat RSHardwareThread::ComputeTargetPixelFormat(const std::vector<RSLayerPtr>& layers)
 {
     using namespace HDI::Display::Graphic::Common::V1_0;
     GraphicPixelFormat pixelFormat = GRAPHIC_PIXEL_FMT_RGBA_8888;

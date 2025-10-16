@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service_base/src/pipeline/rs_surface_render_node.cpp b/rosen/modules/render_service_base/src/pipeline/rs_surface_render_node.cpp	(rejected hunks)
+@@ -1524,7 +1523,7 @@ void RSSurfaceRenderNode::NeedClearPreBuffer(std::set<uint32_t>& bufferCacheSet)
+         bufferCacheSet.insert(preBuffer->GetSeqNum());
+         RS_OPTIONAL_TRACE_NAME_FMT("NeedClearPreBuffer preBufferSeqNum:%d", preBuffer->GetSeqNum());
+     }
+-    surfaceParams->SetPreBuffer(nullptr);
++    surfaceParams->SetPreBuffer(nullptr, nullptr);
+     AddToPendingSyncList();
+ #endif
+ }

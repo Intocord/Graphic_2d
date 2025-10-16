@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef COMPOSER_CLIENT_PIPELINE_RS_LAYER_CONTEXT_H
-#define COMPOSER_CLIENT_PIPELINE_RS_LAYER_CONTEXT_H
+#ifndef RENDER_SERVICE_COMPOSER_CLIENT_PIPELINE_RS_LAYER_CONTEXT_H
+#define RENDER_SERVICE_COMPOSER_CLIENT_PIPELINE_RS_LAYER_CONTEXT_H
 
 #include <functional>
 #include <memory>
@@ -22,12 +22,14 @@
 
 #include "rs_layer.h"
 #include "rs_layer_transaction_handler.h"
-#include "irs_composer_connection.h"
+#include "irs_render_to_composer_connection.h"
 
 namespace OHOS {
 namespace Rosen {
 
-class RSLayerContext : public std::enable_shared_from_this<RSLayerContext> {
+using OnBufferReleaseFunc = std::function<void(uint64_t, sptr<SyncFence>)>;
+
+class RSC_EXPORT RSLayerContext : public std::enable_shared_from_this<RSLayerContext> {
 public:
     RSLayerContext();
     RSLayerContext(const RSLayerContext&) = delete;
@@ -37,7 +39,7 @@ public:
     virtual ~RSLayerContext() = default;
 
     std::shared_ptr<RSLayerTransactionHandler> GetRSLayerTransaction() const;
-    void SetRSRenderComposerClientConnection(const sptr<IRSComposerConnection>& conn);
+    void SetRSRenderComposerClientConnection(sptr<IRSRenderToComposerConnection> conn);
 
     void AddRSLayer(const std::shared_ptr<RSLayer>& rsLayer);
     void RemoveRSLayer(const std::shared_ptr<RSLayer>& rsLayer);
@@ -45,17 +47,33 @@ public:
     void UpdateRSLayerCmdProperty(RSLayerId rsLayerId);
     std::shared_ptr<RSLayer> GetRSLayer(RSLayerId rsLayerId) const;
 
-    void CommitRSLayer(ScreenInfo& screenInfo);
+    void CommitRSLayer(CommitLayerInfo& commitLayerInfo);
     void ReleaseLayerBuffers(uint64_t screenId,
-        std::vector<std::pair<uint64_t, sptr<SyncFence>>>& releaseBufferFenceVec);
+        std::vector<std::tuple<RSLayerId, bool, GraphicPresentTimestamp>>& timestampVec,
+        std::vector<std::tuple<RSLayerId, sptr<SurfaceBuffer>, sptr<SyncFence>>>& releaseBufferFenceVec);
+    void ClearFrameBufferIfNeed();
+    void CleanLayerBufferBySurfaceId(uint64_t surfaceId);
+    void DumpLayersInfo(std::string &dumpString);
+    void DumpCurrentFrameLayers();
+
+    bool RegistOnBufferReleaseFunc(OnBufferReleaseFunc onBufferReleaseFunc)
+    {
+        if (onBufferReleaseFunc_ == nullptr) {
+            onBufferReleaseFunc_ = onBufferReleaseFunc;
+        }
+        return true;
+    }
 
 private:
+    void ANCOTransactionOnComplete(const std::shared_ptr<RSLayer>& layerInfo, const sptr<SyncFence>& previousReleaseFence);
     mutable std::recursive_mutex rsLayerTransMutex_;
     std::shared_ptr<RSLayerTransactionHandler> rsLayerTransactionHandler_;
     mutable std::mutex rsLayerMutex_;
     std::unordered_map<RSLayerId, std::shared_ptr<RSLayer>> rsLayers_;
+    sptr<IRSRenderToComposerConnection> rsComposerConnection_;
 
+    OnBufferReleaseFunc onBufferReleaseFunc_ = nullptr;
 };
-}
-}
-#endif // COMPOSER_CLIENT_PIPELINE_RS_LAYER_CONTEXT_H
+} // namespace Rosen
+} // namespace OHOS
+#endif // RENDER_SERVICE_COMPOSER_CLIENT_PIPELINE_RS_LAYER_CONTEXT_H

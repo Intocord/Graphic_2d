@@ -1,0 +1,9 @@
+diff a/rosen/modules/render_service_base/include/params/rs_screen_render_params.h b/rosen/modules/render_service_base/include/params/rs_screen_render_params.h	(rejected hunks)
+@@ -231,6 +240,7 @@ private:
+     bool isAccumulatedDirty_ = false;
+     bool isAccumulatedHdrStatusChanged_ = false;
+     bool isVirtualSurfaceChanged_ = false;
++    bool isEqualVsyncPeriod_ = true;
+     float brightnessRatio_ = 1.0f;
+     float hdrBrightnessRatio_ = 1.0f;
+     float zOrder_ = 0.0f;

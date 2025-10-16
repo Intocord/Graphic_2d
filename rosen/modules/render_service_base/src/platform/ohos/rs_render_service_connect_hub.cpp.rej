@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service_base/src/platform/ohos/rs_render_service_connect_hub.cpp b/rosen/modules/render_service_base/src/platform/ohos/rs_render_service_connect_hub.cpp	(rejected hunks)
+@@ -65,7 +65,7 @@ RSRenderServiceConnectHub::~RSRenderServiceConnectHub() noexcept
+         return;
+     }
+ 
+-    renderService_->RemoveConnection(token_); // chenke fix
++    // renderService_->RemoveConnection(token_); // chenke fix
+     if (renderService_->AsObject() && deathRecipient_) {
+         renderService_->AsObject()->RemoveDeathRecipient(deathRecipient_);
+     }

@@ -1,0 +1,9 @@
+diff a/rosen/modules/render_service/core/pipeline/render_thread/rs_uni_render_processor.cpp b/rosen/modules/render_service/core/pipeline/render_thread/rs_uni_render_processor.cpp	(rejected hunks)
+@@ -92,6 +93,7 @@ bool RSUniRenderProcessor::UpdateMirrorInfo(DrawableV2::RSLogicalDisplayRenderNo
+ void RSUniRenderProcessor::PostProcess()
+ {
+     uniComposerAdapter_->CommitLayers();
++    LayerComposeCollection::GetInstance().UpdateUniformOrOfflineComposeFrameNumberForDFX(layers_.size());
+     RS_LOGD("RSUniRenderProcessor::PostProcess layers_:%{public}zu", layers_.size());
+ }
+ 

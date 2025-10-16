@@ -1,0 +1,13 @@
+diff a/rosen/modules/render_service/core/rs_render_pipeline_agent.h b/rosen/modules/render_service/core/rs_render_pipeline_agent.h	(rejected hunks)
+@@ -26,6 +26,11 @@ public:
+     ~RSRenderPipelineAgent() = default;
+ 
+     void ReleaseLayerBuffers(uint64_t screenId, std::vector<std::pair<uint64_t, sptr<SyncFence>>>& releaseBufferFenceVec);
++    bool GetHighContrastTextState();
++    ErrCode SetCurtainScreenUsingStatus(bool isCurtainScreenOn);
++    ErrCode GetBitmap(NodeId id, Drawing::Bitmap& bitmap, bool& success);
++    ErrCode CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config, sptr<Surface>& sfc,
++        bool unobscured = false);
+ 
+ private:
+     // TODO: maybe do not use reference of a std::shared pointer

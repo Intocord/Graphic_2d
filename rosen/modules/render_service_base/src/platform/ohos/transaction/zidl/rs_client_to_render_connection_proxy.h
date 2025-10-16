@@ -20,6 +20,7 @@
 #include <memory>
 #include <platform/ohos/transaction/rs_irender_service_connection_ipc_interface_code.h>
 #include <platform/ohos/transaction/zidl/rs_iclient_to_render_connection.h>
+#include "platform/ohos/transaction/rs_irender_connection_token.h"
 
 #include "sandbox_utils.h"
 
@@ -27,29 +28,29 @@
 
 namespace OHOS {
 namespace Rosen {
+
+class RSIConnectionToken;
+
 class RSClientToRenderConnectionProxy : public IRemoteProxy<RSIClientToRenderConnection> {
 public:
     explicit RSClientToRenderConnectionProxy(const sptr<IRemoteObject>& impl);
     virtual ~RSClientToRenderConnectionProxy() noexcept = default;
 
-    sptr<RSIClientToRenderConnection> ForkConnection(sptr<RSIConnectionToken> token) override;
+    // chenke fix: IDL
+    ErrCode CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData) override;
+    ErrCode ExecuteSynchronousTask(const std::shared_ptr<RSSyncTask>& task) override;
 
-    void CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData) override;
-    void ExecuteSynchronousTask(const std::shared_ptr<RSSyncTask>& task) override;
+    // chenke fix: 缺少getMemoryGraphic几个方法
 
-    bool CreateNode(const RSSurfaceRenderNodeConfig& config) override;
-    bool CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId) override;
-    sptr<Surface> CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config, bool unobscured = false) override;
+    ErrCode CreateNode(const RSSurfaceRenderNodeConfig& config, bool& success) override;
+    ErrCode CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId, bool& success) override;
+    ErrCode CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config, sptr<Surface>& sfc,
+        bool unobscured = false) override;
 
-    int32_t GetPixelMapByProcessId(std::vector<PixelMapInfo>& pixelMapInfoVector, pid_t pid) override;
+    // chenke fix: IDL整改接口, overrides a member function but is not marked 'override'
+    ErrCode SetFocusAppInfo(const FocusAppInfo& info, int32_t& repCode) override;
 
-    std::shared_ptr<Media::PixelMap> CreatePixelMapFromSurface(sptr<Surface> surface, const Rect &srcRect) override;
-
-    int32_t SetFocusAppInfo(
-        int32_t pid, int32_t uid, const std::string &bundleName, const std::string &abilityName,
-        uint64_t focusNodeId) override;
-
-    bool SetWatermark(const std::string& name, std::shared_ptr<Media::PixelMap> watermark) override;
+    ErrCode SetLayerTopForHWC(NodeId nodeId, bool isTop, uint32_t zOrder) override;
 
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
     int32_t SetPointerColorInversionConfig(float darkBuffer, float brightBuffer,
@@ -62,15 +63,9 @@ public:
     int32_t UnRegisterPointerLuminanceChangeCallback() override;
 #endif
 
-    ErrCode GetShowRefreshRateEnabled(bool& enable) override;
+    ErrCode ForceRefreshOneFrameWithNextVSync() override;
 
-    void SetShowRefreshRateEnabled(bool enabled, int32_t type) override;
-
-    ErrCode MarkPowerOffNeedProcessOneFrame() override;
-
-    void ForceRefreshOneFrameWithNextVSync() override;
-
-    void RegisterApplicationAgent(uint32_t pid, sptr<IApplicationAgent> app) override;
+    ErrCode RegisterApplicationAgent(uint32_t pid, sptr<IApplicationAgent> app) override;
 
     void TakeSurfaceCapture(NodeId id, sptr<RSISurfaceCaptureCallback> callback,
         const RSSurfaceCaptureConfig& captureConfig, const RSSurfaceCaptureBlurParam& blurParam,
@@ -84,7 +79,7 @@ public:
     void TakeSelfSurfaceCapture(NodeId id, sptr<RSISurfaceCaptureCallback> callback,
         const RSSurfaceCaptureConfig& captureConfig) override;
 
-    void SetWindowFreezeImmediately(NodeId id, bool isFreeze, sptr<RSISurfaceCaptureCallback> callback,
+    ErrCode SetWindowFreezeImmediately(NodeId id, bool isFreeze, sptr<RSISurfaceCaptureCallback> callback,
         const RSSurfaceCaptureConfig& captureConfig, const RSSurfaceCaptureBlurParam& blurParam) override;
 
     void TakeUICaptureInRange(
@@ -99,75 +94,53 @@ public:
     ErrCode SetHwcNodeBounds(
         int64_t rsNodeId, float positionX, float positionY, float positionZ, float positionW) override;
 
-    void RegisterBufferAvailableListener(
+    ErrCode RegisterBufferAvailableListener(
         NodeId id, sptr<RSIBufferAvailableCallback> callback, bool isFromRenderThread) override;
 
-    void RegisterBufferClearListener(
+    ErrCode RegisterBufferClearListener(
         NodeId id, sptr<RSIBufferClearCallback> callback) override;
 
     ErrCode SetGlobalDarkColorMode(bool isDark) override;
 
-    bool GetBitmap(NodeId id, Drawing::Bitmap& bitmap) override;
-    bool GetPixelmap(NodeId id, std::shared_ptr<Media::PixelMap> pixelmap,
-        const Drawing::Rect* rect, std::shared_ptr<Drawing::DrawCmdList> drawCmdList) override;
+    ErrCode GetBitmap(NodeId id, Drawing::Bitmap& bitmap, bool& success) override;
+
+    ErrCode GetScreenHDRStatus(ScreenId id, HdrStatus& hdrStatus, int32_t& resCode) override;
+
+    ErrCode GetPixelmap(NodeId id, std::shared_ptr<Media::PixelMap> pixelmap,
+        const Drawing::Rect* rect, std::shared_ptr<Drawing::DrawCmdList> drawCmdList, bool& success) override;
     bool RegisterTypeface(uint64_t globalUniqueId, std::shared_ptr<Drawing::Typeface>& typeface) override;
     bool UnRegisterTypeface(uint64_t globalUniqueId) override;
 
-    int32_t RegisterOcclusionChangeCallback(sptr<RSIOcclusionChangeCallback> callback) override;
+    ErrCode RegisterOcclusionChangeCallback(sptr<RSIOcclusionChangeCallback> callback, int32_t& repCode) override;
 
     int32_t RegisterSurfaceOcclusionChangeCallback(
         NodeId id, sptr<RSISurfaceOcclusionChangeCallback> callback, std::vector<float>& partitionPoints) override;
 
     int32_t UnRegisterSurfaceOcclusionChangeCallback(NodeId id) override;
 
-    int32_t RegisterHgmConfigChangeCallback(sptr<RSIHgmConfigChangeCallback> callback) override;
-
-    int32_t RegisterHgmRefreshRateModeChangeCallback(sptr<RSIHgmConfigChangeCallback> callback) override;
-
-    int32_t RegisterHgmRefreshRateUpdateCallback(sptr<RSIHgmConfigChangeCallback> callback) override;
-
     int32_t RegisterFirstFrameCommitCallback(sptr<RSIFirstFrameCommitCallback> callback) override;
 
-    ErrCode AvcodecVideoStart(
-        uint64_t uniqueId, const std::string& surfaceName, uint32_t fps, uint64_t reportTime) override;
+    ErrCode SetAppWindowNum(uint32_t num) override;
 
-    ErrCode AvcodecVideoStop(uint64_t uniqueId, const std::string& surfaceName, uint32_t fps) override;
-
-    void SetAppWindowNum(uint32_t num) override;
-
-    bool SetSystemAnimatedScenes(SystemAnimatedScenes systemAnimatedScenes, bool isRegularAnimation) override;
-
-    void ShowWatermark(const std::shared_ptr<Media::PixelMap> &watermarkImg, bool isShow) override;
+    ErrCode SetSystemAnimatedScenes(
+        SystemAnimatedScenes systemAnimatedScenes, bool isRegularAnimation, bool& success) override;
 
     ErrCode ReportJankStats() override;
 
     ErrCode NotifyLightFactorStatus(int32_t lightFactorStatus) override;
 
-    void NotifyPackageEvent(uint32_t listSize, const std::vector<std::string>& packageList) override;
-
-    ErrCode NotifyAppStrategyConfigChangeEvent(const std::string& pkgName, uint32_t listSize,
+    void NotifyAppStrategyConfigChangeEvent(const std::string& pkgName, uint32_t listSize,
         const std::vector<std::pair<std::string, std::string>>& newConfig) override;
 
     ErrCode NotifyHgmConfigEvent(const std::string &eventName, bool state) override;
 
-    void ReportEventResponse(DataBaseRs info) override;
+    // chenke fix : 蓝区新增的，需要在client_to_render适配
+    // ErrCode NotifyXComponentExpectedFrameRate(const std::string& id, int32_t expectedFrameRate) override;
 
-    void ReportEventComplete(DataBaseRs info) override;
-
-    void ReportEventJankFrame(DataBaseRs info) override;
-
-    void ReportRsSceneJankStart(AppInfo info) override;
-
-    void ReportRsSceneJankEnd(AppInfo info) override;
-
-    void ReportGameStateData(GameStateData info) override;
-
-    void SetHardwareEnabled(NodeId id, bool isEnabled, SelfDrawingNodeType selfDrawingType,
+    ErrCode SetHardwareEnabled(NodeId id, bool isEnabled, SelfDrawingNodeType selfDrawingType,
         bool dynamicHardwareEnable) override;
 
-    uint32_t SetHidePrivacyContent(NodeId id, bool needHidePrivacyContent) override;
-
-    ErrCode SetCacheEnabledForRotation(bool isEnabled) override;
+    ErrCode SetHidePrivacyContent(NodeId id, bool needHidePrivacyContent, uint32_t& resCode) override;
 
     std::vector<ActiveDirtyRegionInfo> GetActiveDirtyRegionInfo() override;
 
@@ -175,31 +148,22 @@ public:
 
     ErrCode GetHdrOnDuration(int64_t& hdrOnDuration) override;
 
-    ErrCode SetVmaCacheStatus(bool flag) override;
+    // ErrCode SetVmaCacheStatus(bool flag) override;
 
-    int32_t RegisterUIExtensionCallback(uint64_t userId, sptr<RSIUIExtensionCallback> callback,
-        bool unobscured = false) override;
+    ErrCode SetCurtainScreenUsingStatus(bool isCurtainScreenOn) override;
 
-    void SetCurtainScreenUsingStatus(bool isCurtainScreenOn) override;
-
-    void DropFrameByPid(const std::vector<int32_t> pidList) override;
+    ErrCode DropFrameByPid(const std::vector<int32_t> pidList) override;
 
     void SetFreeMultiWindowStatus(bool enable) override;
 
-    void RegisterSurfaceBufferCallback(pid_t pid, uint64_t uid,
+    ErrCode RegisterSurfaceBufferCallback(pid_t pid, uint64_t uid,
         sptr<RSISurfaceBufferCallback> callback) override;
 
-    void UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid) override;
+    ErrCode UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid) override;
 
-    void SetWindowContainer(NodeId nodeId, bool value) override;
+    ErrCode SetWindowContainer(NodeId nodeId, bool value) override;
 
     bool GetHighContrastTextState() override;
-
-    ErrCode SetBehindWindowFilterEnabled(bool enabled) override;
-
-    ErrCode GetBehindWindowFilterEnabled(bool& enabled) override;
-
-    int32_t GetPidGpuMemoryInMB(pid_t pid, float &gpuMemInMB) override;
 
     void ClearUifirstCache(NodeId id) override;
 
@@ -207,21 +171,19 @@ private:
     bool FillParcelWithTransactionData(
         std::unique_ptr<RSTransactionData>& transactionData, std::shared_ptr<MessageParcel>& data);
 
-    void ReportDataBaseRs(MessageParcel& data, MessageParcel& reply, MessageOption& option, DataBaseRs info);
-
-    void WriteAppInfo(MessageParcel& data, MessageParcel& reply, MessageOption& option, AppInfo info);
-
-    void ReportGameStateDataRs(MessageParcel& data, MessageParcel& reply, MessageOption& option, GameStateData info);
-
     int32_t SendRequest(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option);
 
     ErrCode SetAncoForceDoDirect(bool direct, bool& res) override;
 
-    ErrCode SetForceRefresh(const std::string &nodeIdStr, bool isForceRefresh) override;
-
     void SetColorFollow(const std::string &nodeIdStr, bool isColorFollow) override;
 
     static inline BrokerDelegator<RSClientToRenderConnectionProxy> delegator_;
+
+    ErrCode FreezeScreen(NodeId id, bool isFreeze) override;
+
+    ErrCode TakeSurfaceCaptureWithAllWindows(NodeId id, sptr<RSISurfaceCaptureCallback> callback,
+        const RSSurfaceCaptureConfig& captureConfig, bool checkDrmAndSurfaceLock,
+        RSSurfaceCapturePermissions permissions = RSSurfaceCapturePermissions()) override;
 
     pid_t pid_ = GetRealPid();
     uint32_t transactionDataIndex_ = 0;		

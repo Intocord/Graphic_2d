@@ -1,0 +1,79 @@
+diff a/rosen/modules/render_service/core/drawable/rs_screen_render_node_drawable.cpp b/rosen/modules/render_service/core/drawable/rs_screen_render_node_drawable.cpp	(rejected hunks)
+@@ -39,7 +39,7 @@
+ #include "feature/drm/rs_drm_util.h"
+ #include "feature/power_off_render_skip/rs_power_off_render_skip_manager.h"
+ #include "feature/round_corner_display/rs_round_corner_display_manager.h"
+-#include "feature/round_corner_display/rs_rcd_surface_render_node_drawable.h"
++#include "feature/round_corner_display/rs_rcd_render_manager.h"
+ #include "feature/round_corner_display/rs_message_bus.h"
+ #include "hgm_core.h"
+ 
+@@ -125,32 +125,26 @@ Drawing::Region GetFlippedRegion(const std::vector<RectI>& rects, ScreenInfo& sc
+     return region;
+ }
+ } // namespace
+-// Rcd node will be handled by RS tree in OH 6.0 rcd refactoring, should remove this later
+-void DoScreenRcdTask(RSScreenRenderParams& params, std::shared_ptr<RSProcessor> &processor) //这个函数差异有点大 没改
++
++void DoScreenRcdTask(NodeId id, std::shared_ptr<RSProcessor>& processor, std::unique_ptr<RcdInfo>& rcdInfo,
++    const ScreenInfo& screenInfo)
+ {
+-    if (processor == nullptr) {
+-        RS_LOGD("DoScreenRcdTask has no processor");
++    if (rcdInfo == nullptr || processor == nullptr) {
++        RS_LOGD("DoScreenRcdTask has nullptr processor or rcdInfo");
+         return;
+     }
+-    const auto &screenInfo = params.GetScreenProperty().GetScreenInfo();
+-    if (screenInfo.state != ScreenState::HDI_OUTPUT_ENABLE) {
++    if (!RoundCornerDisplayManager::CheckRcdRenderEnable(screenInfo)) {
+         RS_LOGD("DoScreenRcdTask is not at HDI_OUPUT mode");
+         return;
+     }
+-
+-    bool res = true;
+-    bool resourceChanged = false;
+-    auto drawables = params.GetRoundCornerDrawables();
+-    for (auto drawable : drawables) {
+-        auto rcdDrawable = std::static_pointer_cast<DrawableV2::RSRcdSurfaceRenderNodeDrawable>(drawable);
+-        if (rcdDrawable) {
+-            resourceChanged |= rcdDrawable->IsResourceChanged();
+-            res &= rcdDrawable->DoProcessRenderTask(processor);
+-        }
+-    }
+-    if (resourceChanged && res) {
+-        RSSingleton<RsMessageBus>::GetInstance().SendMsg<NodeId, bool>(
+-            TOPIC_RCD_DISPLAY_HWRESOURCE, params.GetId(), true);
++    if (RSSingleton<RoundCornerDisplayManager>::GetInstance().GetRcdEnable()) {
++        RSSingleton<RoundCornerDisplayManager>::GetInstance().RunHardwareTask(id,
++            [id, &processor, &rcdInfo](void) {
++                auto hardInfo = RSSingleton<RoundCornerDisplayManager>::GetInstance().GetHardwareInfo(id, true);
++                rcdInfo->processInfo = {processor, hardInfo.topLayer, hardInfo.bottomLayer, hardInfo.displayRect,
++                    hardInfo.resourceChanged};
++                RSRcdRenderManager::GetInstance().DoProcessRenderTask(id, rcdInfo->processInfo);
++            });
+     }
+ }
+ 
+@@ -421,8 +415,9 @@ bool RSScreenRenderNodeDrawable::CheckScreenNodeSkip(
+     processor->ProcessScreenSurfaceForRenderThread(*this);
+ 
+     // commit RCD layers
+-
+-    DoScreenRcdTask(params, processor);
++    auto rcdInfo = std::make_unique<RcdInfo>();
++    const auto& screenInfo = params.GetScreenInfo();
++    DoScreenRcdTask(params.GetId(), processor, rcdInfo, screenInfo);
+     // 函数这块有差异
+     processor->PostProcess();
+     return true;
+@@ -1017,7 +1012,8 @@ void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
+     }
+ 
+     // process round corner display
+-    DoScreenRcdTask(*params, processor);
++    auto rcdInfo = std::make_unique<RcdInfo>();
++    DoScreenRcdTask(params->GetId(), processor, rcdInfo, screenInfo);
+ 
+     RS_TRACE_BEGIN("RSScreenRenderNodeDrawable CommitLayer");
+     for (const auto& [screenNodeId, _, drawable] : hardwareDrawables) {

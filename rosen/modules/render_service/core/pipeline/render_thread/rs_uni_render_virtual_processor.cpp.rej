@@ -1,0 +1,108 @@
+diff a/rosen/modules/render_service/core/pipeline/render_thread/rs_uni_render_virtual_processor.cpp b/rosen/modules/render_service/core/pipeline/render_thread/rs_uni_render_virtual_processor.cpp	(rejected hunks)
+@@ -42,31 +42,28 @@ bool RSUniRenderVirtualProcessor::InitForRenderThread(DrawableV2::RSScreenRender
+         return false;
+     }
+ 
+-    // auto screenManager = CreateOrGetScreenManager();
+-    // if (screenManager == nullptr) {
+-    //     return false;
+-    // }
+     auto params = static_cast<RSScreenRenderParams*>(screenDrawable.GetRenderParams().get());
+     if (!params) {
+         return false;
+     }
+ 
+     virtualScreenId_ = params->GetScreenId();
+-    // VirtualScreenStatus screenStatus = screenManager->GetVirtualScreenStatus(virtualScreenId_);
+-    // if (screenStatus == VIRTUAL_SCREEN_PAUSE) {
+-    //     RS_LOGD("RSUniRenderVirtualProcessor::Init screenStatus is pause");
+-    //     return false;
+-    // }
++    const auto& screenProperty = params->GetScreenProperty();
++    auto screenStatus = screenProperty.GetVirtualScreenStatus();
++    if (screenStatus == VIRTUAL_SCREEN_PAUSE) {
++        RS_LOGD("RSUniRenderVirtualProcessor::Init screenStatus is pause");
++        return false;
++    }
+ 
+-    // scaleMode_ = screenManager->GetScaleMode(virtualScreenId_);
++    scaleMode_ = screenProperty.GetScaleMode();
+     const auto& virtualScreenInfo = params->GetScreenInfo();
+     enableVisibleRect_ = virtualScreenInfo.enableVisibleRect;
+-    // canvasRotation_ = screenManager->GetCanvasRotation(virtualScreenId_);
++    canvasRotation_ = screenProperty.GetCanvasRotation();
+     if (enableVisibleRect_) {
+-        // const auto& rect = screenManager->GetMirrorScreenVisibleRect(virtualScreenId_);
+-        // visibleRect_ = Drawing::RectI(rect.x, rect.y, rect.x + rect.w, rect.y + rect.h);
++        const auto& rect = screenProperty.GetVisibleRect();
++        visibleRect_ = Drawing::RectI(rect.x, rect.y, rect.x + rect.w, rect.y + rect.h);
+         // set rotation for MirrorScreen visibleRect
+-        // canvasRotation_ = screenManager->IsVisibleRectSupportRotation(virtualScreenId_);
++        canvasRotation_ = screenProperty.IsVisibleRectSupportRotation();
+     }
+     bool mirrorScreenHDR = false;
+     bool expandScreenHDR = false;
+@@ -179,32 +175,40 @@ bool RSUniRenderVirtualProcessor::UpdateMirrorInfo(DrawableV2::RSLogicalDisplayR
+     if (!params) {
+         return false;
+     }
+-    // auto screenManager = CreateOrGetScreenManager();
+-    // if (screenManager == nullptr) {
+-    //     return false;
+-    // }
+     auto mirroredDisplayDrawable = std::static_pointer_cast<DrawableV2::RSLogicalDisplayRenderNodeDrawable>(
+         params->GetMirrorSourceDrawable().lock());
+-    if (mirroredDisplayDrawable) {
+-        auto& mirroredParams = mirroredDisplayDrawable->GetRenderParams();
+-        if (mirroredParams) {
+-            auto mirroredDisplayParams = static_cast<RSLogicalDisplayRenderParams*>(mirroredParams.get());
+-            // auto mainScreenInfo = screenManager->QueryScreenInfo(mirroredDisplayParams->GetScreenId());
+-            mirroredScreenWidth_ = mirroredDisplayParams->GetBounds().GetWidth();
+-            mirroredScreenHeight_ = mirroredDisplayParams->GetBounds().GetHeight();
+-            if (mirroredDisplayParams->GetNodeRotation() == ScreenRotation::ROTATION_90 ||
+-                mirroredDisplayParams->GetNodeRotation() == ScreenRotation::ROTATION_270) {
+-                std::swap(mirroredScreenWidth_, mirroredScreenHeight_);
+-            }
+-            // if (mainScreenInfo.isSamplingOn) {
+-            //     mirroredScreenWidth_ *= mainScreenInfo.samplingScale;
+-            //     mirroredScreenHeight_ *= mainScreenInfo.samplingScale;
+-            // }
+-            mirroredTranslateX_ = mirroredDisplayParams->GetOffsetX();
+-            mirroredTranslateY_ = mirroredDisplayParams->GetOffsetY();
+-            isMirroredDisplayRotating_ = mirroredDisplayParams->IsRotationChanged();
+-        }
++    if (!mirroredDisplayDrawable) {
++        return false;
++    }
++    auto mirroredParams = static_cast<RSLogicalDisplayRenderParams*>(mirroredDisplayDrawable->GetRenderParams().get());
++    if (mirroredParams) {
++        return false;
++    }
++    auto mirroredScreenDrawable = std::static_pointer_cast<DrawableV2::RSScreenRenderNodeDrawable>(
++        mirroredParams->GetAncestorScreenDrawable().lock());
++    if (!mirroredScreenDrawable) {
++        return false;
+     }
++    auto mirroredScreenParams = static_cast<RSScreenRenderParams*>(mirroredScreenDrawable->GetRenderParams().get());
++    if (!mirroredScreenParams) {
++        return false;
++    }
++
++    mirroredScreenWidth_ = mirroredParams->GetBounds().GetWidth();
++    mirroredScreenHeight_ = mirroredParams->GetBounds().GetHeight();
++    if (mirroredParams->GetNodeRotation() == ScreenRotation::ROTATION_90 ||
++        mirroredParams->GetNodeRotation() == ScreenRotation::ROTATION_270) {
++        std::swap(mirroredScreenWidth_, mirroredScreenHeight_);
++    }
++    const auto& screenProperty = mirroredScreenParams->GetScreenProperty();
++    if (screenProperty.GetIsSamplingOn()) {
++        mirroredScreenWidth_ *= screenProperty.GetSamplingScale();
++        mirroredScreenHeight_ *= screenProperty.GetSamplingScale();
++    }
++    mirroredTranslateX_ = mirroredParams->GetOffsetX();
++    mirroredTranslateY_ = mirroredParams->GetOffsetY();
++    isMirroredDisplayRotating_ = mirroredParams->IsRotationChanged();
++
+     return true;
+ }
+ 

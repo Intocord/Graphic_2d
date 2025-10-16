@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service/main/render_server/rs_render_single_process_manager.h b/rosen/modules/render_service/main/render_server/rs_render_single_process_manager.h	(rejected hunks)
+@@ -34,7 +34,7 @@ public:
+     void OnScreenDisconnected(ScreenId id) override;
+     void OnScreenPropertyChanged(ScreenId id, const sptr<RSScreenProperty>& property,
+         std::optional<ScreenId> associatedScreenId) override;
+-    void OnFrameRefresh() override;
++    void OnScreenRefresh(ScreenId id) override;
+     void OnVBlankIdle(ScreenId id, uint64_t ns) override;
+     void OnVirtualScreenConnected(ScreenId id, ScreenId associatedScreenId, const sptr<RSScreenProperty>& property) override;
+     void OnVirtualScreenDisconnected(ScreenId id) override;

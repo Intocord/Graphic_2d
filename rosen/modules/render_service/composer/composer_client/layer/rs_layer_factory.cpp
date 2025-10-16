@@ -15,10 +15,12 @@
 
 #include "rs_layer_factory.h"
 #include "rs_surface_layer.h"
+#include "rs_surface_rcd_layer.h"
 
 namespace OHOS {
 namespace Rosen {
-std::shared_ptr<RSLayer> RSLayerFactory::CreateRSLayer(const std::shared_ptr<RSRenderComposerClient>& client, RSLayerId rsLayerId)
+std::shared_ptr<RSLayer> RSLayerFactory::CreateRSLayer(const std::shared_ptr<RSRenderComposerClient>& client,
+    RSLayerId rsLayerId, bool isSreenRCDLayer)
 {
     if (client == nullptr) {
         RS_LOGE("RSLayerFactory::CreateRSLayer client is nullptr");
@@ -32,13 +34,14 @@ std::shared_ptr<RSLayer> RSLayerFactory::CreateRSLayer(const std::shared_ptr<RSR
     std::shared_ptr<RSLayer> layer = context->GetRSLayer(rsLayerId);
     if (layer != nullptr) {
         RS_LOGE("RSLayerFactory::CreateRSLayer layer is nullptr");
-        layer->SetRsLayerId(rsLayerId);
+        layer->SetRSLayerId(rsLayerId);
         return layer;
     }
-    layer = std::make_shared<RSSurfaceLayer>(rsLayerId, context);
+    layer = isSreenRCDLayer ? std::make_shared<RSSurfaceRCDLayer>(rsLayerId, context):
+        std::make_shared<RSSurfaceLayer>(rsLayerId, context);
     context->AddRSLayer(layer);
     return layer;
 }
 
-}
-}
+} // namespace Rosen
+} // namespace OHOS

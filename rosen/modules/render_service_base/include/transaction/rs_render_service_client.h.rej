@@ -1,0 +1,17 @@
+diff a/rosen/modules/render_service_base/include/transaction/rs_render_service_client.h b/rosen/modules/render_service_base/include/transaction/rs_render_service_client.h	(rejected hunks)
+@@ -71,13 +71,12 @@ namespace OHOS {
+ namespace Rosen {
+ // normal callback functor for client users.
+ using ScreenChangeCallback = std::function<void(ScreenId, ScreenEvent, ScreenChangeReason, sptr<IRemoteObject>)>;
+-using ScreenChangeCallbackOld = std::function<void(ScreenId, ScreenEvent, ScreenChangeReason)>;
+ using ScreenSwitchingNotifyCallback = std::function<void(bool)>;
+ #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
+ using PointerLuminanceChangeCallback = std::function<void(int32_t)>;
+ #endif
+-using BufferAvailableCallback = std::function<void()>;
+-using BufferClearCallback = std::function<void()>;
++// using BufferAvailableCallback = std::function<void()>;
++// using BufferClearCallback = std::function<void()>;
+ using OcclusionChangeCallback = std::function<void(std::shared_ptr<RSOcclusionData>)>;
+ using SurfaceOcclusionChangeCallback = std::function<void(float)>;
+ using HgmConfigChangeCallback = std::function<void(std::shared_ptr<RSHgmConfigData>)>;

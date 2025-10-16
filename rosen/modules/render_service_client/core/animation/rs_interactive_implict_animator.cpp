@@ -47,13 +47,6 @@ InteractiveImplictAnimatorId RSInteractiveImplictAnimator::GenerateId()
 }
 
 std::shared_ptr<RSInteractiveImplictAnimator> RSInteractiveImplictAnimator::Create(
-    const RSAnimationTimingProtocol& timingProtocol, const RSAnimationTimingCurve& timingCurve)
-{
-    return std::shared_ptr<RSInteractiveImplictAnimator>(
-        new RSInteractiveImplictAnimator(nullptr, timingProtocol, timingCurve));
-}
-
-std::shared_ptr<RSInteractiveImplictAnimator> RSInteractiveImplictAnimator::Create(
     const std::shared_ptr<RSUIContext> rsUIContext, const RSAnimationTimingProtocol& timingProtocol,
     const RSAnimationTimingCurve& timingCurve)
 {

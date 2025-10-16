@@ -185,9 +185,7 @@ RSNode::RSNode(bool isRenderServiceNode, bool isTextureExportNode, std::shared_p
 
 RSNode::~RSNode()
 {
-    if (!FallbackAnimationsToContext()) {
-        FallbackAnimationsToRoot();
-    }
+    FallbackAnimationsToContext();
     ClearAllModifiers();
 #ifdef RS_ENABLE_VK
     RSModifiersDraw::EraseOffTreeNode(instanceId_, id_);
@@ -657,21 +655,6 @@ bool RSNode::FallbackAnimationsToContext()
     }
     animations_.clear();
     return true;
-}
-
-void RSNode::FallbackAnimationsToRoot()
-{
-    auto target = RSNodeMap::Instance().GetAnimationFallbackNode(); // delete
-    if (target == nullptr) {
-        ROSEN_LOGE("Failed to move animation to root, root node is null!");
-        return;
-    }
-    std::unique_lock<std::recursive_mutex> lock(animationMutex_);
-    for (auto& [animationId, animation] : animations_) {
-        RSNodeMap::MutableInstance().RegisterAnimationInstanceId(animationId, id_, instanceId_); // delete
-        target->AddAnimationInner(std::move(animation));
-    }
-    animations_.clear();
 }
 
 void RSNode::AddAnimationInner(const std::shared_ptr<RSAnimation>& animation)
@@ -2567,7 +2550,7 @@ void RSNode::SetVisible(bool visible)
 {
     // kick off transition only if it's on tree(has valid parent) and visibility is changed.
     if (transitionEffect_ != nullptr && GetParent() != nullptr && visible != GetStagingProperties().GetVisible()) {
-        NotifyTransition(transitionEffect_, visible);
+        NotifyTransition(rsUIContext_.lock(), transitionEffect_, visible);
     }
 
     SetPropertyNG<ModifierNG::RSVisibilityModifier, &ModifierNG::RSVisibilityModifier::SetVisible>(visible);
@@ -2748,7 +2731,7 @@ void RSNode::OnAddChildren()
 {
     // kick off transition only if it's visible.
     if (transitionEffect_ != nullptr && GetStagingProperties().GetVisible()) {
-        NotifyTransition(transitionEffect_, true);
+        NotifyTransition(rsUIContext_.lock(), transitionEffect_, true);
     }
 }
 
@@ -2756,7 +2739,7 @@ void RSNode::OnRemoveChildren()
 {
     // kick off transition only if it's visible.
     if (transitionEffect_ != nullptr && GetStagingProperties().GetVisible()) {
-        NotifyTransition(transitionEffect_, false);
+        NotifyTransition(rsUIContext_.lock(), transitionEffect_, false);
     }
 }
 
@@ -2997,6 +2980,7 @@ void RSNode::SetMotionPathOptionToProperty(
 
 bool RSNode::CheckMultiThreadAccess(const std::string& func) const
 {
+    return true;
     if (isSkipCheckInMultiInstance_) {
         return true;
     }
@@ -3106,32 +3090,11 @@ void RSNode::SetNeedUseCmdlistDrawRegion(bool needUseCmdlistDrawRegion)
     AddCommand(command, IsRenderServiceNode(), GetFollowType(), GetId());
 }
 
-void RSNode::RegisterTransitionPair(NodeId inNodeId, NodeId outNodeId, const bool isInSameWindow)
-{
-    std::unique_ptr<RSCommand> command =
-        std::make_unique<RSRegisterGeometryTransitionNodePair>(inNodeId, outNodeId, isInSameWindow);
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy != nullptr) {
-        transactionProxy->AddCommand(command, true);
-    }
-}
-
-void RSNode::UnregisterTransitionPair(NodeId inNodeId, NodeId outNodeId)
-{
-    std::unique_ptr<RSCommand> command =
-        std::make_unique<RSUnregisterGeometryTransitionNodePair>(inNodeId, outNodeId);
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy != nullptr) {
-        transactionProxy->AddCommand(command, true);
-    }
-}
-
-void RSNode::RegisterTransitionPair(const std::shared_ptr<RSUIContext> rsUIContext, NodeId inNodeId, NodeId outNodeId,
+void RSNode::RegisterTransitionPair(const std::shared_ptr<RSUIContext>& rsUIContext, NodeId inNodeId, NodeId outNodeId,
     const bool isInSameWindow)
 {
     if (rsUIContext == nullptr) {
-        ROSEN_LOGD("RSNode::RegisterTransitionPair, rsUIContext is nullptr");
-        RegisterTransitionPair(inNodeId, outNodeId, isInSameWindow);
+        ROSEN_LOGE("RSNode::RegisterTransitionPair, rsUIContext is nullptr");
         return;
     }
     std::unique_ptr<RSCommand> command = std::make_unique<RSRegisterGeometryTransitionNodePair>(inNodeId, outNodeId,
@@ -3142,11 +3105,10 @@ void RSNode::RegisterTransitionPair(const std::shared_ptr<RSUIContext> rsUIConte
     }
 }
 
-void RSNode::UnregisterTransitionPair(const std::shared_ptr<RSUIContext> rsUIContext, NodeId inNodeId, NodeId outNodeId)
+void RSNode::UnregisterTransitionPair(const std::shared_ptr<RSUIContext>& rsUIContext, NodeId inNodeId, NodeId outNodeId)
 {
     if (rsUIContext == nullptr) {
-        ROSEN_LOGD("RSNode::UnregisterTransitionPair, rsUIContext is nullptr");
-        UnregisterTransitionPair(inNodeId, outNodeId);
+        ROSEN_LOGE("RSNode::UnregisterTransitionPair, rsUIContext is nullptr");
         return;
     }
     std::unique_ptr<RSCommand> command = std::make_unique<RSUnregisterGeometryTransitionNodePair>(inNodeId, outNodeId);

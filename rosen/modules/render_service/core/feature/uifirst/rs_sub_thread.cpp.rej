@@ -1,0 +1,53 @@
+diff a/rosen/modules/render_service/core/feature/uifirst/rs_sub_thread.cpp b/rosen/modules/render_service/core/feature/uifirst/rs_sub_thread.cpp	(rejected hunks)
+@@ -45,7 +46,7 @@ RSSubThread::~RSSubThread()
+ {
+     RS_LOGI("~RSSubThread():%{public}d", threadIndex_);
+     PostSyncTask([this]() {
+-        DestroyShareEglContext();
++        renderContext_->DestroyShareContext();
+     });
+ }
+ 
+@@ -121,42 +122,6 @@ float RSSubThread::GetAppGpuMemoryInMB()
+     return total;
+ }
+ 
+-void RSSubThread::CreateShareEglContext()
+-{
+-    if (renderContext_ == nullptr) {
+-        RS_LOGE("renderContext_ is nullptr");
+-        return;
+-    }
+-#ifdef RS_ENABLE_GL
+-    if (RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
+-        return;
+-    }
+-    eglShareContext_ = renderContext_->CreateShareContext();
+-    if (eglShareContext_ == EGL_NO_CONTEXT) {
+-        RS_LOGE("eglShareContext_ is EGL_NO_CONTEXT");
+-        return;
+-    }
+-    if (!eglMakeCurrent(renderContext_->GetEGLDisplay(), EGL_NO_SURFACE, EGL_NO_SURFACE, eglShareContext_)) {
+-        RS_LOGE("eglMakeCurrent failed");
+-        return;
+-    }
+-#endif
+-}
+-
+-void RSSubThread::DestroyShareEglContext()
+-{
+-#ifdef RS_ENABLE_GL
+-    if (RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
+-        return;
+-    }
+-    if (renderContext_ != nullptr) {
+-        eglDestroyContext(renderContext_->GetEGLDisplay(), eglShareContext_);
+-        eglShareContext_ = EGL_NO_CONTEXT;
+-        eglMakeCurrent(renderContext_->GetEGLDisplay(), EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+-    }
+-#endif
+-}
+-
+ NodeId RSSubThread::GetSubAppNodeId(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable,
+     RSSurfaceRenderParams* surfaceParams)
+ {

@@ -1,0 +1,15 @@
+diff a/rosen/modules/render_service_base/include/pipeline/rs_screen_render_node.h b/rosen/modules/render_service_base/include/pipeline/rs_screen_render_node.h	(rejected hunks)
+@@ -595,10 +595,11 @@ private:
+ 
+     std::vector<NodeId> lastSurfaceIds_;
+ 
+-    std::vector<int32_t> oldScbPids_ {};
+-
+     bool hasMirrorDisplay_ = false;
+ 
++    std::pair<bool, uint64_t> virtualSurfaceState_ = { false, UINT64_MAX };
++    bool isVirtualSurfaceChanged_ = false;
++
+     // Use in round corner display
+     // removed later due to rcd node will be handled by RS tree in OH 6.0 rcd refactoring
+     RSBaseRenderNode::SharedPtr rcdSurfaceNodeTop_ = nullptr;

@@ -1,0 +1,11 @@
+diff a/rosen/modules/render_service/main/render_server/rs_render_process_manager.h b/rosen/modules/render_service/main/render_server/rs_render_process_manager.h	(rejected hunks)
+@@ -54,9 +54,6 @@ public:
+     virtual sptr<RSIConnectToRenderProcess> GetConnectToRenderConnection(ScreenId screenId) = 0;
+     void OnHwcEvent(uint32_t deviceId, uint32_t eventId, const std::vector<int32_t>& eventData);
+ 
+-    virtual void SetBehindWindowFilterEnabled(bool enabled) = 0;
+-    virtual void GetBehindWindowFilterEnabled(bool& enabled) = 0;
+-
+     virtual bool RegisterTypeface(uint64_t globalUniqueId, std::shared_ptr<Drawing::Typeface>& typeface) = 0;
+     virtual bool UnRegisterTypeface(uint64_t globalUniqueId) = 0;
+ 

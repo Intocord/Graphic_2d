@@ -1,0 +1,49 @@
+diff a/rosen/modules/render_service_base/src/property/rs_properties.cpp b/rosen/modules/render_service_base/src/property/rs_properties.cpp	(rejected hunks)
+@@ -328,12 +328,15 @@ bool RSProperties::UpdateGeometry(
+         parentMatrix = &(sandbox_->matrix_.value());
+     }
+     boundsGeo_->UpdateMatrix(parentMatrix, offset);
+-    if (lightSourcePtr_ && lightSourcePtr_->IsLightSourceValid()) {
++    auto renderNode = backref_.lock();
++    if (lightSourcePtr_ && lightSourcePtr_->IsLightSourceValid() && renderNode) {
+         CalculateAbsLightPosition();
+-        RSPointLightManager::Instance()->AddDirtyLightSource(backref_);
++        auto logicalDisplayNodeId = renderNode->GetLogicalDisplayNodeId();
++        RSPointLightManager::Instance(logicalDisplayNodeId)->AddDirtyLightSource(backref_);
+     }
+-    if (illuminatedPtr_ && illuminatedPtr_->IsIlluminatedValid()) {
+-        RSPointLightManager::Instance()->AddDirtyIlluminated(backref_);
++    if (illuminatedPtr_ && illuminatedPtr_->IsIlluminatedValid() && renderNode) {
++        auto logicalDisplayNodeId = renderNode->GetLogicalDisplayNodeId();
++        RSPointLightManager::Instance(logicalDisplayNodeId)->AddDirtyIlluminated(backref_);
+     }
+     if (RSSystemProperties::GetSkipGeometryNotChangeEnabled()) {
+         auto rect = boundsGeo_->GetAbsRect();
+@@ -3442,10 +3446,11 @@ void RSProperties::SetIlluminatedType(int illuminatedType)
+     auto preIlluminatedType = illuminatedPtr_->GetPreIlluminatedType();
+     bool preTypeIsNone = preIlluminatedType == IlluminatedType::NONE;
+     bool curTypeIsNone = curIlluminateType == IlluminatedType::NONE;
++    auto logicalDisplayNodeId = renderNode->GetLogicalDisplayNodeId();
+     if (preTypeIsNone && !curTypeIsNone) {
+-        RSPointLightManager::Instance()->RegisterIlluminated(renderNode);
++        RSPointLightManager::Instance(logicalDisplayNodeId)->RegisterIlluminated(renderNode);
+     } else if (!preTypeIsNone && curTypeIsNone) {
+-        RSPointLightManager::Instance()->UnRegisterIlluminated(renderNode);
++        RSPointLightManager::Instance(logicalDisplayNodeId)->UnRegisterIlluminated(renderNode);
+     }
+ }
+ 
+@@ -3483,7 +3488,12 @@ int RSProperties::GetIlluminatedType() const
+ void RSProperties::CalculateAbsLightPosition()
+ {
+     auto lightSourceAbsRect = boundsGeo_->GetAbsRect();
+-    auto rotation = RSPointLightManager::Instance()->GetScreenRotation();
++    auto renderNode = backref_.lock();
++    if (!renderNode) {
++        return;
++    }
++    auto logicalDisplayNodeId = renderNode->GetLogicalDisplayNodeId();
++    auto rotation = RSPointLightManager::Instance(logicalDisplayNodeId)->GetScreenRotation();
+     Vector4f lightAbsPosition = Vector4f();
+     auto lightPos = lightSourcePtr_->GetLightPosition();
+     switch (rotation) {

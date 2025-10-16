@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service/core/feature/hyper_graphic_manager/hgm_rp_context.cpp b/rosen/modules/render_service/core/feature/hyper_graphic_manager/hgm_rp_context.cpp	(rejected hunks)
+@@ -68,7 +68,7 @@ void HgmRPContext::SetServiceToProcessInfo(sptr<HgmServiceToProcessInfo> service
+         ltpoEnabled_ = serviceToProcessInfo->ltpoEnabled_;
+         isDelayMode_ = serviceToProcessInfo->isDelayMode_;
+         pipelineOffsetPulseNum_ = serviceToProcessInfo->pipelineOffsetPulseNum_;
+-        RPFrameRatePolicy_.HgmConfigUpdateCallback(serviceToProcessInfo->rpHgmConfigData_);
++        rpFrameRatePolicy_.HgmConfigUpdateCallback(serviceToProcessInfo->rpHgmConfigData_);
+         hgmRPEnergy_->HgmConfigUpdateCallback(serviceToProcessInfo->rpHgmConfigData_);
+     }
+     hgmRPEnergy_->SetTouchState(serviceToProcessInfo->GetPowerIdle());

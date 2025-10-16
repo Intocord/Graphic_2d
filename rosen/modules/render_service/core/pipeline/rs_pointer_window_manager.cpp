@@ -97,12 +97,12 @@ void RSPointerWindowManager::UpdatePointerInfo()
 
     // 2.update (layerInfo.matrix = TotalMatrix)
     if (surfaceNode->GetScreenId() != INVALID_SCREEN_ID) {
-        auto screenManager = CreateOrGetScreenManager();
-        if (!screenManager) {
-            RS_LOGE("RSPointerWindowManager::UpdatePointerInfo screenManager is null!");
+        auto node = GetScreenRenderNode(surfaceNode->GetScreenId());
+        if (!node) {
+            RS_LOGE("RSPointerWindowManager::UpdatePointerInfo screeNode is null!");
             return;
         }
-        auto screenInfo = screenManager->QueryScreenInfo(surfaceNode->GetScreenId());
+        auto screenInfo = node->GetScreenInfo();
         auto transform = RSUniHwcComputeUtil::GetLayerTransform(*surfaceNode, screenInfo);
         surfaceNode->UpdateHwcNodeLayerInfo(transform, isPointerEnableHwc_);
     }
@@ -158,7 +158,7 @@ void RSPointerWindowManager::HardCursorCreateLayerForDirect(std::shared_ptr<RSPr
                 continue;
             }
             if (!surfaceHandler->IsCurrentFrameBufferConsumed() && params->GetPreBuffer() != nullptr) {
-                params->SetPreBuffer(nullptr);
+                params->SetPreBuffer(nullptr, nullptr);
                 hardCursorNode->AddToPendingSyncList();
             }
             processor->CreateLayer(*hardCursorNode, *params);
@@ -191,7 +191,7 @@ bool RSPointerWindowManager::HasMirrorDisplay() const
         if (!screenNode) {
             continue;
         }
-        if (screenNode->IsMirrorScreen()) {
+        if (screenNode->IsMirrorScreen() || screenNode->GetScreenProperty().IsVirtual()) {
             return true;
         }
     }
@@ -265,6 +265,19 @@ void RSPointerWindowManager::CheckHardCursorValid(const RSSurfaceRenderNode& nod
         RS_LOGE("hardcursor srcRect error, %{public}d, %{public}d, %{public}f, %{public}f",
             bufferWidth, bufferHeight, boundsWidth, boundsHeight);
     }
+}
+
+std::shared_ptr<RSScreenRenderNode> RSPointerWindowManager::GetScreenRenderNode(uint32_t screenId)
+{
+    std::shared_ptr<RSScreenRenderNode> screenNode = nullptr;
+    auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+    nodeMap.TraverseScreenNodes(
+        [screenId, &screenNode](const std::shared_ptr<RSScreenRenderNode>& node) {
+        if (node && node->GetScreenId() == screenId) {
+            screenNode = node;
+        }
+    });
+    return screenNode;
 }
 } // namespace Rosen
 } // namespace OHOS

@@ -41,6 +41,7 @@
 #include "pipeline/rs_render_node.h"
 #include "pipeline/rs_render_node_map.h"
 #include "screen_manager/screen_types.h"
+#include "transaction/rp_hgm_config_data.h"
 #include "variable_frame_rate/rs_variable_frame_rate.h"
 
 namespace OHOS {
@@ -127,10 +128,10 @@ public:
     int32_t AdaptiveStatus() const { return isAdaptive_.load(); };
     // called by RSHardwareThread
     bool IsGameNodeOnTree() const { return isGameNodeOnTree_.load(); };
+    void SetIsGameNodeOnTree(bool isGameNodeOnTree) { isGameNodeOnTree_.store(isGameNodeOnTree); };
     void UniProcessDataForLtpo(uint64_t timestamp, std::shared_ptr<RSRenderFrameRateLinker> rsFrameRateLinker,
         const FrameRateLinkerMap& appFrameRateLinkers, const std::map<uint64_t, int>& vRatesMap);
 
-    int32_t GetExpectedFrameRate(const RSPropertyUnit unit, float velocityPx, int32_t areaPx, int32_t lengthPx) const;
     void SetForceUpdateCallback(std::function<void(bool, bool)> forceUpdateCallback)
     {
         forceUpdateCallback_ = forceUpdateCallback;
@@ -160,9 +161,8 @@ public:
     }
 
     // only called by RSMainThread
-    bool UpdateUIFrameworkDirtyNodes(std::vector<std::weak_ptr<RSRenderNode>>& uiFwkDirtyNodes, uint64_t timestamp);
-    // only called by RSMainThread
-    bool HandleGameNode(const RSRenderNodeMap& nodeMap);
+    bool UpdateUIFrameworkDirtyNodes(
+        const std::unordered_map<std::string, pid_t>& uIFrameworkDirtyNodeNameMap, uint64_t timestamp);
 
     HgmSimpleTimer& GetRsFrameRateTimer() { return rsFrameRateTimer_; };
 
@@ -194,11 +194,6 @@ private:
     void SetChangeGeneratorRateValid(bool valid);
     void FrameRateReport();
     uint32_t CalcRefreshRate(const ScreenId id, const FrameRateRange& range) const;
-    int32_t GetPreferredFps(const std::string& type, float velocityMM, float areaSqrMM, float lengthMM) const;
-    template<typename T>
-    static float PixelToMM(T pixel);
-    template<typename T>
-    static float SqrPixelToSqrMM(T sqrPixel);
 
     void HandleIdleEvent(bool isIdle);
     void HandleStylusSceneEvent(const std::string& sceneName);
@@ -249,6 +244,23 @@ private:
     {
         if (needForceUpdateUniRender_ && refreshRate != currRefreshRate_.load() && forceUpdateCallback_) {
             forceUpdateCallback_(false, true);
+        }
+    }
+    void HgmConfigUpdateCallback(std::shared_ptr<RPHgmConfigData> configData,
+        bool ltpoEnabled, bool isDelayMode, int32_t pipelineOffsetPulseNum)
+    {
+        if (hgmConfigUpdateCallback_) {
+            hgmConfigUpdateCallback_(configData, ltpoEnabled, isDelayMode, pipelineOffsetPulseNum);
+        }
+    }
+    void SyncHgmConfigUpdateCallback();
+    void AdaptiveVsyncUpdateCallback()
+    {
+        if (adaptiveVsyncUpdateCallback_ &&
+            (lastIsAdaptive_.load() != isAdaptive_.load() || lastGameNodeName_ != curGameNodeName_)) {
+            lastIsAdaptive_.store(isAdaptive_.load());
+            lastGameNodeName_ = curGameNodeName_;
+            adaptiveVsyncUpdateCallback_(lastIsAdaptive_, lastGameNodeName_);
         }
     }
 
@@ -326,6 +338,11 @@ private:
     long lastLTPOVoteTime_ = 0;
 
     bool needForceUpdateUniRender_ = false;
+
+    std::atomic<int32_t> lastIsAdaptive_ = SupportASStatus::NOT_SUPPORT;
+    std::string lastGameNodeName_;
+    std::function<void(std::shared_ptr<RPHgmConfigData>, bool, bool, int32_t)> hgmConfigUpdateCallback_ = nullptr;
+    std::function<void(bool, const std::string&)> adaptiveVsyncUpdateCallback_ = nullptr;
 };
 } // namespace Rosen
 } // namespace OHOS

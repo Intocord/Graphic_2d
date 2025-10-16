@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service/composer/composer_base/layer_backend/hdi_output.h b/rosen/modules/render_service/composer/composer_base/layer_backend/hdi_output.h	(rejected hunks)
+@@ -113,7 +113,7 @@ public:
+     }
+     void CleanLayerBufferBySurfaceId(uint64_t surfaceId);
+ 
+-    void SetActiveRectSwitchStatus(bool flag);
++    void SetActiveRectSwitchStatus(bool flag, const GraphicIRect& activeRect);
+ 
+     void SetMaskLayer(const std::shared_ptr<HdiLayer>& maskLayer)
+     {

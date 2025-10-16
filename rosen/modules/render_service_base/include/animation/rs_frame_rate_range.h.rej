@@ -1,0 +1,17 @@
+diff a/rosen/modules/render_service_base/include/animation/rs_frame_rate_range.h b/rosen/modules/render_service_base/include/animation/rs_frame_rate_range.h	(rejected hunks)
+@@ -92,6 +92,15 @@ public:
+         this->type_ = type;
+     }
+ 
++    void Set(int min, int max, int preferred, uint32_t type, ComponentScene componentScene)
++    {
++        this->min_ = min;
++        this->max_ = max;
++        this->preferred_ = preferred;
++        this->type_ = type;
++        this->componentScene_ = componentScene;
++    }
++
+     bool Merge(const FrameRateRange& other)
+     {
+         if (this->preferred_ < other.preferred_) {

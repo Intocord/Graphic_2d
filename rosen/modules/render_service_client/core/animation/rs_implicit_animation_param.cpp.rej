@@ -1,0 +1,29 @@
+diff a/rosen/modules/render_service_client/core/animation/rs_implicit_animation_param.cpp b/rosen/modules/render_service_client/core/animation/rs_implicit_animation_param.cpp	(rejected hunks)
+@@ -299,21 +303,22 @@ RSImplicitTransitionParam::RSImplicitTransitionParam(const RSAnimationTimingProt
+       isTransitionIn_(isTransitionIn), effect_(effect)
+ {}
+ 
+-std::shared_ptr<RSAnimation> RSImplicitTransitionParam::CreateAnimation()
++std::shared_ptr<RSAnimation> RSImplicitTransitionParam::CreateAnimation(const std::shared_ptr<RSUIContext>& rsUIContext)
+ {
+     if (transition_ == nullptr) {
+-        transition_ = std::make_shared<RSTransition>(effect_, isTransitionIn_);
++        transition_ = std::make_shared<RSTransition>(rsUIContext, effect_, isTransitionIn_);
+         transition_->SetTimingCurve(timingCurve_);
+         ApplyTimingProtocol(transition_);
+     }
+     return transition_;
+ }
+ 
+-std::shared_ptr<RSAnimation> RSImplicitTransitionParam::CreateAnimation(const std::shared_ptr<RSPropertyBase>& property,
+-    const std::shared_ptr<RSPropertyBase>& startValue, const std::shared_ptr<RSPropertyBase>& endValue)
++std::shared_ptr<RSAnimation> RSImplicitTransitionParam::CreateAnimation(const std::shared_ptr<RSUIContext>& rsUIContext,
++    const std::shared_ptr<RSPropertyBase>& property, const std::shared_ptr<RSPropertyBase>& startValue,
++    const std::shared_ptr<RSPropertyBase>& endValue)
+ {
+     if (transition_ == nullptr) {
+-        transition_ = std::make_shared<RSTransition>(effect_, isTransitionIn_);
++        transition_ = std::make_shared<RSTransition>(rsUIContext, effect_, isTransitionIn_);
+         transition_->SetTimingCurve(timingCurve_);
+         transition_->SetIsCustom(true);
+         ApplyTimingProtocol(transition_);

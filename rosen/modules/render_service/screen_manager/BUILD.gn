@@ -30,6 +30,7 @@ ohos_shared_library("screen_manager_sources") {
     "rs_screen_preprocessor.cpp",
     "rs_screen.cpp",
     "rs_screen_manager.cpp",
+    "rs_screen_thread_safe_property.cpp",
   ]
 
   include_dirs = [

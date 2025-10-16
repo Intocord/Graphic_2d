@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service/main/render_server/rs_render_mode_config_parser.cpp b/rosen/modules/render_service/main/render_server/rs_render_mode_config_parser.cpp	(rejected hunks)
+@@ -82,7 +82,7 @@ int32_t RSRenderModeConfigParser::Parse(RenderModeConfigBuilder& builder)
+     return RENDER_MODE_PARSE_EXEC_SUCCESS;
+ }
+ 
+-bool RSRenderModeConfigParser::ParseInternal(xmlNode* node, RenderModeConfigBuilder& builder)
++bool RSRenderModeConfigParser::ParseInternal(xmlNode& node, RenderModeConfigBuilder& builder)
+ {
+     RS_LOGD("dmulti_process %{public}s: parsing an internal node", __func__);
+     xmlNode* currNode = &node;

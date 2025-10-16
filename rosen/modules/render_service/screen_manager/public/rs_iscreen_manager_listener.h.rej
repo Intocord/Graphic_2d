@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service/screen_manager/public/rs_iscreen_manager_listener.h b/rosen/modules/render_service/screen_manager/public/rs_iscreen_manager_listener.h	(rejected hunks)
+@@ -37,7 +37,7 @@ public:
+     virtual void OnScreenDisconnected(ScreenId id) = 0;
+     virtual void OnScreenPropertyChanged(ScreenId id, const sptr<RSScreenProperty>& property,
+         std::optional<ScreenId> associatedScreenId) = 0;
+-    virtual void OnFrameRefresh() = 0;
++    virtual void OnScreenRefresh(ScreenId id) = 0;
+     virtual void OnVBlankIdle(ScreenId id, uint64_t ns) = 0;
+     virtual void OnVirtualScreenConnected(ScreenId id, ScreenId associatedScreenId,
+         const sptr<RSScreenProperty>& property) = 0;

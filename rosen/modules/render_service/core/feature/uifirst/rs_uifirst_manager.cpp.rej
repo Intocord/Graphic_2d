@@ -1,0 +1,12 @@
+diff a/rosen/modules/render_service/core/feature/uifirst/rs_uifirst_manager.cpp b/rosen/modules/render_service/core/feature/uifirst/rs_uifirst_manager.cpp	(rejected hunks)
+@@ -1140,8 +1141,8 @@ void RSUifirstManager::MarkPostNodesPriority()
+ // post in drawframe sync time
+ void RSUifirstManager::PostUifistSubTasks()
+ {
+-    // if screen is power-off, uifirst sub thread can be suspended.
+-    if (RSUniRenderUtil::CheckRenderSkipIfScreenOff()) {
++    // [TODO] This is changed now, be cautious for branch merging.
++    if (RSPowerOffRenderSkipManager::Instance().GetAllScreenRenderSkipStatus()) {
+         return;
+     }
+     PurgePendingPostNodes();

@@ -1638,7 +1638,7 @@ ErrCode RSRenderServiceConnection::TakeSurfaceCaptureWithAllWindows(NodeId id,
         RS_LOGE("%{public}s mainThread_ is nullptr or permission denied", __func__);
         return ERR_PERMISSION_DENIED;
     }
-    RS_TRACE_NAME_FMT("TaskSurfaceCaptureWithAllWindows checkDrmAndSurfaceLock: %d", checkDrmAndSurfaceLock);
+    RS_TRACE_NAME_FMT("TakeSurfaceCaptureWithAllWindows checkDrmAndSurfaceLock: %d", checkDrmAndSurfaceLock);
     std::function<void()> takeSurfaceCaptureTask =
         [id, checkDrmAndSurfaceLock, callback, captureConfig, hasPermission]() -> void {
         auto displayNode = RSBaseRenderNode::ReinterpretCast<RSLogicalDisplayRenderNode>(

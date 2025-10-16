@@ -1,0 +1,12 @@
+diff a/rosen/modules/render_service/main/render_server/rs_render_mode_config.h b/rosen/modules/render_service/main/render_server/rs_render_mode_config.h	(rejected hunks)
+@@ -23,8 +23,8 @@
+ 
+ namespace OHOS {
+ namespace Rosen {
+-using GroupId = uint8_t;
+-constexpr GroupId DEFAULT_RENDER_PROCESS = 255;
++using GroupId = uint64_t;
++constexpr GroupId DEFAULT_RENDER_PROCESS = 9999;
+ 
+ struct ScreenInfoConfig {
+     std::string screenName = "";

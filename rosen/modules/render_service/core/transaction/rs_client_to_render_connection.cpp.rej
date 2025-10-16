@@ -1,0 +1,38 @@
+diff a/rosen/modules/render_service/core/transaction/rs_client_to_render_connection.cpp b/rosen/modules/render_service/core/transaction/rs_client_to_render_connection.cpp	(rejected hunks)
+@@ -1218,25 +1268,24 @@ ErrCode RSClientToRenderConnection::SetSystemAnimatedScenes(
+ #endif
+ }
+ 
+-ErrCode RSClientToRenderConnection::ReportJankStats()
++ErrCode RSClientToRenderConnection::NotifyLightFactorStatus(int32_t lightFactorStatus)
+ {
+-#ifdef RS_ENABLE_GPU
+-    auto task = []() -> void { RSJankStats::GetInstance().ReportJankStats(); };
+-    renderThread_.PostTask(task);
+-#endif
++    HgmTaskHandleThread::Instance().PostTask([pid = remotePid_, lightFactorStatus]() {
++        auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
++        if (frameRateMgr != nullptr) {
++            frameRateMgr->HandleLightFactorStatus(pid, lightFactorStatus);
++        }
++    });
+     return ERR_OK;
+ }
+ 
+-void RSClientToRenderConnection::NotifyPackageEvent(uint32_t listSize, const std::vector<std::string>& packageList)
++void RSClientToRenderConnection::NotifyAppStrategyConfigChangeEvent(const std::string& pkgName, uint32_t listSize,
++    const std::vector<std::pair<std::string, std::string>>& newConfig)
+ {
+-    if (!mainThread_) {
+-        return;
+-    }
+-    mainThread_->NotifyPackageEvent(packageList);
+-    HgmTaskHandleThread::Instance().PostTask([pid = remotePid_, listSize, packageList]() {
++    HgmTaskHandleThread::Instance().PostTask([pid = remotePid_, listSize, pkgName, newConfig] () {
+         auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
+         if (frameRateMgr != nullptr) {
+-            frameRateMgr->HandlePackageEvent(pid, packageList);
++            frameRateMgr->HandleAppStrategyConfigEvent(pid, pkgName, newConfig);
+         }
+     });
+ }

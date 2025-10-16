@@ -1,0 +1,30 @@
+diff a/rosen/modules/render_service/core/feature/hyper_graphic_manager/hgm_info_parcel.h b/rosen/modules/render_service/core/feature/hyper_graphic_manager/hgm_info_parcel.h	(rejected hunks)
+@@ -34,12 +34,25 @@ struct HgmServiceToProcessInfo : public Parcelable {
+     bool Marshalling(Parcel& data) const override;
+     static HgmServiceToProcessInfo* Unmarshalling(Parcel& data);
+ 
+-    void SetHgmRefreshRateInfo(uint32_t pendingScreenRefreshRate, uint64_t pendingConstraintRelativeTime);
++    void SetHgmRefreshRateInfo(uint32_t pendingScreenRefreshRate, uint64_t pendingConstraintRelativeTime)
++    {
++        pendingScreenRefreshRate_ = pendingScreenRefreshRate;
++        pendingConstraintRelativeTime_ = pendingConstraintRelativeTime;
++    }
++
+     void SetAdaptiveVsyncInfo(bool adaptiveVsyncChange, bool isAdaptive, const std::string& gameNodeName);
+     void SetRPHgmConfigData(bool rpHgmConfigDataChange, bool ltpoEnabled, bool isDelayMode,
+         int32_t pipelineOffsetPulseNum, std::shared_ptr<RPHgmConfigData> rpHgmConfigData);
+-    void SetPowerIdle(bool isPowerIdle);
+-    bool GetPowerIdle();
++
++    void SetPowerIdle(bool isPowerIdle)
++    {
++        isPowerIdle_ = isPowerIdle;
++    }
++
++    bool GetPowerIdle()
++    {
++        return isPowerIdle_;
++    }
+ 
+     uint32_t pendingScreenRefreshRate_ = 0;
+     uint64_t pendingConstraintRelativeTime_ = 0;

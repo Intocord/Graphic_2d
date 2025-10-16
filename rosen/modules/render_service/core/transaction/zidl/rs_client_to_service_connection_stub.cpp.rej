@@ -1,0 +1,30 @@
+diff a/rosen/modules/render_service/core/transaction/zidl/rs_client_to_service_connection_stub.cpp b/rosen/modules/render_service/core/transaction/zidl/rs_client_to_service_connection_stub.cpp	(rejected hunks)
+@@ -2292,6 +2292,28 @@ int RSClientToServiceConnectionStub::OnRemoteRequest(
+             break;
+         }
+ #endif
++        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_BEHIND_WINDOW_FILTER_ENABLED): {
++            bool enabled {false};
++            if(!data.ReadBool(enabled)) {
++                RS_LOGE("RSClientToServiceConnectionStub::SET_BEHIND_WINDOW_FILTER_ENABLED Read enabled failed");
++                ret = ERR_INVALID_DATA;
++                break;
++            }
++            auto err = SetBehindWindowFilterEnabled(enabled);
++            if (err != ERR_OK) {
++                RS_LOGE("RSClientToServiceConnectionStub::SET_BEHIND_WINDOW_FILTER_ENABLED Write status failed");
++                ret = ERR_INVALID_REPLY;
++            }
++            break;
++        }
++        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_BEHIND_WINDOW_FILTER_ENABLED): {
++            bool enabled;
++            if (GetBehindWindowFilterEnabled(enabled) != ERR_OK || !reply.WriteBool(enabled)) {
++                RS_LOGE("RSClientToServiceConnectionStub::GET_BEHIND_WINDOW_FILTER_ENABLED Write enabled failed");
++                ret = ERR_INVALID_REPLY;
++            }
++            break;
++        }
+         case static_cast<uint32_t>(
+             RSIRenderServiceConnectionInterfaceCode::REGISTER_SELF_DRAWING_NODE_RECT_CHANGE_CALLBACK): {
+             uint32_t size;

@@ -1,0 +1,9 @@
+diff a/rosen/modules/render_service/core/transaction/zidl/rs_render_service_stub.h b/rosen/modules/render_service/core/transaction/zidl/rs_render_service_stub.h	(rejected hunks)
+@@ -31,7 +32,6 @@ class RSRenderServiceStub : public IRemoteStub<RSIRenderService> {
+ public:
+     RSRenderServiceStub() = default;
+     ~RSRenderServiceStub() noexcept = default;
+-
+     int OnRemoteRequest(uint32_t code, MessageParcel& data, MessageParcel& reply, MessageOption& option) override;
+ 
+ private:

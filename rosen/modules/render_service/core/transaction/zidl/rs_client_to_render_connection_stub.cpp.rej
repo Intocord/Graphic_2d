@@ -1,0 +1,66 @@
+diff a/rosen/modules/render_service/core/transaction/zidl/rs_client_to_render_connection_stub.cpp b/rosen/modules/render_service/core/transaction/zidl/rs_client_to_render_connection_stub.cpp	(rejected hunks)
+@@ -1023,64 +1022,6 @@ int RSClientToRenderConnectionStub::OnRemoteRequest(
+             }
+             break;
+         }
+-        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_PIXEL_MAP_FROM_SURFACE): {
+-            auto remoteObject = data.ReadRemoteObject();
+-            if (remoteObject == nullptr) {
+-                if (!reply.WriteInt32(0)) {
+-                    RS_LOGE("RSClientToRenderConnectionStub::CREATE_PIXEL_MAP_FROM_SURFACE Write Object failed!");
+-                    ret = ERR_INVALID_REPLY;
+-                    break;
+-                }
+-                ret = ERR_NULL_OBJECT;
+-                break;
+-            }
+-            auto bufferProducer = iface_cast<IBufferProducer>(remoteObject);
+-            sptr<Surface> surface = Surface::CreateSurfaceAsProducer(bufferProducer);
+-            if (surface == nullptr) {
+-                if (!reply.WriteInt32(0)) {
+-                    RS_LOGE("RSClientToRenderConnectionStub::CREATE_PIXEL_MAP_FROM_SURFACE Write parcel failed!");
+-                    ret = ERR_INVALID_REPLY;
+-                    break;
+-                }
+-                ret = ERR_NULL_OBJECT;
+-                break;
+-            }
+-            int32_t x = 0;
+-            int32_t y = 0;
+-            int32_t w = 0;
+-            int32_t h = 0;
+-            if (!data.ReadInt32(x) || !data.ReadInt32(y) || !data.ReadInt32(w) || !data.ReadInt32(h)) {
+-                RS_LOGE("RSClientToRenderConnectionStub::CREATE_PIXEL_MAP_FROM_SURFACE Read parcel failed!");
+-                ret = ERR_INVALID_DATA;
+-                break;
+-            }
+-            auto srcRect = Rect {
+-                .x = x,
+-                .y = y,
+-                .w = w,
+-                .h = h
+-            };
+-            std::shared_ptr<Media::PixelMap> pixelMap = nullptr;
+-            CreatePixelMapFromSurface(surface, srcRect, pixelMap);
+-            if (pixelMap) {
+-                if (!reply.WriteBool(true)) {
+-                    RS_LOGE("RSClientToRenderConnectionStub::CREATE_PIXEL_MAP_FROM_SURFACE Read parcel failed");
+-                    ret = ERR_INVALID_REPLY;
+-                    break;
+-                }
+-                if (!pixelMap->Marshalling(reply)) {
+-                    RS_LOGE("pixelMap Marshalling fail");
+-                    ret = ERR_INVALID_REPLY;
+-                }
+-            } else {
+-                if (!reply.WriteBool(false)) {
+-                    RS_LOGE("RSClientToRenderConnectionStub::CREATE_PIXEL_MAP_FROM_SURFACE Read parcel failed!");
+-                    ret = ERR_INVALID_REPLY;
+-                    break;
+-                }
+-            }
+-            break;
+-        }
+         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_BITMAP): {
+             NodeId id{0};
+             if (!data.ReadUint64(id)) {

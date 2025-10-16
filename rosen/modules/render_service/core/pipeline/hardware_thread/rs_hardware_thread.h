@@ -29,7 +29,8 @@
 #endif
 
 namespace OHOS::Rosen {
-using UniFallbackCallback = std::function<void(const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers,
+// chenke fix
+using HWUniFallbackCallback = std::function<void(const sptr<Surface>& surface, const std::vector<RSLayerInfoPtr>& layers,
     uint32_t screenId)>;
 using OutputPtr = std::shared_ptr<HdiOutput>;
 using LayerPtr = std::shared_ptr<HdiLayer>;
@@ -41,7 +42,7 @@ public:
     void PostTask(const std::function<void()>& task);
     void PostSyncTask(const std::function<void()>& task);
     void PostDelayTask(const std::function<void()>& task, int64_t delayTime);
-    void CommitAndReleaseLayers(OutputPtr output, const std::vector<LayerInfoPtr>& layers);
+    void CommitAndReleaseLayers(OutputPtr output, const std::vector<RSLayerPtr>& layers);
     template<typename Task, typename Return = std::invoke_result_t<Task>>
     std::future<Return> ScheduleTask(Task&& task)
     {
@@ -76,10 +77,10 @@ private:
     RSHardwareThread& operator=(const RSHardwareThread&&);
 
     void OnPrepareComplete(sptr<Surface>& surface, const PrepareCompleteParam& param, void* data);
-    void Redraw(const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers, uint32_t screenId);
-    void RedrawScreenRCD(RSPaintFilterCanvas& canvas, const std::vector<LayerInfoPtr>& layers);
+    void Redraw(const sptr<Surface>& surface, const std::vector<RSLayerPtr>& layers, uint32_t screenId);
+    void RedrawScreenRCD(RSPaintFilterCanvas& canvas, const std::vector<RSLayerPtr>& layers);
     void AddRefreshRateCount(const OutputPtr& output);
-    void RecordTimestamp(const std::vector<LayerInfoPtr>& layers);
+    void RecordTimestamp(const std::vector<RSLayerPtr>& layers);
     int64_t GetCurTimeCount();
     int32_t AdaptiveModeStatus(const OutputPtr &output);
 
@@ -90,16 +91,16 @@ private:
         int64_t currTime);
     std::shared_ptr<RSSurfaceOhos> CreateFrameBufferSurfaceOhos(const sptr<Surface>& surface);
     void EndCheck(RSTimer timer);
-    bool IsDropDirtyFrame(const std::vector<LayerInfoPtr>& layerInfos, uint32_t screenId);
+    bool IsDropDirtyFrame(const std::vector<RSLayerPtr>& layerInfos, uint32_t screenId);
     void ContextRegisterPostTask();
 #ifdef RES_SCHED_ENABLE
     void SubScribeSystemAbility();
     sptr<VSyncSystemAbilityListener> saStatusChangeListener_ = nullptr;
 #endif
 #ifdef USE_VIDEO_PROCESSING_ENGINE
-    static GraphicColorGamut ComputeTargetColorGamut(const std::vector<LayerInfoPtr>& layers);
-    static GraphicPixelFormat ComputeTargetPixelFormat(const std::vector<LayerInfoPtr>& layers);
-    static bool IsAllRedraw(const std::vector<LayerInfoPtr>& layers);
+    static GraphicColorGamut ComputeTargetColorGamut(const std::vector<RSLayerPtr>& layers);
+    static GraphicPixelFormat ComputeTargetPixelFormat(const std::vector<RSLayerPtr>& layers);
+    static bool IsAllRedraw(const std::vector<RSLayerPtr>& layers);
     static bool ConvertColorGamutToSpaceType(const GraphicColorGamut& colorGamut,
         HDI::Display::Graphic::Common::V1_0::CM_ColorSpaceType& colorSpaceInfo);
 #endif
@@ -110,7 +111,7 @@ private:
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
     HdiBackend *hdiBackend_ = nullptr;
     std::shared_ptr<RSBaseRenderEngine> uniRenderEngine_;
-    UniFallbackCallback redrawCb_;
+    HWUniFallbackCallback redrawCb_;
     std::mutex mutex_;
     std::atomic<uint32_t> unExecuteTaskNum_ = 0;
     int hardwareTid_ = -1;
@@ -122,8 +123,8 @@ private:
     int64_t lastCommitTime_ = 0;
     int64_t intervalTimePoints_ = 0;
     int64_t lastActualTime_ = 0;
-    std::string GetSurfaceNameInLayers(const std::vector<LayerInfoPtr>& layers);
-    std::string GetSurfaceNameInLayersForTrace(const std::vector<LayerInfoPtr>& layers);
+    std::string GetSurfaceNameInLayers(const std::vector<RSLayerPtr>& layers);
+    std::string GetSurfaceNameInLayersForTrace(const std::vector<RSLayerPtr>& layers);
     std::mutex preAllocMutex_;
     std::mutex frameBufferSurfaceOhosMapMutex_;
     std::mutex surfaceMutex_;

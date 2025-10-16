@@ -52,7 +52,6 @@ HgmErrCode HgmMultiAppStrategy::HandlePkgsEvent(const std::vector<std::string>& 
     }
     foregroundPidAppMap_.clear();
     pidAppTypeMap_.clear();
-    CheckPackageInConfigList(pkgs_);
     std::unordered_set<pid_t> imageEnhancePidList = {};
     for (auto& param : pkgs_) {
         RS_TRACE_NAME_FMT("pkg update:%s", param.c_str());

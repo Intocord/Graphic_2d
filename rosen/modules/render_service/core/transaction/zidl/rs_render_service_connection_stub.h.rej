@@ -1,0 +1,16 @@
+diff a/rosen/modules/render_service/core/transaction/zidl/rs_render_service_connection_stub.h b/rosen/modules/render_service/core/transaction/zidl/rs_render_service_connection_stub.h	(rejected hunks)
+@@ -48,11 +44,10 @@ private:
+     bool ReadSurfaceCaptureBlurParam(RSSurfaceCaptureBlurParam& blurParam, MessageParcel& data);
+     bool ReadSurfaceCaptureAreaRect(Drawing::Rect& specifiedAreaRect, MessageParcel& data);
+     void SetQos();
+-    RSRenderServiceSecurityUtils securityUtils_;
+     std::unordered_set<int> tids_;
+     std::mutex mutex_;
+ };
+ } // namespace Rosen
+ } // namespace OHOS
+ 
+-#endif // ROSEN_RENDER_SERVICE_BASE_TRANSACTION_RS_RENDER_SERVICE_CONNECTION_STUB_H
+\ No newline at end of file
++#endif // RENDER_SERVICE_CORE_TRANSACTION_ZIDL_RS_CLIENT_TO_RENDER_CONNECTION_STUB_H
+\ No newline at end of file

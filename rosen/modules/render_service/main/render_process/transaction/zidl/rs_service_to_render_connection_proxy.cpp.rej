@@ -1,0 +1,47 @@
+diff a/rosen/modules/render_service/main/render_process/transaction/zidl/rs_service_to_render_connection_proxy.cpp b/rosen/modules/render_service/main/render_process/transaction/zidl/rs_service_to_render_connection_proxy.cpp	(rejected hunks)
+@@ -1307,12 +1307,12 @@ uint32_t RSServiceToRenderConnectionProxy::GetRealtimeRefreshRate(ScreenId id)
+     uint32_t code = static_cast<uint32_t>(RSIServiceToRenderConnectionInterfaceCode::GET_REALTIME_REFRESH_RATE);
+     int32_t err = Remote()->SendRequest(code, data, reply, option);
+     if (err != NO_ERROR) {
+-        ROSEN_LOGE("RSServiceToRenderConnectionProxy sendrequest error : %{public}d", err);
++        ROSEN_LOGE("GetRealtimeRefreshRate: sendrequest error : %{public}d", err);
+         return SUCCESS;
+     }
+     uint32_t rate{0};
+     if (!reply.ReadUint32(rate)) {
+-        ROSEN_LOGE("RSServiceToRenderConnectionProxy::GetRealtimeRefreshRate Read rate failed");
++        ROSEN_LOGE("GetRealtimeRefreshRate: Read rate failed");
+         return READ_PARCEL_ERR;
+     }
+     return rate;
+@@ -1336,7 +1336,7 @@ void RSServiceToRenderConnectionProxy::SetShowRefreshRateEnabled(bool enabled, i
+     uint32_t code = static_cast<uint32_t>(RSIServiceToRenderConnectionInterfaceCode::SET_SHOW_REFRESH_RATE_ENABLED);
+     int32_t err = Remote()->SendRequest(code, data, reply, option);
+     if (err != NO_ERROR) {
+-        ROSEN_LOGE("RSServiceToRenderConnectionProxy sendrequest error : %{public}d", err);
++        ROSEN_LOGE("SetShowRefreshRateEnabled: sendrequest error : %{public}d", err);
+         return;
+     }
+ }
+@@ -1348,18 +1348,18 @@ ErrCode RSServiceToRenderConnectionProxy::GetShowRefreshRateEnabled(bool& enable
+     MessageOption option;
+ 
+     if (!data.WriteInterfaceToken(GetDescriptor())) {
+-        ROSEN_LOGE("RSServiceToRenderConnectionProxy failed to get descriptor");
++        ROSEN_LOGE("GetShowRefreshRateEnabled: failed to get descriptor");
+         return ERR_INVALID_VALUE;
+     }
+     option.SetFlags(MessageOption::TF_SYNC);
+     uint32_t code = static_cast<uint32_t>(RSIServiceToRenderConnectionInterfaceCode::GET_SHOW_REFRESH_RATE_ENABLED);
+     int32_t err = Remote()->SendRequest(code, data, reply, option);
+     if (err != NO_ERROR) {
+-        ROSEN_LOGE("RSServiceToRenderConnectionProxy sendrequest error : %{public}d", err);
++        ROSEN_LOGE("GetShowRefreshRateEnabled: sendrequest error : %{public}d", err);
+         return ERR_INVALID_VALUE;
+     }
+     if (!reply.ReadBool(enable)) {
+-        ROSEN_LOGE("RSServiceToRenderConnectionProxy::GetShowRefreshRateEnabled Read enable failed");
++        ROSEN_LOGE("GetShowRefreshRateEnabled: Read enable failed");
+         return ERR_INVALID_VALUE;
+     }
+     return ERR_OK;

@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service/composer/composer_base/connection/irs_composer_to_render_connection.h b/rosen/modules/render_service/composer/composer_base/connection/irs_composer_to_render_connection.h	(rejected hunks)
+@@ -35,7 +35,7 @@ struct ReleaseLayerBuffersInfo{
+ 
+     // 每帧回执时长
+     int64_t lastSwapBufferTime = 0;
+-}
++};
+ 
+ class RSIComposerToRenderConnection : public IRemoteBroker {
+ public:

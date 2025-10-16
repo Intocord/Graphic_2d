@@ -1,0 +1,38 @@
+diff a/rosen/modules/render_service_base/src/platform/ohos/rs_render_service_client.cpp b/rosen/modules/render_service_base/src/platform/ohos/rs_render_service_client.cpp	(rejected hunks)
+@@ -876,14 +876,14 @@ std::vector<int32_t> RSRenderServiceClient::GetScreenSupportedRefreshRates(Scree
+ 
+ bool RSRenderServiceClient::GetShowRefreshRateEnabled()
+ {
+-    auto clientToRender = GetClientToRenderConnection();
+-    if (clientToRender == nullptr) {
+-        ROSEN_LOGW("RSRenderServiceClient clientToRender == nullptr!");
++    auto clientToService = GetClientToServiceConnection();
++    if (clientToService == nullptr) {
++        ROSEN_LOGW("RSRenderServiceClient clientToService == nullptr!");
+         return false;
+     }
+ 
+     bool enable = false;
+-    clientToRender->GetShowRefreshRateEnabled(enable);
++    clientToService->GetShowRefreshRateEnabled(enable);
+     return enable;
+ }
+ 
+@@ -913,13 +913,13 @@ std::string RSRenderServiceClient::GetRefreshInfoToSP(NodeId id)
+ 
+ void RSRenderServiceClient::SetShowRefreshRateEnabled(bool enabled, int32_t type)
+ {
+-    auto clientToRender = GetClientToRenderConnection();
+-    if (clientToRender == nullptr) {
+-        ROSEN_LOGW("RSRenderServiceClient renderService == nullptr!");
++    auto clientToService = GetClientToServiceConnection();
++    if (clientToService == nullptr) {
++        ROSEN_LOGW("RSRenderServiceClient clientToService == nullptr!");
+         return;
+     }
+ 
+-    return clientToRender->SetShowRefreshRateEnabled(enabled, type);
++    return clientToService->SetShowRefreshRateEnabled(enabled, type);
+ }
+ 
+ uint32_t RSRenderServiceClient::GetRealtimeRefreshRate(ScreenId id)

@@ -1,0 +1,16 @@
+diff a/rosen/modules/render_service/main/render_process/rs_render_process_agent.cpp b/rosen/modules/render_service/main/render_process/rs_render_process_agent.cpp	(rejected hunks)
+@@ -67,14 +67,5 @@ int32_t RSRenderProcessAgent::NotifyScreenPropertyChangedInfoToRender(const sptr
+     });
+     return 0;
+ }
+-
+-int32_t RSRenderProcessAgent::NotifyHwcEventToRender(uint32_t deviceId, uint32_t eventId, const std::vector<int32_t>& eventData)
+-{
+-    auto handler = renderProcess_.handler_;
+-    handler->PostTask([this, deviceId, eventId, eventData] {
+-        renderProcess_.renderPipeline_->HandleHwcEvent(deviceId, eventId, eventData);
+-    });
+-    return 0;
+-}
+ } // namespace Rosen
+ } // namespace OHOS

@@ -1,0 +1,21 @@
+diff a/rosen/modules/render_service_client/core/ui/rs_ui_context.h b/rosen/modules/render_service_client/core/ui/rs_ui_context.h	(rejected hunks)
+@@ -182,6 +182,11 @@ public:
+         return rsRenderInterface_;
+     }
+ 
++    sptr<IRemoteObject> GetConnectToRender()
++    {
++        return connectToRenderRemote_;
++    }
++
+ private:
+     RSUIContext(uint64_t token, sptr<IRemoteObject>& connectToRenderRemote);
+     RSUIContext(const RSUIContext&) = delete;
+@@ -206,6 +211,7 @@ private:
+ 
+     TaskRunner taskRunner_ = TaskRunner();
+     std::mutex implicitAnimatorMutex_;
++    sptr<IRemoteObject> connectToRenderRemote_;
+ 
+     friend class RSUIContextManager;
+     friend class RSUIDirector;

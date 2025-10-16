@@ -1,0 +1,9 @@
+diff a/rosen/modules/render_service/screen_manager/rs_screen.cpp b/rosen/modules/render_service/screen_manager/rs_screen.cpp	(rejected hunks)
+@@ -195,6 +195,7 @@ void RSScreen::PhysicalScreenInit() noexcept
+         property_.SetScreenType(RSScreenType::EXTERNAL_TYPE_SCREEN);
+     }
+     ScreenCapabilityInit();
++    InitDisplayPropertyForHardCursor();  
+ 
+     std::vector<GraphicColorGamut> supportedColorGamuts;
+     if (hdiScreen_->GetScreenSupportedColorGamuts(supportedColorGamuts) != GRAPHIC_DISPLAY_SUCCESS) {

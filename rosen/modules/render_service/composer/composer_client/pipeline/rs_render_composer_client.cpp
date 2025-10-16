@@ -14,11 +14,16 @@
  */
 
 #include "rs_render_composer_client.h"
+#include "rs_trace.h"
 
 namespace OHOS {
 namespace Rosen {
+namespace {
+constexpr uint32_t COMPOSER_THREAD_TASK_NUM = 2;
+constexpr uint32_t WAIT_FOR_COMPOSER_THREAD_TASK_TIMEOUT = 3000;
+};
 
-RSRenderComposerClient::RSRenderComposerClient(bool isMultiProcess, const sptr<IRSComposerConnection>& conn)
+RSRenderComposerClient::RSRenderComposerClient(bool isMultiProcess, const sptr<IRSRenderToComposerConnection>& conn)
     : isMultiProcess_(isMultiProcess)
 {
     rsLayerContext_ = std::make_shared<RSLayerContext>();
@@ -26,57 +31,74 @@ RSRenderComposerClient::RSRenderComposerClient(bool isMultiProcess, const sptr<I
 }
 
 std::shared_ptr<RSRenderComposerClient> RSRenderComposerClient::Create(bool isMultiProcess,
-    const sptr<IRSComposerConnection>& conn)
+    const sptr<IRSRenderToComposerConnection>& conn)
 {
     return std::make_shared<RSRenderComposerClient>(isMultiProcess, conn);
 }
 
 void RSRenderComposerClient::AddRSLayer(const std::shared_ptr<RSLayer>& rsLayer)
 {
-    std::lock_guard<std::mutex> lock(clientMutex_);
+    std::unique_lock<std::mutex> lock(clientMutex_);
     rsLayerContext_->AddRSLayer(rsLayer);
 }
 
 void RSRenderComposerClient::RemoveRSLayer(const std::shared_ptr<RSLayer>& rsLayer)
 {
-    std::lock_guard<std::mutex> lock(clientMutex_);
+    std::unique_lock<std::mutex> lock(clientMutex_);
     rsLayerContext_->RemoveRSLayer(rsLayer);
 }
 
-
 void RSRenderComposerClient::ClearAllRSLayer()
 {
-    std::lock_guard<std::mutex> lock(clientMutex_);
+    std::unique_lock<std::mutex> lock(clientMutex_);
     rsLayerContext_->ClearAllRSLayer();
 }
 
-
 void RSRenderComposerClient::UpdateLayerProperty(RSLayerId rsLayerId)
 {
-    std::lock_guard<std::mutex> lock(clientMutex_);
+    std::unique_lock<std::mutex> lock(clientMutex_);
     rsLayerContext_->UpdateRSLayerCmdProperty(rsLayerId);
 }
 
-
-std::shared_ptr<RSLayer> RSRenderComposerClient::GetRSLayer(RSLayerId rsLayerId) const
+std::shared_ptr<RSLayer> RSRenderComposerClient::GetRSLayer(RSLayerId rsLayerId)
 {
-    std::lock_guard<std::mutex> lock(clientMutex_);
+    std::unique_lock<std::mutex> lock(clientMutex_);
     return rsLayerContext_->GetRSLayer(rsLayerId);
 }
 
-
-void RSRenderComposerClient::CommitRSLayer(ScreenInfo& screenInfo)
+void RSRenderComposerClient::CommitRSLayer(CommitLayerInfo& commitLayerInfo)
 {
-    std::lock_guard<std::mutex> lock(clientMutex_);
-    rsLayerContext_->CommitRSLayer(screenInfo);
+    std::unique_lock<std::mutex> lock(clientMutex_);
+    if (!WaitComposerThreadTaskExecute(lock)) {
+        RS_LOGW("CommitRSLayer task has too many to Execute TaskNum:[%{public}d]", GetUnExecuteTaskNum());
+    }
+    IncUnExecuteTaskNum();
+    commitLayerInfo.pipelineParam = pipelineParam_;
+    rsLayerContext_->CommitRSLayer(commitLayerInfo);
 }
 
+void RSRenderComposerClient::UpdatePipelineParam(PipelineParam& pipelineParam)
+{
+    std::unique_lock<std::mutex> lock(clientMutex_);
+    pipelineParam_ = pipelineParam;
+}
+
+bool RSRenderComposerClient::RegistOnBufferReleaseFunc(OnBufferReleaseFunc onBufferReleaseFunc)
+{
+    std::unique_lock<std::mutex> lock(clientMutex_);
+    return rsLayerContext_->RegistOnBufferReleaseFunc(onBufferReleaseFunc);
+}
 
 void RSRenderComposerClient::ReleaseLayerBuffers(uint64_t screenId,
-    std::vector<std::pair<uint64_t, sptr<SyncFence>>> releaseBufferFenceVec)
+    std::vector<std::tuple<RSLayerId, bool, GraphicPresentTimestamp>>& timestampVec,
+    std::vector<std::tuple<RSLayerId, sptr<SurfaceBuffer>, sptr<SyncFence>>>& releaseBufferFenceVec)
 {
-    std::lock_guard<std::mutex> lock(clientMutex_);
-    rsLayerContext_->ReleaseLayerBuffers(screenId, releaseBufferFenceVec);
+    std::unique_lock<std::mutex> lock(clientMutex_);
+    SubUnExecuteTaskNum();
+    if (GetUnExecuteTaskNum() <= COMPOSER_THREAD_TASK_NUM) {
+        NotifyComposerThreadCanExecuteTask();
+    }
+    rsLayerContext_->ReleaseLayerBuffers(screenId, timestampVec, releaseBufferFenceVec);
 }
 
 std::shared_ptr<RSLayerContext> RSRenderComposerClient::GetRSLayerContext() const
@@ -84,5 +106,61 @@ std::shared_ptr<RSLayerContext> RSRenderComposerClient::GetRSLayerContext() cons
     return rsLayerContext_;
 }
 
+void RSRenderComposerClient::ClearFrameBufferIfNeed()
+{
+    std::unique_lock<std::mutex> lock(clientMutex_);
+    rsLayerContext_->ClearFrameBufferIfNeed();
+}
+
+void RSRenderComposerClient::CleanLayerBufferBySurfaceId(uint64_t surfaceId)
+{
+    std::lock_guard<std::mutex> lock(clientMutex_);
+    rsLayerContext_->CleanLayerBufferBySurfaceId(surfaceId);
+}
+
+uint32_t RSRenderComposerClient::GetUnExecuteTaskNum()
+{
+    return unExecuteTaskNum_.load();
+}
+
+void RSRenderComposerClient::IncUnExecuteTaskNum()
+{
+    unExecuteTaskNum_.fetch_add(1);
+}
+
+void RSRenderComposerClient::SubUnExecuteTaskNum()
+{
+    unExecuteTaskNum_.fetch_sub(1);
+}
+
+bool RSRenderComposerClient::WaitComposerThreadTaskExecute(std::unique_lock<std::mutex>& lock)
+{
+#ifdef RS_ENABLE_GPU
+    RS_TRACE_NAME_FMT("RSRenderComposerClient::WaitComposerThreadTaskExecute task num: %d", GetUnExecuteTaskNum());
+    return composerThreadTaskCond_.wait_until(lock, std::chrono::system_clock::now() +
+        std::chrono::milliseconds(WAIT_FOR_COMPOSER_THREAD_TASK_TIMEOUT),
+        [this]() { return GetUnExecuteTaskNum() <= COMPOSER_THREAD_TASK_NUM; });
+#else
+    return false;
+#endif
+}
+
+void RSRenderComposerClient::NotifyComposerThreadCanExecuteTask()
+{
+    RS_TRACE_NAME("RSRenderComposerClient::NotifyComposerThreadCanExecuteTask");
+    composerThreadTaskCond_.notify_one();
+}
+
+void RSRenderComposerClient::DumpLayersInfo(std::string &dumpString)
+{
+    std::lock_guard<std::mutex> lock(clientMutex_);
+    rsLayerContext_->DumpLayersInfo(dumpString);
+}
+
+void RSRenderComposerClient::DumpCurrentFrameLayers()
+{
+    std::lock_guard<std::mutex> lock(clientMutex_);
+    rsLayerContext_->DumpCurrentFrameLayers();
+}
 } // namespace Rosen
 } // namespace OHOS

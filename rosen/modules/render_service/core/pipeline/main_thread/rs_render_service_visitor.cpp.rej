@@ -1,0 +1,27 @@
+diff a/rosen/modules/render_service/core/pipeline/main_thread/rs_render_service_visitor.cpp b/rosen/modules/render_service/core/pipeline/main_thread/rs_render_service_visitor.cpp	(rejected hunks)
+@@ -127,20 +131,13 @@ void RSRenderServiceVisitor::ProcessScreenRenderNode(RSScreenRenderNode& node)
+         " screenid:[%{public}" PRIu64 "] isSecurityDisplay:[%{public}s] child size:[%{public}d]",
+         node.GetId(), node.GetScreenId(), isSecurityDisplay_ ? "true" : "false", node.GetChildrenCount());
+     globalZOrder_ = 0.0f;
+-    // sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
+-    // if (!screenManager) {
+-    //     RS_LOGE("ProcessScreenRenderNode ScreenManager is nullptr");
+-    //     return;
+-    // }
+-    // ScreenInfo curScreenInfo = screenManager->QueryScreenInfo(node.GetScreenId());
+-    ScreenInfo curScreenInfo;
++    const auto& screenProperty = node.GetScreenProperty();
+     RS_TRACE_NAME("ProcessScreenRenderNode[" + std::to_string(node.GetScreenId()) + "]");
+-    RSScreenModeInfo modeInfo = {};
+-    // screenManager->GetDefaultScreenActiveMode(modeInfo);
+-    uint32_t refreshRate = modeInfo.GetScreenRefreshRate();
+-    // screenManager->RemoveForceRefreshTask();
++
++    uint32_t refreshRate = screenProperty.GetRefreshRate();
++    RSMainThread::Instance()->RemoveForceRefreshTask();
+     // skip frame according to skipFrameInterval value of SetScreenSkipFrameInterval interface
+-    if (node.SkipFrame(refreshRate, curScreenInfo.skipFrameInterval)) {
++    if (node.SkipFrame(refreshRate, screenProperty.GetScreenSkipFrameInterval())) {
+         RS_TRACE_NAME("SkipFrame, screenId:" + std::to_string(node.GetScreenId()));
+         RSMainThread::Instance()->PostForceRefreshTask();
+         return;

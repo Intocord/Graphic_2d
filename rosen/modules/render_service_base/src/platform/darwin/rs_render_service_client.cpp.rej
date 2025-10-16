@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service_base/src/platform/darwin/rs_render_service_client.cpp b/rosen/modules/render_service_base/src/platform/darwin/rs_render_service_client.cpp	(rejected hunks)
+@@ -160,7 +160,7 @@ bool RSRenderServiceClient::SetWindowFreezeImmediately(NodeId id, bool isFreeze,
+     return false;
+ }
+ 
+-bool RSRenderServiceClient::TaskSurfaceCaptureWithAllWindows(NodeId id,
++bool RSRenderServiceClient::TakeSurfaceCaptureWithAllWindows(NodeId id,
+     std::shared_ptr<SurfaceCaptureCallback> callback, const RSSurfaceCaptureConfig& captureConfig,
+     bool checkDrmAndSurfaceLock)
+ {

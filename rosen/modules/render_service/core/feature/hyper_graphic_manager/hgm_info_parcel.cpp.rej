@@ -1,0 +1,67 @@
+diff a/rosen/modules/render_service/core/feature/hyper_graphic_manager/hgm_info_parcel.cpp b/rosen/modules/render_service/core/feature/hyper_graphic_manager/hgm_info_parcel.cpp	(rejected hunks)
+@@ -24,10 +24,7 @@ namespace Rosen {
+ bool HgmServiceToProcessInfo::Marshalling(Parcel& data) const
+ {
+     MessageParcel* message = static_cast<MessageParcel*>(&data);
+-    if (!message->WriteUint32(pendingScreenRefreshRate_)) {
+-        return false;
+-    }
+-    if (!message->WriteUint64(pendingConstraintRelativeTime_)) {
++    if (!message->WriteUint32(pendingScreenRefreshRate_) || !message->WriteUint64(pendingConstraintRelativeTime_)) {
+         return false;
+     }
+ 
+@@ -72,34 +62,35 @@ HgmServiceToProcessInfo* HgmServiceToProcessInfo::Unmarshalling(Parcel& data)
+ {
+     auto result = new HgmServiceToProcessInfo();
+     MessageParcel* message = static_cast<MessageParcel*>(&data);
++    if (!message->ReadUint32(result->pendingScreenRefreshRate_) ||
++        !message->ReadUint64(result->pendingConstraintRelativeTime_)) {
++        return result;
++    }
+ 
+-    result->pendingScreenRefreshRate_ = message->ReadUint32();
+-    result->pendingConstraintRelativeTime_ = message->ReadUint64();
+-
+-    result->adaptiveVsyncChange_ = message->ReadBool();
++    if (!message->ReadBool(result->adaptiveVsyncChange_)) {
++        return result;
++    }
+     if (result->adaptiveVsyncChange_) {
+-        result->isAdaptive_ = message->ReadBool();
+-        result->gameNodeName_ = message->ReadString();
++        if (!message->ReadBool(result->isAdaptive_) || !message->ReadString(result->gameNodeName_)) {
++            return result;
++        }
+     }
+ 
+-    result->rpHgmConfigDataChange_ = message->ReadBool();
++    if (!message->ReadBool(result->rpHgmConfigDataChange_)) {
++        return result;
++    }
+     if (result->rpHgmConfigDataChange_) {
+-        result->ltpoEnabled_ = message->ReadBool();
+-        result->isDelayMode_ = message->ReadBool();
+-        result->pipelineOffsetPulseNum_ = message->ReadInt32();
+-        std::shared_ptr<RPHgmConfigData> configData(message->ReadParcelable<RPHgmConfigData>());
+-        result->rpHgmConfigData_ = std::move(configData);
++        if (!message->ReadBool(result->ltpoEnabled_) || !message->ReadBool(result->isDelayMode_) ||
++            !message->ReadInt32(result->pipelineOffsetPulseNum_)) {
++            return result;
++        }
++        result->rpHgmConfigData_ = std::shared_ptr<RPHgmConfigData>(message->ReadParcelable<RPHgmConfigData>());
+     }
++
+     result->isPowerIdle_ = message->ReadBool();
+     return result;
+ }
+ 
+-void HgmServiceToProcessInfo::SetHgmRefreshRateInfo(uint32_t pendingScreenRefreshRate,
+-    uint64_t pendingConstraintRelativeTime)
+-{
+-    pendingScreenRefreshRate_ = pendingScreenRefreshRate;
+-    pendingConstraintRelativeTime_ = pendingConstraintRelativeTime;
+-}
+ 
+ void HgmServiceToProcessInfo::SetAdaptiveVsyncInfo(
+     bool adaptiveVsyncChange, bool isAdaptive, const std::string& gameNodeName)

@@ -24,9 +24,16 @@
 #include "platform/common/rs_log.h"
 #include "rs_rcd_render_visitor.h"
 #include "rs_round_corner_display_manager.h"
+#include "sandbox_utils.h"
 
 namespace OHOS {
 namespace Rosen {
+namespace {
+    const NodeId PID_T = static_cast<NodeId>(GetRealPid());
+    const NodeId TOP_RCD_NODE_ID = ((PID_T << 32) | 1);
+    const NodeId BACKGROUND_RCD_NODE_ID = ((PID_T << 32) | 2);
+}
+
 static std::unique_ptr<RSRcdRenderManager> g_rcdRenderManagerInstance =
     std::make_unique<RSRcdRenderManager>();
 

@@ -39,7 +39,7 @@ RSLayerPropertyBase::RSLayerPropertyBase() : id_(GeneratePropertyId())
 {}
 
 std::shared_ptr<RSLayerPropertyBase> operator+=(const std::shared_ptr<RSLayerPropertyBase>& a,
-    const std::shared_ptr<RSLayerPropertyBase>& b)
+    const std::shared_ptr<const RSLayerPropertyBase>& b)
 {
     if (a == nullptr) {
         return {};
@@ -49,7 +49,7 @@ std::shared_ptr<RSLayerPropertyBase> operator+=(const std::shared_ptr<RSLayerPro
 }
 
 std::shared_ptr<RSLayerPropertyBase> operator-=(const std::shared_ptr<RSLayerPropertyBase>& a,
-    const std::shared_ptr<RSLayerPropertyBase>& b)
+    const std::shared_ptr<const RSLayerPropertyBase>& b)
 {
     if (a == nullptr) {
         return {};
@@ -68,13 +68,13 @@ std::shared_ptr<RSLayerPropertyBase> operator*=(const std::shared_ptr<RSLayerPro
 }
 
 std::shared_ptr<RSLayerPropertyBase> operator+(const std::shared_ptr<const RSLayerPropertyBase>& a,
-    const std::shared_ptr<RSLayerPropertyBase>& b)
+    const std::shared_ptr<const RSLayerPropertyBase>& b)
 {
     if (a == nullptr) {
         return {};
     }
 
-    auto clone = a->Clone();
+    const auto clone = a->Clone();
     if (clone == nullptr) {
         return {};
     }
@@ -82,7 +82,7 @@ std::shared_ptr<RSLayerPropertyBase> operator+(const std::shared_ptr<const RSLay
 }
 
 std::shared_ptr<RSLayerPropertyBase> operator-(const std::shared_ptr<const RSLayerPropertyBase>& a,
-    const std::shared_ptr<RSLayerPropertyBase>& b)
+    const std::shared_ptr<const RSLayerPropertyBase>& b)
 {
     if (a == nullptr) {
         return {};
@@ -126,5 +126,5 @@ bool operator!=(const std::shared_ptr<const RSLayerPropertyBase>& a, const std::
 
     return !a->IsEqual(b);
 }
-}
-}
+} // namespace Rosen
+} // namespace OHOS

@@ -3703,10 +3703,11 @@ void RSProperties::SetLightIntensity(float lightIntensity)
     }
     bool preIntensityIsZero = ROSEN_EQ(preIntensity, 0.f);
     bool curIntensityIsZero = ROSEN_EQ(lightIntensity, 0.f);
+    auto logicalDisplayNodeId = renderNode->GetLogicalDisplayNodeId();
     if (preIntensityIsZero && !curIntensityIsZero) { // 0 --> non-zero
-        RSPointLightManager::Instance()->RegisterLightSource(renderNode);
+        RSPointLightManager::Instance(logicalDisplayNodeId)->RegisterLightSource(renderNode);
     } else if (!preIntensityIsZero && curIntensityIsZero) { // non-zero --> 0
-        RSPointLightManager::Instance()->UnRegisterLightSource(renderNode);
+        RSPointLightManager::Instance(logicalDisplayNodeId)->UnRegisterLightSource(renderNode);
     }
 }
 

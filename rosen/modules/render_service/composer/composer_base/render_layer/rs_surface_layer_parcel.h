@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_COMPOSER_COMPOSER_BASE_RENDER_LAYER_RS_SURFACE_LAYER_PARCEL_H
-#define RENDER_SERVICE_COMPOSER_COMPOSER_BASE_RENDER_LAYER_RS_SURFACE_LAYER_PARCEL_H
+#ifndef RENDER_SERVICE_COMPOSER_BASE_RENDER_LAYER_RS_SURFACE_LAYER_PARCEL_H
+#define RENDER_SERVICE_COMPOSER_BASE_RENDER_LAYER_RS_SURFACE_LAYER_PARCEL_H
 
 #include "rs_layer_common_def.h"
 #include "rs_layer_parcel_templates.h"
@@ -32,6 +32,8 @@ public:
     static void IsOntreeRSLayerCmd(std::shared_ptr<RSRenderComposerContext> context, RSLayerId layerId,
         const std::shared_ptr<RSRenderLayerCmd>& command);
     static void UpdateRSLayerCmd(std::shared_ptr<RSRenderComposerContext> context, RSLayerId layerId,
+        const std::shared_ptr<RSRenderLayerCmd>& command);
+    static void UpdateRSRCDLayerCmd(std::shared_ptr<RSRenderComposerContext> context, RSLayerId layerId,
         const std::shared_ptr<RSRenderLayerCmd>& command);
 };
 
@@ -51,6 +53,10 @@ ADD_COMMAND(RSUpdateRSLayerCmd,
     ARG(RS_LAYER_UPDATE,
         RSLayerParcelHelper::UpdateRSLayerCmd, RSLayerId, std::shared_ptr<RSRenderLayerCmd>))
 
+ADD_COMMAND(RSUpdateRSRCDLayerCmd,
+    ARG(RS_RCD_LAYER_UPDATE,
+        RSLayerParcelHelper::UpdateRSLayerCmd, RSLayerId, std::shared_ptr<RSRenderLayerCmd>))
+
 } // namespace Rosen
 } // namespace OHOS
-#endif // RENDER_SERVICE_COMPOSER_COMPOSER_BASE_RENDER_LAYER_RS_SURFACE_LAYER_PARCEL_H
+#endif // RENDER_SERVICE_COMPOSER_BASE_RENDER_LAYER_RS_SURFACE_LAYER_PARCEL_H

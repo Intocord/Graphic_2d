@@ -569,7 +569,7 @@ public:
     
     // hpae offline
     bool GetDeviceOfflineEnable() const { return deviceOfflineEnable_; }
-    void SetDeviceOfflineEnable(bool enabled) { deviceOfflineEnable_ = enabled; }
+    void SetDeviceOfflineEnable(bool enabled) { deviceOfflineEnable_ = false; /*enabled;*/ }
 
     bool GetCopybitTag() const
     {
@@ -2146,6 +2146,7 @@ private:
     friend class RSRenderNode;
     friend class RSRenderService;
     friend class RSHdrUtil;
+    friend class RSProcessDumper;
 #ifdef RS_PROFILER_ENABLED
     friend class RSProfiler;
 #endif

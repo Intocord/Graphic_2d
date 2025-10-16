@@ -35,7 +35,6 @@
 #include "animation/rs_animation_callback.h"
 #include "animation/rs_animation_trace_utils.h"
 #include "animation/rs_implicit_animator.h"
-#include "animation/rs_implicit_animator_map.h"
 #include "animation/rs_motion_path_option.h"
 #include "command/rs_node_showing_command.h"
 #include "common/rs_color.h"
@@ -84,6 +83,7 @@ class RSMagnifierParams;
 class ParticleNoiseFields;
 class RSShader;
 class RSNGEffectUtils;
+class RSUIContext;
 
 /**
  * @brief Defines different types of thresholds for spring animation.

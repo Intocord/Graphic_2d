@@ -1,0 +1,9 @@
+diff a/rosen/modules/render_service/composer/composer_base/layer_backend/hdi_layer.h b/rosen/modules/render_service/composer/composer_base/layer_backend/hdi_layer.h	(rejected hunks)
+@@ -22,7 +22,6 @@
+ #include "hdi_device.h"
+ #include "hdi_layer_info.h"
+ #include "rs_layer.h"
+-#include "irs_composer_to_render_connection.h"
+ 
+ namespace OHOS {
+ namespace Rosen {

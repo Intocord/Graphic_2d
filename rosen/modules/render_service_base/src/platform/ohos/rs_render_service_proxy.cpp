@@ -24,13 +24,12 @@
 
 namespace OHOS {
 namespace Rosen {
-
 RSRenderServiceProxy::RSRenderServiceProxy(const sptr<IRemoteObject>& impl) : IRemoteProxy<RSIRenderService>(impl) {}
 
 std::pair<sptr<RSIClientToServiceConnection>, sptr<RSIClientToRenderConnection>> RSRenderServiceProxy::CreateConnection(const sptr<RSIConnectionToken>& token)
 {
     if (token == nullptr) {
-        ROSEN_LOGE("CreateConnection(): token is null.");
+        ROSEN_LOGE("dmulti_process RSRenderServiceProxy::CreateConnection(): token is null.");
         return std::make_pair(nullptr, nullptr);
     }
 
@@ -39,33 +38,34 @@ std::pair<sptr<RSIClientToServiceConnection>, sptr<RSIClientToRenderConnection>>
     MessageOption option;
     option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteInterfaceToken(RSIRenderService::GetDescriptor())) {
-        ROSEN_LOGE("CreateConnection(): WriteInterfaceToken failed.");
+        ROSEN_LOGE("dmulti_process RSRenderServiceProxy::CreateConnection(): WriteInterfaceToken failed.");
         return std::make_pair(nullptr, nullptr);
     }
     if (!data.WriteRemoteObject(token->AsObject())) {
-        ROSEN_LOGE("CreateConnection(): WriteRemoteObject failed.");
+        ROSEN_LOGE("dmulti_process RSRenderServiceProxy::CreateConnection(): WriteRemoteObject failed.");
         return std::make_pair(nullptr, nullptr);
     }
 
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceInterfaceCode::CREATE_CONNECTION);
+    // chenke fix: error: use of undeclared identifier 'SendRequestRemote'
     int32_t err = SendRequestRemote::SendRequest(Remote(), code, data, reply, option);
     if (err != NO_ERROR) {
-        ROSEN_LOGE("CreateConnection(): SendRequest failed, err is %{public}d.", err);
+        ROSEN_LOGE("dmulti_process RSRenderServiceProxy::CreateConnection(): SendRequest failed, err is %{public}d.", err);
         return std::make_pair(nullptr, nullptr);
     }
     bool isReadRemoteObj{0};
     if (!reply.ReadBool(isReadRemoteObj)) {
-        ROSEN_LOGE("CreateConnection Read isReadRemoteObj failed, connection is nullptr.");
+        ROSEN_LOGE("dmulti_process RSRenderServiceProxy::CreateConnection Read isReadRemoteObj failed, connection is nullptr.");
         return std::make_pair(nullptr, nullptr);
     }
     if (!isReadRemoteObj) {
-        ROSEN_LOGE("CreateConnection(): ReadBool failed, connection is nullptr.");
+        ROSEN_LOGE("dmulti_process RSRenderServiceProxy::CreateConnection(): ReadBool failed, connection is nullptr.");
         return std::make_pair(nullptr, nullptr);
     }
     auto remoteObj1 = reply.ReadRemoteObject();
     if (remoteObj1 == nullptr || !remoteObj1->IsProxyObject()) {
-        ROSEN_LOGE("CreateConnection(): Reply is not valid.");
-        return nullptr;
+        ROSEN_LOGE("dmulti_process RSRenderServiceProxy::CreateConnection(): Reply is not valid.");
+        return std::make_pair(nullptr, nullptr);
     }
     auto conn = iface_cast<RSIClientToServiceConnection>(remoteObj1);
 
@@ -73,6 +73,32 @@ std::pair<sptr<RSIClientToServiceConnection>, sptr<RSIClientToRenderConnection>>
     auto renderConn = iface_cast<RSIClientToRenderConnection>(remoteObj2);
 
     return std::make_pair(conn, renderConn);
+}
+
+sptr<ReplyToRenderInfo> RSRenderServiceProxy::RegisterRenderProcessConnection(const sptr<ConnectToServiceInfo>& connectToServiceInfo)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    option.SetFlags(MessageOption::TF_SYNC);
+    if (!data.WriteInterfaceToken(RSIRenderService::GetDescriptor())) {
+        RS_LOGE("dmulti_process %{public}s: WriteInterfaceToken failed", __func__);
+        return nullptr;
+    }
+    if (!data.WriteParcelable(connectToServiceInfo.GetRefPtr())) {
+        RS_LOGE("dmulti_process %{public}s: WriteParcelable failed", __func__);
+        return nullptr;
+    }
+    RS_LOGI("dmulti_process conn write in remoteObj successfully");
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceInterfaceCode::REGISTER_RENDER_PROCESS_CONNECTION);
+    int32_t err = Remote()->SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        RS_LOGE("dmulti_process %{public}s: SendRequest failed, err is %{public}d", __func__, err);
+        return nullptr;
+    }
+    auto replyToRenderInfo = sptr<ReplyToRenderInfo>(reply.ReadParcelable<ReplyToRenderInfo>());
+    RS_LOGI("dmulti_process rsRenderServiceProxy read reply successfully");
+    return replyToRenderInfo;
 }
 
 bool RSRenderServiceProxy::RemoveConnection(const sptr<RSIConnectionToken>& token)
@@ -103,41 +129,6 @@ bool RSRenderServiceProxy::RemoveConnection(const sptr<RSIConnectionToken>& toke
     }
 
     return reply.ReadBool();
-}
-
-sptr<ReplyToRenderInfo> RSRenderServiceProxy::RegisterRenderProcessConnection(const sptr<ConnectToServiceInfo>& connectToServiceInfo)
-{
-    MessageParcel data;
-    MessageParcel reply;
-    MessageOption option;
-    option.SetFlags(MessageOption::TF_SYNC);
-    if (!data.WriteInterfaceToken(RSIRenderService::GetDescriptor())) {
-        ROSEN_LOGE("CreateConnection(): WriteInterfaceToken failed.");
-        return nullptr;
-    }
-    if (!data.WriteParcelable(connectToServiceInfo.GetRefPtr())) {
-        ROSEN_LOGE("CreateConnection(): WriteParcelable failed.");
-        return nullptr;
-    }
-    RS_LOGI("dmulti_process conn write in remoteObj successfully");
-    uint32_t code = static_cast<uint32_t>(RSIRenderServiceInterfaceCode::REGISTER_RENDER_PROCESS_CONNECTION);
-    int32_t err = SendRequestRemote::SendRequest(Remote(), code, data, reply, option);
-    if (err != NO_ERROR) {
-        ROSEN_LOGE("CreateConnection(): SendRequest failed, err is %{public}d.", err);
-        return nullptr;
-    }
-    bool isReadRemoteObj{0};
-    if (!reply.ReadBool(isReadRemoteObj)) {
-        ROSEN_LOGE("CreateConnection Read isReadRemoteObj failed, connection is nullptr.");
-        return nullptr;
-    }
-    if (!isReadRemoteObj) {
-        ROSEN_LOGE("CreateConnection(): ReadBool failed, connection is nullptr.");
-        return nullptr;
-    }
-    auto replyToRenderInfo = sptr<ReplyToRenderInfo>(reply.ReadParcelable<ReplyToRenderInfo>());
-    RS_LOGI("dmulti_process rsRenderServiceProxy read reply successfully");
-    return replyToRenderInfo;
 }
 } // namespace Rosen
 } // namespace OHOS

@@ -3709,6 +3709,7 @@ void RSRenderNode::SetNodeName(const std::string& nodeName)
         return;
     }
     // For LTPO: Record nodes that match the interested UI framework.
+    // TODO zsw adaptation
     auto& uiFrameworkTypeTable = context->GetUiFrameworkTypeTable();
     for (auto uiFwkType : uiFrameworkTypeTable) {
         if (nodeName.rfind(uiFwkType, 0) == 0) {

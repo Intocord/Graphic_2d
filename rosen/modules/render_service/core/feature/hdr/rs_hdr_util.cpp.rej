@@ -1,0 +1,14 @@
+diff a/rosen/modules/render_service/core/feature/hdr/rs_hdr_util.cpp b/rosen/modules/render_service/core/feature/hdr/rs_hdr_util.cpp	(rejected hunks)
+@@ -427,10 +417,10 @@ std::shared_ptr<Drawing::ShaderEffect> RSHdrUtil::MakeHdrHeadroomShader(float hr
+     return hdrHeadroomShaderEffect_->MakeShader(data, children, childCount, nullptr, false);
+ }
+ 
+-void RSHdrUtil::HandleVirtualScreenHDRStatus(RSScreenRenderNode& node, const sptr<RSScreenManager>& screenManager)
++void RSHdrUtil::HandleVirtualScreenHDRStatus(RSScreenRenderNode& node)
+ {
++    ScreenColorGamut screenColorGamut = node.GetScreenProperty().GetScreenColorGamut();
+     if (node.GetCompositeType() == CompositeType::UNI_RENDER_MIRROR_COMPOSITE) {
+-        ScreenColorGamut screenColorGamut = RSHdrUtil::GetScreenColorGamut(node, screenManager);
+         std::shared_ptr<RSScreenRenderNode> mirrorNode = node.GetMirrorSource().lock();
+         if (!mirrorNode) {
+             RS_LOGE("RSHdrUtil::HandleVirtualScreenHDRStatus get mirror source failed.");

@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service_base/src/platform/ohos/transaction/zidl/rs_client_to_service_connection_proxy.h b/rosen/modules/render_service_base/src/platform/ohos/transaction/zidl/rs_client_to_service_connection_proxy.h	(rejected hunks)
+@@ -303,7 +303,7 @@ public:
+ 
+     // ErrCode FreezeScreen(NodeId id, bool isFreeze) override;
+ 
+-    ErrCode SetGpuCrcDirtyEnabledPidList(const std::vector<int32_t> pidList) override;
++    ErrCode SetGpuCrcDirtyEnabledPidList(const std::vector<int32_t>& pidList) override;
+ 
+     ErrCode SetOptimizeCanvasDirtyPidList(const std::vector<int32_t>& pidList) override;
+ 

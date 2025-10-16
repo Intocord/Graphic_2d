@@ -20,6 +20,8 @@
 
 #include "common/rs_rect.h"
 #include "rs_screen_info.h"
+#include "surface.h"
+#include "property/rs_properties_def.h"
 
 namespace OHOS::Rosen {
 class RSScreenManager;
@@ -33,36 +35,13 @@ public:
 
     bool UnmarshallingData(Parcel &data);
 
-    void SetId(ScreenId id);
-    void SetWidth(uint32_t width);
-    void SetHeight(uint32_t height);
-    void SetPhyWidth(uint32_t phyWidth);
-    void SetPhyHeight(uint32_t phyHeight);
-    void SetOffsetX(int32_t offsetX);
-    void SetOffsetY(int32_t offsetY);
-    void SetIsSamplingOn(bool isSamplingOn);
-    void SetSamplingTranslateX(float samplingTranslateX);
-    void SetSamplingTranslateY(float samplingTranslateY);
-    void SetSamplingScale(float samplingScale);
-    void SetScreenColorGamut(ScreenColorGamut colorGamut);
-    void SetState(ScreenState state);
-    void SetScreenSkipFrameInterval(uint32_t skipFrameInterval);
-    void SetScreenExpectedRefreshRate(uint32_t expectedRefreshRate);
-    void SetScreenSkipFrameStrategy(SkipFrameStrategy skipFrameStrategy);
-    void SetIsEqualVsyncPeriod(bool isEqualVsyncPeriod);
-    void SetPixelFormat(GraphicPixelFormat pixelFormat);
-    void SetScreenHDRFormat(ScreenHDRFormat hdrFormat);
-    void SetWhiteList(std::unordered_set<uint64_t> whiteList);
-    void SetEnableVisibleRect(bool enableVisibleRect);
-    void SetActiveRect(RectI activeRect);
-    void SetMaskRect(RectI maskRect);
-    void SetReviseRect(RectI reviseRect);
-
     ScreenId GetScreenId() const;
+    bool IsVirtual() const;
     uint32_t GetWidth() const;
     uint32_t GetHeight() const;
     uint32_t GetPhyWidth() const;
     uint32_t GetPhyHeight() const;
+    uint32_t GetRefreshRate() const;
     int32_t GetOffsetX() const;
     int32_t GetOffsetY() const;
     bool GetIsSamplingOn() const;
@@ -71,6 +50,7 @@ public:
     float GetSamplingScale() const;
     ScreenColorGamut GetScreenColorGamut() const;
     ScreenState GetState() const;
+    ScreenRotation GetScreenCorrection() const;
     uint32_t GetScreenSkipFrameInterval() const;
     uint32_t GetScreenExpectedRefreshRate() const;
     SkipFrameStrategy GetScreenSkipFrameStrategy() const;
@@ -90,10 +70,10 @@ private:
     uint32_t height_ = 0;
     uint32_t phyWidth_ = 0; // physical screen resolution
     uint32_t phyHeight_ = 0;
+    uint32_t refreshRate_ = 0;
     int32_t offsetX_ = 0;
     int32_t offsetY_ = 0;
     bool isSamplingOn_ = false;
-    int samplingDistance_ = 1;
     float samplingTranslateX_ = 0.f;
     float samplingTranslateY_ = 0.f;
     float samplingScale_ = 1.f;
@@ -102,33 +82,38 @@ private:
     ScreenRotation correction_ = ScreenRotation::ROTATION_0;
     bool canvasRotation_ = false;
     bool autoBufferRotation_ = false;
-    std::unordered_set<uint64_t> whiteList_ = {};
     RectI activeRect_;
     RectI maskRect_;
     RectI reviseRect_;
-
     uint32_t skipFrameInterval_ = DEFAULT_SKIP_FRAME_INTERVAL; // skip frame interval for change screen refresh rate
     uint32_t expectedRefreshRate_ = INVALID_EXPECTED_REFRESH_RATE;
     SkipFrameStrategy skipFrameStrategy_ = SKIP_FRAME_BY_INTERVAL;
-    bool isEqualVsyncPeriod_ = true;
-
     GraphicPixelFormat pixelFormat_ = GraphicPixelFormat::GRAPHIC_PIXEL_FMT_RGBA_8888;
     ScreenHDRFormat hdrFormat_ = ScreenHDRFormat::NOT_SUPPORT_HDR;
-
     bool enableVisibleRect_ = false;
     Rect mainScreenVisibleRect_ = {};
     bool isSupportRotation_ = false;
-
+    std::unordered_set<uint64_t> whiteList_;
     std::unordered_set<NodeId> blackList_;
     std::unordered_set<NodeType> typeBlackList_;
     std::vector<NodeId> securityExemptionList_;
     std::shared_ptr<Media::PixelMap> securityMask_;
     bool skipWindow_ = false;
-
-    ScreenPowerStatus powerStatus_;
+    ScreenPowerStatus powerStatus_ = ScreenPowerStatus::INVALID_POWER_STATUS;
+    RSScreenType screenType_ = RSScreenType::UNKNOWN_TYPE_SCREEN;
+    sptr<Surface> producerSurface_ = nullptr; // has value if the screen is virtual
     ScreenScaleMode scaleMode_ = ScreenScaleMode::UNISCALE_MODE; // just for virtual screen to use
+    VirtualScreenStatus screenStatus_ = VIRTUAL_SCREEN_PLAY;
+    int32_t virtualSecLayerOption_ = 0;
+    bool isHardCursorSupport_ = false;
+    std::vector<float> linearMatrix_ = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
+    int32_t screenBacklightLevel_ = INVALID_BACKLIGHT_VALUE;
+    bool disablePowerOffRenderControl_ = false;
+    Gravity frameGravity_ = Gravity::DEFAULT;
+    std::vector<ScreenColorGamut> supportedColorGamuts_;
 
     friend class RSScreenManager;
+    friend class RSScreenThreadSafeProperty;
 };
 }  // namespace OHOS::Rosen
 #endif  // RENDER_SERVICE_BASE_SCREEN_MANAGER_RS_SCREEN_PROPERTY_H

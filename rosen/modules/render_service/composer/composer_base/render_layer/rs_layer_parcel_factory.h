@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_COMPOSER_COMPOSER_BASE_RENDER_LAYER_RS_LAYER_PARCEL_FACTORY_H
-#define RENDER_SERVICE_COMPOSER_COMPOSER_BASE_RENDER_LAYER_RS_LAYER_PARCEL_FACTORY_H
+#ifndef RENDER_SERVICE_COMPOSER_BASE_RENDER_LAYER_RS_LAYER_PARCEL_FACTORY_H
+#define RENDER_SERVICE_COMPOSER_BASE_RENDER_LAYER_RS_LAYER_PARCEL_FACTORY_H
 
 #include <unordered_map>
 #include "message_parcel.h"
@@ -37,7 +37,7 @@ private:
     RSLayerParcelFactory() = default;
     ~RSLayerParcelFactory() = default;
 
-    std::unordered_map<uint32_t UnmarshallingFunc> unmarshallingFuncLUT_;
+    std::unordered_map<uint32_t, UnmarshallingFunc> unmarshallingFuncLUT_;
 };
 
 // helper class for automatically registry
@@ -51,4 +51,4 @@ public:
 };
 } // namespace Rosen
 } // namespace OHOS
-#endif // RENDER_SERVICE_COMPOSER_COMPOSER_BASE_RENDER_LAYER_RS_LAYER_PARCEL_FACTORY_H
+#endif // RENDER_SERVICE_COMPOSER_BASE_RENDER_LAYER_RS_LAYER_PARCEL_FACTORY_H

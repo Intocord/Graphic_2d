@@ -1,0 +1,12 @@
+diff a/rosen/modules/render_service_base/include/platform/ohos/transaction/zidl/rs_iclient_to_render_connection.h b/rosen/modules/render_service_base/include/platform/ohos/transaction/zidl/rs_iclient_to_render_connection.h	(rejected hunks)
+@@ -157,10 +157,6 @@ public:
+ 
+     virtual ErrCode SetLayerTopForHWC(NodeId nodeId, bool isTop, uint32_t zOrder) = 0;
+ 
+-    virtual ErrCode ReportGameStateData(GameStateData info) = 0;
+-
+-    virtual ErrCode NotifyHgmConfigEvent(const std::string &eventName, bool state) = 0;
+-
+     virtual ErrCode SetHardwareEnabled(NodeId id, bool isEnabled, SelfDrawingNodeType selfDrawingType,
+         bool dynamicHardwareEnable) = 0;
+ 

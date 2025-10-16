@@ -1,0 +1,22 @@
+diff a/rosen/modules/render_service/core/feature/capture/rs_surface_capture_task_parallel.cpp b/rosen/modules/render_service/core/feature/capture/rs_surface_capture_task_parallel.cpp	(rejected hunks)
+@@ -485,16 +485,12 @@ std::unique_ptr<Media::PixelMap> RSSurfaceCaptureTaskParallel::CreatePixelMapByD
+         RS_LOGE("RSSurfaceCaptureTaskParallel::CreatePixelMapByDisplayNode: node is nullptr");
+         return nullptr;
+     }
+-    auto parentNode = node->GetParent().lock();
+-    if (parentNode == nullptr) {
+-        RS_LOGE("RSSurfaceCaptureTaskParallel::CreatePixelMapByDisplayNode: parentNode is nullptr");
+-        return nullptr;
+-    }
+-    auto screenNode = parentNode->ReinterpretCastTo<RSScreenRenderNode>();
+-    if (screenNode == nullptr) {
+-        RS_LOGE("RSSurfaceCaptureTaskParallel::CreatePixelMapByDisplayNode: screenNode is nullptr");
++    auto screenNode = RSRenderNode::ReinterpretCast<RSScreenRenderNode>(node->GetParent().lock());
++    if (!screenNode) {
++        RS_LOGE("RSSurfaceCaptureTaskParallel::CreatePixelMapByDisplayNode: screenNode is nullptr!");
+         return nullptr;
+     }
++
+     screenCorrection_ = screenNode->GetScreenProperty().GetScreenCorrection();
+     screenRotation_ = node->GetScreenRotation();
+     finalRotationAngle_ = CalPixelMapRotation();

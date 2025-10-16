@@ -1,0 +1,9 @@
+diff a/rosen/modules/render_service/core/pipeline/render_thread/rs_uni_render_composer_adapter.h b/rosen/modules/render_service/core/pipeline/render_thread/rs_uni_render_composer_adapter.h	(rejected hunks)
+@@ -97,7 +97,6 @@ private:
+         const ProcessOfflineResult& processOfflineResult) const;
+     void OfflineLayerRotate(const RSLayerPtr& layer) const;
+ 
+-    std::shared_ptr<HdiOutput> output_;
+     ScreenInfo screenInfo_;
+     // The offset on dst screen for all layers.
+     int32_t offsetX_ = 0;

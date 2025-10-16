@@ -1,0 +1,25 @@
+diff a/rosen/modules/render_service_client/core/animation/rs_implicit_animator.cpp b/rosen/modules/render_service_client/core/animation/rs_implicit_animator.cpp	(rejected hunks)
+@@ -650,19 +651,20 @@ void RSImplicitAnimator::CreateImplicitAnimation(const std::shared_ptr<RSNode>&
+         }
+         case ImplicitAnimationParamType::PATH: {
+             auto pathImplicitParam = static_cast<RSImplicitPathAnimationParam*>(params.get());
+-            animation = pathImplicitParam->CreateAnimation(property, startValue, endValue);
++            animation = pathImplicitParam->CreateAnimation(rsUIContext_.lock(), property, startValue, endValue);
+             break;
+         }
+         case ImplicitAnimationParamType::TRANSITION: {
+             auto implicitTransitionParam = static_cast<RSImplicitTransitionParam*>(params.get());
+-            animation = implicitTransitionParam->CreateAnimation(property, startValue, endValue);
++            animation = implicitTransitionParam->CreateAnimation(rsUIContext_.lock(), property, startValue, endValue);
+             break;
+         }
+         case ImplicitAnimationParamType::CANCEL: {
+             // CreateEmptyAnimation
+             if (property->id_ == 0) {
+                 auto curveImplicitParam = static_cast<RSImplicitCancelAnimationParam*>(params.get());
+-                animation = curveImplicitParam->CreateEmptyAnimation(property, startValue, endValue);
++                animation =
++                    curveImplicitParam->CreateEmptyAnimation(rsUIContext_.lock(), property, startValue, endValue);
+                 break;
+             }
+             RSAnimationTraceUtils::GetInstance().AddAnimationCancelTrace(target->GetId(), property->GetId());

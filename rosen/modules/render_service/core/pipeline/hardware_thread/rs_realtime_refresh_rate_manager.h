@@ -23,7 +23,6 @@
 #include <thread>
 #include <unordered_map>
 
-#include "hgm_frame_rate_manager.h"
 #include "screen_manager/screen_types.h"
 
 namespace OHOS::Rosen {
@@ -45,7 +44,7 @@ public:
     void SetShowRefreshRateEnabled(bool enabled, int32_t type);
     uint32_t GetRealtimeRefreshRate(ScreenId screenId);
 private:
-    friend class RSHardwareThread;
+    friend class RSUniRenderComposerAdapter;
     RSRealtimeRefreshRateManager() = default;
     ~RSRealtimeRefreshRateManager() = default;
 
@@ -56,7 +55,7 @@ private:
             realtimeFrameCountMap_[screenId]++;
         }
     }
-    void StatisticsRefreshRateDataLocked(std::shared_ptr<HgmFrameRateManager> frameRateMgr);
+    void StatisticsRefreshRateDataLocked();
 
     std::atomic<bool> showEnabled_ = false;
     std::atomic<bool> collectEnabled_ = false;
@@ -66,7 +65,6 @@ private:
     std::mutex showRealtimeFrameMutex_;
     std::mutex threadMutex_;
     std::chrono::steady_clock::time_point startTime_;
-    uint32_t lastRefreshRate_ = 0;
     bool isRealtimeRefreshRateChange_ = false;
     std::function<void()> showRefreshRateTask_ = nullptr;
     const std::string EVENT_ID = "SHOW_REFRESH_RATE";

@@ -1,0 +1,9 @@
+diff a/rosen/modules/render_service/core/transaction/rs_client_to_render_connection.h b/rosen/modules/render_service/core/transaction/rs_client_to_render_connection.h	(rejected hunks)
+@@ -57,7 +56,6 @@ public:
+     static void RegisterConnection(sptr<IRemoteObject> token, sptr<RSIClientToRenderConnection> conn);
+ 
+ private:
+-    void CleanVirtualScreens() noexcept;
+     void CleanRenderNodes() noexcept;
+     // void CleanFrameRateLinkers() noexcept;
+     // void CleanFrameRateLinkerExpectedFpsCallbacks() noexcept;

@@ -1,0 +1,9 @@
+diff a/rosen/modules/render_service/main/render_process/transaction/rs_service_to_render_connection.h b/rosen/modules/render_service/main/render_process/transaction/rs_service_to_render_connection.h	(rejected hunks)
+@@ -35,6 +35,7 @@ public:
+     int32_t NotifyScreenConnectInfoToRender(const sptr<RSScreenProperty>& screenProperty, sptr<IRSRenderToComposerConnection> composerConn) override;
+     int32_t NotifyScreenDisconnectInfoToRender(ScreenId screenId) override;
+     int32_t NotifyScreenPropertyChangedInfoToRender(const sptr<RSScreenProperty>& screenProperty) override;
++    int32_t NotifyScreenRefresh(ScreenId screenId) override;
+     void DoDump(std::unordered_set<std::u16string> &argSets) override;
+ 
+     int32_t RegisterOcclusionChangeCallback(pid_t pid, sptr<RSIOcclusionChangeCallback> callback) override;

@@ -1,0 +1,42 @@
+diff a/rosen/modules/render_service/core/pipeline/main_thread/rs_main_thread.cpp b/rosen/modules/render_service/core/pipeline/main_thread/rs_main_thread.cpp	(rejected hunks)
+@@ -1765,11 +1765,13 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
+                 if (isUniRender_ && surfaceHandler->IsCurrentFrameBufferConsumed()) {
+ #ifdef RS_ENABLE_GPU
+                     auto buffer = surfaceHandler->GetBuffer();
++                    auto bufferOwnerCount = surfaceHandler->GetBufferOwnerCount();
+                     auto preBuffer = surfaceHandler->GetPreBuffer();
++                    auto preBufferOwnerCount = surfaceHandler->GetPreBufferOwnerCount();
+                     RSGpuDirtyCollector::SetGpuDirtyEnabled(buffer,
+                         RSGpuDirtyCollector::GetInstance().IsGpuDirtyEnable(surfaceNode->GetId()));
+                     surfaceNode->UpdateBufferInfo(
+-                        buffer, surfaceHandler->GetDamageRegion(), surfaceHandler->GetAcquireFence(), preBuffer);
++                        buffer, bufferOwnerCount, surfaceHandler->GetDamageRegion(), surfaceHandler->GetAcquireFence(), preBuffer, preBufferOwnerCount);
+                     if (surfaceHandler->GetBufferSizeChanged() || surfaceHandler->GetBufferTransformTypeChanged()) {
+                         surfaceNode->SetContentDirty();
+                         doDirectComposition_ = false;
+@@ -2650,10 +2652,24 @@ bool RSMainThread::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNod
+         auto surfaceHandler = surfaceNode->GetRSSurfaceHandler();
+         if (!surfaceNode->IsHardwareForcedDisabled()) {
+             auto params = static_cast<RSSurfaceRenderParams*>(surfaceNode->GetStagingRenderParams().get());
++
++            RS_TRACE_NAME_FMT("hardwareEnabledNodes_ cur %u %u pre %u %u",
++                uint32_t(params->GetBuffer() ? params->GetBuffer()->GetSeqNum() : 0),
++                uint32_t(params->GetBufferOwnerCount() ? params->GetBufferOwnerCount()->seqNum_ : 0),
++                uint32_t(params->GetPreBuffer() ? params->GetPreBuffer()->GetSeqNum() : 0),
++                uint32_t(params->GetPreBufferOwnerCount() ? params->GetPreBufferOwnerCount()->seqNum_ : 0));
++
++            if (surfaceHandler->IsCurrentFrameBufferConsumed()) {
++                auto preBufferOwnerCount = params->GetPreBufferOwnerCount();
++                if (preBufferOwnerCount) {
++                    preBufferOwnerCount->DecRef();
++                }
++            }
++
+             HandleTunnelLayerId(surfaceHandler, surfaceNode);
+             if (!surfaceHandler->IsCurrentFrameBufferConsumed() && params->GetPreBuffer() != nullptr) {
+                 if (!surfaceNode->GetDeviceOfflineEnable()) {
+-                    params->SetPreBuffer(nullptr);
++                    params->SetPreBuffer(nullptr, nullptr);
+                 }
+                 surfaceNode->AddToPendingSyncList();
+             }

@@ -1,0 +1,9 @@
+diff a/rosen/modules/render_service/core/pipeline/render_thread/rs_uni_render_processor.h b/rosen/modules/render_service/core/pipeline/render_thread/rs_uni_render_processor.h	(rejected hunks)
+@@ -65,6 +65,7 @@ private:
+     void ScaleLayerIfNeeded(RSLayerInfo& layerInfo);
+     std::unique_ptr<RSUniRenderComposerAdapter> uniComposerAdapter_;
+     std::vector<RSLayerPtr> layers_;
++    RSLayerPtr uniLayer_ = nullptr;
+     std::shared_ptr<RSRenderComposerClient> composerClient_ = nullptr;
+ };
+ } // namespace Rosen

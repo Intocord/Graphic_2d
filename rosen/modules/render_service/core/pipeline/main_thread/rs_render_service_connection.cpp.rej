@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service/core/pipeline/main_thread/rs_render_service_connection.cpp b/rosen/modules/render_service/core/pipeline/main_thread/rs_render_service_connection.cpp	(rejected hunks)
+@@ -1503,7 +1503,7 @@ void RSRenderServiceConnection::TakeSelfSurfaceCapture(
+     mainThread_->PostTask(selfCaptureTask);
+ }
+ 
+-ErrCode RSRenderServiceConnection::TaskSurfaceCaptureWithAllWindows(NodeId id,
++ErrCode RSRenderServiceConnection::TakeSurfaceCaptureWithAllWindows(NodeId id,
+     sptr<RSISurfaceCaptureCallback> callback, const RSSurfaceCaptureConfig& captureConfig,
+     bool checkDrmAndSurfaceLock, RSSurfaceCapturePermissions permissions)
+ {

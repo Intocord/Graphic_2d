@@ -32,6 +32,9 @@
 #endif
 #include "surface_type.h"
 
+
+#include "platform/common/rs_log.h"
+
 namespace OHOS::Rosen {
 class RSSurfaceRenderNode;
 struct RSLayerInfo {
@@ -851,6 +854,8 @@ private:
     sptr<SyncFence> acquireFence_ = SyncFence::InvalidFence();
     Rect damageRect_ = {0, 0, 0, 0};
     bool bufferSynced_ = true;
+    std::shared_ptr<RSSurfaceHandler::BufferOwnerCount> preBufferOwnerCount_ = nullptr;
+    std::shared_ptr<RSSurfaceHandler::BufferOwnerCount> bufferOwnerCount_ = nullptr;
     bool offlineOriginBufferSynced_ = true;
 #endif
     bool isHardwareEnabled_ = false;

@@ -20,9 +20,7 @@
 #include "info_collection/rs_layer_compose_collection.h"
 #include "rs_uni_render_engine.h"
 #include "rs_uni_render_util.h"
-#ifdef RS_ENABLE_GPU
-#include "feature/round_corner_display/rs_round_corner_display_manager.h"
-#endif
+
 #ifdef USE_VIDEO_PROCESSING_ENGINE
 #include "metadata_helper.h"
 #endif
@@ -35,7 +33,6 @@
 namespace OHOS {
 namespace Rosen {
 
-using RSRcdManager = RSSingleton<RoundCornerDisplayManager>;
 namespace {
 const float REDRAW_DFX_ALPHA = 0.4f; // redraw dfx drawrect alpha
 }
@@ -76,10 +73,10 @@ void RSUniRenderEngine::DrawSurfaceNodeWithParams(RSPaintFilterCanvas& canvas,
 }
 
 #ifdef USE_VIDEO_PROCESSING_ENGINE
-void RSUniRenderEngine::DrawLayers(RSPaintFilterCanvas& canvas, const std::vector<LayerInfoPtr>& layers, bool forceCPU,
+void RSUniRenderEngine::DrawLayers(RSPaintFilterCanvas& canvas, const std::vector<RSLayerPtr>& layers, bool forceCPU,
     const ScreenInfo& screenInfo, GraphicColorGamut colorGamut)
 #else
-void RSUniRenderEngine::DrawLayers(RSPaintFilterCanvas& canvas, const std::vector<LayerInfoPtr>& layers, bool forceCPU,
+void RSUniRenderEngine::DrawLayers(RSPaintFilterCanvas& canvas, const std::vector<RSLayerPtr>& layers, bool forceCPU,
     const ScreenInfo& screenInfo)
 #endif
 {
@@ -98,8 +95,7 @@ void RSUniRenderEngine::DrawLayers(RSPaintFilterCanvas& canvas, const std::vecto
             .b = 0,
             .a = 0
         };
-        auto layerSurface = layer->GetSurface();
-        if (layerSurface == nullptr) {
+        if (layer->GetBuffer() == nullptr) {
             const auto& layerColor = layer->GetLayerColor();
             if (layerColor.a != layerBlackColor.a || layerColor.r != layerBlackColor.r ||
                 layerColor.g != layerBlackColor.g || layerColor.b != layerBlackColor.b) {
@@ -113,7 +109,7 @@ void RSUniRenderEngine::DrawLayers(RSPaintFilterCanvas& canvas, const std::vecto
                 canvas.DrawColor(color);
             }
             continue;
-        } else if (RSRcdManager::GetInstance().CheckLayerIsRCD(layerSurface->GetName())) {
+        } else if (layer->IsScreenRCDLayer()) {
             continue;
         }
         Drawing::AutoCanvasRestore acr(canvas, true);
@@ -124,14 +120,11 @@ void RSUniRenderEngine::DrawLayers(RSPaintFilterCanvas& canvas, const std::vecto
         params.screenId = screenInfo.id;
 #ifdef USE_VIDEO_PROCESSING_ENGINE
         params.targetColorGamut = colorGamut;
-        auto screenManager = CreateOrGetScreenManager();
-        if (screenManager != nullptr) {
-            params.sdrNits = layer->GetSdrNit();
-            params.tmoNits = layer->GetDisplayNit();
-            params.displayNits = params.tmoNits / std::pow(layer->GetBrightnessRatio(), 2.2f); // gamma 2.2
-            // color temperature
-            params.layerLinearMatrix = layer->GetLayerLinearMatrix();
-        }
+        params.sdrNits = layer->GetSdrNit();
+        params.tmoNits = layer->GetDisplayNit();
+        params.displayNits = params.tmoNits / std::pow(layer->GetBrightnessRatio(), 2.2f); // gamma 2.2
+        // color temperature
+        params.layerLinearMatrix = layer->GetLayerLinearMatrix();
         if (RSHdrUtil::CheckIsHdrSurfaceBuffer(layer->GetBuffer()) == HdrStatus::NO_HDR) {
             params.brightnessRatio = layer->GetBrightnessRatio();
             if (RSHdrUtil::CheckIsSurfaceBufferWithMetadata(layer->GetBuffer())) {
@@ -141,21 +134,21 @@ void RSUniRenderEngine::DrawLayers(RSPaintFilterCanvas& canvas, const std::vecto
             params.isHdrRedraw = true;
         }
 #endif
-        RS_TRACE_NAME_FMT("DrawLayerWithParams, surface name: %s", layerSurface->GetName().c_str());
+        RS_TRACE_NAME_FMT("DrawLayerWithParams, surface name: %s", layer->GetSurfaceName().c_str());
         DrawHdiLayerWithParams(canvas, layer, params);
         // Dfx for redraw region
         auto dstRect = layer->GetLayerSize();
         if (RSSystemProperties::GetHwcRegionDfxEnabled()) {
             RectI dst(dstRect.x, dstRect.y, dstRect.w, dstRect.h);
             RSUniRenderUtil::DrawRectForDfx(canvas, dst, Drawing::Color::COLOR_YELLOW, REDRAW_DFX_ALPHA,
-                layerSurface->GetName());
+                layer->GetSurfaceName());
         }
     }
 
-    LayerComposeCollection::GetInstance().UpdateRedrawFrameNumberForDFX();
+    REDRAW_FRAME_NUMBER.fetch_add(1);
 }
 
-void RSUniRenderEngine::DrawLayerPreProcess(RSPaintFilterCanvas& canvas, const LayerInfoPtr& layer,
+void RSUniRenderEngine::DrawLayerPreProcess(RSPaintFilterCanvas& canvas, const RSLayerPtr& layer,
     const ScreenInfo& screenInfo)
 {
     const auto& dstRect = layer->GetLayerSize();
@@ -207,7 +200,7 @@ void RSUniRenderEngine::DrawLayerPreProcess(RSPaintFilterCanvas& canvas, const L
     canvas.ClipRect(clipRect, Drawing::ClipOp::INTERSECT, false);
 }
 
-void RSUniRenderEngine::DrawHdiLayerWithParams(RSPaintFilterCanvas& canvas, const LayerInfoPtr& layer,
+void RSUniRenderEngine::DrawHdiLayerWithParams(RSPaintFilterCanvas& canvas, const RSLayerPtr& layer,
     BufferDrawParam& params)
 {
     RS_LOGD_IF(DEBUG_COMPOSER, "RSUniRenderEngine::DrawHdiLayerWithParams: matrix=[%{public}.2f, %{public}.2f, "

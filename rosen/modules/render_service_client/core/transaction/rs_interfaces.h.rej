@@ -1,0 +1,16 @@
+diff a/rosen/modules/render_service_client/core/transaction/rs_interfaces.h b/rosen/modules/render_service_client/core/transaction/rs_interfaces.h	(rejected hunks)
+@@ -273,14 +273,6 @@ public:
+         std::shared_ptr<SurfaceCaptureCallback> callback, RSSurfaceCaptureConfig captureConfig = {},
+         float blurRadius = 1E-6);
+ 
+-    /**
+-     * @brief Freeze or unfreeze screen.
+-     * @param node Indicates a display node to freeze or unfreeze.
+-     * @param isFreeze Indicates freeze or unfreeze the specified display node.
+-     * @return return true if freeze or unfreeze success, else return false.
+-     */
+-    bool FreezeScreen(std::shared_ptr<RSDisplayNode> node, bool isFreeze);
+-
+     /**
+      * @brief Register typeface.
+      * @param typeface font's typeface.

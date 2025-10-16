@@ -1,0 +1,27 @@
+diff a/rosen/modules/render_service/core/pipeline/render_thread/rs_uni_render_engine.h b/rosen/modules/render_service/core/pipeline/render_thread/rs_uni_render_engine.h	(rejected hunks)
+@@ -33,20 +33,20 @@ public:
+         DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable, BufferDrawParam& params, PreProcessFunc preProcess,
+         PostProcessFunc postProcess) override;
+ #ifdef USE_VIDEO_PROCESSING_ENGINE
+-    void DrawLayers(RSPaintFilterCanvas& canvas, const std::vector<RSLayerInfoPtr>& layers, bool forceCPU,
++    void DrawLayers(RSPaintFilterCanvas& canvas, const std::vector<RSLayerPtr>& layers, bool forceCPU,
+         const ScreenInfo& screenInfo = {}, GraphicColorGamut colorGamut = GRAPHIC_COLOR_GAMUT_SRGB) override;
+ #else
+-    void DrawLayers(RSPaintFilterCanvas& canvas, const std::vector<RSLayerInfoPtr>& layers, bool forceCPU,
++    void DrawLayers(RSPaintFilterCanvas& canvas, const std::vector<RSLayerPtr>& layers, bool forceCPU,
+         const ScreenInfo& screenInfo = {}) override;
+ #endif
+     void DrawHDRCacheWithParams(RSPaintFilterCanvas& canvas, BufferDrawParam& params) override;
+ private:
+ #ifdef USE_VIDEO_PROCESSING_ENGINE
+-    GraphicColorGamut ComputeTargetColorGamut(const std::vector<RSLayerInfoPtr>& layers);
++    GraphicColorGamut ComputeTargetColorGamut(const std::vector<RSLayerPtr>& layers);
+ #endif
+-    void DrawHdiLayerWithParams(RSPaintFilterCanvas& canvas, const RSLayerInfoPtr& layer,
++    void DrawHdiLayerWithParams(RSPaintFilterCanvas& canvas, const RSLayerPtr& layer,
+         BufferDrawParam& params);
+-    void DrawLayerPreProcess(RSPaintFilterCanvas& canvas, const RSLayerInfoPtr& layer,
++    void DrawLayerPreProcess(RSPaintFilterCanvas& canvas, const RSLayerPtr& layer,
+         const ScreenInfo& screenInfo);
+ };
+ } // namespace Rosen

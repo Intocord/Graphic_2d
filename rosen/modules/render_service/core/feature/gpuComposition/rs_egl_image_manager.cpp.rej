@@ -1,0 +1,18 @@
+diff a/rosen/modules/render_service/core/feature/gpuComposition/rs_egl_image_manager.cpp b/rosen/modules/render_service/core/feature/gpuComposition/rs_egl_image_manager.cpp	(rejected hunks)
+@@ -328,14 +327,14 @@ void RSEglImageManager::UnMapImageFromSurfaceBuffer(int32_t seqNum)
+ 
+ void RSEglImageManager::UnMapEglImageFromSurfaceBufferForUniRedraw(int32_t seqNum)
+ {
+-    RSHardwareThread::Instance().PostTask([this, seqNum]() {
++    // RSHardwareThread::Instance().PostTask([this, seqNum]() {
+         std::lock_guard<std::mutex> lock(opMutex_);
+         if (imageCacheSeqs_.count(seqNum) == 0) {
+             return;
+         }
+         (void)imageCacheSeqs_.erase(seqNum);
+         RS_LOGD("RSEglImageManager::UnMapEglImageFromSurfaceBufferForRedraw");
+-    });
++    // });
+ }
+ 
+ std::shared_ptr<Drawing::Image> RSEglImageManager::CreateImageFromBuffer(

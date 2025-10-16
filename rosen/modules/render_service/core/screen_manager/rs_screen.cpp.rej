@@ -1,0 +1,17 @@
+diff a/rosen/modules/render_service/core/screen_manager/rs_screen.cpp b/rosen/modules/render_service/core/screen_manager/rs_screen.cpp	(rejected hunks)
+@@ -629,7 +628,7 @@ uint32_t RSScreen::GetPowerStatus()
+     powerStatus_ = static_cast<ScreenPowerStatus>(status);
+     RS_LOGW("%{public}s cached powerStatus is INVALID_POWER_STATUS and GetScreenPowerStatus %{public}d",
+         __func__, static_cast<uint32_t>(status));
+-    return static_cast<uint32_t>(status);
++    return status;
+ }
+ 
+ std::shared_ptr<HdiOutput> RSScreen::GetOutput() const
+@@ -1533,6 +1532,5 @@ void RSScreen::SetPSurfaceChange(bool pSurfaceChange)
+ {
+     pSurfaceChange_ = pSurfaceChange;
+ }
+-} // namespace impl
+ } // namespace Rosen
+ } // namespace OHOS

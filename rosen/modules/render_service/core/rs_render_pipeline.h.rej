@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service/core/rs_render_pipeline.h b/rosen/modules/render_service/core/rs_render_pipeline.h	(rejected hunks)
+@@ -108,7 +108,7 @@ public:
+     int32_t RegisterUIExtensionCallback(pid_t pid, uint64_t userId, sptr<RSIUIExtensionCallback> callback,
+         bool unobscured = false);
+     void SetShowRefreshRateEnabled(bool enabled, int32_t type);
+-    void GetShowRefreshRateEnabled(bool& enable);
++    ErrCode GetShowRefreshRateEnabled(bool& enable);
+     ErrCode SetGpuCrcDirtyEnabledPidList(const std::vector<int32_t>& pidList);
+ 
+     std::vector<ActiveDirtyRegionInfo> GetActiveDirtyRegionInfo();

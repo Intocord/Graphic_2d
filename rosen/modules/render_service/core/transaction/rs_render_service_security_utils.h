@@ -19,6 +19,7 @@
 #include <unordered_map>
 #include <mutex>
 #include "ipc_security/rs_ipc_interface_code_underlying_type.h"
+
 namespace OHOS {
 namespace Rosen {
 class RSRenderServiceSecurityUtils {

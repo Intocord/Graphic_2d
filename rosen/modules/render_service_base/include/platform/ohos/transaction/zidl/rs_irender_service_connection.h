@@ -102,6 +102,7 @@ public:
         int32_t flags = 0,
         std::vector<NodeId> whiteList = {}) = 0;
 
+    virtual int32_t SetVirtualScreenSurface(SCreenId id, sptr<Surface> surface);
     virtual int32_t SetVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector) = 0;
 
     virtual ErrCode SetVirtualScreenTypeBlackList(
@@ -135,20 +136,7 @@ public:
 
     virtual int32_t SetCastScreenEnableSkipWindow(ScreenId id, bool enable) = 0;
 
-    virtual int32_t SetVirtualScreenSurface(ScreenId id, sptr<Surface> surface) = 0;
-
     virtual void RemoveVirtualScreen(ScreenId id) = 0;
-
-#ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
-    virtual int32_t SetPointerColorInversionConfig(float darkBuffer, float brightBuffer,
-        int64_t interval, int32_t rangeSize) = 0;
- 
-    virtual int32_t SetPointerColorInversionEnabled(bool enable) = 0;
- 
-    virtual int32_t RegisterPointerLuminanceChangeCallback(sptr<RSIPointerLuminanceChangeCallback> callback) = 0;
- 
-    virtual int32_t UnRegisterPointerLuminanceChangeCallback() = 0;
-#endif
 
     virtual int32_t SetScreenChangeCallback(sptr<RSIScreenChangeCallback> callback) = 0;
 
@@ -164,9 +152,6 @@ public:
 
     virtual void SetRefreshRateMode(int32_t refreshRateMode) = 0;
 
-    virtual void SyncFrameRateRange(FrameRateLinkerId id, const FrameRateRange& range,
-        int32_t animatorExpectedFrameRate) = 0;
-
     virtual void UnregisterFrameRateLinker(FrameRateLinkerId id) = 0;
 
     virtual uint32_t GetScreenCurrentRefreshRate(ScreenId id) = 0;
@@ -174,10 +159,6 @@ public:
     virtual int32_t GetCurrentRefreshRateMode() = 0;
 
     virtual std::vector<int32_t> GetScreenSupportedRefreshRates(ScreenId id) = 0;
-
-    virtual ErrCode GetShowRefreshRateEnabled(bool& enable) = 0;
-
-    virtual void SetShowRefreshRateEnabled(bool enabled, int32_t type) = 0;
 
     virtual uint32_t GetRealtimeRefreshRate(ScreenId screenId) = 0;
 
@@ -249,12 +230,6 @@ public:
 
     virtual void SetScreenBacklight(ScreenId id, uint32_t level) = 0;
 
-    virtual ErrCode RegisterBufferAvailableListener(
-        NodeId id, sptr<RSIBufferAvailableCallback> callback, bool isFromRenderThread) = 0;
-
-    virtual ErrCode RegisterBufferClearListener(
-        NodeId id, sptr<RSIBufferClearCallback> callback) = 0;
-
     virtual int32_t GetScreenSupportedColorGamuts(ScreenId id, std::vector<ScreenColorGamut>& mode) = 0;
 
     virtual int32_t GetScreenSupportedMetaDataKeys(ScreenId id, std::vector<ScreenHDRMetadataKey>& keys) = 0;
@@ -272,8 +247,6 @@ public:
     virtual int32_t SetVirtualScreenAutoRotation(ScreenId id, bool isAutoRotation) = 0;
 
     virtual bool SetVirtualMirrorScreenScaleMode(ScreenId id, ScreenScaleMode scaleMode) = 0;
-
-    virtual ErrCode SetGlobalDarkColorMode(bool isDark) = 0;
 
     virtual int32_t GetScreenGamutMap(ScreenId id, ScreenGamutMap& mode) = 0;
 
@@ -369,42 +342,9 @@ public:
 
     virtual void NotifyDynamicModeEvent(bool enableDynamicMode) = 0;
 
-    virtual ErrCode NotifyHgmConfigEvent(const std::string &eventName, bool state) = 0;
-
-    virtual ErrCode NotifyXComponentExpectedFrameRate(const std::string& id, int32_t expectedFrameRate) = 0;
-
-    virtual ErrCode ReportEventResponse(DataBaseRs info) = 0;
-
-    virtual ErrCode ReportEventComplete(DataBaseRs info) = 0;
-
-    virtual ErrCode ReportEventJankFrame(DataBaseRs info) = 0;
-
-    virtual ErrCode ReportGameStateData(GameStateData info) = 0;
-
-    virtual void ReportRsSceneJankStart(AppInfo info) = 0;
-
-    virtual void ReportRsSceneJankEnd(AppInfo info) = 0;
-
-    virtual ErrCode SetHardwareEnabled(NodeId id, bool isEnabled, SelfDrawingNodeType selfDrawingType,
-        bool dynamicHardwareEnable) = 0;
-
-    virtual ErrCode SetHidePrivacyContent(NodeId id, bool needHidePrivacyContent, uint32_t& resCode) = 0;
-
-    virtual ErrCode SetCacheEnabledForRotation(bool isEnabled) = 0;
-
     virtual void SetOnRemoteDiedCallback(const OnRemoteDiedCallback& callback) = 0;
 
     virtual void RunOnRemoteDiedCallback() = 0;
-
-    virtual void SetVirtualScreenUsingStatus(bool isVirtualScreenUsingStatus) = 0;
-
-    virtual ErrCode SetCurtainScreenUsingStatus(bool isCurtainScreenOn) = 0;
-
-    virtual ErrCode DropFrameByPid(const std::vector<int32_t> pidList) = 0;
-
-    virtual std::vector<ActiveDirtyRegionInfo> GetActiveDirtyRegionInfo() = 0;
-
-    virtual GlobalDirtyRegionInfo GetGlobalDirtyRegionInfo() = 0;
 
     virtual LayerComposeInfo GetLayerComposeInfo() = 0;
 
@@ -491,4 +431,4 @@ public:
 } // namespace Rosen
 } // namespace OHOS
 
-#endif // ROSEN_RENDER_SERVICE_BASE_TRANSACTION_RS_IRENDER_SERVICE_CONNECTION_H
+#endif // RENDER_SERVICE_BASE_PLATFORM_OHOS_TRANSACTION_ZIDL_RS_ICLIENT_TO_SERVICE_CONNECTION_H

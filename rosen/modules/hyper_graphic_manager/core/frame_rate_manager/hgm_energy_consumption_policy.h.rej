@@ -1,0 +1,14 @@
+diff a/rosen/modules/hyper_graphic_manager/core/frame_rate_manager/hgm_energy_consumption_policy.h b/rosen/modules/hyper_graphic_manager/core/frame_rate_manager/hgm_energy_consumption_policy.h	(rejected hunks)
+@@ -94,8 +94,10 @@ private:
+     static void ConverStrToInt(int& targetNum, std::string sourceStr, int defaultValue);
+     void SetEnergyConsumptionRateRange(FrameRateRange& rsRange, int idleFps);
+     int32_t GetComponentEnergyConsumptionConfig(const std::string& componentName);
+-    // Invoked by the render_service thread
+-    void GetComponentFps(FrameRateRange& rsRange);
++
++    void StartNewAnimation(const std::unordered_map<std::string, std::string> &commonData);
++    void VoterVideoFrameRate(const std::unordered_map<std::string, std::string> &commonData);
++    void StatisticAnimationTime(const std::unordered_map<std::string, std::string> &commonData);
+ };
+ } // namespace OHOS::Rosen
+ 

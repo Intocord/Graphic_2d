@@ -1,0 +1,10 @@
+diff a/rosen/modules/render_service/core/pipeline/main_thread/rs_render_service_connection.h b/rosen/modules/render_service/core/pipeline/main_thread/rs_render_service_connection.h	(rejected hunks)
+@@ -190,7 +190,7 @@ private:
+     ErrCode SetWindowFreezeImmediately(NodeId id, bool isFreeze, sptr<RSISurfaceCaptureCallback> callback,
+         const RSSurfaceCaptureConfig& captureConfig, const RSSurfaceCaptureBlurParam& blurParam) override;
+ 
+-    ErrCode TaskSurfaceCaptureWithAllWindows(NodeId id, sptr<RSISurfaceCaptureCallback> callback,
++    ErrCode TakeSurfaceCaptureWithAllWindows(NodeId id, sptr<RSISurfaceCaptureCallback> callback,
+         const RSSurfaceCaptureConfig& captureConfig, bool checkDrmAndSurfaceLock,
+         RSSurfaceCapturePermissions permissions = RSSurfaceCapturePermissions()) override;
+ 

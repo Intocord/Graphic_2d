@@ -1,0 +1,9 @@
+diff a/rosen/modules/render_service_client/core/transaction/rs_render_interface.h b/rosen/modules/render_service_client/core/transaction/rs_render_interface.h	(rejected hunks)
+@@ -166,7 +166,6 @@ public:
+      * @param value Mark a node as windowContainer or not.
+      */
+     void SetWindowContainer(NodeId nodeId, bool value);
+->>>>>>> 46edeb99074b6aa92d6615b2eb61fce430dc0437
+ 
+     /**
+      * @brief Get component snapshot Within the given node range.

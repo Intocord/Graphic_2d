@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_COMPOSER_COMPOSER_BASE_RENDER_LAYER_RS_RENDER_LAYER_CMD_PROPERTY_H
-#define RENDER_SERVICE_COMPOSER_COMPOSER_BASE_RENDER_LAYER_RS_RENDER_LAYER_CMD_PROPERTY_H
+#ifndef RENDER_SERVICE_COMPOSER_BASE_RENDER_LAYER_RS_RENDER_LAYER_CMD_PROPERTY_H
+#define RENDER_SERVICE_COMPOSER_BASE_RENDER_LAYER_RS_RENDER_LAYER_CMD_PROPERTY_H
 
 #include <type_traits>
 #include <unistd.h>
@@ -29,6 +29,7 @@
 #include "rs_layer_cmd_type.h"
 #include "rs_layer_common_def.h"
 #include "common/rs_macros.h"
+#include "pixel_map.h"
 #include "platform/common/rs_log.h"
 
 #ifndef ROSEN_CROSS_PLATFORM
@@ -43,7 +44,7 @@
 
 namespace OHOS {
 namespace Rosen {
-class RSRenderLayerPropertyBase : public std::enable_shared_forme_this<RSRenderLayerPropertyBase> {
+class RSRenderLayerPropertyBase : public std::enable_shared_from_this<RSRenderLayerPropertyBase> {
 public:
     RSRenderLayerPropertyBase() = default;
     RSRenderLayerPropertyBase(const RSLayerPropertyId& id) : propertyId_(id) {}
@@ -74,21 +75,21 @@ protected:
     RSLayerPropertyId propertyId_;
 
 private:
-    virtual std:shared_ptr<RSRenderLayerPropertyBase> Add(
+    virtual std::shared_ptr<RSRenderLayerPropertyBase> Add(
         const std::shared_ptr<const RSRenderLayerPropertyBase>& value)
     {
-        return shared_frome_this();
+        return shared_from_this();
     }
 
-    virtual std:shared_ptr<RSRenderLayerPropertyBase> Minus(
+    virtual std::shared_ptr<RSRenderLayerPropertyBase> Minus(
         const std::shared_ptr<const RSRenderLayerPropertyBase>& value)
     {
-        return shared_frome_this();
+        return shared_from_this();
     }
 
-    virtual std:shared_ptr<RSRenderLayerPropertyBase> Multiply(const float scale)
+    virtual std::shared_ptr<RSRenderLayerPropertyBase> Multiply(const float scale)
     {
-        return shared_frome_this();
+        return shared_from_this();
     }
 
     virtual bool IsEqual(const std::shared_ptr<const RSRenderLayerPropertyBase>& value) const
@@ -122,6 +123,7 @@ private:
 
 template<typename T>
 class RSRenderLayerCmdProperty : public RSRenderLayerPropertyBase {
+public:
     RSRenderLayerCmdProperty() : RSRenderLayerPropertyBase(0) {}
     RSRenderLayerCmdProperty(const T& value) : RSRenderLayerPropertyBase(0), stagingValue_(value) {}
     RSRenderLayerCmdProperty(const T& value, const RSLayerPropertyId& id) : RSRenderLayerPropertyBase(id),
@@ -143,6 +145,11 @@ class RSRenderLayerCmdProperty : public RSRenderLayerPropertyBase {
     RSLayerCmdType GetCmdType() const
     {
         return cmdType_;
+    }
+
+    void SetCmdType(RSLayerCmdType type) override
+    {
+        cmdType_ = type;
     }
 
     template<typename U>
@@ -173,7 +180,7 @@ class RSRenderLayerCmdProperty : public RSRenderLayerPropertyBase {
     typename std::enable_if<std::is_same<U, std::string>::value, bool>::type
     MarshallingValue(OHOS::MessageParcel& parcel, const U& value)
     {
-        return parcel.WriteString(&value, sizeof(U));
+        return parcel.WriteString(value);
     }
 
     // vector type
@@ -189,7 +196,7 @@ class RSRenderLayerCmdProperty : public RSRenderLayerPropertyBase {
             return false;
         }
         for (const auto& item : value) {
-            if (!Marshalling(parcel, item)) {
+            if (!MarshallingValue(parcel, item)) {
                 return false;
             }
         }
@@ -205,7 +212,6 @@ class RSRenderLayerCmdProperty : public RSRenderLayerPropertyBase {
         std::is_same<U, LayerMask>,
         std::is_same<U, GraphicLayerAlpha>,
         std::is_same<U, GraphicCompositionType>>, bool>::type
-    bool>::type
     MarshallingValue(OHOS::MessageParcel& parcel, const U& value)
     {
         return parcel.WriteUnpadBuffer(&value, sizeof(U));
@@ -219,7 +225,6 @@ class RSRenderLayerCmdProperty : public RSRenderLayerPropertyBase {
         std::is_same<U, GraphicHDRMetaDataSet>,
         std::is_same<U, GraphicPresentTimestamp>,
         std::is_same<U, GraphicHDRMetaData>>, bool>::type
-    bool>::type
     MarshallingValue(OHOS::MessageParcel& parcel, const U& value)
     {
         return parcel.WriteUnpadBuffer(&value, sizeof(U));
@@ -227,25 +232,24 @@ class RSRenderLayerCmdProperty : public RSRenderLayerPropertyBase {
 
     // surface buffer
     template<typename U>
-    typename std::enable_if<std::is_same<U, sptr::<SurfaceBuffer>>::value, bool>::type
+    typename std::enable_if<std::is_same<U, sptr<SurfaceBuffer>>::value, bool>::type
     MarshallingValue(OHOS::MessageParcel& parcel, const U& value)
     {
         if (value == nullptr) {
             parcel.WriteBool(false);
-            parcel.WriteUint32(0);
-            return parcel.WriteBool(false);
+            return true;
         }
         parcel.WriteBool(true);
-        parcel.WriteUint32(value->GetSeqNum());
-        if (!parcel.WriteBool(true)) {
+        GSError ret = value->WriteAllPropertiesToMessageParcel(parcel);
+        if (ret != GSERROR_OK) {
             return false;
         }
-        return (value->WriteToMessageParcel(parcel) == GSERROR_OK);
+        return true;
     }
 
     // sync fence
     template<typename U>
-    typename std::enable_if<std::is_same<U, sptr::<SyncFence>>::value, bool>::type
+    typename std::enable_if<std::is_same<U, sptr<SyncFence>>::value, bool>::type
     MarshallingValue(OHOS::MessageParcel& parcel, const U& value)
     {
         if (value == nullptr) {
@@ -258,7 +262,7 @@ class RSRenderLayerCmdProperty : public RSRenderLayerPropertyBase {
     }
 
     template<typename U>
-    bool OnUnmarshalling(OHOS::MessageParcel& parcel, std::shared_ptr<RSRenderLayerCmdProperty<U>& val>)
+    bool OnUnmarshalling(OHOS::MessageParcel& parcel, std::shared_ptr<RSRenderLayerCmdProperty<U>>& val)
     {
         uint16_t typeValue;
         if (!parcel.ReadUint16(typeValue)) {
@@ -272,7 +276,7 @@ class RSRenderLayerCmdProperty : public RSRenderLayerPropertyBase {
         if (!UnmarshallingValue(parcel, value)) {
             return false;
         }
-        val = std::make_shared<RSRenderLayerCmdProperty>(value);
+        val = std::make_shared<RSRenderLayerCmdProperty<U>>(value);
         val->SetPropertyId(id);
         val->SetCmdType(static_cast<RSLayerCmdType>(typeValue));
         return true;
@@ -335,7 +339,6 @@ class RSRenderLayerCmdProperty : public RSRenderLayerPropertyBase {
         std::is_same<U, LayerMask>,
         std::is_same<U, GraphicLayerAlpha>,
         std::is_same<U, GraphicCompositionType>>, bool>::type
-    bool>::type
     UnmarshallingValue(OHOS::MessageParcel& parcel, U& value)
     {
         if (const uint8_t* buff = parcel.ReadUnpadBuffer(sizeof(U))) {
@@ -356,7 +359,6 @@ class RSRenderLayerCmdProperty : public RSRenderLayerPropertyBase {
         std::is_same<U, GraphicHDRMetaDataSet>,
         std::is_same<U, GraphicPresentTimestamp>,
         std::is_same<U, GraphicHDRMetaData>>, bool>::type
-    bool>::type
     UnmarshallingValue(OHOS::MessageParcel& parcel, U& value)
     {
         if (const uint8_t* buff = parcel.ReadUnpadBuffer(sizeof(U))) {
@@ -371,7 +373,7 @@ class RSRenderLayerCmdProperty : public RSRenderLayerPropertyBase {
 
     // surface buffer
     template<typename U>
-    typename std::enable_if<std::is_same<U, sptr::<SurfaceBuffer>>::value, bool>::type
+    typename std::enable_if<std::is_same<U, sptr<SurfaceBuffer>>::value, bool>::type
     UnmarshallingValue(OHOS::MessageParcel& parcel, U& value)
     {
         bool hasValue;
@@ -382,12 +384,11 @@ class RSRenderLayerCmdProperty : public RSRenderLayerPropertyBase {
             value = nullptr;
             return true;
         }
-        uint32_t sequence;
-        sptr<SurfaceBuffer> buffer;
+        sptr<SurfaceBuffer> buffer = SurfaceBuffer::Create();
         auto readSafeFdFunc = [](OHOS::MessageParcel& parcel, std::function<int(OHOS::MessageParcel&)> readFdDefaultFunc) -> int {
             return parcel.ReadFileDescriptor();
-        }
-        GSError ret = ReadSurfaceBufferImpl(parcel, sequence, buffer, readSafeFdFunc);
+        };
+        GSError ret = buffer->ReadAllPropertiesFromMessageParcel(parcel, readSafeFdFunc);
         if (ret != GSERROR_OK) {
             return false;
         }
@@ -397,7 +398,7 @@ class RSRenderLayerCmdProperty : public RSRenderLayerPropertyBase {
 
     // sync fence
     template<typename U>
-    typename std::enable_if<std::is_same<U, sptr::<SyncFence>>::value, bool>::type
+    typename std::enable_if<std::is_same<U, sptr<SyncFence>>::value, bool>::type
     UnmarshallingValue(OHOS::MessageParcel& parcel, U& value)
     {
         bool hasValue;
@@ -415,8 +416,8 @@ class RSRenderLayerCmdProperty : public RSRenderLayerPropertyBase {
         auto readSafeFdFunc = [](OHOS::MessageParcel& parcel,
             std::function<int(OHOS::MessageParcel&)> readFdDefaultFunc) -> int {
             return parcel.ReadFileDescriptor();
-        }
-        value = SyncFence::ReadFromMessageParcel(*msgParcel, readFdDefaultFunc);
+        };
+        value = SyncFence::ReadFromMessageParcel(*msgParcel, readSafeFdFunc);
         return value != nullptr;
     }
 
@@ -451,6 +452,37 @@ class RSRenderLayerCmdProperty : public RSRenderLayerPropertyBase {
         return false;
     }
 
+    // std::shared_ptr<Media::PixelMap>
+    template<typename U>
+    typename std::enable_if<std::is_same<U, std::shared_ptr<Media::PixelMap>>::value, bool>::type
+    MarshallingValue(OHOS::MessageParcel& parcel, const U& value)
+    {
+        if (value == nullptr) {
+            return parcel.WriteBool(false);
+        }
+        if (!parcel.WriteBool(true)) {
+            return false;
+        }
+        return parcel.WriteParcelable(value.get());
+    }
+
+    // std::shared_ptr<Media::PixelMap>
+    template<typename U>
+    typename std::enable_if<std::is_same<U, std::shared_ptr<Media::PixelMap>>::value, bool>::type
+    UnmarshallingValue(OHOS::MessageParcel& parcel, U& value)
+    {
+        bool hasValue = false;
+        if (!parcel.ReadBool(hasValue)) {
+            return false;
+        }
+        if (!hasValue) {
+            value = nullptr;
+            return true;
+        }
+        value.reset(parcel.ReadParcelable<Media::PixelMap>());
+        return true;
+    }
+
 protected:
     bool IsValid(const T& value)
     {
@@ -463,4 +495,4 @@ protected:
 };
 } // namespace Rosen
 } // namespace OHOS
-#endif // RENDER_SERVICE_COMPOSER_COMPOSER_BASE_RENDER_LAYER_RS_RENDER_LAYER_CMD_PROPERTY_H
+#endif // RENDER_SERVICE_COMPOSER_BASE_RENDER_LAYER_RS_RENDER_LAYER_CMD_PROPERTY_H

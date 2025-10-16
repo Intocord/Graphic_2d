@@ -75,6 +75,7 @@ private:
     std::shared_ptr<OHOS::AppExecFwk::EventRunner> runner_;
     std::shared_ptr<OHOS::AppExecFwk::EventHandler> mainHandler_;
     std::shared_ptr<OHOS::Rosen::RSUIDirector> rsUIDirector_;
+    sptr<IRemoteObject> connectToRender_;
 
     std::shared_ptr<BootPlayer> picPlayer_;
     std::shared_ptr<BootPlayer> soundPlayer_;

@@ -1,0 +1,55 @@
+diff a/rosen/modules/render_service/core/feature/hyper_graphic_manager/hgm_context.cpp b/rosen/modules/render_service/core/feature/hyper_graphic_manager/hgm_context.cpp	(rejected hunks)
+@@ -112,6 +112,9 @@ void HgmContext::HandleHgmProcessInfo(const sptr<HgmProcessToServiceInfo>& info)
+     }
+     rsCurrRange_ = info->GetRSCurrRange();
+     auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
++    if (frameRateMgr == nullptr) {
++        return;
++    }
+     for (const auto& [surfaceName, nodePid, uiFwkType] : info->GetSurfaceData()) {
+         frameRateMgr->UpdateSurfaceTime(surfaceName, nodePid, static_cast<UIFWKType>(uiFwkType));
+     }
+@@ -121,17 +124,20 @@ void HgmContext::HandleHgmProcessInfo(const sptr<HgmProcessToServiceInfo>& info)
+ void HgmContext::SetServiceToProcessInfo(sptr<HgmServiceToProcessInfo> serviceToProcessInfo)
+ {
+     if(serviceToProcessInfo == nullptr) {
++        RS_LOGE("HgmRPContext serviceToProcessInfo is null");
+         return;
+     }
+ 
++    serviceToProcessInfo->SetHgmRefreshRateInfo(HgmCore::Instance().GetPendingScreenRefreshRate(),
++        HgmCore::Instance().GetPendingConstraintRelativeTime());
+     serviceToProcessInfo->SetAdaptiveVsyncInfo(adaptiveVsyncChange_, isAdaptive_, gameNodeName_);
+     serviceToProcessInfo->SetRPHgmConfigData(rpHgmConfigDataChange_, ltpoEnabled_, isDelayMode_,
+         pipelineOffsetPulseNum_, rpHgmConfigData_);
+     serviceToProcessInfo->SetPowerIdle(HgmEnergyConsumptionPolicy::Instance().GetPowerIdle());
+     adaptiveVsyncChange_ = false;
+     rpHgmConfigDataChange_ = false;
+-    RS_LOGI("dmulti_process yxp serviceToProcessInfo %{public}d %{public}d",
+-        serviceToProcessInfo->ltpoEnabled_, serviceToProcessInfo->rpHgmConfigDataChange_);
++    RS_TRACE_NAME_FMT("HgmContext::SetServiceToProcessInfo %d, %d, %d", serviceToProcessInfo->pendingScreenRefreshRate_,
++        serviceToProcessInfo->adaptiveVsyncChange_, serviceToProcessInfo->rpHgmConfigDataChange_);
+ }
+ 
+ void HgmContext::ProcessHgmFrameRate(
+@@ -139,19 +145,14 @@ void HgmContext::ProcessHgmFrameRate(
+     const sptr<HgmProcessToServiceInfo>& processToServiceInfo, sptr<HgmServiceToProcessInfo> serviceToProcessInfo)
+ {
+     RS_LOGI("dmulti_process yxp HgmContext::ProcessHgmFrameRate triggered successfully");
+-    HandleHgmProcessInfo(processToServiceInfo);
+-    SetServiceToProcessInfo(serviceToProcessInfo);
+ 
+     static std::once_flag initInitHgmUpdateCallbackFlag;
+     std::call_once(initInitHgmUpdateCallbackFlag, [this]() {
+         InitHgmUpdateCallback();
+     });
+ 
++    HandleHgmProcessInfo(processToServiceInfo);
+     currVsyncId_ = vsyncId;
+-    int changed = 0;
+-    // if (bool enable = RSSystemParameters::GetShowRefreshRateEnabled(&changed); changed != 0) {
+-    //     RSRealtimeRefreshRateManager::Instance().SetShowRefreshRateEnabled(enable, 1);
+-    // }
+     bool isUiDvsyncOn = rsVSyncDistributor != nullptr ? rsVSyncDistributor->IsUiDvsyncOn() : false;
+     auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
+     if (frameRateMgr == nullptr || rsVSyncDistributor == nullptr) {

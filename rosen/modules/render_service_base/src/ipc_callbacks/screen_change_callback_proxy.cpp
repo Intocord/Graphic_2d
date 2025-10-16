@@ -26,7 +26,7 @@ RSScreenChangeCallbackProxy::RSScreenChangeCallbackProxy(const sptr<IRemoteObjec
 }
 
 void RSScreenChangeCallbackProxy::OnScreenChanged(ScreenId id, ScreenEvent event,
-    ScreenChangeReason reason)
+    ScreenChangeReason reason, sptr<IRemoteObject> obj)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -48,6 +48,17 @@ void RSScreenChangeCallbackProxy::OnScreenChanged(ScreenId id, ScreenEvent event
     if (!data.WriteUint8(ECast(reason))) {
         ROSEN_LOGE("RSScreenChangeCallbackProxy::OnScreenChanged WriteUint8 reason failed");
         return;
+    }
+    if (obj) {
+        if (!data.WriteBool(true) || !data.WriteRemoteObject(obj)) {
+            ROSEN_LOGE("RSScreenChangeCallbackProxy::OnScreenChanged WriteRemoteObject reason failed");
+            return;
+        }
+    } else {
+        if (!data.WriteBool(false)) {
+            ROSEN_LOGE("RSScreenChangeCallbackProxy::OnScreenChanged WriteBool reason failed");
+            return;
+        }
     }
 
     option.SetFlags(MessageOption::TF_ASYNC);
