@@ -220,7 +220,8 @@ private:
 
     static float GetBrightnessMapping(float headroom, float input);
     static bool NeedToneMapping(float supportHeadroom);
-    static bool CalcBezierResultY(const Vector2f& start, const Vector2f& end, const Vector2f& control, float x, float& y);
+    static bool CalcBezierResultY(
+        const Vector2f& start, const Vector2f& end, const Vector2f& control, float x, float& y);
 
     std::shared_ptr<Drawing::RuntimeShaderBuilder> MakeFeatheringBorderLightShaderBuilder() const;
     std::shared_ptr<Drawing::RuntimeShaderBuilder> MakeNormalLightShaderBuilder() const;
