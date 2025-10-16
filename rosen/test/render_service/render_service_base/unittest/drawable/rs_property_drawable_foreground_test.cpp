@@ -585,6 +585,43 @@ HWTEST_F(RSPropertyDrawableForegroundTest, MakeShaderTest001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: GetBrightnessMappingTest001
+ * @tc.desc: test results of GetBrightnessMapping
+ * @tc.type: FUNC
+ * @tc.require:issueI9SCBR
+*/
+HWTEST_F(RSPropertyDrawableForegroundTest, GetBrightnessMappingTest001, TestSize.Level1)
+{
+    RSProperties propertiesTest;
+    std::shared_ptr<DrawableV2::RSPointLightDrawable> pointLightDrawableTest =
+        std::make_shared<DrawableV2::RSPointLightDrawable>(propertiesTest);
+        EXPECT_NE(pointLightDrawableTest, nullptr);
+        EXPECT_EQ(pointLightDrawableTest->GetBrightnessMapping(10.0f, 4.0f), 4.0f);
+        EXPECT_EQ(pointLightDrawableTest->GetBrightnessMapping(1.5f, -1.0f), 0.0f);
+        EXPECT_NE(pointLightDrawableTest->GetBrightnessMapping(1.5f, 1.25f), 1.25f);
+        EXPECT_NE(pointLightDrawableTest->GetBrightnessMapping(1.5f, 1.1f), 1.1f);
+}
+
+/**
+ * @tc.name: CalcBezierResultYTest001
+ * @tc.desc: test results of CalcBezierResultY
+ * @tc.type: FUNC
+ * @tc.require:issueI9SCBR
+*/
+HWTEST_F(RSPropertyDrawableForegroundTest, CalcBezierResultYTest001, TestSize.Level1)
+{
+    RSProperties propertiesTest;
+    std::shared_ptr<DrawableV2::RSPointLightDrawable> pointLightDrawableTest =
+        std::make_shared<DrawableV2::RSPointLightDrawable>(propertiesTest);
+    float y = 0.0f;
+    EXPECT_TRUE(pointLightDrawableTest->CalcBezierResultY({0.0f, 0.0f}, {1.0f, 1.0f}, {0.5f, 0.5f}, 0.5f, y));
+    EXPECT_FALSE(pointLightDrawableTest->CalcBezierResultY({0.0f, 0.0f}, {1.0f, 1.0f}, {2.0f, 2.0f}, 2.0f, y));
+    EXPECT_TRUE(pointLightDrawableTest->CalcBezierResultY({0.0f, 0.0f}, {1.0f, 1.0f}, {2.0f, 2.0f}, 1.0f, y));
+    EXPECT_TRUE(pointLightDrawableTest->CalcBezierResultY({4.0f, 4.0f}, {-1.0f, 1.0f}, {2.0f, 2.0f}, 2.0f, y));
+}
+
+
+/**
  * @tc.name: DrawBorderTest001
  * @tc.desc: DrawBorder test
  * @tc.type: FUNC
