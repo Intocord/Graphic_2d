@@ -667,6 +667,68 @@ std::vector<ColorManager::Color> ColorPicker::GetTopProportionColors(uint32_t co
     return colors;
 };
 
+// Get colors' top proportion
+std::vector<double> ColorPicker::GetTopProportion(uint32_t colorsNum) const
+{
+    if (featureColors_.empty() || colorsNum == 0 || colorValLen_ == 0) {
+        return {};
+    }
+    std::vector<double> percentages;
+    uint32_t num = std::min(static_cast<uint32_t>(featureColors_.size()), colorsNum);
+    for (uint32_t i = 0; i < num; i++) {
+        double result = std::floor(static_cast<double>(featureColors_[i].second) / colorValLen_ * 10000) / 10000.f;
+        percentages.emplace_back(result);
+    }
+    return percentages;
+}
+
+double ColorPicker::CalcComplexity() const
+{
+    const double SCALED_WIDTH = 100.f;
+    const double SCALED_HEIGHT = 100.f;
+
+    return distinctColorCount_ / (SCALED_WIDTH * SCALED_HEIGHT);
+}
+
+uint32_t ColorPicker::ComplexityDegree(PictureComplexityDegree &degree) const
+{
+    if (featureColors_.empty()) {
+        return ERR_EFFECT_INVALID_VALUE;
+    }
+    uint32_t grayVariance = grayMsd_;
+    double complexity = CalcComplexity();
+    if (grayVariance >= 6000 || complexity >= 0.4) {
+        degree = VERY_FLOWERY_PICTURE;
+    } else {
+        degree = (complexity <= 0.1) ? PURE_PICTURE : MODERATE_COMPLEXITY_PICTURE;
+    }
+    
+    return SUCCESS;
+}
+
+uint32_t ColorPicker::ShadeDegree(PictureShadeDegree &degree) const
+{
+    if (featureColors_.empty()) {
+        return ERR_EFFECT_INVALID_VALUE;
+    }
+    double lightness = contrastToWhite_;
+    if (lightness < 1.5) {
+        degree = EXTREMELY_LIGHT_PICTURE;
+    } else if (1.5 <= lightness && lightness < 1.9) {
+        degree = VERY_LIGHT_PICTURE;
+    } else if (1.9 <= lightness && lightness < 3) {
+        degree = LIGHT_PICTURE;
+    } else if (3 <= lightness && lightness < 7) {
+        degree = MODERATE_SHADE_PICTURE;
+    } else if (7 <= lightness && lightness < 14) {
+        degree = DARK_PICTURE;
+    } else {
+        degree = EXTREMELY_DARK_PICTURE;
+    }
+
+    return SUCCESS;
+}
+
 bool ColorPicker::IsEquals(double val1, double val2) const
 {
     // 0.001 is used for double number compare.
