@@ -49,6 +49,23 @@ enum PictureLightColorDegree {
     EXTREMELY_FLOWERY_PICTURE = 6,
 };
 
+enum PictureShadeDegree {
+    UNKNOWN_SHADE_DEGREE_PICTURE = 0,
+    EXTREMELY_LIGHT_PICTURE = 1,
+    VERY_LIGHT_PICTURE = 2,
+    LIGHT_PICTURE = 3,
+    MODERATE_SHADE_PICTURE 4,
+    DARK_PICTURE = 5,
+    EXTREMELY_DARK_PICTURE = 6
+};
+
+enum PictureComplexityDegree {
+    UNKNOWN_COMPLEXITY_DEGREE_PICTURE = 0,
+    PURE_PICTURE = 1,
+    MODERATE_COMPLEXITY_PICTURE = 2,
+    VERY_FLOWERY_PICTURE = 3
+};
+
 
 struct HSV {
     int h;  // 色度取值(0-360)
@@ -87,6 +104,9 @@ public:
     NATIVEEXPORT uint32_t DiscriminatePitureLightDegree(PictureLightColorDegree &degree) const;
     NATIVEEXPORT uint32_t GetReverseColor(ColorManager::Color &color) const;
     NATIVEEXPORT std::vector<ColorManager::Color> GetTopProportionColors(uint32_t colorsNum) const;
+    NATIVEEXPORT std::vector<ColorManager::Color> GetTopProportion(uint32_t colorsNum) const;
+    NATIVEEXPORT uint32_t ComplexityDegree(PictureComplexityDegree &degree) const;
+    NATIVEEXPORT uint32_t ShadeDegree(PictureShadeDegree &degree) const;
 
 private:
     void AdjustLowSaturationBrightColor(HSV &colorHsv, HSV &mainHsv, HSV &secondaryHsv,
@@ -108,6 +128,7 @@ private:
     uint32_t CalcGrayVariance() const;
     double CalcContrastRatioWithWhite() const;
     double CalcRelaticeLuminance(uint32_t color) const;
+    double CalcComplexity() const;
 };
 } // namespace Rosen
 } // namespace OHOS
