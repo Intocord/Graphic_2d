@@ -2780,12 +2780,9 @@ void RSRenderNode::ApplyPositionZModifier()
         return;
     }
     auto displayNode = RSBaseRenderNode::ReinterpretCast<RSLogicalDisplayRenderNode>(shared_from_this());
-    int32_t currentScbPid = displayNode == nullptr ? -1 : displayNode->GetCurrentScbPid();
     ModifierNG::RSTransformRenderModifier::ResetProperties(GetMutableRenderProperties());
     for (auto& modifier : transformModifiers) {
-        if (currentScbPid == -1 || ExtractPid(modifier->GetId()) == currentScbPid) {
-            modifier->ApplyLegacyProperty(GetMutableRenderProperties());
-        }
+        modifier->ApplyLegacyProperty(GetMutableRenderProperties());
     }
     dirtyTypesNG_.reset(transformModifierTypeNG);
 }
@@ -2825,12 +2822,10 @@ void RSRenderNode::ResetAndApplyModifiers()
             continue;
         }
         for (auto modifier : slot) {
-            if (currentScbPid == -1 || ExtractPid(modifier->GetId()) == currentScbPid) {
-                modifier->ApplyLegacyProperty(GetMutableRenderProperties());
-                if (needUseCmdlistDrawRegion) {
-                    cmdlistDrawRegion_ =
-                        RSOptimizeCanvasDirtyCollector::GetInstance().CalcCmdlistDrawRegionFromOpItem(modifier);
-                }
+            modifier->ApplyLegacyProperty(GetMutableRenderProperties());
+            if (needUseCmdlistDrawRegion) {
+                cmdlistDrawRegion_ =
+                    RSOptimizeCanvasDirtyCollector::GetInstance().CalcCmdlistDrawRegionFromOpItem(modifier);
             }
         }
     }
