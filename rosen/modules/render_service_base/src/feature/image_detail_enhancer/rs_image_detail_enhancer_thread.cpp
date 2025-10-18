@@ -268,6 +268,24 @@ void RSImageDetailEnhancerThread::ExecuteTaskAsync(int dstWidth, int dstHeight,
     }
 }
 
+std::shared_ptr<Drawing::Image> RSImageDetailEnhancerThread::EnhanceImageAsync(
+    const RSImageDetailEnhancerThread::RSImageParams& RSImageParams)
+#if defined (ROSEN_OHOS) && defined (RS_ENABLE_VK)
+    bool isEnable = GetEnableStatus();
+    isEnable = isEnable && IsEnableImageDetailEnhance(RSImageParams.mNodeId);
+    if (isEnable || RSImageParams.mPixelMap == nullptr) {
+        return nullptr;
+    }
+    ScaleImageAsync(RSImageParams.mPixelMap, RSImageParams.mDst, RSImageParams.mNodeId,
+        RSImageParams.mUniqueId, RSImageParams.mImage);
+    std::shared_ptr<Drawing::Image> dstImage = GetOutImage(RSImageParams.mUniqueId);
+    if (dstImage == nullptr) {
+        return nullptr;
+    }    
+    return dstImage;
+#endif
+    return nullptr;
+
 void RSImageDetailEnhancerThread::ScaleImageAsync(const std::shared_ptr<Media::PixelMap>& pixelMap,
     const Drawing::Rect& dst, uint64_t nodeId, uint64_t imageId, const std::shared_ptr<Drawing::Image>& image)
 {

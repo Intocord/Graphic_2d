@@ -42,7 +42,14 @@ public:
     void ScaleImageAsync(const std::shared_ptr<Media::PixelMap>& pixelMap, const Drawing::Rect& dst,
         uint64_t nodeId, uint64_t imageId, const std::shared_ptr<Drawing::Image>& image);
 #endif
-
+    struct RSImageParams {
+        std::shared_ptr<Media::PixelMap>& mPixelMap;
+        uint64_t mNodeId;
+        const Drawing::Rect& mDst;
+        uint64_t mUniqueid;
+        std::shared_ptr<Drawing::Image>& mImage;
+    };
+    std::shared_ptr«Drawing::Image> EnhanceImageAsync (const RSImageParams& RSImageParams);
     void SetOutImage(uint64_t imageId, const std::shared_ptr<Drawing::Image>& image);
     std::shared_ptr<Drawing::Image> GetOutImage(uint64_t imageId) const;
     void ReleaseOutImage(uint64_t imageId);
