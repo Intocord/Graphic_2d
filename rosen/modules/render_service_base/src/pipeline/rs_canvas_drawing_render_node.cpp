@@ -557,7 +557,6 @@ void RSCanvasDrawingRenderNode::AddDirtyType(ModifierNG::RSModifierType modifier
                 SplitDrawCmdList(OP_COUNT_LIMIT_PER_FRAME - lastOpCount, drawCmdList, true);
             } else {
                 drawCmdListsNG_[modifierType].emplace_back(drawCmdList);
-                opCountAfterReset_ += opItemSize;
             }
         }
     }
@@ -581,7 +580,6 @@ size_t RSCanvasDrawingRenderNode::ApplyCachedCmdList()
         }
         drawCmdListsNG_[ModifierNG::RSModifierType::CONTENT_STYLE].emplace_back(drawCmdList);
         cachedOpCount_ -= opItemSize;
-        opCountAfterReset_ += opItemSize;
     }
     return opCount;
 }
@@ -633,7 +631,6 @@ void RSCanvasDrawingRenderNode::SplitDrawCmdList(
             cachedOpCount_ -= firstCmdList->GetOpItemSize();
         }
         drawCmdListsNG_[ModifierNG::RSModifierType::CONTENT_STYLE].emplace_back(firstCmdList);
-        opCountAfterReset_ += firstCmdList->GetOpItemSize();
     }
 }
 

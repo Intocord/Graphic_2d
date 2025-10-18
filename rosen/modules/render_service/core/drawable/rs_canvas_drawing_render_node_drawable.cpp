@@ -597,6 +597,7 @@ bool RSCanvasDrawingRenderNodeDrawable::GetPixelmap(const std::shared_ptr<Media:
             RS_LOGE("RSCanvasDrawingRenderNodeDrawable::GetPixelmap: has unused OP, pixelMap may be incorrect.");
         }
     }
+
     Drawing::ImageInfo info = Drawing::ImageInfo { pixelmap->GetWidth(), pixelmap->GetHeight(),
         Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_PREMUL };
     if (!drawCmdList) {
