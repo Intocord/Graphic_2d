@@ -7688,7 +7688,7 @@ HWTEST_F(RSNodeTest, Dump, TestSize.Level1)
 /**
  * @tc.name: DumpModifiers
  * @tc.desc: test results of DumpModifiers
- * @tc.type: FUNC
+ * @tc.type:FUNC
  */
 HWTEST_F(RSNodeTest, DumpModifiers, TestSize.Level1)
 {
