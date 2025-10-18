@@ -302,6 +302,40 @@ HWTEST_F(RSCanvasDrawingRenderNodeTest, InitRenderParamsTest, TestSize.Level1)
     EXPECT_TRUE(rsCanvasDrawingRenderNode->renderDrawable_ == nullptr);
 }
 
+/**
+ * @tc.name: PlaybackInCorrespondThread
+ * @tc.desc: test results of PlaybackInCorrespondThread
+ * @tc.type: FUNC
+ * @tc.require: issueI9W0GK
+ */
+HWTEST_F(RSCanvasDrawingRenderNodeTest, PlaybackInCorrespondThread, TestSize.Level1)
+{
+    NodeId nodeId = 1;
+    std::shared_ptr<RSContext> sharedContext = std::make_shared<RSContext>();
+    std::weak_ptr<RSContext> context = sharedContext;
+    auto rsCanvasDrawingRenderNode = std::make_shared<RSCanvasDrawingRenderNode>(nodeId, context);
+    auto ctxNode =
+        context.lock()->GetNodeMap().GetRenderNode<RSCanvasDrawingRenderNode>(rsCanvasDrawingRenderNode->GetId());
+    EXPECT_TRUE(ctxNode == nullptr);
+    rsCanvasDrawingRenderNode->PlaybackInCorrespondThread();
+
+    auto& ctxNodeMap = context.lock()->GetMutableNodeMap();
+    NodeId rsCanvasDrawingRenderNodeId = rsCanvasDrawingRenderNode->GetId();
+    pid_t rsCanvasDrawingRenderNodePid = ExtractPid(rsCanvasDrawingRenderNodeId);
+    ctxNodeMap.renderNodeMap_[rsCanvasDrawingRenderNodePid][rsCanvasDrawingRenderNodeId] = rsCanvasDrawingRenderNode;
+    ctxNode = context.lock()->GetNodeMap().GetRenderNode<RSCanvasDrawingRenderNode>(rsCanvasDrawingRenderNode->GetId());
+    EXPECT_TRUE(ctxNode != nullptr);
+    int32_t width = 1;
+    int32_t height = 1;
+    Drawing::Canvas canvas(width, height);
+    rsCanvasDrawingRenderNode->canvas_ = std::make_unique<RSPaintFilterCanvas>(&canvas);
+    rsCanvasDrawingRenderNode->PlaybackInCorrespondThread();
+    rsCanvasDrawingRenderNode->surface_ = std::make_shared<Drawing::Surface>();
+    rsCanvasDrawingRenderNode->isNeedProcess_.store(true);
+    rsCanvasDrawingRenderNode->PlaybackInCorrespondThread();
+    EXPECT_FALSE(rsCanvasDrawingRenderNode->isNeedProcess_);
+}
+
 #ifndef MODIFIER_NG
 /**
  * @tc.name: ApplyDrawCmdModifier
@@ -353,14 +387,6 @@ HWTEST_F(RSCanvasDrawingRenderNodeTest, GetBitmap, TestSize.Level1)
     ASSERT_NE(rsCanvasDrawingRenderNode.GetBitmap(tid).bmpImplPtr, nullptr);
 
     rsCanvasDrawingRenderNode.GetBitmap();
-
-    rsCanvasDrawingRenderNode.drawingNodeRenderID = UINT32_MAX - 1;
-    rsCanvasDrawingRenderNode.cachedOpCount_ = 1;
-    ASSERT_TRUE(rsCanvasDrawingRenderNode.HasCachedOp());
-    ASSERT_NE(rsCanvasDrawingRenderNode.GetBitmap(UINT32_MAX - 1).bmpImplPtr, nullptr);
-    rsCanvasDrawingRenderNode.cachedOpCount_ = 0;
-    ASSERT_FALSE(rsCanvasDrawingRenderNode.HasCachedOp());
-    ASSERT_NE(rsCanvasDrawingRenderNode.GetBitmap(UINT32_MAX - 1).bmpImplPtr, nullptr);
 }
 
 /**
@@ -423,9 +449,6 @@ HWTEST_F(RSCanvasDrawingRenderNodeTest, GetPixelmapSurfaceImgValidTest, TestSize
     EXPECT_FALSE(rsCanvasDrawingRenderNode->GetPixelmap(pixelmap, &rect, tid, drawCmdList));
 
     tid = rsCanvasDrawingRenderNode->GetTid();
-    rsCanvasDrawingRenderNode->cachedOpCount_ = 1;
-    EXPECT_FALSE(rsCanvasDrawingRenderNode->GetPixelmap(pixelmap, &rect, tid, drawCmdList));
-    rsCanvasDrawingRenderNode->cachedOpCount_ = 0;
     EXPECT_FALSE(rsCanvasDrawingRenderNode->GetPixelmap(pixelmap, &rect, tid, drawCmdList));
 
 #if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
@@ -685,10 +708,12 @@ HWTEST_F(RSCanvasDrawingRenderNodeTest, ContentStyleSlotUpdateTest, TestSize.Lev
 
     node->waitSync_ = false;
     node->isOnTheTree_ = false;
+    node->isNeverOnTree_ = true;
     node->ContentStyleSlotUpdate();
 
     node->waitSync_ = false;
     node->isOnTheTree_ = false;
+    node->isNeverOnTree_ = false;
     node->isTextureExportNode_ = true;
     node->ContentStyleSlotUpdate();
 }
@@ -716,63 +741,4 @@ HWTEST_F(RSCanvasDrawingRenderNodeTest, GetDrawCmdListsTest, TestSize.Level1)
     EXPECT_FALSE(lists.empty());
 }
 #endif
-
-/**
- * @tc.name: ApplyCachedCmdListTest
- * @tc.desc: Test ApplyCachedCmdList
- * @tc.type: FUNC
- */
-HWTEST_F(RSCanvasDrawingRenderNodeTest, ApplyCachedCmdListTest, TestSize.Level1)
-{
-    auto drawCmdList = std::make_shared<Drawing::DrawCmdList>(10, 10);
-    auto node = std::make_shared<RSCanvasDrawingRenderNode>(9);
-    node->outOfLimitCmdList_.emplace_back(drawCmdList);
-    node->ApplyCachedCmdList();
-    EXPECT_TRUE(node->outOfLimitCmdList_.empty());
-    node->ApplyCachedCmdList();
-    EXPECT_TRUE(node->outOfLimitCmdList_.empty());
-}
-
-/**
- * @tc.name: ApplyModifiersTest
- * @tc.desc: Test ApplyModifiers
- * @tc.type: FUNC
- */
-HWTEST_F(RSCanvasDrawingRenderNodeTest, ApplyModifiersTest, TestSize.Level1)
-{
-    auto node = std::make_shared<RSCanvasDrawingRenderNode>(10);
-    node->cachedOpCount_ = 0;
-    node->dirtyTypesNG_.set(static_cast<int>(ModifierNG::RSModifierType::CONTENT_STYLE), false);
-    node->ApplyModifiers();
-    EXPECT_FALSE(node->HasCachedOp());
-    node->cachedOpCount_ = 1;
-    node->dirtyTypesNG_.set(static_cast<int>(ModifierNG::RSModifierType::CONTENT_STYLE), true);
-    node->ApplyModifiers();
-    EXPECT_TRUE(node->HasCachedOp());
-    node->cachedOpCount_ = 0;
-    node->dirtyTypesNG_.set(static_cast<int>(ModifierNG::RSModifierType::CONTENT_STYLE), true);
-    node->ApplyModifiers();
-    EXPECT_FALSE(node->HasCachedOp());
-    node->cachedOpCount_ = 1;
-    node->dirtyTypesNG_.set(static_cast<int>(ModifierNG::RSModifierType::CONTENT_STYLE), false);
-    node->ApplyModifiers();
-    EXPECT_TRUE(node->HasCachedOp());
-}
-
-/**
- * @tc.name: CheckCachedOpTest
- * @tc.desc: Test CheckCachedOp
- * @tc.type: FUNC
- */
-HWTEST_F(RSCanvasDrawingRenderNodeTest, CheckCachedOpTest, TestSize.Level1)
-{
-    auto node = std::make_shared<RSCanvasDrawingRenderNode>(11);
-    node->cachedOpCount_ = 0;
-    EXPECT_FALSE(node->CheckCachedOp());
-    node->cachedOpCount_ = 1;
-    EXPECT_TRUE(node->CheckCachedOp());
-    node->cachedOpCount_ = 1;
-    node->isOnTheTree_ = true;
-    EXPECT_TRUE(node->CheckCachedOp());
-}
 } // namespace OHOS::Rosen

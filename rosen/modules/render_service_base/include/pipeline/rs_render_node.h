@@ -760,10 +760,10 @@ public:
 
     void MarkNonGeometryChanged();
 
-    virtual void ApplyModifiers();
+    void ApplyModifiers();
     void ApplyPositionZModifier();
     virtual void UpdateRenderParams();
-    void SetCrossNodeOffScreenStatus(CrossNodeOffScreenRenderDebugType isCrossNodeOffscreenOn);
+    void SetCrossNodeOffScreenStatus(CrossNodeOffScreenRenderDebugType isCrossNodeOffscreenOn_);
     void UpdateDrawingCacheInfoBeforeChildren(bool isScreenRotation);
     void UpdateDrawingCacheInfoAfterChildren(bool isInBlackList = false);
 
@@ -1056,6 +1056,7 @@ protected:
     virtual void OnSync();
     virtual void OnSkipSync();
     virtual void ClearResource() {};
+    virtual void ClearNeverOnTree() {};
 
     void AddUIExtensionChild(SharedPtr child);
     void MoveUIExtensionChild(SharedPtr child);
