@@ -63,14 +63,6 @@ public:
     {
         return maskImage_;
     }
-
-    bool Marshalling(Parcel& parcel) const override;
-
-    static void RegisterUnmarshallingCallback();
-
-    [[nodiscard]] static bool OnUnmarshalling(Parcel& parcel, std::shared_ptr<FilterPara>& val);
-
-    std::shared_ptr<FilterPara> Clone() const override;
 private:
     float progress_ = 0.0f;
     std::shared_ptr<Media::PixelMap> sourceImage_;
