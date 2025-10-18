@@ -399,6 +399,17 @@ void MemoryTrack::AddPictureRecord(const void* addr, MemoryInfo info)
 void MemoryTrack::RemovePictureRecord(const void* addr)
 {
     std::lock_guard<std::mutex> lock(mutex_);
+<<<<<<< Updated upstream
+=======
+    uint32_t pid;
+    if (memPicRecord_.find(addr) != memPicRecord_.end()) {
+        pid = static_cast<uint32_t>(memPicRecord_[addr].pid);
+    } else {
+        pid = 0;
+    }
+    
+    RemovePictureFdRecord(pid);
+>>>>>>> Stashed changes
     memPicRecord_.erase(addr);
 }
 

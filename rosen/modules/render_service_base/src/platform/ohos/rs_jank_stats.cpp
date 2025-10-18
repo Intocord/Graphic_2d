@@ -1181,6 +1181,7 @@ void RSJankStats::AvcodecVideoStart(
         RS_LOGE("AvcodecVideoStart mission exists. %{public}" PRIu64 ".", queueId);
         return;
     }
+<<<<<<< Updated upstream
 
     AvcodecVideoParam& info = avcodecVideoMap_[queueId];
     info.surfaceName = surfaceName;
@@ -1192,12 +1193,87 @@ void RSJankStats::AvcodecVideoStart(
     avcodecVideoCollectOpen_ = true;
     RS_TRACE_NAME_FMT("AvcodecVideoStart [queueId %lu, surfaceName %s, fps %u, reportTime %lu, startTime %lu]",
         queueId, info.surfaceName.c_str(), info.fps, info.reportTime, info.startTime);
+=======
+    std::lock_guard<std::mutex> lock(avcodecMutex_);
+    if (uniqueIdList.size() != surfaceNameList.size()) {
+        RS_LOGE("RSJankStats::AvcodecVideoStart uniqueIdList size not equal surfaceNameList size");
+        return;
+    }
+    size_t uniqueIdListSize = uniqueIdList.size();
+    if (uniqueIdListSize > ACVIDEO_VECTOR_MAX_LENGTH) {
+        RS_LOGE("RSJankStats::AvcodecVideoStart uniqueIdList size exceeds maxium limit");
+        return;
+    }
+    for (size_t i = 0; i < uniqueIdListSize; i++) {
+        uint64_t uniqueId = uniqueIdList[i];
+        AvcodecVideoParam& info = avcodecVideoMap_[uniqueId];
+        info.surfaceName = surfaceNameList[i];
+        info.fps = fps;
+        info.reportTime = reportTime;
+        info.startTime = static_cast<uint64_t>(GetCurrentSystimeMs());
+        info.decodeCount = 0;
+        avcodecVideoCollectOpen_ = true;
+    }
+>>>>>>> Stashed changes
 }
 
 void RSJankStats::AvcodecVideoStop(const uint64_t queueId, const std::string& surfaceName, const uint32_t fps)
 {
+<<<<<<< Updated upstream
     std::lock_guard<std::mutex> lock(mutex_);
     auto it = avcodecVideoMap_.find(queueId);
+=======
+    if (!isBeta_) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(avcodecMutex_);
+    if (uniqueIdList.size() != surfaceNameList.size()) {
+        RS_LOGE("RSJankStats::AvcodecVideoStop uniqueIdList size not equal surfaceNameList size");
+        return;
+    }
+    size_t uniqueIdListSize = uniqueIdList.size();
+    if (uniqueIdListSize > ACVIDEO_VECTOR_MAX_LENGTH) {
+        RS_LOGE("RSJankStats::AvcodecVideoStop uniqueIdList size exceeds maxium limit");
+        return;
+    }
+    for (size_t i = 0; i < uniqueIdListSize; i++) {
+        uint64_t uniqueId = uniqueIdList[i];
+        auto it = avcodecVideoMap_.find(uniqueId);
+        if (it == avcodecVideoMap_.end()) {
+            RS_LOGE("RSJankStats::AvcodecVideoStop mission does not exist. %{public}" PRIu64 ".", uniqueId);
+            continue;
+        }
+        uint64_t duration = static_cast<uint64_t>(GetCurrentSystimeMs()) - it->second.startTime;
+        uint64_t avgFps = (duration > 0) ? (it->second.decodeCount * DELAY_TIME_MS / duration) : 0;
+        uint64_t happenTime = it->second.startTime;
+        auto task = [uniqueId, duration, avgFps, happenTime]() {
+            RS_TRACE_NAME_FMT("RSJankStats::AvcodecVideoStop RS_NOTIFY_XPERF_VIDEO_FRAME_STATS_MSG "
+                "uniqueId: %" PRIu64 ", duration: %" PRIu64 ", avgFps: %" PRIu64 ", happenTime: %" PRIu64 "",
+                uniqueId, duration, avgFps, happenTime);
+            int32_t domainId = 5;
+            int32_t eventId = 1;
+            std::stringstream s;
+            // RS_NOTIFY_XPERF_VIDEO_FRAME_STATS_MSG
+            s << "#UNIQUEID:" << uniqueId <<
+                "#DURATION:" << duration <<
+                "#AVG_FPS:" << avgFps;
+#ifdef NOT_BUILD_FOR_OHOS_SDK
+            OHOS::HiviewDFX::XperfServiceClient::GetInstance().NotifyToXperf(domainId, eventId, s.str());
+#endif
+        };
+        RSJankReportThread::Instance().PostTask(task);
+
+        avcodecVideoMap_.erase(it);
+    }
+    if (avcodecVideoMap_.empty()) {
+        avcodecVideoCollectOpen_ = false;
+    }
+}
+
+void RSJankStats::AvcodecVideoExpectionStop(const uint64_t uniqueId)
+{
+    auto it = avcodecVideoMap_.find(uniqueId);
+>>>>>>> Stashed changes
     if (it == avcodecVideoMap_.end()) {
         RS_LOGE("AvcodecVideoStop mission does not exist. %{public}" PRIu64 ".", queueId);
         return;
