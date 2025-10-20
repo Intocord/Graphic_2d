@@ -564,7 +564,7 @@ int32_t RSInterfaces::RegisterTypeface(std::shared_ptr<Drawing::Typeface>& tf)
         tf->GetFamilyName().c_str(), tf->GetUniqueID());
     if (tf->GetFd() == -1) {
         TypefaceMap::InsertTypeface(tf->GetUniqueID(), tf);
-        return true;
+        return 1;
     }
     return tf->GetFd();
 }
