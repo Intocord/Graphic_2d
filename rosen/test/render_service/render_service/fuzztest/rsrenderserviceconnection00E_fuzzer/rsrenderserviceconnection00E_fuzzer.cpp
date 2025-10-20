@@ -134,6 +134,21 @@ void DoRegisterTypeface()
     std::shared_ptr<Drawing::Typeface> typeface = Drawing::Typeface::MakeDefault();
     RSMarshallingHelper::Marshalling(dataParcel, typeface);
     connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+
+    code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_SHARED_TYPEFACE);
+    MessageParcel dataParcel1;
+    MessageParcel replyParcel1;
+    MessageOption option1;
+    uint64_t uniqueId1 = static_cast<NodeId>(g_pid) << 32 | GetData<uint32_t>();
+    uint32_t size = GetData<uint32_t>();
+    auto ashmem = Ashmem::CreateAshmem("test", size);
+    ashmem->MapReadAndWriteAshmem();
+    option.SetFlags(MessageOption::TF_SYNC);
+    dataParcel.WriteInterfaceToken(GetDescriptor());
+    dataParcel.WriteUint64(uniqueId1);
+    dataParcel.WriteUint32(size);
+    dataParcel.WriteFileDescriptor(ashmem->GetAshmemFd());
+    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
 }
 
 void DoRegisterSharedTypeface()
