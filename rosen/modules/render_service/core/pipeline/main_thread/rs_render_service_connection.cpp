@@ -2650,6 +2650,7 @@ int32_t RSRenderServiceConnection::RegisterTypeface(uint64_t id, uint32_t size, 
         RSTypefaceCache::Instance().CacheDrawingTypeface(id, tf);
         return tf->GetFd();
     }
+    ::close(fd);
     RS_LOGE("RegisterTypeface: failed to register typeface");
     return -1;
 }
